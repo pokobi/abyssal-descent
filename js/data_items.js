@@ -25,7 +25,7 @@
     ['g_bane', 'grenade', '強酸瓶', '🥀', 'legendary', 340, '割れて強酸を撒き散らす（半径6m・ダメージなし）。浴びた敵は20秒間被ダメージ+40%。ボスにも有効。', { dmg: 0, r: 6, fuse: 3, impact: true, bane: 20 }],
     // the body's own (the healing ones are gone: the flask, js/flask.js, is the one way to mend in a run)
     ['h_troll', 'heal', 'トロールの心臓', '🫀', 'legendary', 320, '最大HP+15（永続）。', { maxHp: 15 }],
-    ['h_fairy', 'heal', '妖精の小瓶', '🧚', 'mythic', 7500, '所持していれば死亡時に自動で使用してHP全回復で復活する。', { revive: true }],
+    ['h_fairy', 'heal', '妖精の小瓶', '🧚', 'mythic', 7500, '所持していれば戦闘不能時に自動で使用してHP全回復で復活する。', { revive: true }],
     ['h_water', 'util', '聖水', '⚗️', 'rare', 180, '状態異常を解除する。さらに90秒間、状態異常の持続時間-70%・炎上と毒の被ダメージ-50%。', { cleanse: true, resist: 90 }],
     // the slow draughts (js/flask.js G.Brew): in the bag, drunk with the flask's key. frac of max HP over dur s; extra only while it heals
     ['h_brew', 'heal', '薬酒', '🍷', 'rare', 180, '最大HPの30%を30秒かけて回復する。', { brew: true, frac: 0.3, dur: 30 }],

@@ -226,7 +226,7 @@
   add('d_melee', '堅牢', '🧱', 'uncommon', 'defense', '近接攻撃の被ダメージ-12%。', { max: 2, hooks: { preDamaged(c, n) { if (c.src === 'melee') c.red += 0.12 * n; } } });
   add('d_blast', '爆風耐性', '💣', 'common', 'defense', '爆発・範囲攻撃の被ダメージ-30%。', { hooks: { preDamaged(c) { if (c.src === 'explosion' || c.src === 'aoe') c.red += 0.3; } } });
   add('d_laststand', '最後の抵抗', '⚔️', 'rare', 'defense', 'HP50%以下で被ダメージ-25%。', { hpGuide: () => [{ kind: 'mark', at: 0.5, side: 'below' }], hooks: { preDamaged(c) { if (P.hp < P.stats.maxHp * 0.5) c.red += 0.25; } } });
-  add('d_phoenix', '不死鳥', '🐦', 'mythic', 'defense', 'ラン中1回だけ、死亡時にHP全回復で復活し周囲に大爆発を起こす。', { flag: true });
+  add('d_phoenix', '不死鳥', '🐦', 'mythic', 'defense', 'ラン中1回だけ、戦闘不能時にHP全回復で復活し周囲に大爆発を起こす。', { flag: true });
   add('d_iron', '鉄の皮膚', '🪖', 'legendary', 'defense', '1回の被ダメージが最大HPの25%を超えなくなる。', { flag: true });
   add('d_cleanse', '免疫', '✨', 'uncommon', 'defense', '状態異常の持続時間-60%。', { flag: true });
 
@@ -397,7 +397,7 @@
   add('e_coinshield', '金貨の盾', '🪙', 'rare', 'economy', '被弾時、ダメージの30%をコインで肩代わりする（1ダメージにつき4枚）。', { hooks: { preDamaged(c) { if (c.fixed) return; const pay = Math.ceil(c.amount * 0.3 * 4); if (coins() >= pay && c.amount > 0) { c.pay = pay; c.red += 0.3; } } } });
   add('e_vaultkeeper', '金庫番', '🗝️', 'uncommon', 'economy', 'エリアクリア時、所持コイン5,000枚ごとに上等な宝箱が1つ現れる（最大3つ）。', { hooks: { onAreaClear() { const k = Math.min(3, Math.floor(coins() / 5000)); for (let i = 0; i < k; i++) setTimeout(() => G.game.spawnChestNear(1), 400 + i * 300); } } });
   add('e_midas', '成金', '💸', 'uncommon', 'economy', '会心時にコイン10枚を消費して追加でダメージの60%を与える。', { hooks: { onHit(c) { if (c.crit && !c.proc && c.e.hp > 0 && coins() >= 10) { G.game.run.coins -= 10; C.damageEnemy(c.e, c.dmg * 0.6, { src: 'buff', proc: true, noMarker: true }); } } } });
-  add('e_miser', '命の値段', '🧳', 'epic', 'economy', '死亡時に所持コインが5,000枚以上あれば、半分を支払ってHP全回復で復活する（エリアごとに1回）。', { flag: true });
+  add('e_miser', '命の値段', '🧳', 'epic', 'economy', '戦闘不能時に所持コインが5,000枚以上あれば、半分を支払ってHP全回復で復活する（エリアごとに1回）。', { flag: true });
   // (kept as something for a time, which a run taken up again has lost: put on again before your health is, as it is held to its top)
   const goldWeigh = (s) => { const b = Math.min(200, Math.floor(coins() / 150)); if (b !== s.b || !P.temps.has('e_goldweight')) { s.b = b; C.temp('e_goldweight', 99999, { maxHp: b, moveSpeed: -Math.min(0.15, b / 1330) }, '🏋️'); } };
   add('e_goldweight', '金塊', '🏋️', 'rare', 'economy', '所持コイン150枚ごとに最大HP+1（最大+200）。所持コインが多いほど移動速度が下がる（最大-15%）。', { hooks: { tick(dt, n, s) { s.t = (s.t || 0) - dt; if (s.t <= 0) { s.t = 0.5; goldWeigh(s); } }, onRestore(c, n, s) { goldWeigh(s); } } });

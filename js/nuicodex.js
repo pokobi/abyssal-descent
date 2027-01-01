@@ -208,13 +208,13 @@
         + (hot ? st('過熱まで', G.weapons.HEAT.FILL / 15, ht.fill) + st('過熱で停止', (6 - G.weapons.HEAT.LOCK) / 6, ht.lock) : st('装弾数', s.mag / 250, Math.round(s.mag)) + st('リロード', (6 - s.reload) / 6, s.reload.toFixed(1) + '<small>秒</small>'))
         + st('精度', (8 - s.spread) / 8, s.spread.toFixed(1) + '°') + (s.proj ? st('弾速', s.proj.speed / 150, Math.round(s.proj.speed) + '<small>m/秒</small>') : st('射程', s.range / 250, U.n1(s.range) + '<small>m</small>')) + st('ズーム', s.zoom / 4.5, '×' + s.zoom.toFixed(2)) + '</div>'
         + (tr ? say(`<b>${esc(tr.name)}</b>${words(tr.desc)}`, 'trait') : '') + G.armPoints(s).map((p) => say(esc(p.t), 'trait')).join('')
-        + ln('撃ち方', some([s.auto ? 'フルオート' : s.burst ? `${s.burst}点バースト` : 'セミオート', s.proj && '投射物', s.element && G.ELEM[s.element] && (s.element === 'shock' ? '雷属性' : `${G.ELEM[s.element].name}付与`)])) + ln('値段', s.price ? N.money(s.price) : '初期装備');
+        + ln('撃ち方', some([s.auto ? 'フルオート' : s.burst ? `${s.burst}点バースト` : 'セミオート', s.proj && '投射物', s.element && G.ELEM[s.element] && (s.element === 'shock' ? '雷属性' : `${G.ELEM[s.element].name}付与`)])) + ln('価格', s.price ? N.money(s.price) : '初期装備');
     },
     melee(o) {
       const g = o.guard;
       return `<div class="nx-sts">${st('ダメージ', o.dmg / 110, Math.round(o.dmg))}${st('攻撃間隔', 1 / o.swing / 5, o.swing.toFixed(2) + '<small>秒</small>')}${st('DPS', o.dmg / o.swing / 200, Math.round(o.dmg / o.swing))}${st('リーチ', o.range / 4.5, U.n1(o.range) + '<small>m</small>')}${st('重撃ダメージ', o.dmg * o.heavy[0] / 320, Math.round(o.dmg * o.heavy[0]))}${st('重撃倍率', o.heavy[0] / 3.5, Math.round(o.heavy[0] * 100) + '<small>%</small>')}${st('移動速度', (o.moveMul - 0.6) / 0.4, Math.round(o.moveMul * 100) + '<small>%</small>')}`
         + (g ? st('近接防御率', g[0], Math.round(g[0] * 100) + '<small>%</small>') + st('近接防御量', g[1] / 240, Math.round(g[1])) + st('近接防御範囲', g[2] * 2 / 180, Math.round(g[2] * 2) + '°') : '') + '</div>'
-        + (o.traitDesc ? say(words(o.traitDesc), 'trait') : '') + G.armPoints(o).map((p) => say(esc(p.t), 'trait')).join('') + ln('値段', o.price ? N.money(o.price) : '初期装備');
+        + (o.traitDesc ? say(words(o.traitDesc), 'trait') : '') + G.armPoints(o).map((p) => say(esc(p.t), 'trait')).join('') + ln('価格', o.price ? N.money(o.price) : '初期装備');
     },
     enemy(o) {
       const E = G.Elem, el = o.auFix || o.el, moves = (G.Blame && G.Blame.moves(o)) || [];
@@ -243,10 +243,10 @@
         + `<div class="nx-hd">守護者</div><div class="nx-foes">${pool.map((b) => `<span class="nx-who">${go('boss', b, small('boss', b))}<b>${P0.secret('boss', b) ? '？？？' : esc(b.name)}</b></span>`).join('')}</div>`
         + `<div class="nx-hd">よく現れる敵</div><div class="nx-foes">${foes.map((e) => go('enemy', e, small('enemy', e))).join('')}</div>`;
     },
-    attachment: (o) => N.onlyLine(o, true) + ln('スロット', G.ATT_SLOTS[o.slot].name) + ln('値段', N.money(o.price)),
+    attachment: (o) => N.onlyLine(o, true) + ln('スロット', G.ATT_SLOTS[o.slot].name) + ln('価格', N.money(o.price)),
     armor(o) {
       const S = G.ARMOR_SLOT_BY_ID[o.slot], M = G.ARMOR_MAT_BY_ID[o.mat], n = G.ENCH_SLOTS[o.rarity] || 0;
-      return `<div class="nx-sts">${st('防御力', o.def / 42, o.def)}${st('重さ', o.weight / 2.1, o.weight || 'なし')}</div>` + ln('部位', S.name) + ln('素材', M.name) + ln('総耐久', G.armorMaxDur(o)) + ln('エンチャント枠', n || 'なし') + ln('値段', N.money(o.price))
+      return `<div class="nx-sts">${st('防御力', o.def / 42, o.def)}${st('重さ', o.weight / 2.1, o.weight || 'なし')}</div>` + ln('部位', S.name) + ln('素材', M.name) + ln('総耐久', G.armorMaxDur(o)) + ln('エンチャント枠', n || 'なし') + ln('価格', N.money(o.price))
         + `<div class="nx-hd">メイン（1つ）</div><div class="nx-main">${G.mainPool(o.slot).map((m) => `<span>${esc(G.mainText({ id: o.id, main: { id: m.id } }))}</span>`).join('')}</div>` + (G.ArmorSet ? `<div class="nx-hd">セット効果（${M.name}）</div><div class="nx-set">${N.set(o.mat, null)}</div>` : '');
     },
     valuable: (o) => ln('売値', N.money(o.value)) + ln('大きさ', `${o.size[0]}×${o.size[1]}`) + ln('用途', '売却専用'),
@@ -254,13 +254,13 @@
       const K = (a) => N.key(G.input.tagName(a));
       if (o.kind === 'flask') return ln('使う', K('flask')) + (G.Flask ? ln('回数', G.Flask.BASE + '（神官は1）') : '') + ln('枠', 'インベントリの枠を使わない');
       if (o.kind === 'kit') return ln('使う', `${K('flask')} 長押しで薬瓶と持ち替え`) + ln('枠', 'インベントリの枠を使わない') + ln('入手', '功績の台の「救急キット」でラン開始時に1〜3個所持') + ln('補充', '守護者撃破では補充されない');
-      return ln('使う', o.cat === 'grenade' ? `${K('grenade')} 構え・左クリック 投擲・右クリック 下投げ` : o.passive ? '所持するだけで常時発動' : o.kit ? `インベントリで${o.data.chisel ? '武器' : o.data.arm ? (o.data.repair ? '防具か武器' : '武器') : '防具'}へドラッグ` : o.slot === 'heal' ? `${K('flask')} 長押しで選択` : `${K('item1')} で使用`) + ln('値段', N.money(o.price));
+      return ln('使う', o.cat === 'grenade' ? `${K('grenade')} 構え・左クリック 投擲・右クリック 下投げ` : o.passive ? '所持するだけで常時発動' : o.kit ? `インベントリで${o.data.chisel ? '武器' : o.data.arm ? (o.data.repair ? '防具か武器' : '武器') : '防具'}へドラッグ` : o.slot === 'heal' ? `${K('flask')} 長押しで選択` : `${K('item1')} で使用`) + ln('価格', N.money(o.price));
     },
     skill(o, t, sp) {
       const ult = t === 'ult', cd = sp ? sp.cd : o.cd, w = G.SkillCast && G.SkillCast.way(o.id, true), c = ult && G.Classes && G.Classes.LIST.find((x) => x.ult === o.id);
       const nums = sp && sp.nums ? sp.nums.slice().sort((a, b) => P0.skRank(a) - P0.skRank(b)) : [], txt = (n) => (n.hi != null ? G.StatusUI.span(n.v, n.hi, n.dec) : +n.v.toFixed(n.dec ?? (Math.abs(n.v) < 10 ? 1 : 0))) + (n.unit ? `<small>${n.unit}</small>` : '');
       return `<div class="nx-sts">${nums.filter((n) => n.k !== 'eff').map((n) => st(n.lab, n.v / P0.skMax(ult, n.k), txt(n))).join('')}${o.own ? '' : st('クールタイム', cd / (ult ? 160 : 35), +cd.toFixed(1) + '<small>秒</small>')}</div>` + (o.own ? ln('消費', G.ownCost(o)) : '')
-        + nums.filter((n) => n.k === 'eff').map((n) => ln(n.lab, txt(n))).join('') + ln('キー', ult ? N.key(G.input.tagName('skill1')) : G.input.skillKeys().map((_, i) => N.key(G.input.tagName('skill' + (i + 2)))).join(' ')) + (w ? ln(esc(w[0]), esc(w[1])) : '') + (o.p.charges && !sp ? ln('チャージ', o.p.charges) : '') + (c ? ln('初期装備', esc(c.name)) : '') + (o.own ? ln('クラス', esc(G.Classes.of(o.own).name) + '専用') : ln('値段', N.money(o.price)));
+        + nums.filter((n) => n.k === 'eff').map((n) => ln(n.lab, txt(n))).join('') + ln('キー', ult ? N.key(G.input.tagName('skill1')) : G.input.skillKeys().map((_, i) => N.key(G.input.tagName('skill' + (i + 2)))).join(' ')) + (w ? ln(esc(w[0]), esc(w[1])) : '') + (o.p.charges && !sp ? ln('チャージ', o.p.charges) : '') + (c ? ln('初期装備', esc(c.name)) : '') + (o.own ? ln('クラス', esc(G.Classes.of(o.own).name) + '専用') : ln('価格', N.money(o.price)));
     },
     buff(o) {
       // (the steps of the same boon, I to V: each leads to its own page)

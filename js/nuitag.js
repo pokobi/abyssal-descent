@@ -117,7 +117,7 @@
     }
     if (o.kind === 'revive') return H([]) + band(r, pic(ob.icon)) + desc(d) + kvs([kv('魂の灯火', `${p.revives} → ${p.revives + 1}`)]) + free;
     if (o.kind === 'forge') { const n = g.forgeTargets().length; return head({ name: ob.name, r, kind: ['リロール1回'] }) + band(r, pic(ob.icon)) + desc(d) + (n ? ln(`購入時に防具と枠を選択　防具 ${n}点`, 'ash') : ln('防具がない', 'red')) + free; }
-    if (o.kind === 'tome') return head({ name: ob.name, r, kind: ['スキル強化'] }) + band(r, pic(ob.icon)) + desc(d) + `<div class="nt-own"><span>今の Lv</span>${levels(g.tomeTargets())}</div>` + ln('購入時にスキルを選択　値段は Lv で変わる', 'ash') + free;
+    if (o.kind === 'tome') return head({ name: ob.name, r, kind: ['スキル強化'] }) + band(r, pic(ob.icon)) + desc(d) + `<div class="nt-own"><span>今の Lv</span>${levels(g.tomeTargets())}</div>` + ln('購入時にスキルを選択　価格は Lv で変わる', 'ash') + free;
     if (o.kind === 'ult' || o.kind === 'skill') return skill(ob, o.kind === 'ult', H) + free;
     // (a boon: as its card says it)
     const c = NP.boonCard(ob, p.buffs.get(ob.id) || 0);
@@ -149,7 +149,7 @@
   const SHOPS = {
     forge: () => { const n = GM().forgeTargets().length; return n ? ln(`防具 ${n}点　リロールのたびに値上がり`, 'ash') : ln('防具がない', 'red'); },
     arms: () => { const p = P(), l = p.weapons.concat(p.melee || []).filter((x) => x && G.Dur.wears(x)); return l.length ? `<div class="nt-wear">${l.map((x) => { const i = W().durInfo(x), k = i.pct / 100; return `<div>${slotOf(x)}<b>${esc(x.def.name)}</b><em class="${k <= 0.2 ? 'nu-red' : ''}">${i.pct}%</em>${N.bar(k, k <= 0.2 ? 'low' : k < 0.5 ? 'add' : '')}</div>`; }).join('')}</div>` : ''; },
-    tome: () => { const l = GM().wsTomeTargets(); return l.length ? `<div class="nt-own"><span>今の Lv</span>${levels(l)}</div>` + ln('値段はスキルの Lv で変わる', 'ash') : ln('全て最大レベル', 'red'); },
+    tome: () => { const l = GM().wsTomeTargets(); return l.length ? `<div class="nt-own"><span>今の Lv</span>${levels(l)}</div>` + ln('価格はスキルの Lv で変わる', 'ash') : ln('全て最大レベル', 'red'); },
   };
 
   // ---------------- its foot: what it costs, and the key ----------------

@@ -26,9 +26,9 @@
   // each: { icon, name, n (count badge), ready (bool), frac (cooldown progress 0..1, 1 = ready), note }
   function guards() {
     const out = [], t = G.game.time, mx = P.stats.maxHp, run = G.game.run;
-    if (P.revives > 0 && !G.game.bout) out.push({ id: '_lamp', kind: 'revive', icon: '🪔', name: '魂の灯火', n: P.revives, ready: true, frac: 1, note: '死亡時に復活できる' });
+    if (P.revives > 0 && !G.game.bout) out.push({ id: '_lamp', kind: 'revive', icon: '🪔', name: '魂の灯火', n: P.revives, ready: true, frac: 1, note: '戦闘不能時に復活できる' });
     const fairy = P.itemCount && !G.game.bout ? P.itemCount('h_fairy') : 0; // (nor does it work in a bout: player.js onLethal)
-    if (fairy > 0) out.push({ id: 'h_fairy', kind: 'revive', icon: '🧚', name: '妖精の小瓶', n: fairy > 1 ? fairy : 0, ready: true, frac: 1, note: '死亡時にHP全回復で自動復活' });
+    if (fairy > 0) out.push({ id: 'h_fairy', kind: 'revive', icon: '🧚', name: '妖精の小瓶', n: fairy > 1 ? fairy : 0, ready: true, frac: 1, note: '戦闘不能時にHP全回復で自動復活' });
     if (P.has('d_phoenix') && !P.phoenixUsed) out.push({ id: 'd_phoenix', kind: 'revive', icon: '🐦', name: '不死鳥', ready: true, frac: 1, note: '1回だけHP全回復で復活＋大爆発' });
     if (P.has('d_secondwind') && !(P.buffState.d_secondwind && P.buffState.d_secondwind.used)) out.push({ id: 'd_secondwind', kind: 'revive', icon: '💗', name: '不屈', ready: true, frac: 1, note: '倒れてもHP50%で復活・守護者撃破で再使用可' });
     if (P.has('e_miser') && P.miserArea !== G.game.area) { const ok = run && run.coins >= 5000; out.push({ id: 'e_miser', kind: 'revive', icon: '🧳', name: '命の値段', ready: ok, frac: ok ? 1 : Math.min(0.99, (run ? run.coins : 0) / 5000), note: ok ? 'コイン半分で復活' : '5,000🪙以上で有効' }); }

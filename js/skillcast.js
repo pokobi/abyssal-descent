@@ -24,7 +24,8 @@
 //     steps: [1, 2], ks: [1, 1.6, 2.4]: its own times of the steps and what each is worth, in place of SC.STEP and SC.K (no fourth step). still: true, you
 //     stand while it is held: the move keys, the jump and the grapple do nothing (a blow still pushes you, and you fall)
 //   place, peek: spot(sk, S) => { ok, loops: [loop], marks: [[x, z, r]], ... } (SC.ringAt, SC.bandAt build it), handed on to the cast as its
-//     place. turn: true, the sights' button turns it (S.rot). ghost: () => Object3D, set at sp.at with sp.yaw (made once; fresh: true, anew
+//     place. turn: true, the sights' button turns it a quarter and back (S.rot 0 / 1); turn: 'free', an eighth further each time, and the
+//     wheel by 15 degrees (S.rot in radians). ghost: () => Object3D, set at sp.at with sp.yaw (made once; fresh: true, anew
 //     each time it is taken in hand). press: true, never held and let go, whatever the setting; face: () => { icon, name } it is told by. pose, fx, go: as above (go may be a function of S). tally: (n) => a line of words under the crosshair, of
 //     the n its spot counted (sp.n)
 //   place, pts: { min, max, idle, words }: set at several spots, one after another. Each press of fire puts the one shown (sp.pt, else sp.at) into
@@ -211,6 +212,9 @@
   G.combat.spawnProjectile = function (o) { if (A.chg && A.chg.n > 2 && o && o.owner === 'player') o.swell = Math.min(2, (o.swell || 1) * 1.25); return sp0.apply(this, arguments); };
 
   // ---------------- each frame (after the skills' keys: A.update) ----------------
+  const around = (a) => { a %= 2 * Math.PI; return a < 0 ? a + 2 * Math.PI : a; };
+  // (the wheel turns what is in hand: it changes no weapon then - melee.js)
+  SC.wheels = () => !!(S && S.on && S.T.turn === 'free');
   function tick(dt) {
     if (hold0 && !I.mouse[0]) hold0 = false;
     if (!S) return;
@@ -232,8 +236,9 @@
     if (I.mpressed[2]) {
       if (s.pts && s.pts.length) ptsBack(s);
       else if (!s.T.turn) return putAway(true);
-      else { s.rot ^= 1; G.sfx.mech('grab', 0, 0.4); }
+      else { s.rot = s.T.turn === 'free' ? around(s.rot + Math.PI / 4) : s.rot ^ 1; G.sfx.mech('grab', 0, 0.4); }
     }
+    if (I.wheel && SC.wheels()) { s.rot = around(s.rot - Math.sign(I.wheel) * Math.PI / 12); G.sfx.mech('click', 0, 0.35); }
     if (s.kind === 'charge' && s.T.track) {
       s.a = s.p = s.T.track(s, dt); arc(Math.max(0.001, s.p), 0);
       if (s.T.spot) show(s.T.spot(s.sk, s), s);
@@ -323,7 +328,7 @@
     if (!(on && S && S.kind === 'place')) return G.GrenHold.keys(null);
     const key = I.skillKey(S.slot), d = S.T.face ? S.T.face() : S.sk.def;
     const L = S.pts ? ptsHint(S, key, '右クリック') : [S.rel ? [key, '離すと発動'] : ['左クリック', '発動']];
-    if (!S.pts) { if (S.T.turn) L.push(['右クリック', '向きを変える']); else if (S.rel) L.push(['右クリック', '解除']); if (!S.rel) L.push([key, '解除']); }
+    if (!S.pts) { if (S.T.turn === 'free') { L.push(['右クリック', '45°回転']); if (!Object.values(G.BIND).some((b) => b && b.includes && (b.includes('WheelUp') || b.includes('WheelDown')))) L.push(['ホイール', '15°回転']); } else if (S.T.turn) L.push(['右クリック', '向きを変える']); else if (S.rel) L.push(['右クリック', '解除']); if (!S.rel) L.push([key, '解除']); }
     G.GrenHold.keys({ icon: d.icon, name: d.name, keys: L });
   }
 

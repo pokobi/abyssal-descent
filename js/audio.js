@@ -2026,8 +2026,36 @@
       stop(fade) { g.gain.setTargetAtTime(0.0001, ctx.currentTime, fade || 0.06); setTimeout(() => { try { src.stop(); } catch (e) {} }, (fade || 0.06) * 7000); },
     };
   }
+  // a fire burning, as a loop (サンバースト): flaps of flame, ten or so a second and never even - each a soft thud of air and the hiss of its
+  // tongue after it - over a low roar that comes and goes; wood-dry crackle, and now and then a pop. Written once
+  let fireB = null;
+  function fireLoop() {
+    if (fireB) return fireB;
+    const sr = 24000, n = Math.round(sr * 3.2), b = ctx.createBuffer(2, n, sr), ww = wander(n, [2, 5, 9]), lo = new Float32Array(n), hi = new Float32Array(n);
+    const flap = (e, i0, a, at, de) => { const m = Math.min(n, Math.round(at + de * 5)); for (let j = 0; j < m; j++) { const k = (i0 + j) % n, v = j < at ? j / at : Math.exp(-(j - at) / de); if (v * a > e[k]) e[k] = v * a; } };
+    for (let t = 0; t < n; t += sr * (0.055 + Math.pow(Math.random(), 1.6) * 0.12)) { const a = 0.35 + 0.65 * Math.random(); flap(lo, Math.floor(t), a, 0.014 * sr, (0.03 + 0.03 * Math.random()) * sr); flap(hi, Math.floor(t + 0.018 * sr), a * (0.5 + 0.5 * Math.random()), 0.02 * sr, (0.035 + 0.04 * Math.random()) * sr); }
+    const ev = []; for (let e = 0, m = Math.round(26 * n / sr); e < m; e++) ev.push([Math.floor(Math.random() * n), Math.pow(Math.random(), 2.2), (0.00012 + Math.random() * 0.0005) * sr, Math.random() * 1.6 - 0.8]);
+    const pop = []; for (let e = 0, m = Math.round(3.5 * n / sr); e < m; e++) pop.push([Math.floor(Math.random() * n), 0.6 + 0.4 * Math.random(), (0.0012 + Math.random() * 0.0015) * sr, Math.random() - 0.5]);
+    for (let c = 0; c < 2; c++) {
+      const X = b.getChannelData(c), R = new Float32Array(n), T = new Float32Array(n), K = new Float32Array(n), O = new Float32Array(n), side = c ? 1 : -1;
+      for (let i = 0; i < n; i++) { R[i] = (Math.random() * 2 - 1) * (0.3 + 0.1 * ww[i] + lo[i]); T[i] = (Math.random() * 2 - 1) * (0.1 + hi[i]); }
+      loopRun(R, [['lp', 340, 0.8], ['hp', 50, 0.7]], sr); loopRun(T, [['bp', 1050, 0.55], ['lp', 4200, 0.7]], sr);
+      for (const [i0, a, te, p] of ev) tickIn(K, i0, a * Math.min(1, 1 + side * p), te, true); loopRun(K, [['bp', 2500, 0.6], ['hp', 800, 0.7]], sr);
+      for (const [i0, a, te, p] of pop) tickIn(O, i0, a * Math.min(1, 1 + side * p), te, true); loopRun(O, [['bp', 900, 0.8]], sr);
+      for (let i = 0; i < n; i++) X[i] = R[i] * 2.6 + T[i] * 0.8 + K[i] * 2.4 + O[i] * 2.2;
+    }
+    let sq = 0; for (let c = 0; c < 2; c++) { const X = b.getChannelData(c); for (let i = 0; i < n; i++) sq += X[i] * X[i]; }
+    const sc = 0.14 / (Math.sqrt(sq / (2 * n)) || 1);
+    for (let c = 0; c < 2; c++) { const X = b.getChannelData(c); for (let i = 0; i < n; i++) { const v = X[i] * sc, a = Math.abs(v); X[i] = a > 0.6 ? Math.sign(v) * (0.6 + 0.35 * ftanh((a - 0.6) / 0.35)) : v; } }
+    return (fireB = b);
+  }
+  A.firePrep = () => { if (ctx) fireLoop(); };
   A.loop = function (kind, to) {   // (to: where it goes out by, for one heard from a place: A.loopFrom)
     if (!ctx) return { stop() {}, set() {} };
+    if (kind === 'sunfire') {
+      const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = fireLoop(); s.loop = true; s.playbackRate.value = vr(1, 0.05); g.gain.value = 0.0001; s.connect(g); g.connect(to || dest(null, 0.3)); s.start(0, Math.random() * s.buffer.duration); g.gain.setTargetAtTime(0.95, ctx.currentTime, 0.12);
+      return { set(v) { g.gain.setTargetAtTime(Math.max(0.0001, 0.95 * v), ctx.currentTime, 0.05); }, stop() { g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.06); setTimeout(() => { try { s.stop(); } catch (e) { /* stopped */ } }, 400); } };
+    }
     const th = kind === 'flame' ? thinner(0) : null; if (th) th.out.connect(to || dest(null, 0.4));   // (thin(k): its tank running out)
     if (th) { const l = smpLoop('loop_flame', 0.45, 0.4, th.in); if (l) { l.thin = th.set; return l; } }
     const src = ctx.createBufferSource();
@@ -5355,21 +5383,13 @@
       strike(t + 0.62, out, [[1760, 0.26, 1.0], [2637, 0.14, 0.7], [4160, 0.07, 0.4]], { g: 0.06, hp: 3000 });
       return;
     }
-    // (sun: breath drawn in to the hand, lit with a soft heavy whoomp, a bronze note under it; sunHum: a piece of its burning, laid end to end
-    // as it goes; sunEnd: the air sucked in, one deep stroke, fire rolling away, a far bell of it left)
+    // (sun: breath drawn in to the hand, lit with a soft heavy whoomp, a bronze note under it; its burning as it goes is the loop
+    // 'sunfire', fireLoop; sunEnd: the air sucked in, one deep stroke, fire rolling away, a far bell of it left)
     if (kind === 'sun') {
       if (!voice(1.6)) return;
       const out = dest(at, 0.55), h = t + 0.05; out.gain.value *= 0.75;
       nz({ t: h, buf: 'brown', f: [['lowpass', 220, 0.8, 520, 0.4]], g: 0.75, a: 0.06, d: 0.6, to: out }); nz({ t: h, buf: 'pink', f: [['bandpass', 380, 0.7, 1500, 0.5]], g: 0.42, a: 0.1, d: 0.7, to: out });
       tn({ t: h, f0: 58, f1: 92, fd: 0.4, d: 0.8, a: 0.05, g: 0.42, to: out, type: 'sine' }); ping(h + 0.04, out, 220, BRONZE, 1.6, 0.4, 0.1, 1500);
-      return;
-    }
-    if (kind === 'sunHum') {
-      if (!voice(0.75)) return;
-      const out = dest(at, 0.35); out.gain.value *= 0.6;
-      nz({ t, buf: 'brown', f: [['lowpass', vr(320, 0.12)]], g: 0.5, a: 0.18, d: 0.5, to: out }); nz({ t, buf: 'pink', f: [['bandpass', vr(760, 0.15), 0.7]], g: 0.17, a: 0.16, d: 0.46, to: out });
-      tn({ t, f0: vr(74, 0.03), d: 0.5, a: 0.18, g: 0.2, to: out, type: 'triangle', lp: 260 });
-      for (let i = 0; i < 4; i++) nz({ t: t + Math.random() * 0.45, f: [['bandpass', vr(2600, 0.4), 2.5]], g: 0.05 + Math.random() * 0.06, a: 0.001, d: 0.018, to: out });
       return;
     }
     if (kind === 'sunEnd') {
@@ -5378,7 +5398,9 @@
       tn({ t, f0: 96, f1: 30, d: 0.9, g: 0.85, to: out, type: 'sine' }); nz({ t, buf: 'brown', f: [['lowpass', 900, 0.7, 120, 0.6]], g: 1.0, a: 0.002, d: 0.8, to: out });
       nz({ t, buf: 'pink', f: [['bandpass', 2600, 0.6, 420, 0.5]], g: 0.6, a: 0.002, d: 0.6, to: out }); nz({ t: t + 0.08, buf: 'pink', f: [['lowpass', 1200, 0.6, 240, 1.4]], g: 0.36, a: 0.12, d: 1.5, to: out });
       strike(t, out, [[147, 0.2, 2.4], [221, 0.12, 1.8], [349, 0.07, 1.1]], { g: 0.05, hp: 900 });
-      for (let i = 0; i < 12; i++) nz({ t: t + 0.2 + Math.random() * 1.1, f: [['bandpass', vr(2300, 0.4), 2.5]], g: 0.03 + Math.random() * 0.05, a: 0.001, d: 0.02, to: out });
+      for (let i = 0; i < 22; i++) nz({ t: t + 0.15 + Math.random() * 1.5, f: [['bandpass', vr(2300, 0.4), 2.5]], g: 0.04 + Math.random() * 0.09, a: 0.001, d: 0.02, to: out });
+      // (the fire it leaves: flap after flap of it, fainter and farther apart)
+      for (let i = 0, q = 0.16; i < 11; i++) { const k = 1 - i / 11; nz({ t: t + q, buf: 'pink', f: [['bandpass', vr(620, 0.3), 0.7, vr(300, 0.2), 0.12]], g: 0.5 * k * vr(1, 0.3), a: 0.02, d: 0.11, to: out }); q += vr(0.085 + 0.007 * i, 0.35); }
       return;
     }
     if (kind === 'ban') {

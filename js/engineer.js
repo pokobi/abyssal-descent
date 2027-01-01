@@ -141,10 +141,10 @@
   }
   // the way out of the area: kept clear, by a band too
   const atExit = (m, r) => (G.world.exits || []).some((q) => distTo(m, V(q.x, 0, q.z)) < r || (q.gx0 !== undefined && distTo(m, V(q.gx0 + 0.8, 0, q.z)) < r) || (q.gx1 !== undefined && distTo(m, V(q.gx1 - 0.8, 0, q.z)) < r));
-  // { ok, at, yaw, len, fuse: the machine it would become one with }
+  // (rot: how far it is turned from the way you face, in radians) { ok, at, yaw, len, fuse: the machine it would become one with }
   EN.spot = function (id, rot, aim) {
-    const p = P(), w = G.world, k = EN.BY[id], a = aim || G.SkillCast.aimAt(EN.REACH), c = a.p.clone(), yaw = p.yaw + (rot ? Math.PI / 2 : 0);
-    const o = { id, ok: !!a.ok && c.distanceTo(p.pos) < EN.REACH + 2.5, at: c, yaw, len: 0, fuse: null };
+    const p = P(), w = G.world, k = EN.BY[id], a = aim || G.SkillCast.aimAt(EN.REACH), c = a.p.clone(), yaw = p.yaw + (rot || 0);
+    const o = { id, ok: !!a.ok && c.distanceTo(p.pos) < EN.REACH + 2.5, at: c, yaw, y0: yaw, len: 0, fuse: null };
     if (has('engineer_2b')) for (const m of list) if (m.own && !m.f && m.k !== id && EN.pairOf(id, m.k) && distTo(m, c) < 1.1 && Math.abs(m.pos.y - c.y) < 1.5) {
       o.fuse = m; o.at = m.pos.clone(); o.ok = true; o.yaw = m.yaw; o.len = m.len;
       // (what comes of it may be wider than what stands there: a wall is laid out anew, the rest must have its room)
@@ -655,7 +655,7 @@
     if (p.cutReload) p.cutReload();
     const CA = G.CastAnim; if (CA && CA.play && CA.has && CA.has('en_set')) CA.play('en_set');
     act('set');
-    pend.push({ t: EN.BEAT, area: G.game.area, d: { k: k.id, p: arr(sp.at), y: r3(sp.yaw), y0: r3(k.len ? sp.yaw : p.yaw), l: sp.len, c: paid || (EN.free() ? 0 : 0), c0: c, g: g ? plainGun(g) : null, fuse: sp.fuse ? sp.fuse.id : 0 } });
+    pend.push({ t: EN.BEAT, area: G.game.area, d: { k: k.id, p: arr(sp.at), y: r3(sp.yaw), y0: r3(sp.y0 === undefined ? sp.yaw : sp.y0), l: sp.len, c: paid || (EN.free() ? 0 : 0), c0: c, g: g ? plainGun(g) : null, fuse: sp.fuse ? sp.fuse.id : 0 } });
     A.lastCastOk = true; return true;
   };
   let press = null;
@@ -675,7 +675,7 @@
   const TK = {};
   function way(id) {
     if (TK[id]) return TK[id];
-    const T = (TK[id] = { k: 'place', press: true, turn: true, pose: 'en_aim', face: () => ({ icon: EN.BY[id].icon, name: EN.BY[id].name }), say: '場所と向きを指定',
+    const T = (TK[id] = { k: 'place', press: true, turn: 'free', pose: 'en_aim', face: () => ({ icon: EN.BY[id].icon, name: EN.BY[id].name }), say: '場所と向きを指定',
       spot: (sk, s) => {
         const o = EN.spot(id, s ? s.rot : 0), k = EN.BY[id], c = o.at;
         if (k.len && !o.fuse) { const q = { x: Math.cos(o.yaw), z: -Math.sin(o.yaw) }, h = o.len / 2; o.loops = [{ pts: [[c.x - q.x * h, c.z - q.z * h], [c.x, c.z], [c.x + q.x * h, c.z + q.z * h]], y: c.y, fade: 0, w: 0.12 }]; }
@@ -686,6 +686,7 @@
       ghost: () => (FX().ghost ? FX().ghost(id) : new THREE.Group()), fx: (s) => { if (s.gh && s.spot && FX().ghostFit) FX().ghostFit(s.gh, id, s.spot); } });
     return T;
   }
+  EN.way = way; // (its entry in hand, asked for by name: the checks)
   function tapped(sk, slot) {
     if (held()) return phone() ? SC().loose() : SC().putAway(true);
     if (!EN.is() || !SC()) return EN.perform(sk);
@@ -725,10 +726,27 @@
     const ey = G.camera.position, tn = Math.tan(U.clamp(P().pitch, -1.3, 1.3));
     for (const m of list) if (m.own) { nearPt(m, ey, cP); const k = EN.BY[m.k], d = Math.hypot(ey.x - cP.x, ey.z - cP.z); cP.y = U.clamp(ey.y + tn * d, m.pos.y + 0.1, m.pos.y + k.h); consider(cP, band(m) ? 0.5 : k.r + 0.25, { type: 'machine', m, prompt: EN.prompt }, 3.4); }
   };
+  // its numbers as it stands, and as the next step would make them: [what, now, next or null where that stays as it is]
+  EN.rows = function (m) {
+    const sk = slotOf(), L = [], u = m.up, top = u >= 2, sec = (v) => r2(v) + '秒';
+    const row = (t, f) => { const a = f(u), b = top ? a : f(u + 1); L.push([t, a, a === b ? null : b]); };
+    if (m.k === 'gun') {
+      const s = gunStats(m), n = s.pellets || 1;
+      row('1発のダメージ', (q) => { const v = s.dmg * EN.share(sk, q); return (v < 10 ? Math.round(v * 10) / 10 : Math.round(v)) + (n > 1 ? `×${n}` : ''); });
+      row('元の銃に対する割合', (q) => pc(EN.share(sk, q))); row('射程', () => EN.GUN.r + 'm');
+    } else if (m.k === 'fence') { row('毎秒ダメージ', (q) => String(Math.round(EN.fenceDps(sk, q)))); row('長さ', () => md(m.len)); }
+    else if (m.k === 'supply') { row('リロード速度', (q) => '+' + pc(EN.supply(sk, q).rel)); row('クールタイムの進み', (q) => '+' + pc(EN.supply(sk, q).cd)); row('範囲', (q) => EN.supply(sk, q).r + 'm'); }
+    else if (m.k === 'jump') row('跳ぶ高さ', (q) => md(EN.jumpH(q)));
+    else if (m.k === 'magnet') { row('引き寄せの間隔', (q) => sec(EN.pullIv(q))); row('範囲', () => EN.PULL.r + 'm'); }
+    if (m.f === 'fence' && m.k !== 'gun') row('電気柵のダメージ', (q) => String(Math.round(EN.fenceDps(sk, q) * 2)));
+    row('最大HP', (q) => String(Math.round(EN.hpOf(m.k, sk, q) + (m.f ? EN.hpOf(m.f, sk, q) : 0))));
+    return L;
+  };
+  const rowHTML = (L) => L.map(([t, a, b]) => `<div class="en-r"><span>${t}</span><b>${a}</b>${b === null ? '' : `<i class="en-ar"></i><b class="up">${b}</b>`}</div>`).join('');
   EN.prompt = function (best, I2) {
     const m = best.m, p = P(), k = EN.BY[m.k], c = EN.upCost(m), hp = Math.ceil(m.hp), low = p.crouching, back = backOf(m); seenT = now();
-    const what = m.up >= 2 ? '改造は最大' : `改造 ${m.up}/2`;
-    G.ui.showInteract({ key: `en${m.id}:${m.up}:${Math.round(hp / 5)}:${low ? 1 : 0}:${EN.scrap() >= c ? 1 : 0}:${back}`, icon: k.icon, name: EN.nameOf(m), rc: '#d8893a', cat: `HP ${hp}/${m.max}・${what}`, desc: low ? '' : `${m.f ? EN.FUSED[m.k + '+' + m.f] + '。' : ''}しゃがんで長押しで回収（スクラップ+${back}）`,
+    const what = m.up >= 2 ? '改造は最大' : `改造 ${m.up}/2`, rows = low ? [] : EN.rows(m), fix = m.up < 2 && hp < m.max && m.k !== 'wall' && m.f !== 'wall';
+    G.ui.showInteract({ key: `en${m.id}:${m.up}:${Math.round(hp / 5)}:${low ? 1 : 0}:${EN.scrap() >= c ? 1 : 0}:${back}:${fix ? 1 : 0}:${rows.map((r) => r[1] + '>' + r[2]).join()}`, icon: k.icon, name: EN.nameOf(m), rc: '#d8893a', cat: `HP ${hp}/${m.max}・${what}`, desc: !low && m.f ? EN.FUSED[m.k + '+' + m.f] : '', stats: rowHTML(rows), note: low ? '' : `${fix ? '改造でHP25%回復<br>' : ''}しゃがんで長押しで回収（スクラップ+${back}）`,
       action: low ? '長押しで回収' : m.up < 2 ? `改造（スクラップ${c}）` : null });
     const at = performance.now();
     if (low) {

@@ -1005,6 +1005,7 @@ html.m #interact-panel .ip-name { font-size: 27px; font-weight: 700; line-height
 html.m #interact-panel :is(.ip-cat, .ip-stats, .ip-note, .ip-stats div) { font-size: 22.5px; line-height: 1.32; color: #cabfa8; } html.m #interact-panel .ip-stats b { color: #f4ecdc; } html.m #interact-panel .ip-note { color: #ffc48a; }
 html.m #interact-panel .ip-desc { font-size: 22.5px; line-height: 1.36; margin-top: 6px; color: #efe5d0; }
 html.m #interact-panel .ip-stats { display: flex; flex-wrap: wrap; gap: 2px 20px; } html.m #interact-panel .ip-stats > div { flex: 1 0 auto; min-width: 44%; white-space: nowrap; }
+html.m #interact-panel .ip-stats > .en-r { flex: 1 0 100%; display: flex; align-items: center; gap: 10px; } html.m #interact-panel .en-r > span { margin-right: auto; } html.m #interact-panel .en-r > b.up { color: #8fd6a4; } html.m #interact-panel .en-ar { flex: none; width: 0; height: 0; border: solid transparent; border-width: 6px 0 6px 9px; border-left-color: #cabfa8; }
 html.m #interact-panel .ip-foot { gap: 22px; margin-top: 8px; padding-top: 9px; border-top: 2px solid var(--gl-r); }
 html.m #interact-panel .ip-price { font: 600 29px/1 var(--num); color: #f3dfae; } html.m #interact-panel .ip-price.no { color: #ff8a70; }
 html.m #interact-panel .ip-key { padding: 9px 18px; border-radius: 8px; font-size: 23px; font-weight: 700; color: #2c210e; background: var(--gl-go); }

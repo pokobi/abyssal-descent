@@ -179,7 +179,7 @@
   function launch(d, who) {
     const s = PR.SUN, at = V(d.p[0], d.p[1], d.p[2]), dir = V(d.q[0], d.q[1], d.q[2]); if (!(dir.lengthSq() > 0.01)) return null;
     const pts = sunWay(at, dir, s.len);
-    const o = { pts, w: CLR, T: Math.min(12, Math.max(1, +d.t || s.t)), t: 0, nx: s.iv, hum: 0, own: who === P(), d, area: G.game.area, pos: at.clone(), f: null, top: at.y + 3, off: false, done: false };
+    const o = { pts, w: CLR, T: Math.min(12, Math.max(1, +d.t || s.t)), t: 0, nx: s.iv, own: who === P(), d, area: G.game.area, pos: at.clone(), f: null, top: at.y + 3, off: false, done: false };
     sunAt(o); suns.push(o); const f = FXS(); if (f && f.sun) f.sun(o, who); return o;
   }
   function sunAt(o) {
@@ -231,11 +231,11 @@
     const f = FXS(); emberTick(dt);
     for (let i = suns.length - 1; i >= 0; i--) {
       const o = suns[i]; if (o.area !== G.game.area) { o.off = true; suns.splice(i, 1); continue; }
-      o.t += dt; sunAt(o); if (o.d.b) ember(o); if (o.d.g && o.t < o.T) sunPull(o, dt, false); o.hum -= dt; if (o.hum <= 0 && o.T - o.t > 0.3) { o.hum = 0.42; snd('sunHum', o.pos.clone()); }
+      o.t += dt; sunAt(o); if (o.d.b) ember(o); if (o.d.g && o.t < o.T) sunPull(o, dt, false);
       while (o.own && !o.off && o.nx <= Math.min(o.t, o.T) + 1e-6) { o.nx += PR.SUN.iv; if (o.d.g) sunPull(o, 0, true); sunBurn(o); }
       if (o.off) { suns.splice(i, 1); continue; } // (its own blow ended the fight)
       if (o.t < o.T) continue;
-      o.done = true; suns.splice(i, 1); if (f && f.sunBurst) f.sunBurst(o.pos.clone(), PR.SUN.r2, o.f); snd('sunEnd', o.pos.clone());
+      o.done = true; suns.splice(i, 1); if (f && f.sunBurst) f.sunBurst(o.pos.clone(), PR.SUN.r2, o.f, o.R); snd('sunEnd', o.pos.clone());
       if (o.own) C().explode(o.pos.clone(), PR.SUN.r2, o.d.e, { src: 'skill', sk: SK, el: 'fire', noFx: true, flat: true, los: true, knock: 8 });
     }
   }
@@ -453,6 +453,7 @@
     PR.letGo(); sunsOff(); pend.length = 0; still = 0; noteT = 0; upK = 0; upT = -1; upAge = 9; PR.struck = [];
     for (const e of banned) { e._ban = null; if (f && f.ban) f.ban(e, false); } banned.clear();
     if (p) { p._immT = 0; p.praying = false; }
+    if (p && p.cls === 'priest' && G.sfx && G.sfx.firePrep) setTimeout(() => G.sfx.firePrep(), 1500); // (its fire written ahead, not as the first is let go)
   };
   PR.onKill = () => PR.gain(PR.killGain());
   // (クリティカルブレイク: the caster's blows on a foe under アーマーブレイク)

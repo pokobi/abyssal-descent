@@ -71,6 +71,9 @@ html:not(.m) #interact-panel.nu.nt { zoom: 1; }
 .nt .nt-ic.svg > i:not(.gx), .nt .nt-ic.svg > span { display: grid; place-items: center; width: 100%; height: 100%; color: #dcc690; } .nt .nt-ic.svg svg { width: 84%; height: 84%; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; overflow: visible; } .nt .nt-ic.svg svg .f { fill: currentColor; stroke: none; }
 .nt .nt-lone + .nt-desc { margin-top: calc(10*var(--u)); }
 .nt .nt-st { margin-top: calc(10*var(--u)); font: 500 var(--f16)/calc(26*var(--u)) var(--nu); color: var(--ash); } .nt .nt-st b { color: var(--bone); font-weight: 700; }
+/* a machine's numbers: as they are, and as the next step makes them */
+.nt .nt-st > .en-r { display: flex; align-items: center; gap: calc(9*var(--u)); } .nt .nt-st > .en-r > span { margin-right: auto; } .nt .nt-st > .en-r > .up { color: var(--good); }
+.nt .nt-st > .en-r > .en-ar { flex: none; width: 0; height: 0; border: solid transparent; border-width: calc(4.5*var(--u)) 0 calc(4.5*var(--u)) calc(7*var(--u)); border-left-color: var(--ash); }
 #interact-panel.nu.nt .ls-cfs { font-size: var(--f16); line-height: calc(28*var(--u)); column-gap: calc(14*var(--u)); margin: 0; } #interact-panel.nu.nt .ls-cf span { color: var(--ash); letter-spacing: 0; } #interact-panel.nu.nt .ls-cf b { color: var(--bone); font-weight: 700; } #interact-panel.nu.nt .ls-cf:nth-child(2n):not(.wide) span { border-color: var(--hair); padding-left: calc(14*var(--u)); }
 #interact-panel.nu.nt .ls-cn { font-size: var(--f16); line-height: calc(24*var(--u)); color: var(--ash); } #interact-panel.nu.nt .ls-cn svg { width: calc(16*var(--u)); height: calc(16*var(--u)); } #interact-panel.nu.nt .ls-cn.why { color: var(--blood-t); }
 

@@ -3,11 +3,11 @@
 // positions, numbers and whose it is, so that each screen of a shared game draws them alike.
 //   PF.cast(id, pos, r, caster)   heal / bless / ban, at the feet of the caster (ban: at the spot aimed at), as wide as it reaches
 //   PF.sun(o, caster)            サンバースト on its way: o is its own record (priest.js: pos, t, T, f the floor under it, top the roof over it)
-//   PF.sunBurst(p, r, floor)     and the end of it
+//   PF.sunBurst(p, r, floor, R)  and the end of it (R: how large it was)
 //   PF.ban(e, on)                 the brand on a foe while アーマーブレイク is on it (its chain bursts as it is put on)
 //   PF.miracle(pos, r, caster)    奇跡: the light stands for MIR_T s over the one who prays, then falls and goes out to r
 //   PF.pray(pos, k, on, caster)   asked every frame of a prayer: the light at the knees (k: how full 信仰 is, 0..1)
-//   PF.snd(name, pos)             heal bless ban sun sunHum sunEnd miracle prayStart prayTick prayFull low deny
+//   PF.snd(name, pos)             heal bless ban sun sunEnd miracle prayStart prayTick prayFull low deny
 //   PF.motion(id, fn)             the arms' motion of a rite; fn run as the hand is in place (PF.HIT s), or at once where no motion can be played
 //   PF.act(who, id)               the same motion on a body seen from outside (cast and miracle ask it themselves)
 //   PF.pose(J, who, dt)           lays the prayer / the rite on a figure (avatar.js, coop/body.js)
@@ -292,8 +292,8 @@
 
   // ================================================================ サンバースト
   // a small sun: its face boiling gold and white, darker and redder to its limb; tongues of fire standing off it all round, and the
-  // glow of them; the ground lit and licked by it as far as it burns; embers drawn up, the grit of its way scorched. Then it draws in,
-  // whitens and is let go: a shell of white fire out to where it reaches, the wave of it over the ground
+  // glow of them; the ground lit and licked by it as far as it burns; embers drawn up, the grit of its way scorched. It keeps its size to the end: in
+  // its last second it whitens and its tongues grow, and it is let go: a shell of white fire out to where it reaches, the wave of it over the ground
   const N3 = `
     float h31(vec3 p) { p = fract(p * vec3(0.1031, 0.1137, 0.0997)); p += dot(p, p.yzx + 19.19); return fract((p.x + p.y) * p.z); }
     float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -325,7 +325,8 @@
     void main() {
       float d = length(vP); if (d > 1.0) discard; vec2 n = vP / max(d, 0.001);
       float e = max(0.0, d - uB) / (1.0 - uB), w = fbm(n * 2.6 + vec2(uSeed * 7.0, uT * 0.5)), s = fbm(turn(n, e * 0.9 + uT * 0.12) * 5.5 + vec2(uSeed * 3.0 - e * 2.2 + uT * 1.5, uT * 0.4));
-      float len = 0.1 + 0.55 * w * w + 0.3 * uW, fl = smoothstep(len, 0.0, e) * pow(s, 1.5) * 1.9;
+      float up = clamp(n.y * 0.5 + 0.5, 0.0, 1.0), r = fbm(vec2(vP.x * 6.5 + uSeed * 5.0, vP.y * 3.4 - uT * 3.1)); // (r: the fire going up, whichever side of it)
+      float len = (0.1 + 0.55 * w * w) * (0.7 + 0.9 * up * up) + 0.3 * uW, fl = smoothstep(len, 0.0, e) * pow(mix(s, r, 0.25 + 0.5 * up), 1.5) * 2.1;
       float gl = exp(-e * 7.0) * 0.55 + exp(-e * 2.6) * 0.17, a = (fl + gl) * smoothstep(1.0, 0.55, d) * smoothstep(uB * 0.72, uB * 0.98, d);
       a *= uA * smoothstep(uLo, uLo + 0.7, vY) * smoothstep(uHi, uHi - 0.7, vY) * smoothstep(0.35, 1.5, vD) * ${FOGF};
       if (!(a > 0.004)) discard;
@@ -335,16 +336,20 @@
   const coMat = () => mk(CO_VS, CO_FS, { uA: { value: 0 }, uW: { value: 0 }, uB: { value: 0.3 }, uSeed: { value: Math.random() }, uLo: { value: -1e3 }, uHi: { value: 1e3 } }, LIGHT);
   const ball = () => GEO.ball || (GEO.ball = new THREE.IcosahedronGeometry(1, 12));
   const scorch = (x, y, z, s) => quiet(() => G.fx.decal(V(x, y + 0.02, z), V(0, 1, 0), 'scorch', s, true));
+  let sunN = 0;
   PF.sun = function (o, who) {
     if (!G.scene || !o) return; PF.act(who, 'sun');
     const R0 = (o.d && o.d.r) || 5, K = 3.6, w = G.world, b = put(ball(), snMat(0), 6), co = put(geos().quad, coMat(), 8), g = ground(o.pos, R0, 1, GOLD), B = b.material.uniforms, Q = co.material.uniforms, G0 = g.material.uniforms;
     const lamp = w && w.lightSources ? { pos: o.pos.clone(), color: '#ffc27a', intensity: 0, range: 17, flame: 0, emit: false, ph: 0, prio: 6, steady: true } : null; if (lamp) w.lightSources.push(lamp);
-    let acc = 0, acw = 0, acp = 0, last = null; const F = [];
+    let acc = 0, acw = 0, acp = 0, acf = 0, last = null; const key = 'sun' + (sunN = (sunN + 1) % 1000);
+    // (no larger than the room it goes through lets it be: seen a second ahead, so that it is never squeezed or let out at once)
+    const fit = (a) => Math.min(1.2, Math.max(0.35, (a.w || 1.25) - 0.05), Math.max(0.35, (a.top - (a.f === null ? a.y - 3 : a.f)) * 0.3)), N = o.pts.length - 1, ahead = () => { let m = 9; for (let i = Math.floor(Math.min(1, o.t / o.T) * N), e = Math.min(N, Math.ceil((o.t + 1) / o.T * N)); i <= e; i++) m = Math.min(m, fit(o.pts[i])); return m; };
+    let size = ahead();
     run((t, dt) => {
       if (o.off || o.done) return false;
-      const p = o.pos, born = sm(0, 0.5, o.t), left = o.T - o.t, end = c01((0.34 - left) / 0.34), draw = left > 0.1 ? 1 - 0.3 * sm(0.34, 0.1, left) : 0.7 + 1.0 * c01((0.1 - left) / 0.1);
-      // (no larger than the room it goes through lets it be)
-      const room = Math.min(1.2, Math.max(0.35, (o.w || 1.25) - 0.05), Math.max(0.35, (o.top - (o.f === null ? p.y - 3 : o.f)) * 0.3)), R = room * (0.1 + 0.9 * born) * draw * (1 + 0.025 * Math.sin(o.t * 17) + 0.02 * Math.sin(o.t * 29));
+      const p = o.pos, born = sm(0, 0.5, o.t), left = o.T - o.t, end = 1 - sm(0, 1, left), q0 = ahead();
+      size += Math.max(-0.9 * dt, Math.min(left < 1 ? 0 : 0.3 * dt, q0 - size)); const R = o.R = size * (0.1 + 0.9 * born);
+      if (G.sfx && G.sfx.loopFrom) G.sfx.loopFrom(key, 'sunfire', p, 0.25 + 0.75 * born + 0.5 * end);
       b.position.copy(p); b.scale.setScalar(R); b.rotation.y = o.t * 0.5; B.uA.value = 1; B.uW.value = Math.max(1 - sm(0, 0.35, o.t), end * end);
       const S = R * K * 2; co.position.copy(p); co.quaternion.copy(G.camera.quaternion); co.scale.setScalar(S); Q.uB.value = 1 / K; Q.uA.value = (0.85 + 0.08 * Math.sin(o.t * 23)) * born * (1 + end); Q.uW.value = end; Q.uLo.value = o.f === null ? -1e3 : o.f; Q.uHi.value = o.top;
       g.visible = o.f !== null; if (g.visible) { g.position.set(p.x, o.f + 0.06, p.z); G0.uO.value.set(p.x, p.z); G0.uF.value = R0; G0.uA.value = 0.62 * born * (0.94 + 0.06 * Math.sin(o.t * 19)) * (1 + 0.8 * end); G0.uW.value = end * 0.6; }
@@ -361,6 +366,12 @@
         if (Math.random() < 0.55) G.fx.streak.spawn(p.x + x * R, p.y + y * R, p.z + z * R, x * v * 1.6, y * v * 1.6 + 0.8, z * v * 1.6, rnd(0.25, 0.55), rnd(0.008, 0.016), 1.4, 0.72, 0.24, 1.5, 1.2, 0.06);
         else G.fx.flameLick(p.x + x * R * 0.9, p.y + y * R * 0.8, p.z + z * R * 0.9, rnd(0.7, 1.3));
       }
+      // fire standing off the top of it, and low on the ground it goes over
+      acf += dt * (46 + 50 * end) * born; for (; acf > 1; acf--) {
+        const a = rnd(0, 6.283), d = Math.sqrt(Math.random());
+        if (Math.random() < 0.68) G.fx.flameLick(p.x + Math.cos(a) * d * R * 0.85, p.y + Math.sqrt(1 - d * d * 0.72) * R * 0.9, p.z + Math.sin(a) * d * R * 0.85, rnd(1.0, 1.9));
+        else if (o.f !== null) G.fx.flameLick(p.x + Math.cos(a) * d * R0 * 0.8, o.f + 0.05, p.z + Math.sin(a) * d * R0 * 0.8, rnd(0.6, 1.2));
+      }
       // those in its heat are alight while they are in it
       if (G.enemies && born > 0.5) for (const e of G.enemies.inRadius(p, R0)) if (e.alive && !e.ally && Math.random() < dt * 11) { const r = (e.radius || 0.5) * 0.8, h = e.height || 1.8; G.fx.flameLick(e.pos.x + rnd(-r, r), e.pos.y + rnd(0.15, 0.85) * h, e.pos.z + rnd(-r, r), rnd(0.7, 1.1)); }
       if (o.f !== null && born > 0.6 && (!last || last.distanceTo(p) > 1.8)) { last = p.clone(); scorch(p.x, o.f, p.z, 2.6); }
@@ -372,7 +383,7 @@
     if (!G.scene) return;
     for (let n = dt * 40 * k; n > 0; n--) { if (n < 1 && Math.random() > n) break; const a = rnd(0, 6.283), d = Math.sqrt(Math.random()) * r, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; G.fx.flameLick(x, p.y + 0.08, z, rnd(0.55, 1) * (0.5 + 0.5 * k)); if (Math.random() < 0.3) mote(x, p.y + 0.1, z, rnd(-0.3, 0.3), rnd(0.7, 1.9), rnd(-0.3, 0.3), rnd(0.5, 1), rnd(0.015, 0.035), GOLD, 1.4, -0.2, 0.6); }
   };
-  PF.sunBurst = function (p, r, floor) {
+  PF.sunBurst = function (p, r, floor, R) {
     if (!G.scene || !p) return;
     const T = 0.42, D = 1.5, sh = put(ball(), snMat(1), 9), core = put(ball(), snMat(0), 8), on = floor !== null && floor !== undefined, y0 = on ? floor : p.y - 1.4, q = V(p.x, y0, p.z);
     const g = on ? ground(q, r, 4, GOLD) : null, w = on ? wall(q, 0, GOLD) : null, U1 = sh.material.uniforms, U2 = core.material.uniforms, S = G.fx.streak;
@@ -381,10 +392,13 @@
     for (let i = 0; i < 90; i++) { const a = rnd(0, 6.283), v = rnd(1, 9); mote(p.x + Math.cos(a) * 0.6, p.y + rnd(-0.8, 0.8), p.z + Math.sin(a) * 0.6, Math.cos(a) * v, rnd(0.5, 6), Math.sin(a) * v, rnd(0.8, 2.0), rnd(0.025, 0.06), GOLD, 1.7, 2.2, 1.3); }
     if (on) for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283, c = Math.cos(a), s = Math.sin(a); G.fx.norm.spawn(p.x + c * 1.4, floor + 0.15, p.z + s * 1.4, c * rnd(8, 14), rnd(0.3, 1.3), s * rnd(8, 14), rnd(0.9, 1.6), 0.6, rnd(1.6, 2.8), 0.36, 0.3, 0.23, 0.2, -0.15, 2.8); }
     for (let i = 0; i < 12; i++) { const a = rnd(0, 6.283), v = rnd(0.5, 2.6); G.fx.norm.spawn(p.x, p.y + rnd(-0.4, 0.6), p.z, Math.cos(a) * v, rnd(0.8, 2.4), Math.sin(a) * v, rnd(1.2, 2.2), 0.8, rnd(2.2, 3.4), 0.13, 0.11, 0.1, 0.26, -0.3, 1.6); }
-    run((t) => {
+    let acl = 0;
+    run((t, dt) => {
       const u = out3(t / T), f = r * u;
+      // (fire left standing over the ground as the wave goes out, thinning)
+      if (on) for (acl += dt * 150 * (1 - sm(0.3, 1.2, t)); acl > 1; acl--) { const a = rnd(0, 6.283), d = Math.sqrt(Math.random()) * f * 0.9; G.fx.flameLick(p.x + Math.cos(a) * d, floor + 0.05, p.z + Math.sin(a) * d, rnd(0.8, 1.7)); }
       sh.visible = t < T + 0.12; sh.position.copy(p); sh.scale.setScalar(Math.max(0.3, f)); U1.uA.value = 1.25 * (1 - sm(T * 0.35, T + 0.12, t)); U1.uW.value = -0.25 + 0.95 * sm(0, T + 0.12, t);
-      core.visible = t < 0.2; core.position.copy(p); core.scale.setScalar(1.7 + 1.5 * out3(t / 0.2)); U2.uW.value = 1; U2.uA.value = 1 - sm(0.03, 0.2, t);
+      core.visible = t < 0.2; core.position.copy(p); core.scale.setScalar(R || 1.2); U2.uW.value = 1; U2.uA.value = 1 - sm(0.03, 0.2, t);
       if (g) { const G0 = g.material.uniforms; G0.uF.value = f; G0.uA.value = 1.05 * Math.min(1, t / 0.03) * (1 - sm(0.45, D, t)); G0.uW.value = Math.exp(-t * 4); setWall(w, q, f, 1.9 - 1.0 * u, (1 - sm(0.55, 1, u)) * 0.9); }
       return t < D;
     }, () => { drop(sh); drop(core); drop(g); drop(w); });

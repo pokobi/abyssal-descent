@@ -119,6 +119,31 @@ try {
   // ---- the save, and the next area ----
   { set('gun', 0, -4); EN.upgrade(EN.list[0], true); set('fence', 3, -6); EN.list[0].hp = 77; S().scrap = 123; EN.choose('wall'); const o = JSON.parse(JSON.stringify(CL.keep())); clear(); P._cs = null; CL.back(o, 0); tick(0.05); const g = EN.list.find((m) => m.k === 'gun'), f = EN.list.find((m) => m.k === 'fence'); check(EN.scrap() === 123 && EN.cur().id === 'wall' && EN.list.length === 2 && g.up === 1 && g.hp === 77 && g.w.def.id === 's_wasp' && f.len === 8, 'a run taken up again: the store, the one chosen, both machines as they were');
     G.game.area++; tick(0.05); check(!EN.list.length && EN.scrap() === 123 + 20 + 15, `the next area: taken up by themselves (${EN.scrap()})`); with1('en_stock', () => { S().scrap = 50; G.game.area++; tick(0.05); check(EN.scrap() === 110, '朝の仕入れ: +60'); }); set('gun', 0, -4); EN.choose('gun'); CL.fresh(); check(EN.scrap() === 100 && EN.cur().id === 'gun', 'a lantern\'s restart: 100, the machine chosen kept'); G.game.area = 1; tick(0.05); check(!EN.list.length && EN.scrap() === 100, 'and nothing paid back for what stood before it'); }
+  // ---- its tag: what it does now, and what the next step makes of it, as it then is ----
+  for (const k of EN.KINDS.map((q) => q.id)) {
+    const m = set(k, 3, -4), a = EN.rows(m), said = a.filter((r) => r[2] !== null).map((r) => r[2]); S().scrap = 200; EN.upgrade(m); const b = EN.rows(m);
+    check(said.length > 0 && a.every((r, i) => (r[2] === null ? r[1] : r[2]) === b[i][1]), `${k}: ${a.map((r) => r[0] + ' ' + r[1] + (r[2] === null ? '' : ' > ' + r[2])).join(' / ')}`);
+    EN.upgrade(m); check(EN.rows(m).every((r) => r[2] === null) && EN.rows(m).slice(-1)[0][1] === String(m.max), `${k} at its best: ${EN.rows(m).map((r) => r[0] + ' ' + r[1]).join(' / ')}`);
+    let o = null; const s0 = G.ui.showInteract; G.ui.showInteract = (q) => { o = q; }; P.crouching = false; EN.prompt({ m }, { hit: () => false, down: () => false }); G.ui.showInteract = s0; check(o && /en-r/.test(o.stats) && !/undefined|NaN/.test(JSON.stringify(o)), `${k}: told on its tag`);
+    EN.recover(m);
+  }
+  // ---- turned before it is set down: an eighth with the sights' button, 15 degrees with the wheel, all the way round ----
+  {
+    const SC = G.SkillCast, I = G.input, near = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < 0.002, seen = new Set();
+    check(near(spotAt('wall', 0, -4, 0.7).yaw, P.yaw + 0.7), 'a wall stands at any angle');
+    if (SC && SC.now) {
+      S().scrap = 200; EN.choose('wall'); P.skills[0] = sk; sk.cd = 0; const aim0 = SC.aimAt; SC.aimAt = () => ({ p: new V3(at.x, at.y, at.z - 4), ok: true });
+      const T = G.Engineer.way('wall'), h0 = P.handsBlocked; P.handsBlocked = null; SC.take(sk, 0, T); const s = SC.now(); check(!!s && s.on, 'in hand');
+      const step = (right, wheel) => { G.game.frameN = (G.game.frameN | 0) + 1; I.mpressed[2] = right; I.wheel = wheel; G.abilities.update(1 / 60); I.mpressed[2] = false; I.wheel = 0; };
+      if (s && s.on) {
+        for (let i = 0; i < 8; i++) { step(true, 0); const q = SC.now(); if (q) seen.add(Math.round(q.rot * 180 / Math.PI) % 360); }
+        check(seen.size === 8, `the button: eight ways (${[...seen].join(' ')})`);
+        const r0 = SC.now() ? SC.now().rot : 9; step(false, -1); check(SC.now() && near(SC.now().rot, r0 + Math.PI / 12), 'the wheel: 15 degrees'); step(false, 1); step(false, 1); check(SC.now() && near(SC.now().rot, r0 - Math.PI / 12), 'and back'); check(SC.wheels(), 'the wheel is its own while it is in hand');
+        const y = P.yaw + SC.now().rot, n0 = EN.list.length; SC.loose(); tick(0.3); const m = EN.list[EN.list.length - 1]; check(EN.list.length > n0 && m.k === 'wall' && near(m.yaw, y), 'set down as it was shown'); check(!SC.wheels(), 'and the wheel is the weapons\' again');
+      }
+      SC.aimAt = aim0; P.handsBlocked = h0;
+    } else check(false, 'no SkillCast here');
+  }
   P.cls = 'soldier'; P._cs = null; tick(0.1); check(!EN.is() && EN.perform(sk) === false, 'no one else can');
   sk.lv = lv0;
 } catch (e) { console.log(e.stack); bad++; }

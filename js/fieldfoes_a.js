@@ -169,10 +169,10 @@
   K.fa_bone = Object.assign(SUB([boneLeap, boneCrawl]), { min: 4 });
 
   // ---------------------------------------------------------------- 大ガラス (古戦場)
-  const CROW = { R: 1.3, fall: 0.45, alt: 7, hang: 1.5, peck: 0.5, keep: 0.9, follow: 6.0 };
+  const CROW = { R: 1.3, fall: 0.45, alt: 7, hang: 1.5, peck: 0.5, keep: 0.9, follow: 6.0, sky: 13 };
   const crowSpear = {
     can(e, tgt, toT, d) {
-      if (d < 2 || d > 20) return null;
+      if (d < 2 || d > 20 || (e._sky > 0 && d < 9)) return null;
       const c = spotOf(tgt.pos); if (!c || !E.airOk(c.x, c.z) || !headroom(c, 0.4, 10)) return null;
       e._faTo = c; return Math.min(2.3, 0.7 + d / 12);
     },
@@ -200,10 +200,10 @@
       if (A.hp0 == null) { A.hp0 = e.hp; G.sfx.monster(e.pos, 'screech', e.def.pitch * 1.2, 1); G.sfx.whoosh(0.2, 1.6); }
       // before your face, a little to the side it came from
       const away = flat(e.pos.x - tgt.pos.x, e.pos.z - tgt.pos.z), gx = tgt.pos.x + away.x * CROW.keep, gz = tgt.pos.z + away.z * CROW.keep;
-      e.alt = U.damp(e.alt, 1.1, 6, dt);
+      if (!(e._sky > 0)) e.alt = U.damp(e.alt, 1.1, 6, dt);
       const dx = gx - e.pos.x, dz = gz - e.pos.z, l = Math.hypot(dx, dz);
       e.yaw = Math.atan2(-away.x, -away.z);
-      const mv = l > 0.15 ? { x: dx / l, z: dz / l, speed: Math.min(inWind ? 9 : CROW.follow, l / Math.max(dt, 0.05)), fly: true } : { x: 0, z: 0, speed: 0, fly: true };
+      const mv = l > 0.15 ? { x: dx / l, z: dz / l, speed: Math.min(e._sky > 0 ? CROW.sky : inWind ? 9 : CROW.follow, l / Math.max(dt, 0.05)), fly: true } : { x: 0, z: 0, speed: 0, fly: true };
       if (inWind) return mv;
       const s = A.t - A.wind;
       e.atk = 0.6 + 0.4 * Math.abs(Math.sin(s * 14));
@@ -213,7 +213,7 @@
         if (e.centerPos().distanceTo(tgt.eye) < 1.9 && E.reaches(e, tgt)) { hitP(e, tgt, e.dmg * 0.6, 'melee'); if (isP(tgt)) Pl().faBlind = 0.9; }
       }
       // shot at, left behind, or done: it flies off
-      if (e.hp < A.hp0 || d > 3.6 || s > CROW.hang) { e.alt = U.rand(3, 5); e.repoT = 0.8; endA(e); }
+      if (e.hp < A.hp0 || d > (e._sky > 0 ? 5 : 3.6) || s > CROW.hang) { e.alt = U.rand(3, 5); e.repoT = 0.8; endA(e); }
       return mv;
     },
   };

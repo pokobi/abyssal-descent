@@ -54,7 +54,7 @@
     for (const id of ['k_ash', 'k_icegrave', 'k_chain', 'h_chain', 'h_critchain', 'm_trail', 'x_frostaura', 'o_thunderjump', 'o_meleeshock', 'p_fire', 'p_frost', 'p_shock', 'z_storm', 'z_myth']) if (P.has(id)) return true;
     const st = P.stats || {};
     if (st.techShock > 0) return true;
-    for (const id of P.buffs ? P.buffs.keys() : []) if (/_(oh_burn|oh_frost|oh_shock|x_fire|x_frost)$/.test(id)) return true;
+    for (const id of P.buffs ? P.buffs.keys() : []) if (/_(oh_burn|oh_frost|oh_shock|x_fire|x_frost|x_burn)$/.test(id)) return true;
     return false;
   };
   EL.isElementBoon = (b) => !!b && (b.cat === 'attr' || /^s_elMastery_/.test(b.id));
@@ -73,7 +73,13 @@
     shockwave: 'wind',
     spikes: 'earth', quake: 'earth', groundpound: 'earth', meteor: 'earth', ult_meteor: 'earth',
   };
-  EL.skEl = (id) => (id && EL.SK[id]) || null;
+  // (a skill an augment turns to an element counts as one of it in everything: EL.TURNS)
+  EL.TURNS = { sk_missile: [['x_volt', 'volt']] };
+  const skm = (id) => (G.abilities && G.abilities.skm && G.player && G.player.buffs ? G.abilities.skm(id) : null);
+  EL.skEl = (id) => { if (!id) return null; const t = EL.TURNS[id], m = t && skm(id), r = m && t.find((x) => m[x[0]]); return r ? r[1] : EL.SK[id] || null; };
+  // the element a skill in hand shows (its picture, its mark): its own, or the one its augments lay on what it hits or leaves behind
+  const LAYS = [['oh_burn', 'fire'], ['x_burn', 'fire'], ['x_fire', 'fire'], ['oh_frost', 'ice'], ['x_frost', 'ice'], ['oh_shock', 'volt']];
+  EL.ofSlot = (sk) => { const id = sk && sk.def && sk.def.id; if (!id) return null; const e = EL.skEl(id), m = e ? null : skm(id), r = m && LAYS.find((x) => m[x[0]]); return e || (r ? r[1] : null); };
   // the element a gun / melee weapon carries: what it was born with, then one of its own (from an older run), then its 属性コア
   EL.isChaos = (w) => !!(w && w.atts && w.atts.core === 'c_chaos');
   EL.chaosFor = function (e) {

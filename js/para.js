@@ -232,14 +232,14 @@
     const pr = C.spawnProjectile({ kind: 'rocket', look: 'pa_missile', pos: at, vel: dir.multiplyScalar(MS.v), owner: 'player', dmg: o.dmg, radius: 0.35, life: 5, seek: way ? 0 : MS.seek, target: e,
       info: Object.assign({ src: 'skill', sk: SK, head: false, knock: 5 }, o.info),
       onHitEnemy: (t, hp) => {
-        if (G.vfx.paraHit) G.vfx.paraHit(hp, 1);
+        if (G.vfx.paraHit) G.vfx.paraHit(hp, 1, o.info && o.info.el);
         if (C.felled(t)) felled(o);
         if (m.x_fuel) PA.gain(MS.fuel * m.x_fuel);
         if (m.x_burn) burn(hp, MS.burnR, o.dmg * MS.burnK, SK);
         if (m.x_cluster) for (const q of G.enemies.inRadius(hp, MS.clus)) if (q !== t && q.alive && !q.ally) hurt(q, o.dmg * MS.clusK, q.centerPos());
         if (m.x_late && !o.late && !o.cast.late.has(t)) { o.cast.late.add(t); A.task(() => later(t, o), MS.late, SK); }
       },
-      onHitWorld: (wh) => { if (G.vfx.paraHit) G.vfx.paraHit(wh.point, 0.8); const q = wh.point.clone().addScaledVector(wh.normal, 0.15); C.explode(q, MS.wall, o.dmg * MS.wallK, Object.assign({ src: 'skill', sk: SK, noFx: true, los: true, small: true, knock: 3 }, o.info)); if (m.x_burn) burn(q, MS.burnR, o.dmg * MS.burnK, SK); },
+      onHitWorld: (wh) => { if (G.vfx.paraHit) G.vfx.paraHit(wh.point, 0.8, o.info && o.info.el); const q = wh.point.clone().addScaledVector(wh.normal, 0.15); C.explode(q, MS.wall, o.dmg * MS.wallK, Object.assign({ src: 'skill', sk: SK, noFx: true, los: true, small: true, knock: 3 }, o.info)); if (m.x_burn) burn(q, MS.burnR, o.dmg * MS.burnK, SK); },
     });
     if (pr && way) { let k = 0; const area = G.game.area; A.flow((dt) => {
       if (pr.life <= 0 || !C.projectiles.includes(pr) || G.game.area !== area) return false;

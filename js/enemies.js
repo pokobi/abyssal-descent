@@ -1494,8 +1494,8 @@
           // the dive: at where you will be when it gets there (your speed taken into it), only with a clear way for its body (else it
           // breaks off and flies round to you instead of diving into a wall or at the air where you stood); it bends after you a little on
           // the way, a wall stops it, and two misses in a row send it round to a better place first (no diving at nothing again and again)
-          if (inWind) { this.alt += dt * 2; return { x: -dirx, z: -dirz, speed: 3 }; }
-          const SW = E.SWOOP, c = this.centerPos();
+          if (inWind) { if (this._sky > 0) return E.skyAlong(this, tgt, dt); this.alt += dt * 2; return { x: -dirx, z: -dirz, speed: 3 }; }
+          const SW = this._sky > 0 ? E.SWOOP_UP : E.SWOOP, c = this.centerPos();
           if (!A.dir) {
             const d0 = c.distanceTo(tgt.eye), aim = tgt.eye.clone().addScaledVector(tgt.vel || V(), Math.min(0.8, d0 / SW.speed) * SW.lead);
             if (aim.distanceTo(c) > SW.speed * SW.dur * 0.95 || !this.flyClear(c, aim)) { end(SW.retry); this.repoT = SW.repo; return { x: 0, z: 0, speed: 0 }; }
@@ -1528,11 +1528,12 @@
           // it lifts a stone (shown in its hand, growing), cocks the arm back and throws it: a plain arcing shot you can sidestep
           if (inWind) {
             if (Math.random() < dt * 14) { const h = this.model.J.rock.getWorldPosition(V()); G.fx.dust(h, V(0, -1, 0), 0x8a8070, 1); }
+            if (this._sky > 0) return E.skyAlong(this, tgt, dt);
             return { x: 0, z: 0 };
           }
           if (!A.done) {
             A.done = true; this.atk = 1;
-            this.spit('rock', tgt, 21, 0.45, { dmgMul: 1.2, life: 4, from: this.model.J.rock.getWorldPosition(V()) });
+            this.spit('rock', tgt, this._sky > 0 ? 30 : 21, this._sky > 0 ? 0.9 : 0.45, { dmgMul: 1.2, life: 4, from: this.model.J.rock.getWorldPosition(V()) });
           }
           if (A.t - A.wind > 0.45) end();
           return { x: 0, z: 0 };
@@ -2560,6 +2561,7 @@
     if (ok(e.pos.x, e.pos.z) && !ok(nx, nz)) return false;
     e.pos.x = nx; e.pos.z = nz; return true;
   };
+  E.SWOOP_UP = { speed: 22, dur: 0.9, turn: 0.9, lead: 0.95, repo: 0.6, retry: 0.35 }; // (at one up in the air: skyhunt.js)
   E.SWOOP = { speed: 17, dur: 0.9, turn: 0.8, lead: 0.5, repo: 1.2, retry: 0.7 }; // (lead: how much of your speed it allows for: half, a dodge still works)
   E.REST = { n: 2, quiet: 20 };
   // may a walker stand at (x, z) at height y? Floor you can walk to from where you come in (the level's own check, w.reachMask), a wall

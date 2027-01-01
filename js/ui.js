@@ -326,7 +326,7 @@
   // tile icons: only touch the DOM when the icon really changes (the icon layer swaps characters for drawings)
   UI.setIc = (el, v) => { const ic = el.querySelector('.ic'); v = String(v); if (ic._v !== v) { ic._v = v; ic.textContent = v; } };
   // the element mark in a tile's corner (o: a skill / grenade / weapon, or null)
-  UI.setEl = (el, o) => { const e = (o && G.Elem && G.Elem.tagOf(o)) || null; if (el._elT === e) return; el._elT = e; const b = el.querySelector(':scope > .elb'); if (b) b.remove(); if (e) el.insertAdjacentHTML('beforeend', G.Elem.badge(e)); };
+  UI.setEl = (el, o) => { const e = (o && G.Elem && (typeof o === 'string' ? o : G.Elem.tagOf(o))) || null; if (el._elT === e) return; el._elT = e; const b = el.querySelector(':scope > .elb'); if (b) b.remove(); if (e) el.insertAdjacentHTML('beforeend', G.Elem.badge(e)); };
   // ---- the grenade launcher's round, under the ammo while one is in hand: the throwable chosen with T (it is what it fires), and how
   // many are left (∞ the 擲弾兵's fragmentation grenades; none: red). weapons.js W.glNext ----
   // 可変スコープ: its two powers beside the lens for a moment, as the eye comes to it and whenever it is switched - the one in use lit, by the
@@ -768,7 +768,7 @@
       if (!sk) { sClass(el, 'empty', true); UI.setIc(el, '·'); UI.setEl(el, null); setCd(el, 0, 0, false); sText(el._cnt || (el._cnt = el.querySelector('.cnt')), ''); if (el.hasAttribute('data-tip')) el.removeAttribute('data-tip'); continue; }
       sClass(el, 'empty', false);
       const face = (G.Priest && G.Priest.face(sk)) || (G.Engineer && G.Engineer.face(sk)); // (神聖魔法: the rite chosen)
-      UI.setIc(el, face ? face.icon : sk.def.icon); UI.setEl(el, sk.def);
+      UI.setIc(el, face ? face.icon : sk.def.icon); UI.setEl(el, G.Elem.ofSlot(sk));
       const ready = G.abilities.ready(sk);
       const held = !ready && G.abilities.lasting(sk) > 0; // (on you now, its wait not begun: lit, no number)
       sClass(el, 'active-on', held || !!(G.SkillCast && G.SkillCast.ending(sk))); // (its key again: its last blow - skillcast.js)

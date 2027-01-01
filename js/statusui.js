@@ -182,7 +182,7 @@
       nums: nums.concat(eff.filter((z) => !z.used).map((z) => ({ k: 'eff', lab: z.e[0], v: z.e[2], hi: z.hi, unit: z.e[3] === '倍' ? '' : z.e[3], dec: z.e[4] }))) };
     const ready = A.ready(sk), left = sk.maxCharges ? `${sk.charges}/${sk.maxCharges}` : ready ? 'READY' : `${Math.ceil(sk.cd)}秒`;
     return `<div class="sc ${ult ? 'ult' : ''}" style="--rc:${R(d.rarity)}">
-      <div class="sc-h"><span class="key">${key}</span><span class="ic">${d.icon}${G.Elem.badge(d)}</span><span class="nm">${esc(d.name)}${A.lvHTML(sk) ? `<b class="lv">${A.lvHTML(sk)}</b>` : ''}${ult ? '<em class="tag">ULT</em>' : ''}${G.Labels.html(d)}</span><span class="st ${ready ? 'ok' : ''}">${left}</span></div>
+      <div class="sc-h"><span class="key">${key}</span><span class="ic">${d.icon}${G.Elem.badge(G.Elem.ofSlot(sk))}</span><span class="nm">${esc(d.name)}${A.lvHTML(sk) ? `<b class="lv">${A.lvHTML(sk)}</b>` : ''}${ult ? '<em class="tag">ULT</em>' : ''}${G.Labels.html(d)}</span><span class="st ${ready ? 'ok' : ''}">${left}</span></div>
       <div class="sc-l">${line.concat(eff.filter((z) => !z.used).map((z) => `<span><label>${z.e[0]}</label>${effDv(z)}</span>`)).join('')}</div>
       <div class="sc-d">${desc}</div>${wayRow(d.id)}${skLegend}
       ${augs.length ? `<div class="sc-a">${augs.map(([id, n]) => { const b = G.BUFF_BY_ID[id]; return `<span ${UI.tipAttr(b)} style="--rc:${R(b.rarity)}">${b.icon}${n > 1 ? `<sub>${n}</sub>` : ''}</span>`; }).join('')}</div>` : ''}</div>`;

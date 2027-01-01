@@ -280,10 +280,10 @@
     for (const x of [-4.6, 4.6]) PR.brazier(w, X(x), 0, Z(H.z0 + 1.4), 1, false);
     for (const x of [24, 38, 52]) PR.torch(w, X(x), 3, Z(rg.z0), 'pz');
     for (const x of [31, 45]) PR.torch(w, X(x), 3, Z(rg.z1), 'nz');
-    // the banners of the difficulties cleared, on the north wall (extra: one for the highest level cleared, in its difficulty's name and colour)
+    // the banners of the difficulties cleared, on the north wall (extra, nightmare and abyss: one each, with the highest of its own levels cleared)
     const D = G.Run.DIFFS, ex = G.Run.topExtra();
     const flags = ['easy', 'normal', 'hard'].filter((k) => G.Run.cleared(k)).map((k) => [D[k].col, D[k].name]);
-    if (ex) { const lk = G.Run.look({ id: 'extra', lv: ex }); flags.push([lk.col, lk.label]); }
+    for (const [from, to] of [[1, 5], [6, 10], [11, 99]]) if (ex >= from) { const lk = G.Run.look({ id: 'extra', lv: Math.min(ex, to) }); flags.push([lk.col, lk.label]); }
     flags.forEach(([col, name], i) => {
       const x = H.x0 + 2 + i * 2.2;
       PR.banner(w, X(x), 6.2, Z(H.z0), 'pz', 2.8, col);

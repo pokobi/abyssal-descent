@@ -87,7 +87,7 @@
     for (let i = 0; i < 5; i++) G.fx.flame.spawn(b.x, b.y, b.z, back.x * rnd(2, 7) + rnd(-0.6, 0.6), back.y * rnd(2, 7) + rnd(-0.6, 0.6), back.z * rnd(2, 7) + rnd(-0.6, 0.6), rnd(0.07, 0.15), 0.18 * k, 0.05, 1.7, 0.95, 0.45, 1, 0, 2);
     G.fx.sparks(p, back, 5, 0xffc070, 6); JF.snd(k > 1 ? 'rocket' : 'launch', p);
   };
-  VX.paraHit = function (at, k) { const p = V(at.x, at.y, at.z); G.fx.explosion(p, 1.5 * (k || 1), 0xff9a40, { noSmoke: false, decal: false }); G.fx.sparks(p, null, 8, 0xffd080, 8); puff(p, V(0, 1, 0), 2, 5, 0.2, 0.9, 0.34, 0.24); JF.snd('hit', p); };
+  VX.paraHit = function (at, k, el) { const p = V(at.x, at.y, at.z), L = el && G.Elem && G.Elem.BY[el]; G.fx.explosion(p, 1.5 * (k || 1), L ? L.hex : 0xff9a40, { noSmoke: false, decal: false }); G.fx.sparks(p, null, L ? 16 : 8, L ? L.hex : 0xffd080, 8); puff(p, V(0, 1, 0), 2, 5, 0.2, 0.9, 0.34, 0.24); JF.snd('hit', p); };
   VX.paraLift = function (at) {
     const p = V(at.x, at.y, at.z), f = G.world.floorBelow(p.x, p.y + 0.3, p.z), y = f > -50 && p.y - f < 3 ? f + 0.06 : null;
     if (y !== null) { for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283 + rnd(-0.1, 0.1), v = rnd(4, 9); G.fx.norm.spawn(p.x + Math.cos(a) * 0.4, y, p.z + Math.sin(a) * 0.4, Math.cos(a) * v, rnd(0.2, 1), Math.sin(a) * v, rnd(0.7, 1.4), 0.16, rnd(0.8, 1.5), 0.5, 0.47, 0.42, 0.34, -0.06, 2.4); } }

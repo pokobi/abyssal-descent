@@ -998,16 +998,15 @@
   }
 
   // the rods the banners of the cleared difficulties hang from (banners(): the cloths), north wall, west of the stele
-  const BAN = { xs: [-16.2, -14.15, -12.1, -10.05], y: 4.6, len: 2.2 };
+  const BAN = { xs: [-17.15, -15.7, -14.25, -12.8, -11.35, -9.9], y: 4.6, len: 2.2 };
   function banners0(w, B, A, box) {
-    const z = A.hall.z0, D = ['easy', 'normal', 'hard', 'extra'];
+    const z = A.hall.z0;
     for (let i = 0; i < BAN.xs.length; i++) {
       const x = BAN.xs[i];
       B.geo('iron', G.Props.PG.cyl8, M4(x, BAN.y, z + 0.16, [0.02, 1.3, 0.02], 0, 0, HX), { tint: [0.45, 0.42, 0.38] });
       for (const e of [-1, 1]) { B.geo('iron', G.Props.PG.sph, M4(x + e * 0.67, BAN.y, z + 0.16, [0.035, 0.035, 0.035]), { tint: [0.55, 0.48, 0.38] }); lay3(B, [part('iron', [rod([0, 0, 0], [0, 0, 0.17], 0.012, 5), cb(0.05, 0.1, 0.012, 0.003, 0, 0, 0.006)], 3, [0.45, 0.42, 0.38])], M4(x + e * 0.52, BAN.y, z)); }
       // the plate under each: blank iron until the banner over it is earned (banners() writes on it)
       box('iron', x - 0.36, 1.86, z, x + 0.36, 2.1, z + 0.025, { uv: 1, tint: [0.3, 0.28, 0.26], grad: false });
-      void D;
     }
   }
 
@@ -2095,8 +2094,8 @@
   };
 
   // ---------------- the banners of the difficulties cleared: banners(clears, w) ----------------
-  // One cloth on each rod of the north wall for each difficulty cleared (clears: G.Run.rec(); extra: its highest level cleared, shown
-  // as its difficulty - extra / nightmare / abyss, G.Run.look: its cloth, its crowns, the notches of its levels and the level), its name let into the iron plate under it. Called again, it puts up
+  // One cloth on each rod of the north wall for each difficulty cleared (clears: G.Run.rec(); extra, nightmare and abyss hang apart, each
+  // with the highest of its own levels cleared, G.Run.look: its cloth, its crowns, the notches of its levels and the level), its name let into the iron plate under it. Called again, it puts up
   // the ones cleared since. Returns the group (w._lookBanners)
   const DIFF = { easy: { bg: '#38452f', k: 1 }, normal: { bg: '#6a5124', k: 2 }, hard: { bg: '#5a1c15', k: 3 }, extra: { bg: '#1e2738', k: 0 } };
   const xlook = (lv) => (G.Run && G.Run.look ? G.Run.look({ id: 'extra', lv }) : null);
@@ -2172,8 +2171,10 @@
     const grp = new THREE.Group(); grp.name = 'lobby_banners'; grp.position.set(A.ox, 0, A.oz); grp.userData.cloth = [];
     let ex = 0; for (let n = 1; n <= ((G.Run && G.Run.XMAX) || 11); n++) if (clears['extra' + n]) ex = n;
     const pg = G.GFX && G.GFX.propGeo ? G.GFX.propGeo('banner') : null;
-    ['easy', 'normal', 'hard', 'extra'].forEach((id, i) => {
-      const lv = id === 'extra' ? ex : 0; if (id === 'extra' ? !ex : !clears[id]) return;
+    const hung = ['easy', 'normal', 'hard'].map((id) => (clears[id] ? [id, 0] : null));
+    for (const [from, to] of [[1, 5], [6, 10], [11, 99]]) hung.push(ex >= from ? ['extra', Math.min(ex, to)] : null);
+    hung.forEach((f, i) => {
+      if (!f) return; const id = f[0], lv = f[1];
       const x = BAN.xs[i], geo = pg ? pg[0].g : new THREE.PlaneGeometry(1.1, 1, 1, 8).translate(0, -0.5, 0);
       const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: bannerTex(id, lv), roughness: 0.96, side: THREE.DoubleSide }));
       // (the abyss's hangs longer, down to its plate, and a little wider: the top of the wall)

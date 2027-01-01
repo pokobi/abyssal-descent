@@ -65,7 +65,7 @@
   add('t_quick', '早業', '🤹', 'uncommon', 'trade', 'リロード速度+50%、装弾数-20%。', { mods: { reloadSpeed: 0.5, magSize: -0.2 } });
   add('t_sniper', '狙撃の構え', '🔭', 'rare', 'trade', 'ADS中の与ダメージ+30%、腰だめ射撃の拡散+40%。', { mods: { adsDmg: 0.3, hipSpread: 0.4 } });
   add('t_miser', '守銭奴', '💰', 'uncommon', 'trade', 'コイン獲得量+40%、ショップの価格+15%。', { mods: { coinMul: 0.4, shopDiscount: -0.15 } });
-  add('t_gamble', '博打打ち', '🎲', 'rare', 'trade', '会心率+15%、会心ダメージ-20%。', { mods: { critChance: 0.15, critMul: -0.2 } });
+  add('t_gamble', '博打打ち', '🎲', 'rare', 'trade', '会心ダメージ+150%、会心率-10%。', { mods: { critMul: 1.5, critChance: -0.1 } });
   add('t_overclock', 'オーバークロック', '🔥', 'rare', 'trade', 'スキルのクールタイム-25%、最大HP-20。', { mods: { cdr: 0.25, maxHp: -20 } });
   add('t_tank', '城壁', '🏰', 'uncommon', 'trade', '被ダメージ-7%、移動速度-8%。', { mods: { armor: 0.07, moveSpeed: -0.08 } });
   add('t_junkie', '興奮剤', '💊', 'uncommon', 'trade', '連射速度+20%・移動速度+10%、被ダメージ+10%。', { mods: { fireRate: 0.2, moveSpeed: 0.1, armor: -0.1 } });

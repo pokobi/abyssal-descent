@@ -255,7 +255,7 @@
       const hb = G.Classes ? G.Classes.baseHp(this) : BASE.maxHp;
       s.maxHp = Math.max(10, Math.round((hb + (s.maxHp - BASE.maxHp + (this.permMaxHp || 0)) * hb / 100) * Math.max(0.2, 1 + s.maxHpPct)));
       s.cdr = Math.min(0.6, s.cdr);
-      s.critChance = Math.min(1, s.critChance);
+      s.critChance = Math.max(0, Math.min(1, s.critChance));
       s.hpRegen = Math.max(0, s.noRegen > 0 ? tempRegen : s.hpRegen);
       s.healMul = Math.max(-0.75, s.healMul);   // (stacked heal cuts never take healing away whole)
       return s;

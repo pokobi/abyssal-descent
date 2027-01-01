@@ -309,6 +309,8 @@
     const not = new Set(); for (let i = 0; i < 6; i++) { const e = E.nearest(o, r + 1, not); if (!e) return null; if (can(e)) return e; not.add(e); }
     return null;
   }
+  // 頭部照準: where its head is, if that can be seen from o and the gun's shots know a head from a body (null: aimed at as ever)
+  const headOf = (e, o, s) => { if (!skm().x_head || s.flame || (s.proj && s.proj.explode) || e.shield > 0) return null; const h = (e.hitW || []).find((x) => x.part === 'head'); return h && h.w && G.world.los(o, h.w) ? h.w : null; };
   const PLAIN = { echoShot: 0, critChain: 0, forceCrit: false, ck: null, soulAmmo: 0, onHit: null, focusShot: 0, sk: null, hush: 0, hitBlast: null, beam: 0, headRush: 0, guided: true, ricochet: 0, underGL: 0, killMag: 0, glRound: null, goldShot: false };
   function shoot(m, s, dir) {
     const W = G.weapons, o = eye(m), mz = FX().muzzle ? FX().muzzle(m) : o.clone().addScaledVector(dir, 0.7), n = s.pellets || 1;
@@ -341,6 +343,7 @@
     const e = m.tg; let on = false; const dir = V();
     if (e) {
       const o = eye(m), sp = s.proj ? G.weapons.projSpeed(m.w, s) : 0, at = s.proj ? C.aimAt(e, o, sp).clone() : e.centerPos().clone();
+      { const h = headOf(e, o, s); if (h) at.add(V(h.x, h.y, h.z).sub(e.centerPos())); }
       if (s.proj && s.proj.grav) { const t = at.distanceTo(o) / Math.max(1, sp); at.y += 0.5 * s.proj.grav * G.gravK() * t * t; }
       dir.copy(at).sub(o).normalize();
       const y = Math.atan2(-dir.x, -dir.z), p = Math.asin(U.clamp(dir.y, -1, 1)), k = Math.min(1, dt * EN.GUN.turn), dy = U.wrapAngle(y - m.ay); m.ay += dy * k; m.ap += (p - m.ap) * k;

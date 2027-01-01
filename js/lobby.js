@@ -88,9 +88,9 @@
   };
   const POWERS = [1, 7, 14, 21];
   const DUMMY_BASE = 100; // (the hp of an ordinary foe of the first area before the depth's growth: between a skeleton and a beetle)
-  // inf: the range's 弾を減らさない (off by default: the hall's guns run dry and reload as in a run); nocd: its クールタイムなし (every wait
-  // after a use gone at once: rules() below). Like the rest, kept for this page only
-  const range = { kind: 'plain', power: 1, inf: false, nocd: false };
+  // inf: the range's 弾を減らさない (off by default: the hall's guns run dry and reload as in a run); nocd: its クールタイムなし (on by default:
+  // every wait after a use is HALL_CD at most; off, each is as long as in a run: rules() below). Like the rest, kept for this page only
+  const range = { kind: 'plain', power: 1, inf: false, nocd: true };
   // what a foe of area n of the chosen difficulty has (enemies.js: level growth, runplan.js hpMul, game.js setupObjective's toughness)
   L.dummyHp = function (n) {
     const R = G.Run, lv = R.enemyLv(n) - 1, f = (1 + 0.11 * lv) * Math.pow(1.015, lv), tough = Math.min(1.3, 1.14 + n * 0.006);
@@ -853,12 +853,12 @@
   function orderDealt() { const a = arrOf(P()); ordWas = JSON.stringify(a); ordSet = setOf(a); }
 
   // ---------------- the rules of the hall (13.8) ----------------
-  // Every wait after a use is HALL_CD seconds at most here: the skills (a charge skill gets one charge back a second), the ultimate, the
+  // With the range's クールタイムなし (on by default) every wait after a use is HALL_CD seconds at most here: the skills (a charge skill gets one charge back a second), the ultimate, the
   // grapple, the pile driver, the guard's gauge (full again once nothing has been blocked for that long). Shorter ones are left as they are.
   // The HUD's rings measure against it too (ui.js L.cdCap). The run starts from nothing of it: Player.resetRun (game.js startRun)
   const HALL_CD = 1;
   L.HALL_CD = HALL_CD;
-  L.cdCap = (max) => (L.active ? Math.min(max, HALL_CD) : max);
+  L.cdCap = (max) => (L.active && range.nocd ? Math.min(max, HALL_CD) : max);
   // the guns: as in a run, unless the range's 弾を減らさない is on
   function ammoRule() {
     const Pl = P(), on = !!(Pl.devMods && Pl.devMods.infAmmo);
@@ -870,12 +870,11 @@
     const Pl = P();
     if (Pl.hp < Pl.stats.maxHp) Pl.hp = Pl.stats.maxHp;
     ammoRule();
+    if (!range.nocd) return;
     for (const s of Pl.skills) if (s && s.cd > HALL_CD) s.cd = HALL_CD;
     if (Pl.grappleCd > HALL_CD) Pl.grappleCd = HALL_CD;
     if (Pl.pileCd > HALL_CD) Pl.pileCd = HALL_CD;
     const gd = G.weapons.gd; if (gd && gd.g < 1 && gd.rest > HALL_CD) gd.g = 1;
-    // クールタイムなし: no wait at all (the skills and their charges, the ultimate, the grapple, the pile driver), as the developer's switch does
-    if (range.nocd) { for (const s of Pl.skills) if (s) { s.cd = 0; if (s.maxCharges) s.charges = s.maxCharges; } Pl.grappleCd = 0; Pl.pileCd = 0; }
   }
   // the throwables are not used up here (abilities.js A.grenSpend)
   { const A = G.abilities, gs = A && A.grenSpend; if (gs) A.grenSpend = function (id) { if (L.active) return; return gs.call(this, id); }; }

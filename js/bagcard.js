@@ -19,11 +19,18 @@
   // 'l' lit from below, 'b' the same brighter
   const SYM = {}; let host = null, count = 0;
   const LIT = { l: ['#EFE9DC', '#D9D2C4', '#A89F90'], b: ['#FBF6EA', '#F7E7C4', '#EDB65E'] };
+  function soft(h) {
+    const n = parseInt(h, 16), c = [n >> 16, (n >> 8) & 255, n & 255].map((x) => x / 255), hi = Math.max(...c), lo = Math.min(...c), d = hi - lo, l = (hi + lo) / 2;
+    const hue = !d ? 40 : hi === c[0] ? ((c[1] - c[2]) / d + 6) % 6 * 60 : hi === c[1] ? ((c[2] - c[0]) / d + 2) * 60 : ((c[0] - c[1]) / d + 4) * 60, s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+    return `hsl(${Math.round(hue)},${Math.round(8 + s * 52)}%,${Math.round(44 + 46 * Math.min(1, l * 1.15))}%)`;
+  }
   function symbol(key, how) {
     const k0 = how + key; if (SYM[k0]) return SYM[k0];
     let s = G.Icons && G.Icons.svg(key); if (!s) return '';
     s = s.slice(s.indexOf('>') + 1, s.lastIndexOf('</svg>')).replace(/<g fill="#0b0806"[\s\S]*?<\/g>/, '');
-    if (how) s = s.replace(/fill="url\(#gxg([0-9a-fA-F]{6})\)"/g, (m, h) => { const n = parseInt(h, 16), l = ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255; return `fill="${how === 'm' ? 'currentColor' : `url(#ibs-${how})`}" fill-opacity="${Math.min(1, 0.45 + 0.75 * l).toFixed(2)}"`; });
+    // ('w': in its own colours, but flat and light as the HUD's pictures are - the darkest paint still read on the dark)
+    if (how === 'w') s = s.replace(/url\(#gxg([0-9a-fA-F]{6})\)/g, (m, h) => soft(h));
+    else if (how) s = s.replace(/fill="url\(#gxg([0-9a-fA-F]{6})\)"/g, (m, h) => { const n = parseInt(h, 16), l = ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255; return `fill="${how === 'm' ? 'currentColor' : `url(#ibs-${how})`}" fill-opacity="${Math.min(1, 0.45 + 0.75 * l).toFixed(2)}"`; });
     if (!host) {
       host = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); host.setAttribute('aria-hidden', 'true'); host.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
       host.innerHTML = '<defs>' + Object.keys(LIT).map((n) => `<linearGradient id="ibs-${n}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="512"><stop offset="0" stop-color="${LIT[n][0]}"/><stop offset=".6" stop-color="${LIT[n][1]}"/><stop offset="1" stop-color="${LIT[n][2]}"/></linearGradient>`).join('') + '</defs>';

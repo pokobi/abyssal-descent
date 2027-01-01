@@ -82,17 +82,18 @@ window.G = window.G || {};
   const NL = String.fromCharCode(10);
   const NUM = /([+\-−＋]?\d+(?:\.\d+)?(?:%|％|秒|m|体|個|本|倍|回(?!復)|発|枚|エリア)?)/g;
   // stats where a HIGHER value is worse for whoever has it (so a minus is the good direction)
-  const LOWER_BETTER = /(クールタイム|CT|被ダメージ|被弾|反動|拡散|ブレ(?!イク)|リロード時間|装填時間|間隔|消費|コスト|価格|費用|待機|チャージ時間|回転開始時間|ディレイ|状態異常の持続|落下ダメージ|自分に付く|重さ|重量|発動までの時間|隙|硬直|詠唱時間|発動時間|溜め時間|準備時間|使用時間|持ち替え時間|ため時間|耐久の減り|巻く時間|飲む時間|導火線|横の振れ|跳ね上がり|積み重なり)/;
+  const LOWER_BETTER = /(クールタイム|CT|被ダメージ|被弾|反動|拡散|ブレ(?!イク)|リロード時間|装填時間|間隔|消費|コスト|価格|費用|待機|チャージ時間|回転開始時間|ディレイ|状態異常の持続|落下ダメージ|自分に付く|重さ|重量|発動までの時間|隙|硬直|詠唱時間|発動時間|溜め時間|準備時間|使用時間|持ち替え時間|ため時間|耐久の減り|巻く時間|飲む時間|導火線|狙う時間|持ち替えの時間|蘇生の時間|横の振れ|跳ね上がり|積み重なり)/;
   // words just before the number that turn it round: "クールタイム短縮+8%" is a gain, "被ダメージ軽減+10%" too
   const REDUCER = /(短縮|軽減|減少|低減|カット|耐性|削減)$/;
   const SEP = /[・、。,，／\n]/; // (／ splits "ナイフ：攻撃の間隔-15%／斧：重撃の範囲+50%")
   // sent = the sentence from its start to the number (a "、" may stand between the foe and what is done to it), foe = the text tells of a foe throughout (the codex)
   U.numTone = (before, whole, after, sent, foe) => {
     sent = sent || before;
+    if (/^\s*最大\s*$/.test(before)) before = sent; // ("1発につき-10%・最大-65%", its two halves on two lines)
     // a number in brackets right after another one ("被ダメージ+25%（ボスは+15%）") reads like that one: drop the earlier number and the bracket
     // (and one straight after a separator, "クールタイム-3%／-6%／-10%", like the one before it)
     const bits = before.split(SEP);
-    while (bits.length > 1 && !bits[bits.length - 1].trim()) { bits.pop(); bits[bits.length - 1] = bits[bits.length - 1].replace(/[+\-−＋]?\d+(?:\.\d+)?[%％秒m]?\s*$/, ''); }
+    while (bits.length > 1 && /^\s*(最大)?\s*$/.test(bits[bits.length - 1])) { bits.pop(); bits[bits.length - 1] = bits[bits.length - 1].replace(/[+\-−＋]?\d+(?:\.\d+)?[%％秒m]?\s*$/, ''); }
     // ("コイン3枚を消費して威力+120%": what is paid is not what is raised)
     const clause = bits.pop().replace(/[+\-−＋]?\d+(?:\.\d+)?[^\d（]*（[^）]*$/, '').replace(/^.*を消費して/, '');
     const near = clause.slice(-10);
@@ -108,7 +109,7 @@ window.G = window.G || {};
     if (REDUCER.test(near.replace(/[\s:：]+$/, ''))) return 'up'; // reducing a bad thing (as a gain) written "+"
     // "受けるダメージ" on a foe (a mark, a weakness) is a gain; on the player it is a loss
     // (so is 被ダメージ put on a foe: "命中した敵に被ダメージ+60%", "浴びた敵は20秒間被ダメージ+40%", "被ダメージ+60%の刻印" - not "敵からの被ダメージ", which is yours)
-    const foeTakes = (/受けるダメージ/.test(clause) && /(敵|刻印|弱点)/.test(whole)) || (/被ダメージ\s*$/.test(clause) && (/敵(は|に|を)/.test(clause) || /^の刻印/.test(after || '')));
+    const foeTakes = (/受けるダメージ/.test(clause) && /(敵|刻印|弱点)/.test(whole)) || (/アーマーブレイク/.test(whole) && /(^|から\s*)?被ダメージが|^\s*から\s*$|被ダメージ\s*$/.test(clause)) || (/被ダメージ\s*$/.test(clause) && (/敵(は|に|を)/.test(clause) || /^の刻印/.test(after || '')));
     if (foeTakes) lower = false;
     // for a foe's own stat a higher value is worse for the player, except the rate at which it acts (interval / cooldown), where lower is worse
     if (enemy && !foeTakes) lower = !lower;

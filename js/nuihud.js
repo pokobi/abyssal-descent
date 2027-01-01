@@ -487,8 +487,11 @@
 
   // ---------------- the wheels ----------------
   // (of each part the outer rim alone is drawn as a line; the light in the one pointed at comes in from that rim)
+  // (the pictures in them are drawn as the HUD's are, flat and light; but each in its own colours: by these a can is told from a can)
+  const inFlat = (d, q) => { for (const e of d.querySelectorAll(q)) { const t = e.textContent; if (!t || e._bn) continue; const h = N.icon(t, 'w'); if (/<svg/.test(h)) { e.innerHTML = h; e._bn = true; } } };
   let wlN = 0;
   function dress(d) {
+    inFlat(d, '.iw-it > span');
     const segs = [...d.querySelectorAll('.iw-seg')], n = segs.length, svg = d.querySelector('.iw-svg'); if (!n || !svg) return d; const id = 'nh-wl' + (++wlN % 4) + '-';
     svg.insertAdjacentHTML('afterbegin', '<defs>' + segs.map((_, i) => { const a = -Math.PI / 2 + i * Math.PI * 2 / n; return `<radialGradient id="${id}${i}" gradientUnits="userSpaceOnUse" cx="${(Math.cos(a) * 196).toFixed(1)}" cy="${(Math.sin(a) * 196).toFixed(1)}" r="128"><stop offset="0" stop-color="#EDB45E" stop-opacity=".78"/><stop offset=".55" stop-color="#8A5A24" stop-opacity=".62"/><stop offset="1" stop-color="#17130e" stop-opacity=".84"/></radialGradient>`; }).join('') + '</defs>');
     segs.forEach((s, i) => { s.style.setProperty('--wl', `url(#${id}${i})`); s.style.setProperty('--al', (190 * Math.PI * 2 / n - 12.4).toFixed(1)); });
@@ -527,7 +530,7 @@
 
   // (the wheel's: what the one looked at does stands under it, whole)
   const move0 = UI.itemWheelMove;
-  UI.itemWheelMove = function () { const r = move0.apply(this, arguments), d = UI._iw && UI._iw.el.querySelector('.iw-desc'); if (d) { const t = tidy(d.textContent); if (t !== d.textContent) d.textContent = t; } return r; };
+  UI.itemWheelMove = function () { const r = move0.apply(this, arguments), d = UI._iw && UI._iw.el.querySelector('.iw-desc'); if (d) { const t = tidy(d.textContent); if (t !== d.textContent) d.textContent = t; } if (UI._iw) inFlat(UI._iw.el, '.iw-side span'); return r; };
   const wheel0 = UI.itemWheel, whtml0 = UI.wheelHtml;
   UI.itemWheel = function () { const r = wheel0.apply(this, arguments); if (UI._iw) dress(UI._iw.el); H.wake(4000); return r; };
   UI.wheelHtml = function () { const d = document.createElement('div'); d.innerHTML = whtml0.apply(this, arguments); return dress(d).innerHTML; };

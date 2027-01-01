@@ -82,7 +82,7 @@ try {
     P.frzGrace = 0; check(!El.canFreeze(), 'no ice under 洗礼'); P._immT = 0; check(El.canFreeze(), 'and ice again without it');
   }
   // ---- the hall: クールタイムなし spends nothing, every target felled gives 信仰 ----
-  { const t0 = G.game.time, last = G.Classes.last; G.game.time = Math.max(100, t0); G.Classes.last = () => 'priest'; P.temps.clear(); G.Lobby.enter({ quiet: true }); G.game.state = 'playing'; const s2 = P.skills[1], T = G.Lobby.dummies()[0];
+  { const t0 = G.game.time, last = G.Classes.last; G.game.time = Math.max(100, t0); G.Classes.last = () => 'priest'; P.temps.clear(); G.Lobby.enter({ quiet: true }); check(G.Lobby.range().nocd, 'クールタイムなし is on by default'); G.Lobby.setRange({ nocd: false }); G.game.state = 'playing'; const s2 = P.skills[1], T = G.Lobby.dummies()[0];
     const fell = (o) => { S().faith = 50; T.update(1 / 60); T.hp = 1; C.damageEnemy(T, 1e4, o); return PR.faith(); };
     check([{ src: 'bullet', weapon: P.weapon }, { src: 'melee', weapon: P.melee }, { src: 'explosion' }, { src: 'melee', proc: true }].every((o) => fell(o) === 55), 'a target felled gives 5'); G.game.time += 20; check(fell({ src: 'dot' }) === 55, 'and one that a fire fells long after');
     tick(0.5); S().faith = 10; PR.choose('heal'); check(!A.ready(s2), 'too little 信仰 in the hall as in a run'); G.Lobby.setRange({ nocd: true }); const r = PR.perform(s2); tick(0.5); check(r && PR.faith() === 10 && PR.cost('bless') === 0, 'クールタイムなし: performed, nothing spent'); G.Lobby.setRange({ nocd: false }); check(PR.cost('bless') === 35, 'and spent again without it'); G.Classes.last = last; }

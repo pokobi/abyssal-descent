@@ -282,7 +282,7 @@
   // ---------------- 爆撃 ----------------
   // B: what is going on of it: { t (s left), n (rockets left), max, dmg, r, cd, k (which side next), ext (s given), m, base (the height it goes to) }
   let B = null;
-  const BR = (PA.BR = { gap: 0.3, v: 46, up: 4.5, burnT: 3, burnK: 0.12, side: 0.16, sideK: 0.45, ext: 0.5, extMax: 4, cut: 3, nukeR: 10, nukeK: 5, climb: 6.5, take: 0.4 });
+  const BR = (PA.BR = { gap: 0.3, v: 46, up: 4.5, burnT: 3, burnK: 0.12, side: 0.16, sideK: 0.45, ext: 0.5, extMax: 4, cut: 3, nukeR: 10, nukeK: 5, climb: 6.5, take: 0.4, stop: 0.6 });
   PA.bomb = () => B;
   PA.bombing = () => !!B && !!P() && !P().dead;
   // (the launcher is carried while there are rockets, and until the last has kicked - or may still bring more back, 連鎖 - then the gun is taken up again, floating or not)
@@ -364,6 +364,9 @@
     if (G.ParaFx) G.ParaFx.snd('bombEnd');
     nuke(b);
   }
+  // (its key once more: over at once, as when its time is up; its cooldown runs from there)
+  PA.stop = () => { if (!PA.bombing() || B.el < BR.stop) return false; B.t = 0; return true; };
+  { const k0 = A.key; A.key = function (sk) { if (sk && sk.id === UL && PA.bombing()) { PA.stop(); return; } return k0.apply(this, arguments); }; }
   // (the trigger of the gun in hand is the rockets' while there are any: as 連続射撃's is - weapons.js W.rapidLeft, W.rapidRun)
   { const W = G.weapons, l0 = W.rapidLeft, r0 = W.rapidRun, pod = { n: 0, max: 0, pod: true };
     W.rapidLeft = function () { const p = P(); if (p && armed() && p.weapon && !p.meleeMode) { pod.n = B.n; pod.max = B.max; return pod; } return l0.apply(W, arguments); };
@@ -441,14 +444,15 @@
     const hud = document.getElementById('hud'); if (!hud) return;
     if (!rk || !rk.isConnected) {
       rk = document.createElement('div'); rk.id = 'bombrack';
-      rk.innerHTML = '<svg viewBox="-150 -20 300 40" class="bk-row"></svg><b class="bk-n"></b><div class="bk-bar"><i class="bk-time"></i></div><b class="bk-sec"></b>';
-      hud.appendChild(rk); const q = (c) => rk.querySelector(c); rk._n = q('.bk-n'); rk._s1 = q('.bk-sec'); rk._row = q('.bk-row'); rk._time = q('.bk-time');
+      rk.innerHTML = '<svg viewBox="-150 -20 300 40" class="bk-row"></svg><b class="bk-n"></b><div class="bk-bar"><i class="bk-time"></i></div><b class="bk-sec"></b><span class="bk-stop"><kbd></kbd>キャンセル</span>';
+      hud.appendChild(rk); const q = (c) => rk.querySelector(c); rk._n = q('.bk-n'); rk._s1 = q('.bk-sec'); rk._row = q('.bk-row'); rk._time = q('.bk-time'); rk._key = q('kbd');
     }
     const max = Math.max(b.max, b.n); if (rk._max !== max) { rk._max = max; rk._row.innerHTML = rockets(max); rk._at = null; }
     if (rk._b !== b || rk._at !== b.n) {
       const L = rk._row.children; for (let i = 0; i < L.length; i++) cls(L[i], 'bk-gone', i >= b.n);
       rk._b = b; rk._at = b.n; txt(rk._n, String(b.n)); cls(rk, 'low', b.n <= 3); cls(rk, 'out', b.n <= 0);
     }
+    txt(rk._key, I.skillKey(0));
     wid(rk._time, U.clamp(b.t / b.T, 0, 1) * 100); txt(rk._s1, Math.max(0, b.t).toFixed(1)); cls(rk, 'late', b.t <= 2.5); cls(rk, 'on', true);
   };
 

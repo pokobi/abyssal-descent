@@ -36,7 +36,7 @@
       for (const b of s.querySelectorAll('.nl-kind')) b.classList.toggle('on', b.dataset.kind === c.kind);
       for (const b of s.querySelectorAll('.nl-pow')) b.classList.toggle('on', +b.dataset.pow === c.power);
       for (const b of s.querySelectorAll('.nl-sw')) b.classList.toggle('set', !!c[b.dataset.sw]);
-      const t = c.nocd ? '' : `最大${L.HALL_CD}秒`, e = s.querySelector('[data-sw=nocd] > span'); if (e.textContent !== t) e.textContent = t;
+      const t = c.nocd ? `最大${L.HALL_CD}秒` : '', e = s.querySelector('[data-sw=nocd] > span'); if (e.textContent !== t) e.textContent = t;
     };
     s.onclick = (e) => {
       const b = e.target.closest('button'); if (!b) return; const c = L.range();

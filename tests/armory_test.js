@@ -5,7 +5,7 @@
 //   2  its screen: four tabs, what the codex does not hold shown as ？？？ and not to be chosen, what does not fit a weapon dimmed with why
 //   3  worn: a gun of the codex at a raised rarity on key 2 with a part on it, another melee weapon, a skill in a slot, the class's 秘伝 (one of
 //      each volume, another class's not taken); the gun fires; the codex is not written by any of it
-//   4  クールタイムなし: no wait at all while on (the skills, the grapple); off again, the hall's short wait
+//   4  クールタイムなし: a second at most while on (the skills, the grapple); off again, the wait of a run
 //   5  kept: the set comes back with one press after a reload (the hall itself deals the class's kit); 初期装備に戻す gives the kit back
 //   6  nothing leaves the hall: down the lift, 続きから, 同じ条件でもう一度 - each run starts with the class's kit, no 秘伝, waits as in a run;
 //      back in the hall the kit is the class's
@@ -107,9 +107,9 @@ const SETUP = `G.save.data.settings.volume = 0; G.save.data.settings.lobbyAsked 
     const n1 = await J('const P = G.player; return { cd: P.skills.map((s) => s && +s.cd.toFixed(2)), gr: P.grappleCd };');
     await p.eval('G.Lobby.setRange({ nocd: false }); const P = G.player; P.skills[2].cd = 9; P.skills[0].cd = 30; 1'); await p.frames(4);
     const n2 = await J('const P = G.player; return { cd: P.skills.map((s) => s && +s.cd.toFixed(2)), cap: G.Lobby.HALL_CD };');
-    check(ncd === 1 && n1.cd.every((c) => c === null || c === 0) && n1.gr === 0 && n2.cd[2] > 0 && n2.cd[2] <= n2.cap && n2.cd[0] > 0, '4.1', 'クールタイムなし on: no wait at all; off: the hall\'s short wait', { on: n1, off: n2 });
+    check(ncd === 1 && n1.cd.every((c) => c === null || c <= n2.cap) && n1.gr <= n2.cap && n2.cd[2] > 8 && n2.cd[0] > 29, '4.1', 'クールタイムなし on: a second at most; off: the wait of a run', { on: n1, off: n2 });
     // (the range's screen has the row and the way to the rack)
-    const rs = await J(`G.Lobby.open('range'); const s = document.querySelector('#screens .nl'); const r = { row: !!s.querySelector('[data-sw="nocd"]'), rack: !!s.querySelector('#hs-rack') }; document.querySelector('[data-sw="nocd"]').click(); r.on = G.Lobby.range().nocd; document.querySelector('[data-sw="nocd"]').click(); r.off = G.Lobby.range().nocd; document.querySelector('#hs-rack').click(); r.to = !!document.querySelector('#screens .nk'); return r;`);
+    const rs = await J(`G.Lobby.open('range'); const s = document.querySelector('#screens .nl'); const r = { row: !!s.querySelector('[data-sw="nocd"]'), rack: !!s.querySelector('#hs-rack') }; G.Lobby.setRange({ nocd: false }); document.querySelector('[data-sw="nocd"]').click(); r.on = G.Lobby.range().nocd; document.querySelector('[data-sw="nocd"]').click(); r.off = G.Lobby.range().nocd; document.querySelector('#hs-rack').click(); r.to = !!document.querySelector('#screens .nk'); return r;`);
     check(rs.row && rs.rack && rs.on === true && rs.off === false && rs.to, '4.2', 'the range\'s screen: クールタイムなし 入／切, and 武器棚を開く', rs);
     await p.eval('play()');
 

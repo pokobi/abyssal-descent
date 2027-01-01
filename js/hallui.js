@@ -153,8 +153,8 @@
     const pows = R.POWERS.map((n) => `<button class="hs-opt${n === cur.power ? ' on' : ''}" data-pow="${n}"><em>選択中</em><small>エリア</small><span class="hs-n">${n}</span><small>HP ${U.fmt(L.dummyHp(n))}</small></button>`).join('');
     // 弾を減らさない: off (as in a run) or on, for your own guns only
     const infs = [[0, '切', '弾薬を消費する'], [1, '入', '弾薬を消費しない']].map(([v, t, d]) => `<button class="hs-opt${!!v === !!cur.inf ? ' on' : ''}" data-inf="${v}"><em>選択中</em><b>${t}</b><small>${d}</small></button>`).join('');
-    // クールタイムなし: off (the hall's short waits) or on (none at all), here only
-    const ncds = [[0, '切', `クールタイム最大${L.HALL_CD}秒`], [1, '入', 'スキル・アルティメット・グラップル・パイルドライバーのクールタイムなし']].map(([v, t, d]) => `<button class="hs-opt${!!v === !!cur.nocd ? ' on' : ''}" data-ncd="${v}"><em>選択中</em><b>${t}</b><small>${d}</small></button>`).join('');
+    // クールタイムなし: off (the waits of a run) or on (a second at most), here only
+    const ncds = [[0, '切', '通常のクールタイム'], [1, '入', `クールタイム最大${L.HALL_CD}秒`]].map(([v, t, d]) => `<button class="hs-opt${!!v === !!cur.nocd ? ' on' : ''}" data-ncd="${v}"><em>選択中</em><b>${t}</b><small>${d}</small></button>`).join('');
     const s = G.ui.screen(`<div class="panel mt-wrap hs-wrap">${H.title('range', '試し撃ちの場')}
       <div class="mt-sec">的の種類</div><div class="hs-opts">${kinds}</div>
       <div class="mt-sec">的の強さ</div><div class="hs-opts n4">${pows}</div>

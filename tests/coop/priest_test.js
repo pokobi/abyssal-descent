@@ -44,7 +44,7 @@ const PORT = +process.env.COOP_PORT || 9712;
       const down = await waitJs(B, 'G.player.dead', 4000) && await waitJs(A, '[...G.Coop.players.values()].some((r) => r.id !== G.Coop.id && r.dead)', 4000);
       await A.eval('G.player.skills[0].cd = 0; G.abilities.cast(G.player.skills[0]); 1');
       const up = await waitJs(B, '!G.player.dead', 5000), hp = await B.eval('G.player.hp / G.player.stats.maxHp');
-      check(down && up && hp > 0.4 && hp < 0.75, `${who}: 奇跡 gets a team-mate up (${(hp * 100).toFixed(0)}% HP)`); await B.eval(god(true)); await sleep(500);
+      check(down && up && hp > 0.4 && hp < 0.75, `${who}: 奇跡 gets a team-mate up (${(hp * 100).toFixed(0)}% HP)`); check(await waitJs(B, "G.player.temps.has('ult_miracle') && G.player.stats.dmg > 0.3", 2000), `${who}: and with its 12 s of strength`); await B.eval(god(true)); await sleep(500);
     }
     const errs = [...(h.errors || []), ...(g.errors || [])]; check(!errs.length, 'no errors ' + errs.slice(0, 3).join(' | '));
   } catch (e) { check(false, String(e && e.stack || e)); }

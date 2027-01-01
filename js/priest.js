@@ -93,11 +93,16 @@
       for (const a of L) { mends(a, d.v); if (a.up) { a.cleanse(); if (d.os > 0) a.cover(a.info().maxHp * d.os, PR.OS_T, 'guard'); G.MercFigs.mend(a.ent.pos.clone().setY(a.ent.pos.y + 1.2)); } }
     } else if (d.k === 'bless') { if (near) c.temp('pr_bless', d.t, Object.assign({ dmg: d.v }, quick(d.s || 0)), PR.BY.bless.icon, '祝福'); for (const a of mercs(L)) a.up('bless', d.t, Object.assign({ dmg: d.v }, quick(d.s || 0))); if (others(L).length) allyUp(d.v, d.t); }
     else if (d.k === 'miracle') {
-      if (near) { c.heal(p.stats.maxHp * d.v, false, 1); cleanse(p); c.temp('ult_miracle', d.t, Object.assign({ dmg: d.dm }, quick(d.sp)), '👼', '奇跡'); }
-      for (const a of (c.allies || [])) if (a.raise && a.down > 0 && a.ent.pos.distanceTo(at) <= d.r) a.raise();
-      for (const a of L) { mends(a, d.v); if (a.up) { a.cleanse(); G.MercFigs.mend(a.ent.pos.clone().setY(a.ent.pos.y + 1.2)); a.up('miracle', d.t, Object.assign({ dmg: d.dm }, quick(d.sp))); } } if (others(L).length) allyUp(d.dm, d.t);
+      const ups = Object.assign({ dmg: d.dm }, quick(d.sp)); late = null;
+      if (near) { c.heal(p.stats.maxHp * d.v, false, 1); cleanse(p); c.temp('ult_miracle', d.t, ups, '👼', '奇跡'); }
+      else if (p.dead && p.pos.distanceTo(at) <= d.r + 0.6) late = { end: now() + d.t, by: now() + 3, ups };
+      for (const a of (c.allies || [])) if (a.raise && a.down > 0 && a.ent.pos.distanceTo(at) <= d.r) a.raise([d.t, Object.assign({}, ups)]);
+      for (const a of L) { mends(a, d.v); if (a.up) { a.cleanse(); G.MercFigs.mend(a.ent.pos.clone().setY(a.ent.pos.y + 1.2)); a.up('miracle', d.t, Object.assign({}, ups)); } } if (others(L).length) allyUp(d.dm, d.t);
     }
   };
+  // one who lay there as a team-mate's 奇跡 came: up by it a moment later (js/coop/team.js), with the rest of what it gives
+  let late = null;
+  PR.risen = function () { const l = late; late = null; if (l && now() < l.by && l.end > now()) C().temp('ult_miracle', l.end - now(), l.ups, '👼', '奇跡'); };
   // (those who fight beside you: their blows are counted as src 'ally' in C.damageEnemy)
   let upK = 0, upT = -1;
   const mercs = (L) => L.filter((a) => a.up), others = (L) => L.filter((a) => !a.up); // (a mercenary keeps what is done for it by itself: rooms2.js)
@@ -570,7 +575,7 @@
   // a kit dealt anew (classes.js CL.kit), a bout begun: the clock may have begun again, so nothing timed by the one before stays
   PR.reset = function () {
     const p = P(), f = FXS();
-    PR.letGo(); sunsOff(); crossesOff(); pend.length = 0; still = 0; noteT = 0; upK = 0; upT = -1; upAge = 9; PR.struck = [];
+    late = null; PR.letGo(); sunsOff(); crossesOff(); pend.length = 0; still = 0; noteT = 0; upK = 0; upT = -1; upAge = 9; PR.struck = [];
     for (const e of banned) { e._ban = null; if (f && f.ban) f.ban(e, false); } banned.clear();
     if (p) { p._immT = 0; p.praying = false; }
   };

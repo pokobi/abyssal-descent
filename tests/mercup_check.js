@@ -24,7 +24,7 @@ try {
     const b2 = blow('bless', { v: 0.15, s: 0.1 }); check(near(b2[0], dps.dmg * 1.15, 0.1) && b2[1] < b0[1] - 0.02, `祝福's speed: the next comes sooner (${b0[1].toFixed(2)} -> ${b2[1].toFixed(2)} s)`); step(10.2);
   }
   fresh(); rite('miracle', { v: 0.4, dm: 0.35, sp: 0.2, t: 12, r: 25 }); check(near(a.hp, top * 0.6, 1) && names() === 'miracle', '奇跡: healed and marked'); step(12.2);
-  a.hurt(1e6); check(a.down > 0 && names() === '', 'down: no mark'); rite('miracle', { v: 0.4, dm: 0.35, sp: 0.2, t: 12, r: 25 }); a.update(0.1); check(!(a.down > 0), '奇跡 gets it up'); step(12.2);
+  a.hurt(1e6); check(a.down > 0 && names() === '', 'down: no mark'); rite('miracle', { v: 0.4, dm: 0.35, sp: 0.2, t: 12, r: 25 }); a.update(0.1); check(!(a.down > 0) && names() === 'miracle', '奇跡 gets it up, and it has what the rite gives'); step(12.2);
   // ---- grounds ----
   G.game.run.merc.downs = 0; fresh(); R2.mercBathe('spring', a.ent.pos, 4, 5); check(near(a.hp, top * 0.2 + 5, 0.1) && names() === 'spring', '癒しの泉: as much as you get'); step(1);
   fresh(); R2.mercBathe('sanct', a.ent.pos, 4, 0, 0.01); check(near(a.hp, top * 0.21, 0.1) && names() === 'sanct', '結界: by its own full HP'); step(1); check(names() === '', 'out of it: over');

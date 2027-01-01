@@ -705,7 +705,7 @@
       cleanse() { this.st = {}; jolt = null; },
       cover(v, t, k) { if (this.down <= 0) { osh = Math.max(osh, v); this.up(k || 'dawn', t, null); } }, // (k: whose it is, 朝日's or 守護's)
       // (those that are only down for a while; one out for this area stays out)
-      raise() { if (this.down > 0 && this.down !== Infinity) this.down = 1e-4; },
+      raise(u) { if (this.down > 0 && this.down !== Infinity) { this.down = 1e-4; this.rose = u || null; } }, // (u: [s, mods], what 奇跡 gives it as it gets up)
       targetable() { return this.down <= 0 && !(G.Arrival && G.Arrival.mine()); }, // (waits with you in the lift chamber: arrival.js)
       // elem: the blow's element, which leaves on it what it leaves on you; soft: a burn's, a poison's, a field's tick - it does not reel under it
       hurt(v, elem, soft) {
@@ -734,7 +734,7 @@
         if (this.down > 0) {
           this.down -= dt;
           fig.step(dt, { pos: ent.pos, yaw: ent.yaw, dn: Math.max(0, Math.min(99, this.down)) });
-          if (this.down <= 0) { delete m.lies; this.hp = maxHp() * 0.5; G.ui.toastSmall(`${d.icon} ${d.name}が復帰した`); G.sfx.mercUp(); }
+          if (this.down <= 0) { delete m.lies; this.hp = maxHp() * 0.5; G.ui.toastSmall(`${d.icon} ${d.name}が復帰した`); G.sfx.mercUp(); const u = this.rose; this.rose = null; if (u) this.up('miracle', u[0], u[1]); }
           return;
         }
         for (const [k, u] of ups) if ((u.t -= dt) <= 0) { ups.delete(k); if (k === 'dawn') osh = 0; }

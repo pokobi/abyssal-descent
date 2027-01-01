@@ -505,7 +505,7 @@
       if (!K.live || K.boutOn()) return; // (a run over - one on its result screen, or back in the hall - is not got up, nor one down in a bout)
       if (K.role === 'host') { if (!revOk(from, m.to, m.f === 0.5)) return; K.relay(m, from); if (m.to !== 0) { rvHeard(m, true); return; } }
       else if (m.to !== undefined && m.to !== K.id) { rvHeard(m, true); return; }
-      if (P.dead) { helped = null; K.rise(P.pos, P.stats.maxHp * (m.f === 0.5 ? 0.5 : 0.4), false); K.msg(`${m.n} に蘇生された`); G.sfx.holdToneEnd(true); rvFlash(`${K.cleanName ? K.cleanName(m.n) : m.n} に蘇生された`, 1, true); }
+      if (P.dead) { helped = null; K.rise(P.pos, P.stats.maxHp * (m.f === 0.5 ? 0.5 : 0.4), false); if (m.f === 0.5 && G.Priest) G.Priest.risen(); K.msg(`${m.n} に蘇生された`); G.sfx.holdToneEnd(true); rvFlash(`${K.cleanName ? K.cleanName(m.n) : m.n} に蘇生された`, 1, true); }
     };
     // a teammate's hands on you, a beat at a time: how far it is, and the heart coming back
     K.handlers.rvp = function (m, from) {

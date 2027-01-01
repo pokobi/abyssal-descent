@@ -802,7 +802,7 @@
       get text() { return `「捧げよ。捧げた分だけ、深淵は応えよう」<br>所持 🪙${fmt(coins())}`; },
       opts: () => {
         const k = Math.pow(1.5, R2.offerN || 0);
-        const t1 = GM.price(1500 * k), t2 = GM.price(4000 * k), t3 = GM.price(10000 * k), t4 = GM.price(25000 * k);
+        const t1 = GM.price(900 * k), t2 = GM.price(2500 * k), t3 = GM.price(4500 * k), t4 = GM.price(9000 * k);
         const after = () => { R2.offerN = (R2.offerN || 0) + 1; G.fx.ring(P.pos.clone(), 3, 0xffd070, 0.6); G.sfx.bell(); };
         const pick = (icon, label, sub, cost, kind) => { const any = GM.buffPool(GM.PAID_BOONS[kind][1].filter).length > 0; return { icon, label, sub: any ? sub : '授かれる加護が残っていない', get: any && sub, disabled: !any || coins() < cost, run: () => { pay(cost); after(); return { offer: kind }; } }; };
         return [

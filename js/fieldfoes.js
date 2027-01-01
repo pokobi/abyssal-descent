@@ -1189,11 +1189,26 @@
       return { x: 0, z: 0 };
     },
   };
+  // (you up in the air: the same at where your body is, past you and away)
+  const AIRR = 1.5, DIVE = 34;
+  const diveAt = function (e, A, dt, tgt, inWind) {
+    const AIR = G.Air, still = { x: 0, z: 0, speed: 0, fly: true };
+    if (!A.air) { A.air = true; if (!A.told) AIR.room(A.wind + 0.3, true); A.mk = MV().airMark(e, A, tgt, { from: e.centerPos(), T: Math.max(0.1, A.wind - A.t), r: AIRR, col: 0xff7030, later: true }); G.sfx.monster(e.pos, 'screech', e.def.pitch, 0.9); }
+    if (inWind) { A.low = tgt.pos.y + 3.5; return still; }   // (low: the height it keeps to for now - enemies.js)
+    e.atk = 1; const b = e.centerPos();
+    if (!A.dv) { const d = b.distanceTo(AIR.chest(tgt)), T = Math.max(AIR.HOLD, d / DIVE); A.sp = d / T; A.c = AIR.lead(T, 1, tgt); AIR.lock(A.mk, A.c, T, b); A.dv = A.c.clone().sub(b); A.L = A.dv.length() || 1; A.dv.divideScalar(A.L); A.go = 0; A.L = Math.max(0, AIR.wayTo(b, A.c, 1.5).distanceTo(b) - 0.6); G.sfx.whoosh(0.5, 0.9); }
+    const n = Math.min(A.L - A.go, A.sp * dt); if (n > 0) { e.pos.addScaledVector(A.dv, n); A.go += n; } A.low = e.pos.y;
+    const b1 = e.centerPos();
+    E.all(e, tgt, (t) => { if (!E.had(A, t) && AIR.nearLine(b, b1, t) < AIRR && E.openAt(b1, t)) { E.got(A, t); hitP(e, t, e.dmg, 'aoe'); } });
+    if (A.go >= A.L - 0.01 || A.t - A.wind > 1.2) { e.alt = U.rand(3.5, 5); endA(e); }
+    return still;
+  };
   // ハゲワシ: up high, a ring on the ground where you stand, then the dive onto it
   K.divebomb = {
     can: (e, tgt, toT, d) => (d < e.def.range ? 0.9 : null),
     update(e, A, dt, tgt, toT, d, inWind) {
       const R = 2.4;
+      if (A.air || (!A.c && MV().aloft(tgt))) return diveAt(e, A, dt, tgt, inWind);
       if (!A.c) { A.c = tgt.pos.clone(); A.c.y = G.world.floorBelow(A.c.x, A.c.y + 1, A.c.z); e.tele = G.fx.telegraph(A.c.clone().setY(A.c.y + 0.02), R, A.wind + 0.45, 0xff7030); G.sfx.monster(e.pos, 'screech', e.def.pitch, 0.9); }
       if (inWind) { e.alt = Math.min(9, e.alt + dt * 6); return { x: 0, z: 0, speed: 0, fly: true }; }
       e.atk = 1;
@@ -1408,12 +1423,18 @@
     blind: true,
     can: (e, tgt, toT, d) => (d < e.def.range ? 1.05 : null),
     update(e, A, dt, tgt, toT, d, inWind) {
-      const R = 2.6;
-      if (!A.c) { A.c = tgt.pos.clone(); A.c.y = G.world.floorBelow(A.c.x, A.c.y + 1, A.c.z); if (!(A.c.y > -50)) A.c.y = tgt.pos.y; e.tele = G.fx.telegraph(A.c.clone().setY(A.c.y + 0.02), R, A.wind, 0xffe0a0); G.sfx.magic(e.pos, 'holy'); }
+      const R = 2.6, AIR = G.Air;
+      // (you up in the air: the column where you will be as it comes, told by the ring about you first)
+      if (A.sky || (!A.c && MV().aloft(tgt))) {
+        if (!A.sky) { A.sky = true; if (!A.told) AIR.room(A.wind, true); A.mk = MV().airMark(e, A, tgt, { from: e.centerPos(), T: A.wind - AIR.HOLD - 0.03, r: R, col: 0xd07a10, tall: true, later: true }); G.sfx.magic(e.pos, 'holy'); }
+        if (!A.c && A.wind - A.t <= AIR.HOLD + 0.03) { const q = AIR.lead(AIR.HOLD, 1, tgt), f = G.world.floorBelow(q.x, q.y, q.z); A.c = V(q.x, f > -50 ? f : q.y - 1, q.z); A.up = q.y - A.c.y + 4; AIR.lock(A.mk, q, AIR.HOLD + 0.03, A.c); }
+        if (!A.c) return { x: 0, z: 0 };
+      }
+      if (!A.c) { A.c = tgt.pos.clone(); A.c.y = G.world.floorBelow(A.c.x, A.c.y + 1, A.c.z); if (!(A.c.y > -50)) A.c.y = tgt.pos.y; A.up = 6; e.tele = G.fx.telegraph(A.c.clone().setY(A.c.y + 0.02), R, A.wind, 0xffe0a0); G.sfx.magic(e.pos, 'holy'); }
       if (inWind) return { x: 0, z: 0 };
       if (!A.hit) {
         A.hit = true; e.atk = 1; if (e.tele) { G.fx.endTelegraph(e.tele); e.tele = null; }
-        MV().mirror(() => G.vfx.pillar(A.c.clone(), R, 16, 0xffe6a8, 0.6, { c2: 0xffffff }));
+        MV().mirror(() => G.vfx.pillar(A.c.clone(), R, Math.max(16, A.up), 0xffe6a8, 0.6, { c2: 0xffffff }));
         G.sfx.zap && G.sfx.zap(A.c);
         E.all(e, tgt, (t) => { if (E.inFall(t.pos, A.c, R)) hitP(e, t, e.dmg, 'aoe'); });
       }
@@ -1450,10 +1471,29 @@
       return { x: dir.x, z: dir.z, speed: SP };
     },
   };
+  // (you up in the air: at your body, straight; it bites and lets go: nobody is hauled down out of the air)
+  const HOOKV = 46;
+  const hookAt = function (e, A, dt, tgt, toT, inWind) {
+    const AIR = G.Air, still = { x: 0, z: 0 }, c = e.centerPos();
+    if (!A.air) { A.air = true; if (!A.told) AIR.room(A.wind + 0.3, true); A.mk = MV().airMark(e, A, tgt, { from: c, T: Math.max(0.1, A.wind - A.t), r: 1, col: 0xb0b8c8, later: true }); }
+    if (inWind) { e.yaw = Math.atan2(toT.x, toT.z); return still; }
+    if (!A.c) { const d = c.distanceTo(AIR.chest(tgt)), T = Math.max(AIR.HOLD, d / HOOKV); A.sp = d / T; A.c = AIR.lead(T, 1, tgt); A.f = Math.atan2(A.c.x - e.pos.x, A.c.z - e.pos.z); AIR.lock(A.mk, A.c, T, c); } e.yaw = A.f;
+    if (!A.p) { A.p = AIR.wayTo(c, A.c, 2.5); A.n = A.p.distanceTo(c); A.v = A.p.clone().sub(c).divideScalar(A.n || 1); A.s0 = 0; G.sfx.whoosh(0.5, 0.7); }
+    e.atk = 1; const t = A.t - A.wind, reach = Math.min(A.n, t * A.sp), tip = c.clone().addScaledVector(A.v, reach), was = c.clone().addScaledVector(A.v, A.s0); A.s0 = reach;
+    A.at = A.p; A.ray = G.vfx.hold(A.ray, 'chain'); A.ray.set(c, A.caught ? AIR.chest(tgt) : A.missed || tip, 0.055);
+    if (!A.caught && !A.missed && AIR.nearLine(was, tip, tgt) < 1 && open(c, tgt)) { A.caught = true; A.ct = 0; A.who = isP(tgt) ? MV().who() : -1; hitP(e, tgt, e.dmg, 'ranged'); }
+    if (!A.caught && !A.missed && reach >= A.n) A.missed = tip;
+    if (A.caught) {
+      A.ct += dt; A.held = tgt.pos;
+      if (A.ct > 0.3) endA(e);
+    } else if (A.missed && t > A.n / A.sp + 0.25) endA(e);
+    return still;
+  };
   // 鎖の亡者: a lane marked toward you, then the chain flies down it; caught, you are reeled in to it
   K.hook = {
     can: (e, tgt, toT, d) => (d < e.def.range && d > 4 ? 0.85 : null),
     update(e, A, dt, tgt, toT, d, inWind) {
+      if (A.air || (!A.lane && MV().aloft(tgt))) return hookAt(e, A, dt, tgt, toT, inWind);
       if (!A.lane) {
         const from = e.pos.clone(), dir = V(toT.x, 0, toT.z).normalize(), len = Math.min(e.def.range, d + 3);
         const fy = G.world.floorBelow(from.x, from.y + 1, from.z); from.y = isFinite(fy) && fy > -50 ? fy : tgt.pos.y;
@@ -1521,10 +1561,30 @@
       return { x: 0, z: 0 };
     },
   };
+  // (you up in the air: one narrow blast from it to your body, where you will be by then; it carries you off, unless that is out over nothing)
+  const GA = { T: 0.34, r0: 0.5, r: 1.5 };
+  const gustAt = function (e, A, tgt, toT, inWind) {
+    const AIR = G.Air, still = { x: 0, z: 0 }, b = E.bodyAt(e);
+    if (!A.air) { A.air = true; A.wind = Math.max(A.wind, A.t + 0.75); A.mk = MV().airMark(e, A, tgt, { from: b, T: A.wind - A.t - GA.T, r: GA.r, col: 0x2f6fd0, later: true }); }
+    if (inWind) { if (!A.c) { e.yaw = Math.atan2(toT.x, toT.z); if (A.wind - A.t <= GA.T) { A.c = AIR.lead(GA.T, 1, tgt); AIR.lock(A.mk, A.c, GA.T, b); } } else e.yaw = Math.atan2(A.c.x - e.pos.x, A.c.z - e.pos.z); return still; }
+    if (!A.c) A.c = AIR.chest(tgt);
+    if (!A.done) {
+      A.done = true; e.atk = 1; const q = AIR.wayTo(b, A.c, 4), f = q.clone().sub(b).normalize(), L = b.distanceTo(A.c) || 1, n = q.distanceTo(b);
+      MV().seen('airGust', b, f, n, GA.r0, GA.r, L); G.sfx.whoosh(0.6, 0.5);
+      E.all(e, tgt, (t) => {
+        const s = V(t.pos.x - b.x, t.pos.y + 1 - b.y, t.pos.z - b.z).dot(f); if (s < 0 || s > n + 0.5 || AIR.nearLine(b, q, t) > GA.r0 + (GA.r - GA.r0) * Math.min(1, s / L) || !open(b, t)) return;
+        hitP(e, t, e.dmg, 'aoe');
+        if (isP(t)) { const P = Pl(), w = V(f.x, 0, f.z); if ([0, 3, 6, 9].every((m) => AIR.safe(V(P.pos.x + w.x * m, P.pos.y, P.pos.z + w.z * m)))) { P.vel.x += f.x * 15; P.vel.z += f.z * 15; } P.grounded = false; }
+      });
+    }
+    if (A.t - A.wind > 0.5) endA(e);
+    return still;
+  };
   K.gust = {
     can: (e, tgt, toT, d) => (d < e.def.range ? 0.85 : null),
     update(e, A, dt, tgt, toT, d, inWind) {
       const R = e.def.range, HALF = 0.42;
+      if (A.air || (inWind && A.wind - A.t > 0.3 && MV().aloft(tgt))) return gustAt(e, A, tgt, toT, inWind);
       if (inWind) { e.yaw = Math.atan2(toT.x, toT.z); return { x: 0, z: 0 }; }
       if (!A.done) {
         A.done = true; e.atk = 1;

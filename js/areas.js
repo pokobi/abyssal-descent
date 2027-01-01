@@ -624,7 +624,7 @@
     { id: 'cursed_spring', npc: '泉の番人', icon: '⛲', text: '「この泉の水は力を授ける。だが、時に呪いも運ぶ」',
       opts: () => [{ icon: '🥤', label: '泉の水を飲む', sub: '50%で加護 / 50%で呪い', pay: '50%で呪い', get: '50%で加護', run: () => { G.sfx.drink(); return { got: Math.random() < 0.5 ? AR.randomGoodBuff(1) : AR.addCurse() }; } }] },
     { id: 'lost_soul', npc: '迷える魂', icon: '👻', text: '「…さむい…なにか…わけて…」\n施せば何かを返してくれそうだ。',
-      opts: () => [{ icon: '🪙', label: `${cost(80)}🪙 施す`, sub: 'レア以上の加護を1つ入手', get: 'レア以上の加護を1つ入手', disabled: GM.run.coins < cost(80) || !AR.goodBuffs(2).length, run: () => { GM.run.coins -= cost(80); return { got: AR.randomGoodBuff(2) }; } },
+      opts: () => [{ icon: '🪙', label: `${cost(250)}🪙 施す`, sub: 'レア以上の加護を1つ入手', get: 'レア以上の加護を1つ入手', disabled: GM.run.coins < cost(250) || !AR.goodBuffs(2).length, run: () => { GM.run.coins -= cost(250); return { got: AR.randomGoodBuff(2) }; } },
         { icon: '🗡️', label: '魂を斬り払う', sub: '+' + G.combat.coinsOf(cost(150)) + '🪙 ／ 呪い「狩られる者」' + (AR.stackFull('c_hunted') ? '（最大）' : ''), pay: '呪い「狩られる者」' + (AR.stackFull('c_hunted') ? '（最大）' : ''), get: '+' + G.combat.coinsOf(cost(150)) + '🪙', run: () => { G.combat.coins(cost(150), null, '魂の残り香'); AR.addCurse('c_hunted'); } }] },
     // a worn piece of armour forged anew: every enchantment on it at the top of what its rarity draws (G.enchantBand), for a curse
     { id: 'ghost_smith', npc: '亡霊の鍛冶師', icon: '⚒️', text: '「その鎧、鍛え直してやろう。代価は…お前の運だ」',
@@ -672,7 +672,7 @@
     { id: 'bard', npc: '吟遊詩人', icon: '🪕', text: '「一曲いかが？ 次の戦いで力が湧くよ」',
       opts: () => [{ icon: '🎵', label: `歌を聴く（${cost(60)}🪙）`, sub: '120秒間 与ダメージ+25%・移動速度+10%', get: '120秒間 与ダメージ+25%・移動速度+10%', disabled: GM.run.coins < cost(60), run: () => { GM.run.coins -= cost(60); G.combat.temp('bard', 120, { dmg: 0.25, moveSpeed: 0.1 }, '🪕', undefined, 'event'); } }] }, // (its time stands still in here: it is for the fight to come)
     { id: 'cartographer', npc: '地図描き', icon: '🗺️', text: '「この先に隠し宝がある。地図、要るかい？」',
-      opts: () => [{ icon: '🗺️', label: `地図を買う（${cost(70)}🪙）`, sub: 'この場に宝箱が出現する', get: 'この場に宝箱が出現する', disabled: GM.run.coins < cost(70), run: () => { GM.run.coins -= cost(70); GM.spawnChestNear(1, undefined, true); } }] },
+      opts: () => [{ icon: '🗺️', label: `地図を買う（${cost(200)}🪙）`, sub: 'この場に宝箱が出現する', get: 'この場に宝箱が出現する', disabled: GM.run.coins < cost(200), run: () => { GM.run.coins -= cost(200); GM.spawnChestNear(1, undefined, true); } }] },
   ];
   // What is in the peddler's box is drawn from the run's seed and the area (and, with others about, whose box it is): an area begun again
   // brings the same box. Its skill, with every slot full, stands in the book of the run from the moment it is paid for - GM.run.bx: { n: the

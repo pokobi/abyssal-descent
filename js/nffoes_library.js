@@ -693,6 +693,6 @@
   // (what the blows show, one of each, for the warm-up before an area)
   MV.WARM.push(() => { const g = new THREE.Group(), l = new THREE.InstancedMesh(leafGeo(), gk('nl_paperm', () => paperMat(null)), 1), t = new THREE.InstancedMesh(thornGeo(), inkMat(), 1), I = new THREE.Matrix4(); l.setMatrixAt(0, I); t.setMatrixAt(0, I); g.add(new THREE.Mesh(blobGeo(), inkMat()), l, t); return g; });
   // the names of what they do, and the skills one of them may be given: put in once the tables are read (blame.js, foeskill.js)
-  const names = () => { if (G.Blame && G.Blame.FOE) { G.Blame.FOE.ff_bookswarm = { ram: '本の突進', pages: 'ページの刃', rain: '降り注ぐ本' }; G.Blame.FOE.ff_scribe = { inkthrow: 'インク飛ばし', penlash: '羽根ペンの払い', inkline: '床を走る筆線' }; } if (G.FoeSkill && G.FoeSkill.TABLE) { G.FoeSkill.TABLE.ff_bookswarm = ['gravity']; G.FoeSkill.TABLE.ff_scribe = ['grasp', 'sk_acid']; } };
+  const names = () => { if (G.Blame && G.Blame.FOE) { G.Blame.FOE.ff_bookswarm = { ram: '本の突進', pages: 'ページの刃', rain: '降り注ぐ本' }; G.Blame.FOE.ff_scribe = { inkthrow: 'インク飛ばし', penlash: '羽根ペンの払い', inkline: '床を走る筆線', airink: 'インク投げ' }; } if (G.FoeSkill && G.FoeSkill.TABLE) { G.FoeSkill.TABLE.ff_bookswarm = ['gravity']; G.FoeSkill.TABLE.ff_scribe = ['grasp', 'sk_acid']; } };
   if (document.readyState === 'loading' && document.addEventListener) document.addEventListener('DOMContentLoaded', names); else names();
 })();

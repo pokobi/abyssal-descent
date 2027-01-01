@@ -210,15 +210,21 @@
   // in the air (jumping from pillar to pillar) is struck down into the dark
   const PASS = 1.6;   // (how high over your floor it is as it goes: its body hangs some 0.7 under that in the glide, fieldfoes_beasts.js)
   K.shadowpass = {
-    can: (e, tgt, toT, d) => (d > 5 && d < e.def.range ? 0.9 : null),
+    can: (e, tgt, toT, d) => ((d > 5 || MV().aloft(tgt)) && d < e.def.range ? 0.9 : null),   // (one up in the air is out of the tail's reach)
     update(e, A, dt, tgt, toT, d, inWind) {
-      const SP = 16;
+      const SP = A.up ? 30 : 16;
+      // (you up in the air: it keeps to your height as it draws itself up, and goes for where you will be by then)
+      if (A.up && inWind) { A.low = tgt.pos.y + PASS; e.yaw = Math.atan2(toT.x, toT.z); return STAND; }
+      if (A.up === 1) {
+        const T = Math.max(G.Air.HOLD, d / SP), c = G.Air.lead(T, 1, tgt), a = V(e.pos.x, c.y - 1, e.pos.z), dir = V(c.x - a.x, 0, c.z - a.z).normalize(), len = Math.min(26, d + 6); A.up = 2;
+        A.lane = { a, b: a, dir, len: Math.min(E.clearTo(a, dir, len, PASS - 0.7), len) }; A.low = c.y - 1 + PASS; G.Air.lock(A.mk, c, T, e.centerPos());
+      }
       if (!A.lane) {
-        const dir = V(toT.x, 0, toT.z).normalize(), len = Math.min(26, d + 6), fy = floorAt(tgt.pos.x, tgt.pos.y, tgt.pos.z), y = fy != null ? fy : tgt.pos.y;
+        const dir = V(toT.x, 0, toT.z).normalize(), len = Math.min(26, d + 6), up = MV().aloft(tgt), fy = up ? null : floorAt(tgt.pos.x, tgt.pos.y, tgt.pos.z), y = fy != null ? fy : tgt.pos.y;
         const a = V(e.pos.x, y, e.pos.z);
         A.lane = { a, b: a.clone().addScaledVector(dir, Math.min(E.clearTo(a, dir, len, e.centerPos().y - y), E.clearTo(a, dir, len, PASS - 0.7))), dir, len };
-        A.low = y + PASS;
-        G.fx.teleLine(a, A.lane.b, 2.6, A.wind, 0xb070ff);
+        A.low = y + PASS; if (up) { A.up = 1; if (!A.told) G.Air.room(A.wind + 0.3, true); A.mk = MV().airMark(e, A, tgt, { from: e.centerPos(), T: A.wind, r: 1.6, col: 0xb070ff, later: true }); }
+        if (!up) G.fx.teleLine(a, A.lane.b, 2.6, A.wind, 0xb070ff);
         G.sfx.monster(e.pos, 'screech', 0.45, 0.9); A.lockYaw = true;
       }
       const dir = A.lane.dir;
@@ -230,7 +236,7 @@
         const dy = e.pos.y - t.pos.y;
         if (E.had(A, t) || !(Math.hypot(t.pos.x - e.pos.x, t.pos.z - e.pos.z) < 1.6 && dy > -0.2 && dy < 2.9 && E.reaches(e, t))) return;
         E.got(A, t); hitP(e, t, e.dmg, 'melee');
-        if (isP(t)) { const P = Pl(); if (!P.grounded) { P.vel.y = Math.min(P.vel.y, -9); P.vel.x *= 0.3; P.vel.z *= 0.3; } }
+        if (isP(t)) { const P = Pl(); if (!P.grounded && !MV().aloft(t)) { P.vel.y = Math.min(P.vel.y, -9); P.vel.x *= 0.3; P.vel.z *= 0.3; } }
         G.sfx.impact(t.pos, 'flesh');
       }, { A, r: 1.6 });
       if (Math.random() < dt * 20) G.fx.smoke(e.pos.clone(), 1, 0.4, 0x1a1428, 0.5, 0.8);
@@ -240,7 +246,7 @@
   };
   // close: it hangs over you and its long tail comes down a short marked lane: a sting that numbs (slow)
   K.sting = {
-    can: (e, tgt, toT, d) => (d <= 5 && Math.abs(toT.y) < 5 ? 0.7 : null),
+    can: (e, tgt, toT, d) => (d <= 5 && Math.abs(toT.y) < 5 && !MV().aloft(tgt) ? 0.7 : null),
     update(e, A, dt, tgt, toT, d, inWind) {
       const LEN = 6;
       if (!A.a) {

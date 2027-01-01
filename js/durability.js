@@ -15,7 +15,7 @@
   DU.BROKEN = 0.5;      // the damage a broken weapon still does
   DU.LOW = 0.2;         // the warning; the line under the weapon's name is red from here down (yellow from half)
   DU.FIX = 0.4;         // mending from nothing to whole: this share of the weapon's price
-  DU.UP = 1.8;          // one rarity up: the price of the weapon at that rarity times this, less what this one would be taken in for
+  DU.UP = 1.4;          // one rarity up: the price of the weapon at that rarity times this, less what this one would be taken in for
 
   const box = (o) => (!o ? null : o.type ? o.gun || null : o);
   W.durOf = (o) => { const x = box(o); return !x || x.dur === undefined ? 1 : U.clamp(x.dur, 0, 1); };

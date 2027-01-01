@@ -1401,7 +1401,7 @@
       // ring: with its side angle small it came to rest on the ring at 3.5 * cos of it, 3.1 - 3.5 m, and stayed there for good - a
       // wild dog (ff_dog), whose bite reaches 2.3 m, never bit a player standing still, about one dog in two)
       const FLANK_R = 3.5;
-      if (ai === 'flank' && distH < 14 && distH > FLANK_R && this.hasLOS && !this.barredFrom(tgt)) {
+      if (ai === 'flank' && distH < 14 && distH > FLANK_R && Math.abs(toT.y) < 1.8 && this.hasLOS && !this.barredFrom(tgt)) { // (you well over or under it: the way up or down first. It went round and round beneath you)
         const ang = Math.atan2(-toT.x, -toT.z) + this.flankAng;
         const gx = tgt.pos.x + Math.sin(ang) * FLANK_R, gz = tgt.pos.z + Math.cos(ang) * FLANK_R;
         const dx = gx - this.pos.x, dz = gz - this.pos.z, l = Math.hypot(dx, dz) || 1;

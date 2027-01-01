@@ -52,12 +52,14 @@ function setup() {
       if (o.turned) e.yaw += Math.PI;
       // (one that keeps its distance has backed away from you by now: close to it again for what it does close by)
       if (D <= 3.5 && !GROUND[(def.base || id) + ' ' + move]) { P.pos.x = e.pos.x + FT.q.d.x * D; P.pos.z = e.pos.z + FT.q.d.z * D; }
+      // (one of those made only at somebody who stays up in the air, foemoves_air.js: 8 m over the floor, or under the roof)
+      const air = (MV.of(e) || []).some((m) => m.id === move && m.k === 'a'), y0 = P.pos.y + Math.min(8, G.Air.roof(P.pos, 20) - P.pos.y - 2.2), hang = () => { if (air) { P.pos.y = y0; P.vel.set(0, 0, 0); P.grounded = false; } }; G.Air.T = air ? 0.1 : 1.5; if (air && y0 - e.pos.y < 4) continue;
       e.atkCd = 0; s.seen = 99; s.force = move;
       // (one that needs another of its own first: the bones it blows up are those it has raised)
       const first = FIRST[(def.base || id) + ' ' + move];
       if (first) { s.force = first; for (let i = 0; i < 600 && (s.force || e.attackState || s.i); i++) step(1); step(90); s.force = move; e.atkCd = 0; }
       for (let i = 0; i < 60 * 22; i++) {
-        try { step(1); } catch (er) { r.errs.push(String(er.stack || er).slice(0, 240)); if (r.errs.length > 2) return r; }
+        try { hang(); step(1); } catch (er) { r.errs.push(String(er.stack || er).slice(0, 240)); if (r.errs.length > 2) return r; }
         const A = e.attackState;
         // (up out of the floor beside you: you have stepped away from it)
         if (!r.begun && def.plan === 'worm' && !e.burrowed && D > 5 && e.pos.distanceTo(P.pos) < 5.2) P.pos.copy(FT.q.p);

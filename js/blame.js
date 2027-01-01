@@ -69,6 +69,7 @@
     ff_parasite: { leap: '跳びつき', slam: '腕の叩きつけ', spines: '棘飛ばし' },
     ff_mannequin: { chop: '打ち下ろし', hug: '抱きつき' }, ff_guard: { taser: '電気銃', baton: '警棒' },
   };
+  { const N = (G.FoeMoves && G.FoeMoves.AIRNAME) || {}; for (const k in N) FOE[k] = Object.assign(FOE[k] || {}, { [N[k][0]]: N[k][1] }); }   // (foemoves_air.js)
   B.FOE = FOE;
   // the names of all a foe of this kind does, in its list's order, once each (the codex)
   B.moves = function (d) {
@@ -101,6 +102,7 @@
     fb_sanctum: { swipe: '槍の薙ぎ', thrust: '槍の突き', gust: '羽ばたき', lances: '光の槍', scales: '天秤の裁き', descent: '急降下', radiance: '光の放射', statue: '天使像' },
     fb_shaft: { dive: '急降下', gust: '羽ばたき', rings: '超音波', rocks: '落石', crawl: '爪', chain: '急降下の三連' },
   };
+  if (G.Air && G.Air.bossNames) for (const k in G.AirBoss) BOSS[k] = Object.assign(BOSS[k] || {}, G.Air.bossNames(k));   // (fboss_air.js)
   B.BOSS = BOSS;
   const BK = { beam: '光線', beams: '光線', bite: '噛みつき', chain: '鎖', charge: '突進', cleave: '薙ぎ払い', leap: '飛びかかり', leapx: '飛びかかり', ring: '衝撃波', rings: '衝撃波', slam: '叩きつけ', spin: '回転攻撃', summon: '手下',
     sweep: '薙ぎ払い', throw: '投石', web: '糸', burst: '連射', dash: '突進', fan: '扇状の弾', grapple: '急降下', lance: '槍', pillars: '光の柱', pulse: '衝撃波', rain: '弾の雨', slash: '斬撃', snipe: '狙撃', tentacle: '触手',

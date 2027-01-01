@@ -178,6 +178,13 @@
       const mine = (who) => Object.assign(MV.me(), { who }); // (who: that nobody is taken for the one beside them, MV.once)
       MV.low = () => (K.swap ? !!K.swap.cr : low0());
       MV.who = () => (K.swap ? K.swap.id : 0);
+      // (who is up in the air: everyone in the room, each where this page has them; the mark goes with the one it is for - airguard.js)
+      if (G.Air) {
+        const A = G.Air, pl0 = A.players;
+        A.players = () => { const L = pl0(); if (K.live && !K.swap) for (const rp of K.players.values()) if (rp.id !== 0) L.push({ id: rp.id, pos: rp.to || rp.pos, gnd: !!rp.gnd, dead: !!rp.dead, held: !!(rp.to && P.wetAt && P.wetAt(rp.to)) }); return L; };
+        A.full = () => (K.swap ? K.swap.maxHp || 100 : P.stats.maxHp);   // (the health of whoever is looked at now)
+        A.seen = (id) => { if (MV.isMe(id)) return K.swap ? tv0 : P.pos; const rp = K.players.get(id); return rp ? rp.pos || rp.to : null; };
+      }
       MV.each = function (tgt, fn0) {
         if (!K.live) return each0(tgt, fn0);
         const fn = (t) => { if (!K.swap || !t.isPlayer) return fn0(t); const e0 = each; each = true; try { hopped(K.swap, () => fn0(t)); } finally { each = e0; } };
@@ -392,12 +399,15 @@
         return runFor(b, rp && !rp.dead ? rp : null, dt);
       }
       const has = !!b.act;
-      if (has && !b._cpHad) {
+      if (has && !b._cpHad && !b.act.airB) { // (a blow into the air stays with the one it was chosen for)
         const all = alivePlayers().map((p) => p.id); if (!P.dead) all.push(0);
         b._cpT = all.length ? all[Math.floor(Math.random() * all.length)] : 0;
         { const tb = tauntOf(b); if (tb !== null) b._cpT = tb ? tb.id : 0; }
       }
-      if (!has) { const near = alivePlayers(); let bi = P.dead ? -1 : 0, bd = P.dead ? 1e9 : b.pos.distanceTo(P.pos); for (const p of near) { const d = b.pos.distanceTo(p.to); if (d < bd) { bd = d; bi = p.id; } } b._cpT = bi; }
+      if (!has) { const near = alivePlayers(); let bi = P.dead ? -1 : 0, bd = P.dead ? 1e9 : b.pos.distanceTo(P.pos); for (const p of near) { const d = b.pos.distanceTo(p.to); if (d < bd) { bd = d; bi = p.id; } } b._cpT = bi;
+        // (one of them stays up in the air and it could strike there: it looks to them, unless 不屈の城塞 draws it)
+        if (b.airId && G.Air) { const tb = tauntOf(b); if (tb !== null) b._cpT = tb ? tb.id : 0; else { const u = G.Air.bossSees(b, (id) => (id ? near.some((p) => p.id === id) && K.players.get(id).to : !P.dead && P.pos)); if (u !== null) b._cpT = u; } }
+      }
       b._cpHad = has;
       const rp = b._cpT > 0 && K.players.get(b._cpT);
       // (the last guardian's gravity reversal holds its victim for seconds, with a landing of its own: it stays on the host's character.

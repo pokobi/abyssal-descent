@@ -1568,7 +1568,7 @@
   // how big an enemy shot looks (the bright core / the solid part, not its soft glow): a shot only hits you with what you can see of it
   const SHOT_VIS = { soul: 0.28, orb: 0.32, darkorb: 0.34, frostorb: 0.38, fireball: 0.46, bigfire: 0.95, acid: 0.34, web: 0.2, spit: 0.16, spore: 0.27, boulder: 0.62, icespear: 0.16, rock: 0.26 };
   function hitPlayer(p, step) {
-    const pl = G.player, rad = Math.min(p.radius, SHOT_VIS[p.kind] ?? p.radius);
+    const pl = G.player, rad = Math.min(p.radius, (SHOT_VIS[p.kind] ?? p.radius) * (p.swell || 1)); // (one drawn larger strikes as large as that)
     // segment vs vertical capsule
     const a = p.pos, b = p.pos.clone().addScaledVector(tmpD, step);
     const ph = pl.height;

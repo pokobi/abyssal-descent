@@ -2424,7 +2424,7 @@
   };
 
   // ---------------- shop ----------------
-  const BUFF_PRICE = { common: 260, uncommon: 380, rare: 560, epic: 820, legendary: 1200, mythic: 2000 };
+  const BUFF_PRICE = { common: 300, uncommon: 480, rare: 800, epic: 1300, legendary: 2200, mythic: 4000 };
   // prices creep up with depth (income does too) so late coins don't pile up unspent
   // noVisits: weapons skip the +5% per shop visit (with the per-area rise on top it priced them out of reach deep down)
   GM.price = function (base, noVisits) { return Math.max(0, Math.round(base * Math.max(0.3, 1 - P.stats.shopDiscount) * (noVisits ? 1 : 1 + GM.run.shopVisits * 0.05) * (1 + 0.03 * Math.max(0, (GM.area || 1) - 1)) / 10) * 10); };
@@ -3109,7 +3109,7 @@
     if (o.free) note = '🎁 常連客特典：無料！ ' + note;
     return { stats, note, cat, action };
   }
-  GM.rerollCost = () => GM.price(120 * Math.pow(1.6, GM.shop.rerolls));
+  GM.rerollCost = () => GM.price(250 * Math.pow(1.6, GM.shop.rerolls));
   // the merchant hall's fountain: one draught a visit (GM.shop.fountUsed, kept in a run's save: midsave.js), this share of the max HP,
   // for coins. It used to heal in full, as often as it was paid, and sold max HP besides: taken out with the rest of the healing that
   // is bought (2026-12-05), and let back this far the same day

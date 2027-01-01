@@ -712,13 +712,18 @@
     if (lowk > 0 && !P.dead) { UI._hb = (UI._hb || 0) - dt; if (UI._hb <= 0) { UI._hb = 0.5 + hpk * 1.6; G.sfx.heartbeat(lowk); UI.beatAt = G.game.time; } }
     // ammo
     const w = P.weapon, ws = G.weapons.curStats;
-    const ride = !!(G.EngRobot && G.EngRobot.riding());
-    UI.heatHud(w, !ride && !P.meleeMode && !!w && !!ws && !!ws.heat && !G.weapons.rapidLeft()); // (無尽: its heat in place of the rounds)
+    const ride = !!(G.EngRobot && G.EngRobot.riding()), H = G.weapons.standIn();
+    UI.heatHud(w, !H && !P.meleeMode && !!w && !!ws && !!ws.heat && !G.weapons.rapidLeft()); // (無尽: its heat in place of the rounds)
     if (ride) { // (the gun of the machine: no rounds to count)
       sText(e.ammoMag, '∞'); sText(e.ammoMax, ''); sClass(e.ammo, 'low', false); sClass(e.ammo, 'own', false); sStyle(e.reloadBar, 'opacity', 0);
       const ch = e.crosshair.children, g = Math.round((6 + Math.tan(G.EngRobot.spread) / Math.tan(THREE.MathUtils.degToRad(G.camera.fov) / 2) * window.innerHeight / 2) * 2) / 2;
       sStyle(ch[0], 'top', (-g - 9) + 'px'); sStyle(ch[1], 'top', g + 'px'); sStyle(ch[2], 'left', (-g - 9) + 'px'); sStyle(ch[3], 'left', g + 'px');
       sStyle(e.crosshair, 'opacity', 1); for (const k of ['ads', 'ring', 'nodot']) sClass(e.crosshair, k, false);
+    } else if (H) { // (an ability's own arm: what it has left, and it goes where the sights are)
+      const n = H.n ? H.n() : Infinity, ch = e.crosshair.children; sText(e.ammoMag, n == null ? '' : n === Infinity ? '∞' : n); sText(e.ammoMax, H.max ? H.max() : '');
+      sClass(e.ammo, 'own', false); sClass(e.ammo, 'low', n != null && n <= 3); sStyle(e.reloadBar, 'opacity', 0);
+      sStyle(ch[0], 'top', '-15px'); sStyle(ch[1], 'top', '6px'); sStyle(ch[2], 'left', '-15px'); sStyle(ch[3], 'left', '6px');
+      sStyle(e.crosshair, 'opacity', n == null ? 0 : 1); for (const k of ['ads', 'ring', 'nodot']) sClass(e.crosshair, k, false);
     } else if (P.meleeMode || !w) {
       sText(e.ammoMag, '⚔'); sText(e.ammoMax, '近接');
       sClass(e.ammo, 'low', false); sClass(e.ammo, 'own', false); sStyle(e.reloadBar, 'opacity', 0);

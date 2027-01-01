@@ -187,7 +187,7 @@
   };
   K.sendSelf = function () {
     const P = G.player, W = G.weapons, f = (v) => +v.toFixed(2);
-    const mm = P.meleeMode && P.melee, w = mm ? P.melee.id : P.weapon ? P.weapon.id : '';
+    const mm = P.meleeMode && P.melee, w = mm ? P.melee.id : W.handId();
     K.send({ t: 'p', i: K.id, x: f(P.pos.x), y: f(P.pos.y), z: f(P.pos.z), vx: +P.vel.x.toFixed(1), vy: +P.vel.y.toFixed(1), vz: +P.vel.z.toFixed(1), yaw: f(P.yaw), pt: f(P.pitch || 0),
       hp: Math.round(P.hp), mx: Math.round(P.stats.maxHp), d: P.dead ? 1 : 0, r: P.revives, dc: P.dead && G.game.lastCause || undefined,
       g: P.grounded ? 1 : 0, c: P.crouching || P.sliding || P.handsLow ? 1 : 0, rv: K.reviving && K.reviving() ? 1 : 0, pr: P.praying ? 1 : undefined, jt: P.jet || undefined, s: P.sprinting ? 1 : 0, a: Math.round((W.adsT || 0) * 10), w, m: mm ? 1 : 0,

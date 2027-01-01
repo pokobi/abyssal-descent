@@ -143,9 +143,10 @@
   }
   UI.refreshWeapon = function () {
     const p = P(), e = UI.el, w = p.weapon, m = p.melee, md = m && m.def;
-    if (G.EngRobot && G.EngRobot.riding()) { // (作業用ロボット: its own gun, and its other arm where the rest of the weapons stand)
-      UI.put(e.wName, `<b class="nh-nm">${G.EngRobot.gunName()}</b>`); if (E) UI.put(E.sil, G.EngRobot.gunArt());
-      UI.put(e.wSlots, '<div class="wslot rb-sl"><b>右クリック</b><span class="nh-none">叩きつけ</span></div>'); return;
+    const H = G.weapons.standIn(); cls(E && E.hud, 'nh-stand', !!H); cls(E && E.hud, 'nh-nocount', !!H && !(H.n && H.n() != null));
+    if (H) { // (an ability's own arm, weapons.js W.standIn: it, and where the rest of the weapons stand what else it does)
+      UI.put(e.wName, `<b class="nh-nm">${H.name()}</b>`); if (E) UI.put(E.sil, H.art ? H.art() : `<i class="nh-si ic">${N.icon(H.icon(), 'b')}</i>`);
+      UI.put(e.wSlots, H.slots || ''); return;
     }
     if (!w && !(p.meleeMode && md)) return;
     const cur = p.meleeMode && md ? m : w, d = cur.def, inHand = p.meleeMode && md;
@@ -166,9 +167,10 @@
   };
   // while the gun in hand is being reloaded, and only then: how far it is. One loaded round by round has a cut at each (weapons.js shellsIn).
   // Cut short, the line is gone at once; done, the figure is lit a moment
-  let rlW = null, rlM = 0, rlD = 0;
+  let rlW = null, rlM = 0, rlD = 0, stood = null;
   function rounds() {
-    const p = P(), w = p.weapon, ride = !!(G.EngRobot && G.EngRobot.riding()), ml = (!!p.meleeMode || !w) && !ride, on = !ml && !ride && !!w.reloading && w.reloadDur > 0;
+    const p = P(), w = p.weapon, H = G.weapons.standIn(), ride = !!H, ml = (!!p.meleeMode || !w) && !ride, on = !ml && !ride && !!w.reloading && w.reloadDur > 0;
+    if (stood !== (H && H.id)) { stood = H && H.id; UI.refreshWeapon(); }
     cls(E.hud, 'nh-melee', ml); cls(E.rl, 'on', on);
     if (on) {
       if (rlW !== w || rlD !== w.reloadDur) { rlW = w; rlD = w.reloadDur; const n = w.reloadPer > 0 && w.reloadMiss > 1 ? w.reloadMiss : 0; sty(E.rl, '--sw', n ? (w.reloadPer * n / w.reloadDur * 100).toFixed(2) + '%' : '0'); if (n) sty(E.rl, '--st', (100 / n).toFixed(3) + '%'); }

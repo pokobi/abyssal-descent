@@ -473,8 +473,7 @@
       // (a skill held to gather it, skillcast.js: no run, and no slide out of the run held - but with すり足)
       const castSlow = !!(G.SkillCast && G.SkillCast.slows());
       this.sprinting = wantRun && !useSlow && !castSlow;
-      if (G.Para) G.Para.glideTick(this, dt, wl, crouchHit); // (滑走 of the 空挺兵: the run given over to the jet pack)
-      if (!this.sprinting && !useSlow && !castSlow && !loadRun && !S.autoSprint && !I.down('sprint') && this.sprintToggle && !this.sliding && !this._sjRun && !(G.Para && G.Para.gliding())) this.sprintToggle = false; // the run broke: it does not resume by itself
+      if (!this.sprinting && !useSlow && !castSlow && !loadRun && !S.autoSprint && !I.down('sprint') && this.sprintToggle && !this.sliding && !this._sjRun) this.sprintToggle = false; // the run broke: it does not resume by itself
 
       // pile driver trigger: crouch in air
       this.pileCd = Math.max(0, (this.pileCd || 0) - dt);
@@ -529,7 +528,6 @@
       const spd = this.walkSpeed();
       let targetSpeed = spd;
       if (this.sprinting) targetSpeed = G.MOVE_BASE.sprint * (1 + st.moveSpeed + this.clsMove()) * this.moveMul();
-      if (G.Para && G.Para.gliding()) targetSpeed = G.MOVE_BASE.sprint * G.Para.glideK() * (1 + st.moveSpeed + this.clsMove()) * this.moveMul();
       if (this.crouching && !this.sliding && !this._sjRun) targetSpeed = G.MOVE_BASE.crouch * (1 + st.moveSpeed * 0.5) * this.moveMul();
       if (G.abilities.slowUse && G.abilities.slowUse()) targetSpeed *= G.abilities.USE_MOVE;   // (an item in use: abilities.js)
       else if (G.SkillCast && G.SkillCast.slows()) targetSpeed *= G.SkillCast.move();

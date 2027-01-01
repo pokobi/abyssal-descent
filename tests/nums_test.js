@@ -30,7 +30,7 @@ const PORT = +process.env.COOP_PORT || 9957;
       R.set('extra', 10); out.base10 = R.baseMul();
       // the foes' damage multiplier is their health multiplier ^ 0.5 (the level offset taken out again), the guardians' the same
       const dm = {}; for (const [id, lv] of [['easy', 0], ['normal', 0], ['hard', 0], ['extra', 1], ['extra', 5], ['extra', 10]]) { R.set(id, lv); let ok = true;
-        for (let n = 1; n <= R.areas(); n++) { if (R.isBoss(n) || R.isPrep(n)) continue; const want = Math.max(0.15, N.dmgOf(R.mul(n)) * N.foeDmg(n - 1) / N.foeDmg(n - 1 + R.lvOff())); if (Math.abs(R.dmgMul(n) - want) > 1e-9) ok = false; }
+        for (let n = 1; n <= R.areas(); n++) { if (R.isBoss(n) || R.isPrep(n)) continue; const want = Math.max(0.15, N.dmgOf(R.mul(n)) * R.blend(n, R.stiff('dmg')) * N.foeDmg(n - 1) / N.foeDmg(n - 1 + R.lvOff())); if (Math.abs(R.dmgMul(n) - want) > 1e-9) ok = false; }
         for (let n = R.CYCLE; n <= R.areas(); n += R.CYCLE) if (Math.abs(R.bossDmgMul(n) - N.bossBlow(N.dmgOf(R.stepMul(n)))) > 1e-9) ok = false;
         dm[id + lv] = { ok, last: Math.round(R.mul(R.areas() - 1) * 100) / 100, dmg: Math.round(N.dmgOf(R.mul(R.areas() - 1)) * 100) / 100 }; }
       out.dm = dm;

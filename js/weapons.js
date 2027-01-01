@@ -287,7 +287,7 @@
   W.setEnv = function (env) { if (vmScene) vmScene.environment = env; };
   W.resize = function (a) { if (vmCam) { vmCam.aspect = a; vmCam.updateProjectionMatrix(); } };
 
-  const FIN = { black: [0x45484e, 0x2a2b2e], tan: [0x45484e, 0x8a7a5a], steel: [0x9a9da2, 0x333333], wood: [0x45484e, null], brass: [0xa88850, 0x5a3a24], gold: [0xffcf40, 0x2c1016], bone: [0xc8bca0, 0x3a3028], rust: [0x6a4a36, 0x3a2a20] };
+  const FIN = { black: [0x45484e, 0x2a2b2e], tan: [0x45484e, 0x8a7a5a], steel: [0x9a9da2, 0x333333], wood: [0x45484e, null], brass: [0xa88850, 0x5a3a24], gold: [0xffcf40, 0x2c1016], olive: [0x4c5052, 0x565c3c], bone: [0xc8bca0, 0x3a3028], rust: [0x6a4a36, 0x3a2a20] };
   // The iron sights as they are looked through: the top of the front post, the middle of the rear sight's hole (or, where it is a
   // notch, the top of its ears) and the eye lie in one line, and that line goes through the middle of the screen. The guns were
   // reshaped and their sights no longer stood where the old numbers said: so the line is taken from the shapes themselves. The rear
@@ -374,12 +374,12 @@
     let barrels = null;
     // (the guns shaped in gfx.js as lists of parts: each is given its material here; a part may be the bolt or the magazine, ride on one of
     // them, turn with the barrels, or be the cylinder that turns)
-    const GP = G.GFX && G.GFX.gunParts ? G.GFX.gunParts(def.arch) : null;
+    const GP = G.GFX && G.GFX.gunParts ? G.GFX.gunParts(def.parts || def.arch) : null;
     const putParts = () => {
       const MM = { metal, poly, steel: mats.steel, wood: mats.wood, brass: mats.brass, tank: mats.tank, coil: mats.coil, glow: mats.railGlow }, kids = [];
       for (const q of GP.parts) {
         const o = new THREE.Mesh(q.g, MM[q.m] || metal); o.position.set(q.at[0], q.at[1], q.at[2]);
-        if (q.role === 'bolt') { M.bolt = o; g.add(o); } else if (q.role === 'mag') { M.mag = o; if (q.tank) o.userData.tank = q.tank; g.add(o); } else if (q.role === 'irons') { g.add(o); (M.irons = M.irons || []).push(o); } else if (q.role === 'spin' && barrels) barrels.add(o);
+        if (q.role === 'nose') { g.add(o); (M.noses = M.noses || []).push(o); } else if (q.role === 'bolt') { M.bolt = o; g.add(o); } else if (q.role === 'mag') { M.mag = o; if (q.tank) o.userData.tank = q.tank; g.add(o); } else if (q.role === 'irons') { g.add(o); (M.irons = M.irons || []).push(o); } else if (q.role === 'spin' && barrels) barrels.add(o);
         else if (q.role === 'extra') { g.add(o); M.extra.push(o); } else if (q.role === 'onbolt' || q.role === 'onmag') kids.push([q.role, o]); else if (q.role === 'tip') { g.add(o); (M.tips = M.tips || []).push(M.tip = o); } else if (q.role === 'boltTip' || q.role === 'magTip') { kids.push([q.role === 'boltTip' ? 'onbolt' : 'onmag', o]); const k = q.role === 'boltTip' ? 'tips' : 'rnds'; (M[k] = M[k] || []).push(o); } else { if (q.role === 'string') M.string = o; g.add(o); }
       }
       for (const [r, o] of kids) { const par = r === 'onbolt' ? M.bolt : M.mag; if (par) { o.position.sub(par.position); par.add(o); } else g.add(o); }
@@ -583,7 +583,7 @@
         break;
       }
       case 'rocket': {
-        if (GP) { putParts(); M.muzzle.set(0, 0.03, -0.7); M.sightY = 0.11; M.ironY = 0.11; M.railY = 0.1; M.fore.set(0, -0.06, -0.25); M.grip.set(0, -0.06, 0.0); break; }
+        if (GP) { putParts(); M.muzzle.set(0, def.parts ? 0.04 : 0.03, def.parts ? -0.54 : -0.7); M.sightY = 0.11; M.ironY = 0.11; M.railY = 0.1; M.fore.set(0, -0.06, -0.25); M.grip.set(0, -0.06, 0.0); break; }
         cyl(0.062, 0.95, 0, 0.03, -0.15, poly); cyl(0.07, 0.06, 0, 0.03, -0.6, metal); cyl(0.07, 0.06, 0, 0.03, 0.3, metal);
         box(0.03, 0.1, 0.045, 0, -0.08, 0.0, poly, 0.3); box(0.03, 0.1, 0.045, 0, -0.08, -0.25, poly, 0.1);
         box(0.03, 0.05, 0.06, -0.075, 0.08, -0.1, metal);
@@ -1222,6 +1222,7 @@
   W.equip = function (immediate) {
     const w = P.weapon;
     if (G.GunWork) G.GunWork.drop();
+    const own = W.standGun(); // (an ability's own arm, W.standIns)
     if (!w && !P.meleeMode) P.meleeMode = true; // no gun at all: the melee weapon (or bare fists) it is
     if (P.meleeMode) { if (model) model.group.visible = false; W.melee.equip(immediate); return; }
     // (早替え of the 兵士: the gun in the hands is swept away as the next comes up - W.flingTick - and the next comes up its own way: W.animate)
@@ -1229,10 +1230,10 @@
     if (G.GunLook) G.GunLook.stop();   // (the one being looked over goes away as it is carried, in its own hands)
     if (model) { if (quick && model.group.visible && vmRoot.visible) W.flingOut(model.group); else vmRoot.remove(model.group); }
     W.qsDraw = quick;
-    model = buildGun(w.def, w.atts, true);
-    if (G.GunWork) G.GunWork.fit(model, w.def);   // (one worked by hand: gunwork.js)
+    model = own ? buildGun(own, {}, true) : buildGun(w.def, w.atts, true); W.stood = own;
+    if (G.GunWork) G.GunWork.fit(model, own || w.def);   // (one worked by hand: gunwork.js)
     vmRoot.add(model.group);
-    W.wearShow(w, model.group);
+    if (!own) W.wearShow(w, model.group);
     if (G.sfx.gunPrep) G.sfx.gunPrep(); // (the shots of the guns now in hand made ahead, in spare time: audio.js)
     if (model.pip) { const u = W.pipMaterial().uniforms; u.uKind.value = model.pipKind || 0; u.uRK.value = lensQ() / 0.92; } // (the reticle of this scope, at this scope's size on the screen)
     if (W.melee) W.melee.show(false);
@@ -1252,6 +1253,7 @@
   W.swapped = swapped;
   W.switchTo = function (i) {
     if (G.player && G.player.duelLock) return; // a duel (duel.js) keeps the melee weapon in hand
+    if (W.standGun()) return; // (nor is an ability's own arm let go of)
     const wasM = !!P.meleeMode;
     if (P.meleeMode && P.weapons[i]) { P.beginHands('switch'); P.meleeMode = false; if (W.melee) W.melee.show(false); if (i === P.wIdx) { G.sfx.mech('switch'); W.equip(false); swapped('m'); return; } }
     if (i === P.wIdx || !P.weapons[i]) return;
@@ -1586,6 +1588,7 @@
     if (flung.length) W.flingTick(dt); // (早替え: the gun thrown aside)
     W.glGiftTick(dt); // (a grenade launcher's throwables, the first time it is yours)
     if (W.dirty) { W.ver++; W.dirty = false; }
+    if (P.weapon && !P.meleeMode && W.standGun() !== W.stood) W.equip(false);
     const w = P.weapon;
     if (w) {
       const s0 = W.stats(w);
@@ -1608,7 +1611,7 @@
     // ADS
     // (not while an item is in the hands or something is being searched: both hands are busy - nor while the gun is being loaded: the
     // sights come down as a reload begins, and up again by themselves at its end if the button is still held)
-    const wantAds = I.mouse[2] && !w.reloading && !G.GrenHold.active() && !(G.abilities.flareHeld && G.abilities.flareHeld()) && W.switchT <= 0 && anim.melee <= 0 && !P.mantle && !G.ItemAnim.busy() && !G.game.search;
+    const wantAds = I.mouse[2] && !W.standGun() && !w.reloading && !G.GrenHold.active() && !(G.abilities.flareHeld && G.abilities.flareHeld()) && W.switchT <= 0 && anim.melee <= 0 && !P.mantle && !G.ItemAnim.busy() && !G.game.search;
     // the sights come up: a small sound of the grip, not again within 0.25 s (aiming in and out quickly)
     if (wantAds && !W._wantAds && W.adsT < 0.5 && G.game.time - (W._adsSndT === undefined ? -9 : W._adsSndT) > 0.25) { W._adsSndT = G.game.time; G.sfx.mech('grab'); }
     W._wantAds = wantAds;
@@ -1930,6 +1933,19 @@
     RP0 = Object.assign({ max: o.n }, o); W.cool = Math.min(W.cool || 0, 0.2);
     return true;
   };
+  // An ability that fires something of its own in place of the weapon carried stands in the weapon's place in every HUD for as long as it
+  // lasts (nuihud.js, mobilehud.js, ui.js). Each puts itself on this list: { id, on, name, icon, art (a drawing of it, in bone), n, max (what
+  // it has left; n null: nothing to count; no n: without end), slots (what stands where the other weapons do), gun (its own arm, the def
+  // of it while it is in the hands, else null: taken up in place of the gun carried, here and on every other screen, by G.WEAPON_BY_ID) }.
+  // tests/standin_check.js
+  W.standIns = [];
+  W.standIn = () => W.standIns.find((q) => q.on()) || null;
+  W.standGun = () => { const q = W.standIn(); return (q && q.gun && P && P.weapon && q.gun()) || null; };
+  W.stood = null;   // (the one the hands were last given: another wanted, they are given that)
+  // (the id of the gun seen in your hands)
+  W.handId = () => { const d = W.standGun(); return d ? d.id : P && P.weapon ? P.weapon.id : ''; };
+  // (jolted by a shot of its own: back in the hands, no climb of the view)
+  W.standKick = (k) => { if (!W.stood) return; anim.kw = 14; anim.kv += k * anim.kw / 0.46; anim.flash = 0.05; anim.flashS = 1.1; };
   // what is left of it ({ n, max }), a gun in hand; null: it is not on
   W.rapidLeft = () => (RP0 && RP0.n > 0 && P && P.temps.has('sk_rapid') && P.weapon && !P.meleeMode ? RP0 : null);
   // (for a save, plain: js/midsave.js. Nothing kept of it, as in a save from before it was: it is over)
@@ -2374,7 +2390,7 @@
     p.y += -Math.abs(Math.sin(P.bobPhase)) * 0.014 * bobK;
     // the breath (gunlook.js): the hands' rise and fall, the muzzle after them; while aiming nothing of it turns the gun
     const tt = G.game.time;
-    if (G.GunLook) { const b = G.GunLook.breath(dt, model.wt || (model.wt = G.GunLook.wtOf(P.weapon.def)), ads), k = loose(0.8); p.x += b.x * k; p.y += b.y * k; p.z += b.z * k; rx += b.rx * k; ry += b.ry * k; rz += b.rz * k; }
+    if (G.GunLook) { const b = G.GunLook.breath(dt, model.wt || (model.wt = G.GunLook.wtOf(W.stood || P.weapon.def)), ads), k = loose(0.8); p.x += b.x * k; p.y += b.y * k; p.z += b.z * k; rx += b.rx * k; ry += b.ry * k; rz += b.rz * k; }
     // sway
     { const sk = loose(0.7); p.x += anim.swayX * sk; p.y += anim.swayY * sk; ry += anim.swayX * 2 * sk; }
     // sprint pose

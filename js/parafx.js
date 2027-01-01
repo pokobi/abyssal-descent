@@ -1,9 +1,9 @@
 'use strict';
 // 空挺兵: what its jet pack, its missiles and its rocket run look and sound like. Nothing here decides anything (js/para.js does).
 //   JF.tick(dt)             each frame: the pack's flames, smoke, sound and shake by G.player.jet and the mates' (JF.mates, told by js/coop/parasync.js)
-//   JF.burst(pos, dir) / JF.glide(pos) / JF.salvo() / JF.kick(n)   a 急加速, a 滑走 begun, the missiles sent off, one rocket of 爆撃 (your own)
+//   JF.burst(pos, dir) / JF.salvo() / JF.kick(n)   a 急加速, the missiles sent off, one rocket of 爆撃 (your own)
 //   JF.snd(name, pos)       fuel dry ignite burst launch hit bombEnd nuke (audio.js A.para)
-//   JF.pose(J, who, dt)     laid over a figure's pose (avatar.js, coop/body.js): legs trailing under the thrust, lying forward in a glide
+//   JF.pose(J, who, dt)     laid over a figure's pose (avatar.js, coop/body.js): legs trailing under the thrust
 //   VX.paraShot(at, dir, k) VX.paraHit(p, k) VX.paraLift(p) VX.paraNuke(p, r): shown on every screen alike (VX.shared)
 // The flames stand at the nozzles of the figure's own pack (classlook2.js AV.jetNozzles); in first person only what the pack throws down past
 // you is seen.
@@ -56,7 +56,6 @@
     }
     s.gT = (s.gT || 0) - dt; if (s.gT <= 0) { s.gT = 0.05; const f = G.world.floorBelow(pos.x, pos.y + 0.1, pos.z), h = pos.y - f; s.h = f > -50 ? h : 99; s.fy = f; }
     if (s.h < 4.5 && Math.random() < dt * 60 * (1 - s.h / 4.5) * s.k) { const a = Math.random() * 6.283, r = 0.25 + s.h * 0.12, v = rnd(2.5, 5) * (1 - s.h / 6); G.fx.norm.spawn(pos.x + Math.cos(a) * r, s.fy + 0.06, pos.z + Math.sin(a) * r, Math.cos(a) * v, rnd(0.1, 0.5), Math.sin(a) * v, rnd(0.5, 1), 0.12, rnd(0.6, 1), 0.5, 0.47, 0.42, 0.2, -0.05, 2.6); }
-    if (jet === 3 && Math.random() < dt * 30) G.fx.streak.spawn(pos.x + rnd(-0.25, 0.25), pos.y + 0.05, pos.z + rnd(-0.25, 0.25), -vel.x * 0.3 + rnd(-1, 1), rnd(0.5, 2), -vel.z * 0.3 + rnd(-1, 1), 0.3, 0.01, 1.7, 0.7, 0.25, 9, 1, 0.03);
     return s;
   }
   let loop = null, rum = 0, ranAt = 0, watch = 0;
@@ -82,10 +81,10 @@
   VX.shared = VX.shared || []; VX.shared.push('paraShot', 'paraHit', 'paraLift', 'paraNuke', 'paraBurst');
   const puff = (p, d, v, n, s0, s1, a, g0) => { for (let i = 0; i < n; i++) { const g = rnd(g0 || 0.45, (g0 || 0.45) + 0.14), k = rnd(0.35, 1); G.fx.norm.spawn(p.x, p.y, p.z, d.x * v * k + rnd(-0.7, 0.7), d.y * v * k + rnd(-0.4, 0.7), d.z * v * k + rnd(-0.7, 0.7), rnd(0.5, 1.2), s0, rnd(s1 * 0.6, s1), g, g * 0.97, g * 0.93, a, -0.25, 2.6); } };
   // a tube let off: the flash ahead, the back blast out behind
-  VX.paraShot = function (at, dir, k) {
+  VX.paraShot = function (at, dir, k, far) {
     const p = V(at.x, at.y, at.z), d = V(dir.x, dir.y, dir.z); k = k || 1; const back = d.clone().multiplyScalar(-1);
-    G.fx.flash(p, 0xffb060, 26 * k, 0.09, 9); puff(p.clone().addScaledVector(back, 0.3), back, 7 * k, Math.round(9 * k), 0.08, 0.7 * k, 0.4);
-    for (let i = 0; i < 5; i++) G.fx.flame.spawn(p.x, p.y, p.z, back.x * rnd(2, 7) + rnd(-0.6, 0.6), back.y * rnd(2, 7) + rnd(-0.6, 0.6), back.z * rnd(2, 7) + rnd(-0.6, 0.6), rnd(0.07, 0.15), 0.18 * k, 0.05, 1.7, 0.95, 0.45, 1, 0, 2);
+    G.fx.flash(p, 0xffb060, 26 * k, 0.09, 9); const b = p.clone().addScaledVector(back, far || 0.3); puff(b, back, 7 * k, Math.round(9 * k), 0.08, 0.7 * k, 0.4);
+    for (let i = 0; i < 5; i++) G.fx.flame.spawn(b.x, b.y, b.z, back.x * rnd(2, 7) + rnd(-0.6, 0.6), back.y * rnd(2, 7) + rnd(-0.6, 0.6), back.z * rnd(2, 7) + rnd(-0.6, 0.6), rnd(0.07, 0.15), 0.18 * k, 0.05, 1.7, 0.95, 0.45, 1, 0, 2);
     G.fx.sparks(p, back, 5, 0xffc070, 6); JF.snd(k > 1 ? 'rocket' : 'launch', p);
   };
   VX.paraHit = function (at, k) { const p = V(at.x, at.y, at.z); G.fx.explosion(p, 1.5 * (k || 1), 0xff9a40, { noSmoke: false, decal: false }); G.fx.sparks(p, null, 8, 0xffd080, 8); puff(p, V(0, 1, 0), 2, 5, 0.2, 0.9, 0.34, 0.24); JF.snd('hit', p); };
@@ -111,7 +110,6 @@
     if (P) P.addShake(1.1 * c01(1.3 - P.pos.distanceTo(p) / (r * 4))); JF.snd('nuke', p);
   };
   JF.burst = (pos, dir) => { VX.paraBurst(pos, dir); const P = me(); P.addShake(0.32); };
-  JF.glide = (pos) => { VX.paraLift(pos); };
   JF.salvo = () => { const P = me(); P.addShake(0.12); };
   JF.kick = (n) => { const P = me(); P.landDip = Math.min(P.landDip || 0, -0.05); P.fovKick = Math.max(P.fovKick || 0, 2.5); void n; };
 
@@ -178,7 +176,7 @@
   function own(J, w, dt) {
     const AV = G.avatar, g = w.weapon, up = w.cls === 'para' && !w.dead && !!g && !w.meleeMode && !hooked(w) && (w.jet > 0 || !w.grounded && !(w.coyote > 0)) && !(w.pileLandT > 0);
     if (!AV.gunOn || !up && !mine.hold) return;
-    const C = G.Carbine, rp = { w: g ? g.def.id : '', gx: g && AV.attCode ? AV.attCode(g.atts) : '', rl: g && g.reloading ? 1 : 0, ads: G.weapons.adsT || 0, shT: w.lastShotT, em: g && C && g.def.arch === 'carbine' ? 2 - C.seen(g) : 0 };
+    const C = G.Carbine, rp = { w: g ? G.weapons.handId() : '', gx: g && !G.weapons.standGun() && AV.attCode ? AV.attCode(g.atts) : '', rl: g && g.reloading ? 1 : 0, ads: G.weapons.adsT || 0, shT: w.lastShotT, em: g && C && g.def.arch === 'carbine' ? 2 - C.seen(g) : 0 };
     if (AV.gunOn(mine, J, rp, dt, up, w.pitch || 0)) J.gun.visible = false;
   }
   JF.pose = function (J, w, dt) { lean(J, w, dt); if (J && J.legs && w === me()) own(J, w, dt); };
@@ -187,7 +185,6 @@
     _k = Math.min(1, dt * 12); _K = w._jtK; const t = performance.now() / 1000, v = w.vel || _zero, c = Math.cos(w.yaw || 0), s = Math.sin(w.yaw || 0), fw = U.clamp((-v.x * s - v.z * c) / 11, -1, 1), rt = U.clamp((v.x * c - v.z * s) / 11, -1, 1), m = w._jtM, sway = Math.sin(t * 2.3) * 0.05;
     const L = J.legs[0], R = J.legs[1];
     if (w === me()) arms(J, w);
-    if (m === 3) { rot('b', J.body, 0.62, 0, -rt * 0.25); rot('c', J.chest, -0.2, 0, 0); rot('h', J.head, -0.34, 0, 0); rot('lh', L.hip, 0.18 + sway, 0, 0); rot('lk', L.kn, 0.42, 0, 0); rot('rh', R.hip, -0.24 - sway, 0, 0); rot('rk', R.kn, 0.86, 0, 0); return; }
     if (m === 4) { rot('b', J.body, 0.95 * fw, 0, -rt * 0.8); rot('h', J.head, -0.5 * fw, 0, 0); rot('lh', L.hip, 0.22, 0, 0.05); rot('lk', L.kn, 0.2, 0, 0); rot('rh', R.hip, 0.08, 0, -0.05); rot('rk', R.kn, 0.5, 0, 0); return; }
     rot('b', J.body, 0.1 + 0.34 * fw, 0, -rt * 0.24); rot('c', J.chest, 0.04, 0, 0); rot('lh', L.hip, 0.12 + 0.2 * fw + sway, 0, 0.06); rot('lk', L.kn, m === 1 ? 0.3 : 0.55, 0, 0); rot('rh', R.hip, -0.22 + 0.2 * fw - sway, 0, -0.06); rot('rk', R.kn, m === 1 ? 0.55 : 0.95, 0, 0);
   }
@@ -218,7 +215,7 @@
     const D = (k, l, fb) => IC.def('pa:' + k, l, fb);
     D('fuel', pack(256, 200, 1.18, 1), '🚀'); D('1a', [...tank(256, 262, 1.36, 0.92)], '📦'); D('1b', [...pack(196, 210, 0.98, 1.5), arrow(420, 190, 0, 1.25, YE)], '🚀');
     D('2a', [L(R(28, 150, 150, 20) + R(10, 246, 130, 20) + R(28, 342, 150, 20), LT, { o: 0.75 }), ...mis(300, 256, 90, 0.01), ...pack(330, 212, 0.86, 0.9)].filter((x) => x.d.length), '💨');
-    D('2b', [L(R(30, 420, 452, 18), LT), L(PG(60, 402, 190, 340, 220, 402) + PG(20, 402, 110, 366, 140, 402), '#b8a890'), L(O(388, 116, 38), LT), L(PG(352, 140, 404, 176, 316, 270, 246, 232), TE), L(PG(260, 226, 316, 266, 236, 330, 118, 366, 106, 336, 210, 296), '#23869a'), L(PG(278, 246, 330, 268, 344, 354, 410, 384, 398, 408, 304, 376), '#23869a'), L(PG(250, 140, 322, 128, 338, 156, 262, 222, 236, 196), ST), L(PG(238, 196, 256, 218, 150, 268, 176, 226), OR)], '🏃');
+    D('2b', [...tank(176, 268, 1.02, 0.14, '#E0703A'), ...tank(346, 250, 1.3, 0.94)], '🛢️');
     D('jp_light', [L('M96 432Q120 200 392 64Q420 210 300 316Q220 384 132 396L104 448Z', LT), L(PG(110, 436, 340, 130, 350, 138, 122, 442), '#8a949c'), L(PG(196, 330, 300, 312, 284, 330, 184, 346) + PG(246, 262, 356, 226, 344, 244, 236, 278), '#8a949c')], '🪶');
     D('jp_pump', [...tank(196, 268, 1.12, 0.6), arrow(412, 300, 0, 1.1)], '🔋'); D('jp_tank', [...tank(178, 268, 1.05, 0.9), ...tank(382, 316, 0.72, 0.9, '#ffb04a')], '📦'); D('jp_shot', [ring(256, 256, 190, 26, LT), cross(256, 256, 190, LT), ...pack(256, 226, 0.7, 0.8)], '🎯');
     D('jp_emerg', [...plate(256, 256, 1.35, '#8a3428'), ...pack(256, 218, 0.78, 1)], '🚨');

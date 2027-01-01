@@ -1057,6 +1057,7 @@
   // (a charge whose flow no longer runs - the run or the area left, the flows cleared - holds nothing back)
   const brk = () => (BRK && G.game.time - BRK.at < 0.5 ? BRK : null);
   A.breaching = () => !!brk();
+  (G.weapons.standIns || (G.weapons.standIns = [])).push({ id: 'breach', on: () => !!brk(), name: () => '強行突破', icon: () => G.SKILL_BY_ID.ult_breach.icon, n: () => null, slots: '<div class="wslot rb-sl"><b>左クリック</b><span class="nh-none">叩きつけ</span></div>' });
   // its upgrades (skillaug.js UQ2): 轢き潰し (every foe met stunned RUN.stun s, a big one too; not a guardian), 余勢 (the blow's motion
   // over, AFTER.t s faster by AFTER.k), 火の跡 (a fire of TRAIL.t s left every TRAIL.step m of the run), 勢いのまま (the blow MOM.k
   // harder for each foe met), 突き上げ (the blow throws the foes up, LAUNCH.vy m/s, and marks them 3 s: +60% damage taken), 二段叩き (the

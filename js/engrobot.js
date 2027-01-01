@@ -487,6 +487,7 @@
   const gunShape = (y) => `<path d="M4 ${y + 6}h40v-6h44v6h8v32h-8v6h-52v8h-26v-12h-6zM99 ${y + 3}h8v38h-8zM110 ${y + 3}h8v38h-8zM121 ${y + 3}h8v38h-8zM132 ${y + 5}h100v10h-100zM132 ${y + 17}h108v10h-108zM132 ${y + 29}h100v10h-100zM184 ${y + 2}h10v40h-10zM236 ${y + 3}h22v14h-22zM243 ${y + 15}h19v14h-19zM236 ${y + 27}h22v14h-22z"/>`;
   ER.gunName = () => '機関砲'; ER.spread = N.spread;
   ER.gunArt = () => `<svg class="nh-si rb-gun" viewBox="0 0 264 104" fill="#F4EFE4">${R && R.m.x_twin ? gunShape(2) + gunShape(54) : gunShape(28)}</svg>`;
+  G.weapons.standIns.push({ id: 'robot', on: () => ER.riding(), name: () => ER.gunName(), icon: () => ER.gunIcon, art: () => ER.gunArt(), slots: '<div class="wslot rb-sl"><b>右クリック</b><span class="nh-none">叩きつけ</span></div>' });
   let rode = false;
   ER.hud = function () {
     const r = R, hud = document.getElementById('hud'); if (!!r !== rode) { rode = !!r; if (hud) hud.classList.toggle('nh-ride', rode); if (G.ui.refreshWeapon) G.ui.refreshWeapon(); }

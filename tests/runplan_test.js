@@ -29,8 +29,8 @@ for (const [id, lv] of modes) {
   check(same, `${name}: areas 1-5 are untouched`);
   // 2. the guardians keep their own per-segment strength
   let boss = true;
-  for (let n = R.CYCLE; n <= N; n += R.CYCLE) if (Math.abs(R.bossHpMul(n) - old.mul(n)) > 1e-9) boss = false;
-  check(boss, `${name}: the guardians' strength is as it was`);
+  for (let n = R.CYCLE; n <= N; n += R.CYCLE) if (Math.abs(R.bossHpMul(n) - old.mul(n) * R.stiff('boss')[R.seg(n)]) > 1e-9) boss = false;
+  check(boss, `${name}: the guardians' strength is the plain step, times what its segment is stiffened by`);
   // 3. no big step between the foe areas that follow each other (the preparation area and the guardian bring no ordinary foes, so area 5 is followed by area 8)
   const foes = []; for (let n = 1; n <= N; n++) if (!skip(n)) foes.push(n);
   const worst = (cap, mul) => { let w = 0, at = 0, wc = 0, ac = 0; for (let i = 1; i < foes.length; i++) { const r = threat(cap, mul, foes[i]) / threat(cap, mul, foes[i - 1]); const cross = foes[i] - foes[i - 1] > 1; if (cross) { if (r > wc) { wc = r; ac = foes[i]; } } else if (r > w) { w = r; at = foes[i]; } } return { w, at, wc, ac }; };

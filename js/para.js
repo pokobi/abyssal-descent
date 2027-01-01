@@ -1,24 +1,24 @@
 'use strict';
 // 空挺兵 (the paratrooper): the jet pack and its fuel, its skill 誘導ミサイル (sk_missile), its ultimate 爆撃 (ult_bombrun), the 秘伝 and its boons.
 //  - 燃料: a gauge (0..PA.max()) kept with the class's state (CL.state().fuel, saved by CL.keep). It comes back on the ground, and a foe felled
-//    from the air gives some at once. Only the pack spends it: up FUEL.rise a second, held up at its height FUEL.hold, a 滑走 FUEL.glide, a 急加速
+//    from the air gives some at once. Only the pack spends it: up FUEL.rise a second, held up at its height FUEL.hold, a 急加速
 //    FUEL.burst at a stroke.
 //  - the pack: the jump key held in the air (PA.move, from Player.update: after the jump, the wall jump, the water and the ladders have had
 //    their say). It lifts as long as there is fuel, however high: to keep a height, the key is let go and
 //    pressed again. Only where no fuel is spent does it stop, PA.HIGH m over the last floor. Walls, ceilings and the bounds of the map are the player's own (Player.physics).
-//  - 滑走 (para_2b): the run on the ground, on the pack's thrust. It is no run to the weapons: they stay up and fire.
+//  - セカンドタンク (para_2b): run dry in the air, the tank is full again at once, every PA.SECOND s.
 //  - 急加速 (para_2a): the run key in the air (a phone: the jump button tapped there): BURST.len m level, the way one steers.
 //  - in the air every blow taken is harder (PA.takenK, asked by combat.js damagePlayer).
-//  - P.jet tells the figure, the hands and the other screens what the pack does: 0 nothing, 1 lifting, 2 held up, 3 gliding, 4 a burst.
+//  - P.jet tells the figure, the hands and the other screens what the pack does: 0 nothing, 1 lifting, 2 held up, 4 a burst.
 // What is seen and heard is parafx.js's (G.ParaFx), told by js/coop/parasync.js to the others.
 (function () {
   const PA = (G.Para = {}), A = G.abilities, C = G.combat, I = G.input, U = G.U, V = U.V;
   const CL = () => G.Classes, P = () => G.player, now = () => G.game.time;
   const SK = (PA.SK = 'sk_missile'), UL = (PA.UL = 'ult_bombrun');
-  const FUEL = (PA.FUEL = { max: 100, rise: 40, hold: 20, glide: 20, burst: 15, back: 40, wait: 1.5, kill: 30, dry: 30 }); // (wait: s on the ground after the last of it was spent before any comes back. dry: run out in a glide, it glides again from here)
+  const FUEL = (PA.FUEL = { max: 100, rise: 40, hold: 20, burst: 15, back: 20, wait: 1.5, kill: 30 }); // (wait: s on the ground after the last of it was spent before any comes back)
   PA.HIGH = 30; PA.UP = 5.5; PA.UP2 = 11; PA.AIR = 0.2;
   // (急加速: off at v0 + out, dying away towards out with no step in it, over len m; the push holds the height for push s, then the fall comes back bit by bit)
-  const BURST = (PA.BURST = { len: 7, v0: 17, out: 8.5, fade: 0.16, push: 0.18, T: 0.5, turn: 2, cd: 3 }), GLIDE = (PA.GLIDE = 1.6);
+  const BURST = (PA.BURST = { len: 7, v0: 17, out: 8.5, fade: 0.16, push: 0.18, T: 0.5, turn: 2, cd: 3 });
   const EMERG = (PA.EMERG = { hp: 0.3, t: 3, red: 0.4, cd: 60 });
   const S = () => CL().state(), has = (id) => CL().has(id), boon = (id) => !!P() && P().has(id), FX = () => G.ParaFx;
   PA.phone = () => document.documentElement.classList.contains('m');
@@ -33,7 +33,7 @@
   PA.add = function (v) { if (PA.is()) S().fuel = U.clamp(PA.fuel() + v, 0, PA.max()); };
   // (the warning as it runs low: once each as 30%, 20% and 10% of the tank are passed on the way down, higher every time; another as it is out)
   const LOW = (PA.LOW = [0.3, 0.2, 0.1]), under = () => { const k = PA.fuel() / PA.max(); return LOW.filter((q) => k <= q).length; };
-  const spend = (v) => { if (free()) return; const n = under(); PA.add(-v * PA.useK()); J.rest = 0; const m = under(); if (m > n && PA.fuel() > 0 && FX()) FX().snd('low' + m); };
+  const spend = (v) => { if (free()) return; const n = under(); PA.add(-v * PA.useK()); J.rest = 0; if (PA.fuel() <= 0 && second()) return; const m = under(); if (m > n && PA.fuel() > 0 && FX()) FX().snd('low' + m); };
   const out = () => { if (FX()) { FX().snd('dry'); FX().snd('empty'); } };
   // (what comes in at one stroke is shown beside the gauge; several within a second as one number)
   let upN = 0, upFrom = 0, upAge = 9, upSeq = 0;
@@ -59,7 +59,7 @@
     if (PA.is() && P().temps.has('jp_emerg')) k *= 1 - EMERG.red;
     return k;
   };
-  const J = { rest: 9, h: 9, need: 0.04, used: true, base: null, burst: null, burstT: -9, glide: false, dry: false, mode: 0, low: false, tap: false };
+  const J = { rest: 9, h: 9, need: 0.04, used: true, base: null, burst: null, burstT: -9, t2: -99, mode: 0, low: false, tap: false };
   PA.J = J;
   // the floor the height is counted from: under the feet (deep water: its face), or the last there was
   PA.base = function (p) {
@@ -84,7 +84,7 @@
     if (p !== P()) return;
     const w = G.world; let mode = 0;
     if (B) { if (freeBody(p)) { floatMove(p, dt, wx, wz, wl); J.burst = null; p.jet = B.t > 0 ? 2 : 0; return; } }
-    if (!PA.is()) { J.burst = null; J.glide = false; p.jet = 0; return; }
+    if (!PA.is()) { J.burst = null; p.jet = 0; return; }
     if (p.grounded) { J.base = p.pos.y; J.w = w; }
     const ok = freeBody(p) && !(p.glideT > 0);
     // (a press: held long enough it is the pack's - longer after a jump it made, so that a tap is a jump and no more)
@@ -120,8 +120,7 @@
     } else J.got = 0;
     if (!down) J.told = false;
     if (J.burst && !mode && p.vel.y < 0) { p.vel.y += (p._gN || 0) * dt * (1 - U.clamp((J.burst.t - BURST.push) / (BURST.T - BURST.push), 0, 1)); mode = 4; }
-    if (J.glide) mode = 3;
-    else if (p.grounded || p.swimming) { if (J.rest < FUEL.wait) J.rest += dt; else PA.add(PA.backRate() * dt); } // (a plain jump stops the count, it does not begin it anew)
+    if (p.grounded || p.swimming) { if (J.rest < FUEL.wait) J.rest += dt; else PA.add(PA.backRate() * dt); } // (a plain jump stops the count, it does not begin it anew)
     p.jet = mode;
   };
   function startBurst(p, wx, wz, wl) {
@@ -136,40 +135,14 @@
   // (s until the next one)
   PA.dashLeft = () => Math.max(0, BURST.cd - (now() - J.burstT));
 
-  // ---------------- 滑走 ----------------
-  // (asked as the run is decided: Player.update. While it goes the run is off to everything else, and its speed is PA.glideK runs)
-  PA.gliding = () => J.glide;
-  // Begun by the sprint pressed again in a run, ended by it pressed once more: a run is what it goes back to. With the run held rather than
-  // tapped (settings) it is the key let go and pressed again at once, and it lasts as long as that is held; on a phone the stick let go and
-  // pushed all the way again. A jump out of it does not end it: it goes on as you land.
-  PA.glideTick = function (p, dt, wl, crouchHit) {
-    if (p !== P()) return;
-    glide(p, dt, wl, crouchHit);
-    J.ran = p.sprinting; if (J.ran) { J.ranT = now(); J.still = false; } else if (!(wl > 0)) J.still = true;
-  };
-  function glide(p, dt, wl, crouchHit) {
-    const on = J.glide, W = G.weapons, st = G.save.data.settings;
-    if (!PA.is() || !has('para_2b')) { J.glide = J.keep = false; return; }
-    const ph = PA.phone(), hold = ph || (!st.autoSprint && st.sprintTap === false), hit = I.hit('sprint');
-    const can = freeBody(p) && (p.grounded || p.coyote > 0) && !p.sliding && !p.crouching && wl > 0 && !(W.guarding && W.guarding()) && !(p.st.shock > 0) && !B && !(G.abilities.slowUse && G.abilities.slowUse());
-    if (J.dry && PA.fuel() >= Math.min(FUEL.dry, PA.max())) J.dry = false;
-    if (!on) {
-      const again = hit && can && (ph ? J.still && now() - J.ranT < 0.4 : J.ran || (hold && now() - J.ranT < 0.35)), on2 = J.keep && can && p.sprinting;
-      if (J.keep && (p.grounded ? !p.sprinting : !(wl > 0))) J.keep = false;
-      if (!again && !on2) return;
-      J.keep = false; if (again && !st.autoSprint) { p.sprintToggle = true; p.sprinting = true; p._spCancel = false; }
-      if (J.dry || PA.fuel() <= 1) { if (again && FX()) FX().snd('dry'); return; }
-      J.glide = true; J.offT = 0; if (FX()) FX().glide(p.pos.clone());
-    } else if (!can) { J.glide = false; J.keep = !p.grounded && p.coyote <= 0 && wl > 0; if (J.keep) p.sprintToggle = true; }
-    else if (crouchHit) { J.glide = false; p.sprinting = true; return; } // (a slide out of it, as out of a run)
-    else if (hold) { J.offT = I.down('sprint') ? 0 : (J.offT || 0) + dt; if (J.offT > (ph ? 0.15 : 0)) { J.glide = false; return; } }
-    else if (hit) { J.glide = false; if (!st.autoSprint) { p.sprintToggle = p.sprinting = true; p._spCancel = false; } return; }
-    if (!J.glide) return;
-    spend(FUEL.glide * dt);
-    if (PA.fuel() <= 0) { J.glide = false; J.dry = true; p.sprintToggle = true; out(); return; }
-    p.sprinting = false; p.sprintToggle = true;
-  };
-  PA.glideK = () => GLIDE;
+  // ---------------- セカンドタンク (para_2b) ----------------
+  // (run dry in the air, the tank is full again at once: PA.SECOND s until the next. Not written down with a run: a run taken up again has it ready)
+  PA.SECOND = 30;
+  PA.secondLeft = () => Math.max(0, PA.SECOND - (now() - J.t2));
+  function second() {
+    if (!has('para_2b') || PA.secondLeft() > 0 || !PA.airborne()) return false;
+    J.t2 = now(); PA.gain(999, true); if (G.vfx.paraLift) G.vfx.paraLift(P().pos.clone()); return true;
+  }
 
   // ---------------- 誘導ミサイル ----------------
   const MS = (PA.MS = { pick: 0.12, ring: 0.25, far: 20, v: 30, seek: 8.5, gap: 0.075, wall: 1.5, wallK: 0.5, burnT: 3, burnR: 2, burnK: 0.2, clus: 3, clusK: 0.5, late: 2, lateK: 1, fuel: 10, cut: 1, cutMax: 5 });
@@ -296,7 +269,7 @@
   // ---------------- 爆撃 ----------------
   // B: what is going on of it: { t (s left), n (rockets left), max, dmg, r, cd, k (which side next), ext (s given), m, base (the height it goes to) }
   let B = null;
-  const BR = (PA.BR = { gap: 0.3, v: 46, up: 4.5, burnT: 3, burnK: 0.12, side: 0.16, sideK: 0.45, ext: 0.5, extMax: 4, cut: 3, nukeR: 10, nukeK: 5, climb: 6.5 });
+  const BR = (PA.BR = { gap: 0.3, v: 46, up: 4.5, burnT: 3, burnK: 0.12, side: 0.16, sideK: 0.45, ext: 0.5, extMax: 4, cut: 3, nukeR: 10, nukeK: 5, climb: 6.5, take: 0.4 });
   PA.bomb = () => B;
   PA.bombing = () => !!B && !!P() && !P().dead;
   A.newCast[UL] = function (sk, p, m, sc) {
@@ -304,10 +277,10 @@
     const i = me.weapons[me.wIdx] ? me.wIdx : me.weapons.findIndex((x) => x); if (me.meleeMode && i >= 0 && W.switchTo) W.switchTo(i);
     if (i >= 0 && W.interruptReload) W.interruptReload(me.weapons[i]);
     const n = p.n + (m.x_more ? 6 : 0);
-    B = { t: p.dur, T: p.dur, n, max: n, dmg: sc(p.dmg), r: p.r * (m.x_wide ? 1.4 : 1), cd: 0.45, k: 0, ext: 0, m, sk, area: G.game.area, y0: null, was: me.grounded };
+    B = { t: p.dur, T: p.dur, el: 0, n, max: n, dmg: sc(p.dmg), r: p.r * (m.x_wide ? 1.4 : 1), cd: 0.45, k: 0, ext: 0, m, sk, area: G.game.area, y0: null, was: me.grounded };
     C.temp(UL, p.dur, {}, sk.def.icon, sk.def.name);
     if (m.x_fill) PA.gain(999);
-    if (me.sliding) me.endSlide(); J.glide = false; me.grounded = false; me.coyote = 0; me.vel.y = Math.max(me.vel.y, 5);
+    if (me.sliding) me.endSlide(); me.grounded = false; me.coyote = 0; me.vel.y = Math.max(me.vel.y, 5);
     if (G.vfx.paraLift) G.vfx.paraLift(me.pos.clone());
     return true;
   };
@@ -320,16 +293,16 @@
     if (I.down('jump')) B.y0 = y; if (v > 0 && y > top + 0.2) v = 0;
     lift(p, v, 60, dt); if (v > 0) { p.grounded = false; }
   }
-  // the rockets: from over the shoulders, one side and the other, at what the sights are on
+  // the rockets: from the launcher's tubes, one after another (over the shoulders, one side and the other, with none in the hands), at what the sights are on
   function rocket(k, small) {
     const p = P(), f = p.look ? p.look() : p.forward(), r = V(Math.cos(p.yaw), 0, -Math.sin(p.yaw)), w = G.world, side = B.k % 2 ? 1 : -1, eye = G.camera.position.clone();
-    const at = p.pos.clone().add(V(0, (p.eyeH || 1.62) + 0.06, 0)).addScaledVector(r, side * 0.5).addScaledVector(f, 0.25); if (!w.los(p.chestPos(), at)) at.copy(p.chestPos());
+    const at = p.pos.clone().add(V(0, (p.eyeH || 1.62) + 0.06, 0)).addScaledVector(r, side * 0.5).addScaledVector(f, 0.25); if (G.weapons.stood === LAUNCHER) { const q = TUBES[B.k % 4]; at.copy(G.weapons.muzzleWorld()).addScaledVector(r, q[0]); at.y += q[1]; } if (!w.los(p.chestPos(), at)) at.copy(p.chestPos());
     const h = w.raycast(eye, f, 120), eh = G.enemies.raycast(eye, f, h ? h.t : 120, 0.1), to = eye.clone().addScaledVector(f, Math.max(4, eh ? eh.t : h ? h.t : 120));
     const dir = to.sub(at).normalize(); if (k) dir.applyAxisAngle(V(0, 1, 0), k);
     const b = B, m = b.m, dmg = b.dmg * (small ? BR.sideK : 1), rr = b.r * (small ? 0.6 : 1);
     C.spawnProjectile({ kind: 'rocket', look: 'pa_rocket', pos: at, vel: dir.clone().multiplyScalar(BR.v), owner: 'player', dmg, explode: rr, radius: 0.22, life: 4, info: { src: 'skill', sk: UL, ult: true, small: !!small, knock: small ? 4 : 9, eliteBonus: m.x_ap ? 0.3 : 0 },
       onDetonate: (q) => boom(b, q.pos.clone(), rr, dmg, Object.assign({}, q.info, { struck: q.struck })) });
-    if (!small && G.vfx.paraShot) G.vfx.paraShot(at.clone(), dir.clone(), 1.2);
+    if (!small && G.vfx.paraShot) G.vfx.paraShot(at.clone(), dir.clone(), 1.2, G.weapons.stood === LAUNCHER ? 1.25 : 0.3);
   }
   // one of its blasts, and what those it fells give back
   function boom(b, at, r, dmg, info) {
@@ -345,7 +318,7 @@
   }
   function fire() {
     const p = P(); B.cd = BR.gap; B.n--; rocket(0); if (B.m.x_carpet) { rocket(BR.side, true); rocket(-BR.side, true); } B.k++;
-    p.lastShotT = now(); p.addShake(0.16); if (G.CastAnim) G.CastAnim.cut('fire'); if (G.ParaFx) G.ParaFx.kick(B.k);
+    p.lastShotT = now(); p.addShake(0.16); if (G.CastAnim) G.CastAnim.cut('fire'); if (G.ParaFx) G.ParaFx.kick(B.k); G.weapons.standKick(0.9);
     if (G.game.search) G.game.cancelSearch('射撃で探索を中断');
   }
   // 大型爆弾: once a run, lobbed at what the sights are on as the last rocket is away (or as the time runs out with some left); a low arc, so that no ceiling is in its way
@@ -358,10 +331,16 @@
       onDetonate: (q) => { if (G.vfx.paraNuke) G.vfx.paraNuke(q.pos.clone(), BR.nukeR); boom(b, q.pos.clone(), BR.nukeR, b.dmg * BR.nukeK, Object.assign({}, q.info, { noFx: !!G.vfx.paraNuke, los: true })); } });
     p.addShake(0.4); if (G.ParaFx) { G.ParaFx.kick(b.k); G.ParaFx.snd('launch'); }
   }
+  // (what the gun in hand gives way to meanwhile: weapons.js W.standIn)
+  // (its launcher: in the hands once the pack has been pulled. No arm of the shops or the codex: known by its id alone)
+  const LAUNCHER = (G.WEAPON_BY_ID.pa_pod = { id: 'pa_pod', name: '爆撃ロケット', arch: 'rocket', parts: 'pod', rarity: 'common', finish: 'olive', one: true, own: true });
+  const TUBES = [[-0.028, 0.028], [0.028, -0.028], [0.028, 0.028], [-0.028, -0.028]];
+  const POD = '<svg class="nh-si" viewBox="0 0 264 104" fill="#F4EFE4"><path d="M8 20h150v14H8zM8 70h150v14H8zM22 38h122v28H22zM164 24h44l26 5-26 5h-44zM164 74h44l26 5-26 5h-44zM170 44h48c16 0 30 4 40 8-10 4-24 8-40 8h-48l-10-8z"/></svg>';
+  G.weapons.standIns.push({ id: 'bomb', on: () => PA.bombing(), name: () => '爆撃ロケット', icon: () => G.SKILL_BY_ID[UL].icon, art: () => POD, n: () => B.n, max: () => Math.max(B.max, B.n), gun: () => (B.el >= BR.take ? LAUNCHER : null) });
   function bombTick(dt) {
     if (!B) return; const p = P(), b = B;
     if (p.dead || b.area !== G.game.area || !p.temps.has(UL)) { if (b.area !== G.game.area || p.dead) { p.temps.delete(UL); p.recalc(); B = null; return; } b.t = 0; }
-    b.t -= dt; b.cd -= dt;
+    b.t -= dt; b.cd -= dt; b.el += dt; { const M = G.weapons.stood === LAUNCHER && G.weapons.getModel && G.weapons.getModel(); if (M && M.noses) M.noses.forEach((o, i) => { o.visible = i < b.n; }); }
     if (b.n > 0 && !p.weapon && I.mouse[0] && b.cd <= 0) fire();
     if (b.n <= 0 && b.cd <= 0) nuke(b);
     if (b.t > 0) return;
@@ -387,12 +366,12 @@
         s.emT = now() + EMERG.cd; PA.gain(999); C.temp('jp_emerg', EMERG.t, {}, G.BUFF_BY_ID.jp_emerg.icon, '緊急噴射'); if (G.vfx.paraLift) G.vfx.paraLift(p.pos.clone());
       }
     } else if (!B) p.jet = 0;
-    if (p.dead) { p.jet = 0; J.burst = null; J.glide = false; }
+    if (p.dead) { p.jet = 0; J.burst = null; }
     if (FX()) FX().tick(dt);
     PA.hud(dt); PA.rack(); PA.lockUi();
   };
   PA.onKill = function () { if (PA.airborne()) PA.gain(FUEL.kill, true); };
-  PA.reset = function () { B = null; Object.assign(J, { rest: 9, h: 9, need: 0.05, base: null, burst: null, burstT: -9, glide: false, keep: false, ran: false, ranT: -9, still: false, dry: false, told: false, tap: false, got: 0 }); upAge = 9; const p = P(); if (p) { p.jet = 0; if (p.temps) p.temps.delete(UL); } };
+  PA.reset = function () { B = null; Object.assign(J, { rest: 9, h: 9, need: 0.05, base: null, burst: null, burstT: -9, t2: -99, told: false, tap: false, got: 0 }); upAge = 9; const p = P(); if (p) { p.jet = 0; if (p.temps) p.temps.delete(UL); } };
 
   // ---------------- the gauge: under the health, and a thin one by the sights while the pack is at work ----------------
   let el = null, eg = null, seenT = 0;
@@ -403,10 +382,10 @@
     const bl = document.getElementById('hud-bl'), hud = document.getElementById('hud'); if (!bl || !hud) return false;
     if (!el || !el.isConnected) {
       el = document.createElement('div'); el.id = 'jetfuel'; el.style.setProperty('--jc', CL().BY.para.col);
-      el.innerHTML = '<div class="jf-top"><span class="jf-name">燃料</span><b class="jf-n"></b><span class="jf-mx"></span></div><div class="jf-bar"><b class="jf-fill"></b><b class="jf-new"></b></div><b class="jf-up"></b>';
-      const q = (c) => el.querySelector(c); el._n = q('.jf-n'); el._mx = q('.jf-mx'); el._fill = q('.jf-fill'); el._new = q('.jf-new'); el._up = q('.jf-up'); el._seq = upSeq; bl.appendChild(el);
+      el.innerHTML = '<div class="jf-top"><span class="jf-name">燃料</span><b class="jf-n"></b><span class="jf-mx"></span><b class="jf-t2"></b></div><div class="jf-bar"><b class="jf-fill"></b><b class="jf-new"></b></div><div class="jf-two"><u></u></div><b class="jf-up"></b>';
+      const q = (c) => el.querySelector(c); el._n = q('.jf-n'); el._mx = q('.jf-mx'); el._fill = q('.jf-fill'); el._new = q('.jf-new'); el._up = q('.jf-up'); el._t2 = q('.jf-t2'); el._two = q('.jf-two u'); el._seq = upSeq; bl.appendChild(el);
     }
-    if (!eg || !eg.isConnected) { eg = document.createElement('div'); eg.id = 'jetgauge'; eg.innerHTML = '<svg viewBox="-120 -60 240 120" class="ja-svg"><path class="ja-edge" d="M86.6 50.0 A100 100 0 0 0 86.6 -50.0" pathLength="100"/><path class="ja-bed" d="M86.6 50.0 A100 100 0 0 0 86.6 -50.0" pathLength="100"/><path class="jg-fill" d="M86.6 50.0 A100 100 0 0 0 86.6 -50.0" pathLength="100"/><path class="jg-new" d="M86.6 50.0 A100 100 0 0 0 86.6 -50.0" pathLength="100"/></svg><b class="jg-n"></b><b class="jg-up"></b>'; eg.style.setProperty('--jc', CL().BY.para.col); const g = (c) => eg.querySelector(c); eg._f = g('.jg-fill'); eg._new = g('.jg-new'); eg._n = g('.jg-n'); eg._up = g('.jg-up'); eg._seq = upSeq; hud.appendChild(eg); }
+    if (!eg || !eg.isConnected) { eg = document.createElement('div'); eg.id = 'jetgauge'; eg.innerHTML = '<svg viewBox="-120 -60 240 120" class="ja-svg"><path class="ja-edge" d="M86.6 50.0 A100 100 0 0 0 86.6 -50.0" pathLength="100"/><path class="ja-bed" d="M86.6 50.0 A100 100 0 0 0 86.6 -50.0" pathLength="100"/><path class="jg-fill" d="M86.6 50.0 A100 100 0 0 0 86.6 -50.0" pathLength="100"/><path class="jg-new" d="M86.6 50.0 A100 100 0 0 0 86.6 -50.0" pathLength="100"/><path class="j2-edge" d="M78 45 A90 90 0 0 0 78 -45" pathLength="100"/><path class="j2-bed" d="M78 45 A90 90 0 0 0 78 -45" pathLength="100"/><path class="j2-fill" d="M78 45 A90 90 0 0 0 78 -45" pathLength="100"/></svg><b class="jg-n"></b><b class="jg-up"></b>'; eg.style.setProperty('--jc', CL().BY.para.col); const g = (c) => eg.querySelector(c); eg._f = g('.jg-fill'); eg._new = g('.jg-new'); eg._two = g('.j2-fill'); eg._n = g('.jg-n'); eg._up = g('.jg-up'); eg._seq = upSeq; hud.appendChild(eg); }
     return true;
   }
   PA.hud = function (dt) {
@@ -415,6 +394,8 @@
     const p = P(), f = PA.fuel(), mx = PA.max(), low = f <= mx * LOW[0], work = p.jet > 0;
     cls(el, 'on', true); cls(el, 'low', low); cls(el, 'work', work); cls(el, 'wait', !work && J.rest < FUEL.wait && f < mx - 0.01);
     txt(el._n, String(Math.floor(f + 1e-6))); txt(el._mx, '/ ' + mx); wid(el._fill, f / mx * 100);
+    const t2 = has('para_2b'), l2 = t2 ? PA.secondLeft() : 0, k2 = 1 - l2 / PA.SECOND;
+    cls(el, 'two', t2); cls(el, 'cool2', l2 > 0); cls(eg, 'two', t2); cls(eg, 'cool2', l2 > 0); if (t2) { wid(el._two, k2 * 100); txt(el._t2, l2 > 0 ? String(Math.ceil(l2)) : ''); const h2 = (k2 * 100).toFixed(1) + ' 200'; if (eg._h2 !== h2) { eg._h2 = h2; eg._two.style.strokeDasharray = h2; } }
     upAge += dt;
     if (el._seq !== upSeq) {
       el._seq = upSeq; txt(el._up, '+' + Math.round(upN)); el._new.style.left = (upFrom / mx * 100).toFixed(1) + '%'; el._new.style.width = (Math.max(0, f - upFrom) / mx * 100).toFixed(1) + '%';

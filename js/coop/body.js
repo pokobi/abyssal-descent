@@ -91,7 +91,7 @@
     const W = G.weapons;
     let g = null;
     try {
-      const d = G.WEAPON_BY_ID[rp.w]; if (d) g = W.displayModel(d, K.attsOf(fit)); // (with what is fitted to it)
+      const d = G.WEAPON_BY_ID[rp.w]; if (d) g = W.displayModel(d, d.own ? {} : K.attsOf(fit)); // (with what is fitted to it)
     } catch (e) { g = null; }
     if (!g) return;
     const w = new THREE.Group();

@@ -150,6 +150,15 @@
     if (m <= 1) return m;
     return Math.pow(m, MUL_EXP[Math.min(MUL_EXP.length - 1, R.seg(n))]);
   };
+  // what stands on top of all that, segment by segment, to keep up with what a run's own weapons and boons grow by: the health of the foes, the
+  // guardians' (the plain step again), and the foes' blows. 悪夢 (extra 6 to 10) asks it of the last segment alone, less and less; 11 not at all
+  const ONE = [1, 1, 1];
+  R.STIFF = { easy: { hp: [1, 1.2], boss: [1, 1], dmg: [1, 1] }, normal: { hp: [1, 1.3, 1.6], boss: [1, 1.3, 1.5], dmg: ONE }, hard: { hp: [1.15, 1.6, 2], boss: [1.15, 1.5, 1.8], dmg: [1, 1.1, 1.2] },
+    extra: { hp: [1, 1.2, 1.6], boss: [1, 1, 1.3], dmg: [1, 1, 1.15] } };
+  R.stiff = function (k) {
+    const v = R.cur.lv; if (R.cur.id !== 'extra' || v <= 5) return (R.STIFF[R.cur.id] || {})[k] || ONE;
+    return k === 'hp' ? [1, 1, Math.max(1, 1.4 - 0.1 * (v - 6))] : ONE;
+  };
   // ---- the coin income: lean early (so a shop in the first fields can sell something good), back to 1x where drops (gold items) are rich on their own ----
   // easy / normal 1.8x at area 1 down to 1.2x at area 14; hard 1.5x down to 1x by area 7 (its gold items turn rich from the second segment); extra 1x
   R.incomeMul = function (n) {
@@ -171,7 +180,7 @@
   R.enemyLv = (n) => Math.max(1, n + R.lvOff());
   const fHp = (L) => G.Nums.foeHp(L), fDmg = (L) => G.Nums.foeDmg(L);
   // guardians keep their own level curve (area based), so they use the plain multipliers
-  R.bossHpMul = (n) => R.stepMul(n);
+  R.bossHpMul = (n) => { const a = R.stiff('boss'); return R.stepMul(n) * a[Math.min(a.length - 1, R.seg(n))]; };
   // what the extra asks of a field's own guardian on top of that: its health (hp, times), and how much of the wait between one attack and
   // the next is left (rest), how much quicker its blows come, their warnings with them (rate). Left at their own pace (even): the guardians
   // hard enough without it (true), and by name the blows that would leave less than 0.3 s to get clear of (bosses.js)
@@ -182,8 +191,8 @@
   } } };
   R.guard = (b) => (R.GUARD[R.cur.id] && G.bosses && G.bosses.ownHall(b) ? R.GUARD[R.cur.id] : null);
   R.bossDmgMul = (n) => G.Nums.bossBlow(G.Nums.dmgOf(R.stepMul(n))); // (softened at the top: nums.js N.bossBlow)
-  R.hpMul = (n) => Math.max(0.15, R.mul(n) * fHp(n - 1) / fHp(n - 1 + R.lvOff()));
-  R.dmgMul = (n) => Math.max(0.15, G.Nums.dmgOf(R.mul(n)) * fDmg(n - 1) / fDmg(n - 1 + R.lvOff())); // damage climbs slower than toughness (nums.js dmgOf)
+  R.hpMul = (n) => Math.max(0.15, R.mul(n) * R.blend(n, R.stiff('hp')) * fHp(n - 1) / fHp(n - 1 + R.lvOff()));
+  R.dmgMul = (n) => Math.max(0.15, G.Nums.dmgOf(R.mul(n)) * R.blend(n, R.stiff('dmg')) * fDmg(n - 1) / fDmg(n - 1 + R.lvOff())); // damage climbs slower than toughness (nums.js dmgOf)
   // the depth that decides the RARITY of drops (chests, corpses): hard / extra push their mutation depth far ahead of the area number,
   // but loot only follows about a third of that lead (at least +3 in hard / +5 in extra, at most 9 ahead), so epic / legendary stay late-run things there too
   R.lootDepth = (n) => { const d = R.depthArea(n); if (R.cur.id === 'easy' || R.cur.id === 'normal') return d; return n + Math.max(R.cur.id === 'extra' ? 5 : 3, Math.min(9, (d - n) * 0.35)); };

@@ -32,7 +32,7 @@
   EN.pairOf = (a, b) => (PAIR[a + '+' + b] ? [a, b] : PAIR[b + '+' + a] ? [b, a] : null);
   EN.FUSED = { 'gun+fence': '弾に雷属性', 'gun+supply': 'リロードなし', 'gun+wall': '正面からの弾を防ぐ', 'magnet+fence': '引き寄せた敵に電気柵2秒分のダメージ', 'jump+fence': '踏んだ敵に電気柵2秒分のダメージ', 'wall+supply': '後ろにいる間リロード速度+20%',
     'gun+jump': '2m高くなり射程+10m', 'gun+magnet': '周囲8mの敵を引き寄せながら撃つ', 'supply+fence': '範囲内の敵に感電と電気柵の半分のダメージ', 'wall+fence': '触れた敵に感電と電気柵と同じダメージ', 'jump+supply': '跳ぶと銃を即リロード。補給機の効果が8秒続く',
-    'magnet+supply': '引き寄せた敵1体につき周囲の味方のクールタイムが0.5秒進む', 'wall+jump': '触れた敵を6m吹き飛ばす。ボスには無効', 'magnet+jump': '引き寄せた敵を4m打ち上げる', 'wall+magnet': '周囲8mの敵の弾を引き寄せて受ける' };
+    'magnet+supply': '引き寄せた敵1体につき周囲の味方のクールタイムが0.5秒進む', 'wall+jump': '触れた敵を6m吹き飛ばす。ボスと強敵には無効', 'magnet+jump': '引き寄せた敵を4m打ち上げる', 'wall+magnet': '周囲8mの敵の弾を引き寄せて受ける' };
   // (up: how much higher the gun stands and far how much further it shoots; hop: s what a pad gives stays; cut: s a foe drawn in takes off the
   // cooldowns, never more than most of the time between two pulls; off: the speed a wall throws at, again: s until the same foe is thrown anew;
   // top: m a foe drawn in goes up; reach: m from which a wall draws shots)
@@ -100,8 +100,8 @@
     const t = id === 'gun' ? `今持っている銃を写して${EN.GUN.r}m以内の敵を撃つ。ダメージは元の銃の${pc(EN.share(sk, up))}。`
       : id === 'fence' ? `長さ${fenceLen()}mの柵。触れた敵と柵を殴った敵に毎秒${Math.round(EN.fenceDps(sk, up))}の雷属性ダメージ。`
         : id === 'supply' ? ((q) => `周囲${q.r}mの味方のリロード速度+${pc(q.rel)}・クールタイムの進み+${pc(q.cd)}。`)(EN.supply(sk, up))
-          : id === 'jump' ? `乗ると${md(EN.jumpH(up))}跳ぶ。スライディングで乗ると滑った方向へ飛ぶ。しゃがんでいる間は跳ばない。踏んだ敵は吹き飛ぶ。ボスには無効。`
-            : id === 'wall' ? `幅${EN.BY.wall.len}m。敵の弾と歩く敵を止める。自分と味方の弾は通る。` : `${EN.pullIv(up)}秒ごとに周囲${EN.PULL.r}mの敵を中心へ引き寄せる。ボスには無効。`;
+          : id === 'jump' ? `乗ると${md(EN.jumpH(up))}跳ぶ。スライディングで乗ると滑った方向へ飛ぶ。しゃがんでいる間は跳ばない。踏んだ敵は吹き飛ぶ。ボスと強敵には無効。`
+            : id === 'wall' ? `幅${EN.BY.wall.len}m。敵の弾と歩く敵を止める。自分と味方の弾は通る。` : `${EN.pullIv(up)}秒ごとに周囲${EN.PULL.r}mの敵を中心へ引き寄せる。ボスと強敵には無効。`;
     return `${t}HP${hp}。`;
   };
   const fenceLen = () => (skm().x_long ? 14 : EN.BY.fence.len);

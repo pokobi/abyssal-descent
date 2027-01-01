@@ -41,7 +41,7 @@
   const emb = (icon, r, bad) => N.emblem(icon, { size: 120, cls: 'nt-emb', tone: bad ? 'blood' : G.RARITY[r] && G.RARITY[r].tier >= 4 ? 'gold' : 'iron' });
   const elem = (tg) => { const L = tg && G.Elem.BY[tg]; return L ? `<span class="nu-el"><i class="nu-ei">${N.icon(L.icon)}</i>${L.name}</span>` : ''; };
   // the name, and under it what kind of thing it is: its rarity, its kind, its element
-  const head = (o) => `<div class="nt-hd"><b class="nt-nm">${esc(o.name)}</b><div class="nt-kd${o.r ? ' ' + N.r(o.r) : ''}">${o.star ? `<span class="nt-star"><i>${G.BagCard.SV.star}</i>おすすめ</span>` : ''}${o.r ? `<b>${N.rarName(o.r)}</b>` : ''}${(o.kind || []).filter(Boolean).map((t) => `<span>${t}</span>`).join('')}${elem(o.el)}</div></div>`;
+  const head = (o) => `<div class="nt-hd"><b class="nt-nm">${esc(o.name)}</b><div class="nt-kd${o.r ? ' ' + N.r(o.r) : ''}">${o.star ? `<span class="nt-star"><i>${G.BagCard.SV.star}</i>おすすめ</span>` : ''}${o.r ? `<b>${N.rarName(o.r)}</b>` : ''}${(o.kind || []).filter(Boolean).map((t) => `<span>${t}</span>`).join('')}${elem(o.el)}${G.Labels.html(o.d)}</div></div>`;
   const big = (v, unit, diff, side) => `<div class="nt-big"><b>${v}</b><span>${unit}</span>${diff || ''}${side ? `<span class="nt-side">${side}</span>` : ''}</div>`;
   const kv = (l, v, d) => N.kv(l, v, d);
   const kvs = (l) => (l.length ? `<div class="nt-kvs">${l.join('')}</div>` : '');
@@ -99,7 +99,7 @@
 
   // ---------------- a ware on its stand ----------------
   function ware(o, q) {
-    const ob = o.obj, r = ob.rarity, p = P(), g = GM(), el = G.Elem.tagOf(ob), d = words(ob.desc || ''), H = (kind, more) => head(Object.assign({ name: ob.name, r, kind, el }, more)), free = ln(o.free ? '常連客特典' : '', 'gold');
+    const ob = o.obj, r = ob.rarity, p = P(), g = GM(), el = G.Elem.tagOf(ob), d = words(ob.desc || ''), H = (kind, more) => head(Object.assign({ name: ob.name, r, kind, el, d: ob }, more)), free = ln(o.free ? '常連客特典' : '', 'gold');
     if (o.kind === 'weapon') return H([esc(ob.cat)]) + band(r, arm('gun', ob.id, {}, ob.icon), 'gun') + gun({ id: ob.id, def: ob, atts: {}, ver: 0 }) + (!o.bare && p.weapons.length >= p.stats.weaponSlots ? ln('武器枠が満杯　購入時に入れ替える武器を選択', 'ash') : '') + free;
     if (o.kind === 'melee') {
       const tv = p.melee ? G.Pawn.tradeValue(p.melee, true) : 0;
@@ -135,7 +135,7 @@
     const kind = it.type === 'armor' ? `${G.ARMOR_SLOT_BY_ID[d.slot].name}・${G.ARMOR_MAT_BY_ID[d.mat].name}` : it.type === 'gun' || it.type === 'melee' ? d.cat : it.type === 'att' ? `アタッチメント（${G.ATT_SLOTS[d.slot].name}）` : it.type === 'item' && G.ITEM_CAT[d.cat] ? G.ITEM_CAT[d.cat].name : it.type === 'valuable' ? '金品' : '';
     const say = it.type === 'gun' ? gun({ id: d.id, def: d, atts: it.atts || {}, ver: 0, dur: it.dur }, { lite: 1 }) : it.type === 'melee' ? blade({ id: d.id, def: d, atts: it.atts || {}, dur: it.dur }, { lite: 1 }) : it.type === 'armor' ? armor(d, it, { lite: 1 }) : it.type === 'valuable' ? `<div class="nt-big"><b>${U.fmt(IV.value(it))}</b><span>売値</span></div>` : it.type === 'att' ? N.onlyLine(d) : '';
     const art = it.type === 'gun' || it.type === 'melee' ? arm(it.type, d.id, it.atts || {}, d.icon) : pic(d.icon);
-    return head({ name: d.name + (it.n > 1 ? ` ×${it.n}` : ''), r: d.rarity, kind: [esc(kind), wear].filter(Boolean), el: G.Elem.itemTag(it) }) + band(d.rarity, art, it.type === 'gun' || it.type === 'melee' ? 'gun' : 'low') + say;
+    return head({ name: d.name + (it.n > 1 ? ` ×${it.n}` : ''), r: d.rarity, kind: [esc(kind), wear].filter(Boolean), el: G.Elem.itemTag(it), d }) + band(d.rarity, art, it.type === 'gun' || it.type === 'melee' ? 'gun' : 'low') + say;
   }
 
   // ---------------- a person, a machine, a door: its name, what it does ----------------
@@ -167,7 +167,7 @@
   // a ware, or a thing with its own numbers: its card. The rest: a few lines beside the sight
   NT.html = function (o) {
     let h, big = true;
-    if (o.offer) h = ware(o.offer, o); else if (o.it) h = lying(o.it); else if (o.sk && G.SKILL_BY_ID[o.sk]) { const d = G.SKILL_BY_ID[o.sk], rest = String(o.desc || '').split(LINE).slice(1), m = /^(.+?) — [^）]*）(?:・(.*))?$/.exec(o.cat || ''), from = (m ? [m[1], m[2]] : [o.cat]).filter(Boolean).map(esc); h = skill(d, !!d.ult, (k) => head({ name: o.name, r: d.rarity, kind: k.concat(from), el: G.Elem.tagOf(d) }), rest.map((t) => ln(t.replace(/<\/?small>/g, ''), 'ash')).join('')); }
+    if (o.offer) h = ware(o.offer, o); else if (o.it) h = lying(o.it); else if (o.sk && G.SKILL_BY_ID[o.sk]) { const d = G.SKILL_BY_ID[o.sk], rest = String(o.desc || '').split(LINE).slice(1), m = /^(.+?) — [^）]*）(?:・(.*))?$/.exec(o.cat || ''), from = (m ? [m[1], m[2]] : [o.cat]).filter(Boolean).map(esc); h = skill(d, !!d.ult, (k) => head({ name: o.name, r: d.rarity, kind: k.concat(from), el: G.Elem.tagOf(d), d }), rest.map((t) => ln(t.replace(/<\/?small>/g, ''), 'ash')).join('')); }
     else { h = plain(o) + (o.ws && SHOPS[o.ws] ? SHOPS[o.ws]() : ''); big = false; }
     if (o.offer || o.it || o.ware) for (const t of String((o.ware ? '' : o.own) || '').split(LINE)) if (t) h += ln(t, 'ash');
     if (o.it && o.note) h += ln(esc(N.bare(o.note)), 'red'); // (why it cannot be taken up)

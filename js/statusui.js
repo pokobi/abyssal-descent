@@ -61,7 +61,7 @@
       d.proj ? tile('弾速', dv(G.weapons.projSpeed(w, s), d.proj.speed, { unit: 'm/秒', dec: 0, mid: d.proj.speed })) : tile('射程', dv(s.range, d.range, { unit: 'm', dec: 0, mid: s0.range })),
       tile('会心率', dv(crit * 100, B.critChance * 100, { unit: '%', dec: 0, abs: true, mid: (B.critChance + (s0.critChance || 0)) * 100 })),
       tile('会心ダメージ', dv((st.critMul - 1 + (s.critMul || 0)) * 100, (B.critMul - 1) * 100, { unit: '%', dec: 0, abs: true, mid: (B.critMul - 1) * 100 })),
-      tile('ヘッドショット', dv(s.headMul, d.headMul, { unit: '倍', mid: s0.headMul })),
+      tile('ヘッドショット', G.Labels.of(d).includes('nohead') ? '<b class="sv">なし</b>' : dv(s.headMul, d.headMul, { unit: '倍', mid: s0.headMul })),
     ].join('');
     const attDesc = (() => { const on = Object.keys(G.ATT_SLOTS).map((sl) => w.atts[sl] && G.ATT_BY_ID[w.atts[sl]]).filter(Boolean); return on.length ? `<div class="wc-attd">${on.map((a) => `<div><span>${a.icon} ${esc(a.name)}</span>${esc(a.desc || '')}</div>`).join('')}</div>` : ''; })();
     const atts = G.attSlots(w).map((sl) => { const a = w.atts[sl] && G.ATT_BY_ID[w.atts[sl]]; return a ? `<span class="att on" ${UI.tipAttr(a)}>${a.icon}<em>${esc(a.name)}</em></span>` : sl === 'core' && G.ownEl(w) ? `<span class="att lock" title="属性を持つ武器には属性コアを装着できない">🚫</span>` : `<span class="att" title="${G.ATT_SLOTS[sl].name}">${G.ATT_SLOTS[sl].icon}</span>`; }).join('');
@@ -147,7 +147,7 @@
     // (held to gather it, js/skillcast.js: what a number of it comes to at the last step, where it grows)
     const SC = G.SkillCast, top = SC ? SC.top(sk.id) : 3, held = SC && SC.kind(sk.id) === 'charge' ? SC.worth(sk, top) : null, pHi = held ? SC.at(sk, top, () => A.scaleP(sk)) : p;
     const hi = (k, v) => { if (!held) return undefined; const x = v * (k === 'dmg' || k === 'dps' ? held.k : 1) * (p[k] ? pHi[k] / p[k] : 1); return x > v * 1.001 ? x : undefined; };
-    const line = [d.own ? `<span><label>消費</label>${G.ownCost(d)}</span>` : `<span><label>クールタイム</label>${dv(cd, baseCd, { unit: '秒', lowerBetter: true, mid: cdMid })}</span>`], nums = [];
+    const line = [d.own ? `<span><label>消費</label>${G.ownCost(d)}</span>` : `<span><label>クールタイム${A.SELF[d.id] ? '（効果終了後）' : ''}</label>${dv(cd, baseCd, { unit: '秒', lowerBetter: true, mid: cdMid })}</span>`], nums = [];
     // the actual numbers (what one hit / one second / one heal really amounts to with the current level and bonuses)
     const ek = A.effK(sk), ekMid = A.effK(sk, true); // heals grow with the effect factor, damage with the power factor
     for (const [k, lab] of [['dmg', 'ダメージ'], ['dps', '毎秒ダメージ']]) if (p0[k] != null && p0[k] > 0) { const f = pow; line.push(`<span><label>${lab}</label>${dv(p0[k] * f, p0[k] * (k === 'heal' || k === 'hps' ? 1 : powBase), { dec: 0, mid: p0[k] * powMid, hi: hi(k, p0[k] * f) })}</span>`); nums.push({ k, lab, v: p0[k] * f, hi: hi(k, p0[k] * f), dec: 0 }); }
@@ -182,7 +182,7 @@
       nums: nums.concat(eff.filter((z) => !z.used).map((z) => ({ k: 'eff', lab: z.e[0], v: z.e[2], hi: z.hi, unit: z.e[3] === '倍' ? '' : z.e[3], dec: z.e[4] }))) };
     const ready = A.ready(sk), left = sk.maxCharges ? `${sk.charges}/${sk.maxCharges}` : ready ? 'READY' : `${Math.ceil(sk.cd)}秒`;
     return `<div class="sc ${ult ? 'ult' : ''}" style="--rc:${R(d.rarity)}">
-      <div class="sc-h"><span class="key">${key}</span><span class="ic">${d.icon}${G.Elem.badge(d)}</span><span class="nm">${esc(d.name)}${A.lvHTML(sk) ? `<b class="lv">${A.lvHTML(sk)}</b>` : ''}${ult ? '<em class="tag">ULT</em>' : ''}</span><span class="st ${ready ? 'ok' : ''}">${left}</span></div>
+      <div class="sc-h"><span class="key">${key}</span><span class="ic">${d.icon}${G.Elem.badge(d)}</span><span class="nm">${esc(d.name)}${A.lvHTML(sk) ? `<b class="lv">${A.lvHTML(sk)}</b>` : ''}${ult ? '<em class="tag">ULT</em>' : ''}${G.Labels.html(d)}</span><span class="st ${ready ? 'ok' : ''}">${left}</span></div>
       <div class="sc-l">${line.concat(eff.filter((z) => !z.used).map((z) => `<span><label>${z.e[0]}</label>${effDv(z)}</span>`)).join('')}</div>
       <div class="sc-d">${desc}</div>${wayRow(d.id)}${skLegend}
       ${augs.length ? `<div class="sc-a">${augs.map(([id, n]) => { const b = G.BUFF_BY_ID[id]; return `<span ${UI.tipAttr(b)} style="--rc:${R(b.rarity)}">${b.icon}${n > 1 ? `<sub>${n}</sub>` : ''}</span>`; }).join('')}</div>` : ''}</div>`;
@@ -316,7 +316,7 @@
       ...(hot ? [factT('hot', '過熱まで', hot.fill), factT('lock', '過熱で停止', hot.lock)] : [fact('mag', '装弾数', s.mag, s0.mag, { dec: 0 }), fact('reload', 'リロード', s.reload, s0.reload, { unit: '秒', lower: true })]),
       fact('crit', '会心率', (st.critChance + (s.critChance || 0)) * 100, (B.critChance + (s0.critChance || 0)) * 100, { unit: '%', dec: 0, abs: true }),
       fact('critMul', '会心ダメージ', (st.critMul - 1 + (s.critMul || 0)) * 100, (B.critMul - 1) * 100, { unit: '%', dec: 0, abs: true }),
-      fact('head', 'ヘッドショット', s.headMul, s0.headMul, { unit: '倍' })];
+      G.Labels.of(d).includes('nohead') ? factT('head', 'ヘッドショット', 'なし') : fact('head', 'ヘッドショット', s.headMul, s0.headMul, { unit: '倍' })];
     let gl = null;
     if (d.arch === 'gl') { const it = G.ITEM_BY_ID[P.grenadeSel], c = it ? G.abilities.grenHave(it.id) : 0; gl = it && c > 0 ? { icon: it.icon, name: it.name, n: c } : { icon: '', name: '', n: 0 }; }
     return { dps: W.gunDps(w), list, trait: G.traitInfo(d), more: G.armPoints(d), el: elemOf(w), gl, falloff: !!(W.FALLOFF[d.arch] && !d.proj) };

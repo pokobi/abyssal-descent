@@ -5,7 +5,7 @@
   const PLANS = [
     { key: 'hound', name: 'ハウンド', icon: '🐺', hp: 55, dmg: 11, speed: 8.2, size: 1.0, attack: 'lunge', range: 2.4, cd: 1.3, minArea: 1, sound: 'snarl', pitch: 1.0, ai: 'flank', h: 1.1, desc: '群れで獲物を囲む四足の魔獣。飛びかかって噛みつき、離れた獲物には駆け抜けざまに牙を立てる。' },
     { key: 'imp', name: 'インプ', icon: '👺', hp: 38, dmg: 9, speed: 6.5, size: 0.75, attack: 'throw', range: 26, cd: 2.0, minArea: 1, sound: 'screech', pitch: 1.4, ai: 'ranged', h: 1.1, desc: '小柄な悪魔。距離を取りながら火の玉を投げつける臆病者。寄られると跳びのいて三発まとめて放つ。' },
-    { key: 'skeleton', name: 'スケルトン', icon: '💀', hp: 70, dmg: 14, speed: 4.6, size: 1.0, attack: 'slash', range: 2.3, cd: 1.5, minArea: 1, sound: 'groan', pitch: 1.2, ai: 'melee', h: 1.85, undead: true, desc: '錆びた剣を振るう不死の兵士。間合いの外から踏み込んで突く。盾で身を守る個体もいる。' },
+    { key: 'skeleton', name: 'スケルトン', icon: '💀', hp: 70, dmg: 14, speed: 4.6, size: 1.0, attack: 'slash', range: 2.3, cd: 1.5, minArea: 1, sound: 'groan', pitch: 1.2, ai: 'melee', h: 1.85, undead: true, desc: '錆びた剣を振るうアンデッドの兵士。間合いの外から踏み込んで突く。盾で身を守る個体もいる。' },
     { key: 'slime', name: 'スライム', icon: '🟢', hp: 85, dmg: 12, speed: 3.6, size: 1.0, attack: 'bounce', range: 5, cd: 2.2, minArea: 1, sound: 'slosh', pitch: 1.0, ai: 'melee', h: 1.1, split: true, desc: '跳ねて押し潰そうとする粘体。膨らんだら弾ける前に離れろ。倒すと小さく分裂する。' },
     { key: 'bat', name: '大コウモリ', icon: '🦇', hp: 34, dmg: 9, speed: 9.5, size: 0.9, attack: 'swoop', range: 2.0, cd: 2.4, minArea: 2, sound: 'screech', pitch: 1.6, ai: 'flyer', flyer: true, h: 0.8, desc: '空を舞い急降下する。離れた獲物には音波を三度続けて放つ。低い障害物は飛び越える。' },
     { key: 'spider', name: '洞窟蜘蛛', icon: '🕷️', hp: 50, dmg: 10, speed: 8.6, size: 0.9, attack: 'pounce', range: 9, cd: 2.0, minArea: 2, sound: 'chitter', pitch: 1.0, ai: 'flank', h: 0.8, web: true, desc: '壁際から素早く飛びかかる。粘着質の糸を吐き動きを鈍らせる。' },

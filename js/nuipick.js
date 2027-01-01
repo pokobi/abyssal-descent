@@ -136,7 +136,7 @@
     }
     if (d.kind === 'weapon' || d.rpm) {
       const s = W.gunView({ id: d.id, def: d, atts: {}, ver: 0 }), c = P.weapon ? W.gunView(P.weapon) : {}, hot = G.heatGun(d), ch = P.weapon && !G.heatGun(P.weapon) ? c : {}, tr = G.traitInfo(d), f1 = (v) => v.toFixed(1);
-      return { kind: esc(d.cat || ''), desc: kv('ダメージ', R0(s.shot), N.diff(s.shot, c.shot, R0)) + kv('連射', R0(s.rpm), N.diff(s.rpm, c.rpm, R0)) + kv('DPS', R0(s.dps), N.diff(s.dps, c.dps, R0))
+      return { kind: esc(d.cat || '') + G.Labels.html(d), desc: kv('ダメージ', R0(s.shot), N.diff(s.shot, c.shot, R0)) + kv('連射', R0(s.rpm), N.diff(s.rpm, c.rpm, R0)) + kv('DPS', R0(s.dps), N.diff(s.dps, c.dps, R0))
         + (hot ? kv('過熱まで', W.heatText().fill) + kv('過熱で停止', W.heatText().lock) : kv('装弾', R0(s.mag), N.diff(s.mag, ch.mag, R0)) + kv('リロード', f1(s.reload) + '<small>秒</small>', N.diff(s.reload, ch.reload, f1, true)))
         + (tr ? say(`<b>${esc(tr.name)}</b>${esc(tr.desc)}`) : '') + G.armPoints(d).map((p) => say(esc(p.t))).join('') + (d.desc ? say(esc(d.desc), 'dim') : '') };
     }
@@ -232,7 +232,7 @@
     const F = G.StatusUI.skillFacts(sk), d = sk.def, L = G.Elem && G.Elem.BY[G.Elem.tagOf(d)];
     const rows = [F.cd].concat(F.list).slice(0, 7).map((f) => N.kv(f.lab, `${f.txt}${f.unit ? `<small>${f.unit}</small>` : ''}`)).join('');
     const augs = F.augs.map(({ id, n }) => { const b = G.BUFF_BY_ID[id]; return N.cell({ r: b.rarity, icon: b.icon, size: 40, n: n > 1 ? '×' + n : '', tip: boonTip(b, n) }); }).join('');
-    return { r: d.rarity, art: N.emblem(d.icon, { cls: 'nu-card-art', tone: toneOf(d.rarity) }), kind: `${key ? N.key(key, 'off') : ''}<b>${N.rarName(d.rarity)}</b>${d.ult ? '<span>アルティメット</span>' : ''}${L ? `<span class="nu-el"><i class="nu-ei">${N.icon(L.icon)}</i>${L.name}</span>` : ''}`, name: `${esc(d.name)}<small>${F.lv}</small>`, desc: `<span class="np-d">${F.desc}</span><span class="np-kv">${rows}</span>${augs ? `<span class="np-aug">${augs}</span>` : ''}`, foot: val || '', long: 2, cls: 'np-num' };
+    return { r: d.rarity, art: N.emblem(d.icon, { cls: 'nu-card-art', tone: toneOf(d.rarity) }), kind: `${key ? N.key(key, 'off') : ''}<b>${N.rarName(d.rarity)}</b>${d.ult ? '<span>アルティメット</span>' : ''}${L ? `<span class="nu-el"><i class="nu-ei">${N.icon(L.icon)}</i>${L.name}</span>` : ''}${G.Labels.html(d)}`, name: `${esc(d.name)}<small>${F.lv}</small>`, desc: `<span class="np-d">${F.desc}</span><span class="np-kv">${rows}</span>${augs ? `<span class="np-aug">${augs}</span>` : ''}`, foot: val || '', long: 2, cls: 'np-num' };
   };
   NP.skillSwap = function (o) {
     const P = G.player, ult = !!o.def.ult; let done = false;

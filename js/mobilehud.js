@@ -46,7 +46,7 @@
     const sk = G.player.skills && G.player.skills[i]; if (!sk) return null;
     const ab = G.ui.abEls && G.ui.abEls[i], has = sk.maxCharges ? sk.charges > 0 : sk.cd <= 0, m = Math.max(0.01, cap(sk.maxCd));
     const again = SCr() ? SCr().left(sk) : null;
-    return { sk, ult: i === 0, ok: G.abilities.ready(sk), cd: has ? 0 : sk.cd, k: has ? 1 : U.clamp(1 - sk.cd / m, 0, 1), n: again ? again.n : sk.maxCharges ? sk.charges : faceOf(sk) ? faceOf(sk).n : 0, many: !!(again || sk.maxCharges || faceOf(sk)), lock: !!(ab && ab.classList.contains('locked')) };
+    return { sk, ult: i === 0, ok: G.abilities.ready(sk), cd: has || G.abilities.lasting(sk) > 0 ? 0 : sk.cd, k: has ? 1 : U.clamp(1 - sk.cd / m, 0, 1), n: again ? again.n : sk.maxCharges ? sk.charges : faceOf(sk) ? faceOf(sk).n : 0, many: !!(again || sk.maxCharges || faceOf(sk)), lock: !!(ab && ab.classList.contains('locked')) };
   };
   const wayOf = (id) => { const S = SCr(), k = S ? S.kind(id) : 'tap'; return k === 'charge' ? 'charge' : k === 'place' || k === 'peek' ? 'place' : k === 'finish' ? 'finish' : ''; };
   const faceOf = (sk) => (G.Priest && G.Priest.face(sk)) || (G.Engineer && G.Engineer.face(sk)) || null;

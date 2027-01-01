@@ -396,7 +396,7 @@
       if (here() && !(opts && opts.enemy) && !K._net) {
         const sid = kind === 'smoke' && z ? ++zSeq : 0;
         if (sid) mySmoke.push({ z, sid });
-        push(['z', { p: K.vec(pos), r: r2(r), dur: r2(dur), k: kind, who: K.id, fol: opts && opts.follow ? 1 : 0, hps: (opts && opts.hps) || 0, bw: C.curSk === 'barrier' ? 1 : 0, can: opts && opts.can ? 1 : 0, sid, dr: opts && opts.drift ? [r2(opts.drift[0]), r2(opts.drift[1])] : 0 }]); // (dr: 風下, the way it drifts - skillfull_a.js)
+        push(['z', { p: K.vec(pos), r: r2(r), dur: r2(dur), k: kind, who: K.id, fol: opts && opts.follow ? 1 : 0, hps: ((opts && opts.hps) || 0) * C.healK(), bw: C.curSk === 'barrier' ? 1 : 0, can: opts && opts.can ? 1 : 0, sid, dr: opts && opts.drift ? [r2(opts.drift[0]), r2(opts.drift[1])] : 0 }]); // (dr: 風下, the way it drifts - skillfull_a.js)
       }
       return z;
     };
@@ -414,7 +414,7 @@
       for (const a of A.auras) {
         if (sentAura.has(a)) continue;
         sentAura.add(a);
-        const m = { id: Math.random().toString(36).slice(2, 8), k: a.kind, t: r2(a.t), r: r2(a.r || 3), col: a.col || 0, fol: a.follow ? 1 : 0, who: K.id, heal: a.heal || 0 };
+        const m = { id: Math.random().toString(36).slice(2, 8), k: a.kind, t: r2(a.t), r: r2(a.r || 3), col: a.col || 0, fol: a.follow ? 1 : 0, who: K.id, heal: (a.heal || 0) * C.healK() }; // (回復力 is the giver's: combat.js heal)
         if (a.c) m.c = K.vec(a.c);
         if (a.pt) m.pt = K.vec(a.pt);
         a._cid = m.id; goingAura.push(a);
@@ -434,7 +434,7 @@
       const c = a.k === 'beam' && a.pt ? a.pt : a.fol && rp ? rp.pos : a.c ? a.c : rp ? rp.pos : P.pos;
       G.vfx.auraTick(a, c, dt); // (the same look as the caster's own: vfx.js)
       // the sanctuary heals everyone inside it
-      if (a.k === 'holy' && a.heal && !P.dead && !K.boutOn() && Math.hypot(P.pos.x - c.x, P.pos.z - c.z) < a.r) C.heal(P.stats.maxHp * a.heal * dt, true);
+      if (a.k === 'holy' && a.heal && !P.dead && !K.boutOn() && Math.hypot(P.pos.x - c.x, P.pos.z - c.z) < a.r) C.heal(P.stats.maxHp * a.heal * dt, true, 1);
       if (a.k === 'holy' && a.heal && dt > 0 && !K.boutOn()) G.Rooms2.mercBathe('sanct', c, a.r, 0, a.heal * dt);
       if (a.k === 'stomp') { a.tick = (a.tick || 0) - dt; if (a.tick <= 0) { a.tick = 1.5; G.vfx.nova(c.clone(), a.r, 0.25, { style: 'shock', dome: false }); } }
     };
@@ -553,7 +553,7 @@
         // a guest's whirl, well or hands: the foes are the host's, so it is here that they are drawn in and held
         if (gdt > 0 && K.role === 'host' && K.live && !K.boutOn()) C.zoneHold(z, gdt, true);
         // a healing field heals whoever stands in it
-        if (z.hps && !P.dead && !K.boutOn() && Math.hypot(P.pos.x - z.pos.x, P.pos.z - z.pos.z) < z.r) C.heal(z.hps * gdt, true);
+        if (z.hps && !P.dead && !K.boutOn() && Math.hypot(P.pos.x - z.pos.x, P.pos.z - z.pos.z) < z.r) C.heal(z.hps * gdt, true, 1);
         if (z.hps && gdt > 0 && !K.boutOn()) G.Rooms2.mercBathe('spring', z.pos, z.r, z.hps * gdt);
         // a friend's smoke can hides whoever stands in it, as one's own does: smokeT here goes out with this player's state (ps 16), and the
         // host's foes lose them by it (host.js). (A cloak's smoke, 煙幕 - no can - is left hiding its own maker only.)

@@ -103,7 +103,7 @@
     const cd = o.kind !== 'skill' ? '' : o.own ? `<div>消費 ${G.ownCost(o)}</div>` : `<div>クールタイム ${Math.round(o.cd * (o.ult ? 1 : G.abilities.SKILL_CD_MUL))}秒</div>`;
     const tr = o.kind === 'weapon' || o.kind === 'melee' ? (G.NuTag || G.SP.NT).effect(o) : null, own = tr && tr.text ? `<div>${tr.name ? `<b>${U.esc(tr.name)}</b>　` : ''}${U.descHTML(tr.text)}</div>` : '', more = tr ? tr.more.map((p) => `<div>${U.descHTML(p.t)}</div>`).join('') : '';
     const say = o.kind === 'skill' ? G.abilities.saysOf(o) : o.kind === 'buff' ? NP.descOf(o) : tr ? tr.desc : o.desc;
-    return N.tipHTML(o.name, [N.rarName(o.rarity), kind, el ? `${el.name}属性` : ''].filter(Boolean).join('・'), own + more + (say ? U.descHTML(say) : '') + (tg ? `<div>${E.chip(tg)}</div>` : '') + cd + (extra || ''));
+    return N.tipHTML(o.name, [N.rarName(o.rarity), kind, el ? `${el.name}属性` : ''].filter(Boolean).join('・') + G.Labels.html(o), own + more + (say ? U.descHTML(say) : '') + (tg ? `<div>${E.chip(tg)}</div>` : '') + cd + (extra || ''));
   }
   UI.tipFor = function (o, extra) {
     if (!o) return '';
@@ -770,10 +770,11 @@
       const face = (G.Priest && G.Priest.face(sk)) || (G.Engineer && G.Engineer.face(sk)); // (神聖魔法: the rite chosen)
       UI.setIc(el, face ? face.icon : sk.def.icon); UI.setEl(el, sk.def);
       const ready = G.abilities.ready(sk);
-      sClass(el, 'active-on', !!(G.SkillCast && G.SkillCast.ending(sk))); // (its key again: its last blow - skillcast.js)
+      const held = !ready && G.abilities.lasting(sk) > 0; // (on you now, its wait not begun: lit, no number)
+      sClass(el, 'active-on', held || !!(G.SkillCast && G.SkillCast.ending(sk))); // (its key again: its last blow - skillcast.js)
       const mcd = Math.max(0.01, cap(sk.maxCd));
       const frac = sk.maxCharges ? (sk.charges > 0 ? 0 : sk.cd / mcd) : sk.cd / mcd;
-      setCd(el, Math.max(0, Math.min(1, frac)), sk.maxCharges && sk.charges > 0 ? 0 : sk.cd, ready);
+      setCd(el, Math.max(0, Math.min(1, frac)), held || (sk.maxCharges && sk.charges > 0) ? 0 : sk.cd, ready);
       const again = G.SkillCast ? G.SkillCast.left(sk) : null; // (弔いの鐘: the tolls left, and the time for them)
       sHtml(el._cnt || (el._cnt = el.querySelector('.cnt')), (face ? face.n : again ? again.n + '/' + again.of : sk.maxCharges ? sk.charges + '/' + sk.maxCharges : '') + (G.abilities.lvHTML(sk) ? ' ' + G.abilities.lvHTML(sk) : ''));
       const bar = el._bar || (el._bar = el.querySelector('.bar')); sStyle(bar, 'width', again ? (again.t * 100).toFixed(1) + '%' : sk.maxCharges && sk.charges < sk.maxCharges ? ((1 - sk.cd / mcd) * 100).toFixed(1) + '%' : '0');
@@ -1062,7 +1063,7 @@
     UI._ikey = o.key;
     p.classList.remove('hidden');
     p.style.setProperty('--rc', o.rc || 'var(--line)');
-    UI.put(p, `<div class="ip-head"><div class="ip-icon${o.kc ? ' ' + o.kc : ''}">${o.icon}${G.Elem.badge(o.el)}</div><div><div class="ip-name">${U.esc(o.name)}</div><div class="ip-cat">${o.cat || ''}${o.el ? ' ' + G.Elem.chip(o.el) : ''}</div></div></div>${o.desc ? `<div class="ip-desc">${U.hpText(o.desc)}</div>` : ''}${o.stats ? `<div class="ip-stats">${o.stats}</div>` : ''}${o.note ? `<div class="ip-note">${o.note}</div>` : ''}<div class="ip-foot"><div class="ip-price ${o.afford === false ? 'no' : ''}">${o.price !== undefined ? '🪙 ' + (typeof o.price === 'string' ? o.price : U.fmt(o.price)) : ''}</div>${o.action === null ? '' : `<div class="ip-key">${G.K('interact')} ${o.action || '購入'}</div>`}</div>`); // (in place: the key pressed with the pointer let out stays)
+    UI.put(p, `<div class="ip-head"><div class="ip-icon${o.kc ? ' ' + o.kc : ''}">${o.icon}${G.Elem.badge(o.el)}</div><div><div class="ip-name">${U.esc(o.name)}</div><div class="ip-cat">${o.cat || ''}${o.el ? ' ' + G.Elem.chip(o.el) : ''}${G.Labels.html(o.offer ? o.offer.obj : o.it ? G.Inv.def(o.it) : G.SKILL_BY_ID[o.sk])}</div></div></div>${o.desc ? `<div class="ip-desc">${U.hpText(o.desc)}</div>` : ''}${o.stats ? `<div class="ip-stats">${o.stats}</div>` : ''}${o.note ? `<div class="ip-note">${o.note}</div>` : ''}<div class="ip-foot"><div class="ip-price ${o.afford === false ? 'no' : ''}">${o.price !== undefined ? '🪙 ' + (typeof o.price === 'string' ? o.price : U.fmt(o.price)) : ''}</div>${o.action === null ? '' : `<div class="ip-key">${G.K('interact')} ${o.action || '購入'}</div>`}</div>`); // (in place: the key pressed with the pointer let out stays)
   };
   // ---- centre-screen hold gauge (ornate chests) ----
   UI.holdRing = function (k, mode, o) { // (mode 'done': the ring full with a tick for a moment; o.label its words, else 開いた！)

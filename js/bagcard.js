@@ -127,7 +127,7 @@
   }
   BC.gun = function (w, o) {
     const SU = G.StatusUI, d = w.def, F = SU.gunFacts(w), V = o.vs ? SU.gunFacts(o.vs) : null, st = o.held === undefined ? strip(w) : '';
-    const T = (F.trait ? line(BC.icon(F.trait.icon), `<b>${esc(F.trait.name)}</b>　${esc(F.trait.desc)}`) : '') + F.more.map((p) => line(BC.icon(p.i), esc(p.t))).join('') + elLine(F.el) + (F.gl ? line(F.gl.n ? BC.icon(F.gl.icon) : '', F.gl.n ? `${esc(F.gl.name)} ×${F.gl.n === Infinity ? '∞' : F.gl.n}` : '投擲物なし', F.gl.n ? '' : 'no') : '');
+    const LB = G.Labels.html(d), T = (LB ? line('', LB, 'lbs') : '') + (F.trait ? line(BC.icon(F.trait.icon), `<b>${esc(F.trait.name)}</b>　${esc(F.trait.desc)}`) : '') + F.more.map((p) => line(BC.icon(p.i), esc(p.t))).join('') + elLine(F.el) + (F.gl ? line(F.gl.n ? BC.icon(F.gl.icon) : '', F.gl.n ? `${esc(F.gl.name)} ×${F.gl.n === Infinity ? '∞' : F.gl.n}` : '投擲物なし', F.gl.n ? '' : 'no') : '');
     return title(d.name, kind(d.rarity, d.cat || '', o), o, d.cat || '') + (o.low ? '' : band(d.rarity, gunPic({ kind: 'gun', id: d.id, atts: w.atts, rar: d.rarity }, d.icon), 'gun'))
       + main(o, Math.round(F.dps), 'DPS', dpsD(o, F.dps, V && V.dps), note(o, w))
       + numbers(o, F, V, ['dmg', 'rpm', d.proj ? 'speed' : 'range'], !!o.vs, [F.falloff ? '距離減衰あり' : '距離減衰なし'], T || st ? `<div class="ib-fx${/ lo"/.test(st) ? ' lo' : ''}"><div class="ib-fxt">${T}</div>${st}</div>` : '')
@@ -173,7 +173,7 @@
     const el = E && !(BC.less && it.type === 'att'); // (short of room: a core's own words name its element already)
     return title(d.name, kind(d.rarity, o.kind + n, o), o, o.kind + n) + (o.low ? '' : band(d.rarity, big(d.icon)))
       + (val0 && !o.low ? main(o, U.fmt(IV.value(it)), '売値', `<i class="ib-coin">${coin()}</i>`, '') : '')
-      + flow(o, (it.type === 'att' ? G.NUI.onlyLine(d) : '') + (d.desc ? `<div class="ib-desc">${esc(U.hpText(d.desc))}</div>` : '') + (el ? line(BC.icon(E.icon), `${E.name}属性`) : '') + (it.type === 'att' && o.arms ? fits(d, o.arms) : '') + (val0 && !o.low ? '' : price(it)), y, L(o).btn - 10 - y) + btns(o);
+      + flow(o, (it.type === 'att' ? G.NUI.onlyLine(d) : '') + (G.Labels.html(d) ? line('', G.Labels.html(d), 'lbs') : '') + (d.desc ? `<div class="ib-desc">${esc(U.hpText(d.desc))}</div>` : '') + (el ? line(BC.icon(E.icon), `${E.name}属性`) : '') + (it.type === 'att' && o.arms ? fits(d, o.arms) : '') + (val0 && !o.low ? '' : price(it)), y, L(o).btn - 10 - y) + btns(o);
   };
   BC.kit = function (o) {
     const K = G.Medkit, n = K.count(), y = o.low ? 40 : 328;
@@ -196,7 +196,7 @@
     const F = G.StatusUI.skillFacts(sk), d = sk.def, E = G.Elem.BY[G.Elem.tagOf(d)], y = o.low ? 40 : 332;
     const right = `${F.left ? `<b>${F.left}</b>　` : ''}${d.ult ? 'アルティメット　' : ''}<span class="ib-lv">${F.lv}</span>`;
     return title(d.name, (o.low ? `<span class="ib-rt ${BC.rar(d.rarity)}">${rarName(d.rarity)}</span>　` : '') + right, o, (d.ult ? 'アルティメット　' : '') + (F.left ? F.left + '　' : '') + 'Lv10') + (o.low ? '' : band(d.rarity, `<i class="ib-big sk">${skIcon(sk)}</i>`))
-      + flow(o, `<div class="ib-desc">${F.desc}</div>${o.no ? line('', o.no, 'no') : ''}${E ? line(BC.icon(E.icon), `${E.name}属性`) : ''}${wayT(F.way)}<div class="ib-rows">${cdRow(F.cd)}${skRows(F.rows)}</div>${F.augs.length ? `<div class="ib-strip lo l">${F.augs.map(({ id, n }) => { const b = G.BUFF_BY_ID[id]; return `<div class="ib-at ib-it ${BC.rar(b.rarity)}" ${G.ui.tipAttr(b)}>${BC.icon(b.icon)}${n > 1 ? `<b class="iv-n">${n}</b>` : ''}</div>`; }).join('')}</div>` : ''}`, y, (o.acts ? L(o).btn - 8 : o.low ? 404 : 820) - y) + btns(o);
+      + flow(o, `${G.Labels.html(d) ? line('', G.Labels.html(d), 'lbs') : ''}<div class="ib-desc">${F.desc}</div>${o.no ? line('', o.no, 'no') : ''}${E ? line(BC.icon(E.icon), `${E.name}属性`) : ''}${wayT(F.way)}<div class="ib-rows">${cdRow(F.cd)}${skRows(F.rows)}</div>${F.augs.length ? `<div class="ib-strip lo l">${F.augs.map(({ id, n }) => { const b = G.BUFF_BY_ID[id]; return `<div class="ib-at ib-it ${BC.rar(b.rarity)}" ${G.ui.tipAttr(b)}>${BC.icon(b.icon)}${n > 1 ? `<b class="iv-n">${n}</b>` : ''}</div>`; }).join('')}</div>` : ''}`, y, (o.acts ? L(o).btn - 8 : o.low ? 404 : 820) - y) + btns(o);
   };
   BC.pile = function (o) {
     const F = G.StatusUI.pileFacts(), y = o.low ? 40 : 332;

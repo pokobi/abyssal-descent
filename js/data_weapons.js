@@ -95,8 +95,8 @@
     ['para_condor', 'carbine', 'コンドル RC', 'uncommon', { dmg: 0.94, mag: 1.25 }, null, 'black', '10発入りの箱型マガジンを差したロケットカービン。'],
     ['para_napalm', 'carbine', 'ナパームカービン', 'rare', { dmg: 0.94 }, 'incendiary', 'rust', '焼夷ロケットを連射するカービン。'],
     ['para_raven', 'carbine', 'レイヴン', 'epic', { dmg: 0.96 }, 'killReload', 'steel', '夜間降下部隊のロケットカービン。'],
-    ['f_scorch', 'flame', 'スコーチャー', 'rare', { dmg: 1.06 }, null, 'rust', '前方を焼き払う火炎放射器。ヘッドショットなし。'],
-    ['f_phoenix', 'flame', '不死鳥の吐息', 'legendary', { dmg: 0.96, range: 1.3 }, 'wildfire', 'gold', '黄金の火炎放射器。ヘッドショットなし。'],
+    ['f_scorch', 'flame', 'スコーチャー', 'rare', { dmg: 1.06 }, null, 'rust', '前方を焼き払う火炎放射器。'],
+    ['f_phoenix', 'flame', '不死鳥の吐息', 'legendary', { dmg: 0.96, range: 1.3 }, 'wildfire', 'gold', '黄金の火炎放射器。'],
     ['v_lance', 'rail', 'ランス RG', 'epic', { dmg: 1.06 }, null, 'steel', '全てを貫く電磁投射砲。'],
     ['v_judgement', 'rail', '雷罰', 'legendary', { dmg: 1.03, charge: 0.7 }, 'chainHit', 'gold', '貫いた敵それぞれから雷撃が連鎖する。'],
     ['t_rivet', 'nail', 'リベッター', 'common', { dmg: 0.83 }, null, 'rust', '工業用ネイルガンを改造した銃。当たった釘は刺さったまま残る。'],
@@ -114,7 +114,7 @@
     // 神器 (mythic, deep shops / auctions only)
     ['y_midas', 'revolver', '神器「黄金律」', 'mythic', { dmg: 0.91, rpm: 1.2 }, 'goldrush', 'gold', '撃つたびにコインを3枚弾丸に込める。コインがある限り威力+120%。'],
     ['y_echo', 'rifle', '神器「残響のアリア」', 'mythic', { dmg: 0.85, rpm: 1.1, mag: 1.3 }, 'echo', 'gold', '4発ごとに周囲の敵3体へ亡霊の弾が追撃する。'],
-    ['y_maw', 'shotgun', '神器「虚喰らい」', 'mythic', { dmg: 0.715, pellets: 1.2 }, 'voidmaw', 'black', '命中した敵を手元へ引き寄せて被ダメージ+60%の刻印を刻む。ボスには無効。'],
+    ['y_maw', 'shotgun', '神器「虚喰らい」', 'mythic', { dmg: 0.715, pellets: 1.2 }, 'voidmaw', 'black', '命中した敵を手元へ引き寄せて被ダメージ+60%の刻印を刻む。ボスと強敵には無効。'],
     ['y_hive', 'smg', '神器「女王蜂の羽音」', 'mythic', { dmg: 0.83, rpm: 1.1, mag: 1.5 }, 'hive', 'gold', '撃ち込んだ弾が敵に「蜂」を残す。蜂は3秒ごとに近くの別の敵へ飛び移って刺す（同時に最大12匹）。'],
     ['y_ruin', 'rocket', '神器「終末の砲声」', 'mythic', { dmg: 1.11 }, 'ruin', 'black', '着弾点に3秒間ブラックホールを残す。敵を引き寄せて最後に再び爆発する。装弾数は1発で固定。アタッチメントは装着不可。'],
     ['y_hasso', 'carbine', '神器「八艘飛び」', 'mythic', { dmg: 0.9 }, 'hop', 'gold', '敵に当たったロケットが近くの別の敵へ飛び移る。最大3回。'],
@@ -142,7 +142,7 @@
     wildfire: { icon: '🔥', name: '野火', txt: (t) => `この武器で付けた炎上は燃え移る距離+${t.r}m・燃え移る数+${t.n}` },
     ricochet: { icon: '↪️', name: '跳弾', txt: (t) => `命中時${pc(t.p)}で近くの敵へ跳ねる（${t.n}回まで）` },
     pierce: { icon: '➶', name: '貫通', txt: (t, d) => `敵を${(d && d.pierce ? d.pierce : 1 + t.n) + 1}体まで貫通する` },
-    execute: { icon: '⚰️', name: '処刑', txt: (t) => `精鋭・ボス以外のHP${pc(t.hp)}未満の敵を即死させる` },
+    execute: { icon: '⚰️', name: '処刑', txt: (t) => `精鋭・強敵・ボス以外のHP${pc(t.hp)}未満の敵を即死させる` },
     double: { icon: '👯', name: '二重射撃', txt: (t) => `${pc(t.p)}で弾が2発発射される` },
     killReload: { icon: '♻️', name: '即リロード', txt: () => '撃破時、即座に全弾リロード' },
     explosiveRounds: { icon: '💥', name: '炸裂弾', txt: (t) => `敵に命中すると爆発する（半径${t.r}m・弾のダメージの${pc(t.k)}）` },
@@ -155,7 +155,7 @@
     silent: { icon: '🤫', name: '消音', desc: 'マズルフラッシュが小さい。銃声で敵が寄ってくる範囲が狭い' },
     goldrush: { icon: '🪙', name: '黄金律', desc: '1発ごとにコイン3枚を消費して威力+120%' },
     echo: { icon: '👻', name: '残響', desc: '4発ごとに周囲3体へ追撃' },
-    voidmaw: { icon: '🕳️', name: '虚喰らい', desc: '命中で引き寄せ・被ダメージ+60%の刻印。ボスには無効' },
+    voidmaw: { icon: '🕳️', name: '虚喰らい', desc: '命中で引き寄せ・被ダメージ+60%の刻印。ボスと強敵には無効' },
     stormcall: { icon: '🌩️', name: '天雷', desc: 'ヘッドショットで落雷が5体へ連鎖' },
     hive: { icon: '🐝', name: '蜂群', desc: '命中した敵に蜂を残す。3秒ごとに別の敵へ飛び移って刺す（最大12匹）' },
     ruin: { icon: '🌀', name: '終末', desc: '着弾点に3秒間ブラックホールを残して最後に再爆発' },
@@ -289,7 +289,7 @@
     ['a_sabot', 'ammo', 'サボット弾', '📏', 'rare', 360, { 'defIgnore+': 0.25, range: 1.25 }, null, '防御無視+25%・射程+25%。矢や擲弾などを撃ち出す武器は弾速+25%。', GUNLIKE],
     ['a_explo', 'ammo', '炸裂弾頭', '💥', 'epic', 520, { 'explo+': 0.35 }, null, '敵に命中すると小爆発が起きる（半径1.6m・弾のダメージの35%）。', NOT_PROJ],
     ['a_rico', 'ammo', '跳弾弾', '↪️', 'rare', 380, { 'ricochet+': 0.35 }, null, '35%で近くの敵へ跳弾。', NOT_PROJ],
-    ['a_silver', 'ammo', '銀の弾丸', '🥈', 'rare', 400, { 'eliteDmg+': 0.25 }, null, '精鋭・ボスへのダメージ+25%。', GUNLIKE],
+    ['a_silver', 'ammo', '銀の弾丸', '🥈', 'rare', 400, { 'eliteDmg+': 0.25 }, null, '精鋭・強敵・ボスへのダメージ+25%。', GUNLIKE],
     ['a_slug', 'ammo', 'スラッグ弾', '⚫', 'rare', 380, { 'slug+': 1 }, null, '散弾を一発の重い弾に変える。射程・精度が大幅に向上。', SHOTGUN, 'ショットガン'],
     ['a_pierce', 'ammo', '貫通弾', '➶', 'rare', 420, { 'pierce+': 1 }, null, '敵を1体追加で貫通。グレネードランチャー・ロケットカービンには装着不可。', DIRECT],
     ['a_bleed', 'ammo', '破砕弾', '🔨', 'rare', 380, { 'shred+': 1 }, null, '同じ敵に当て続けると、撃つたびに与ダメージ+3%（最大+30%）。連射の遅い武器ほど1発で多く進む。1.5秒当てないとリセット。グレネードランチャー・ロケットカービンには装着不可。', DIRECT],
@@ -398,7 +398,7 @@
     ['m_frost', '氷牙の短剣', '❄️', 'rare', 'knife', { guard: [0.3, 30, 45], dmg: 31, swing: 0.3, range: 2.5, arc: 0.6, heavy: [2.8, 0.32, 0.4], moveMul: MOVE.light, knock: 3, el: 'ice', iceSlow: 0.3 }, null, 'frostknife', '冷気の刃。斬るたびに敵を凍てつかせる。'],
     ['m_ember', '妖刀「緋桜」', '🔥', 'epic', 'blade', { guard: [0.5, 50, 55], dmg: 48, swing: 0.42, range: 3.0, arc: 0.45, heavy: [2.8, 0.42, 0.5], moveMul: MOVE.normal, knock: 5, el: 'fire', burn: true }, 'flameWave', 'emberblade', '燃え盛る刀身。重撃は前方へ炎の斬撃波を放つ。'],
     ['m_venom', '毒蛇の双短剣', '🐍', 'epic', 'knife', { dmg: 20, swing: 0.2, range: 2.4, arc: 0.6, heavy: [3.4, 0.28, 0.35], moveMul: MOVE.light, knock: 2, elem: 'poison', elemChance: 0.8 }, null, 'twin', '左右交互の超高速連撃。猛毒を重ねる。'],
-    ['m_scythe', '死神の大鎌', '💀', 'epic', 'scythe', { guard: [0.4, 55, 75], dmg: 56, swing: 0.6, range: 3.4, arc: -0.1, heavy: [2.6, 0.5, 0.6], moveMul: MOVE.heavy, knock: 6, lifesteal: 0.01 }, 'reap', 'scythe', '周囲ほぼ全方位を刈り取る。与ダメージの1%を回復する。重撃はボス以外のHP25%以下の敵を即死させる。'],
+    ['m_scythe', '死神の大鎌', '💀', 'epic', 'scythe', { guard: [0.4, 55, 75], dmg: 56, swing: 0.6, range: 3.4, arc: -0.1, heavy: [2.6, 0.5, 0.6], moveMul: MOVE.heavy, knock: 6, lifesteal: 0.01 }, 'reap', 'scythe', '周囲ほぼ全方位を刈り取る。与ダメージの1%を回復する。重撃はボスと強敵以外のHP25%以下の敵を即死させる。'],
     ['m_thunder', '大槌「鳴神」', '⚡', 'legendary', 'blunt', { guard: [0.55, 70, 60], dmg: 63, swing: 0.68, range: 2.9, arc: 0.4, heavy: [2.8, 0.55, 0.6], moveMul: MOVE.vheavy, knock: 12, el: 'volt', shieldMul: 2.0 }, 'thunder', 'thunder', '雷を纏う大槌。命中時40%で雷撃が連鎖。重撃は落雷を呼ぶ。'],
     ['m_devour', '神器「喰魂の大鎌」', '🌑', 'mythic', 'scythe', { guard: [0.35, 45, 75], dmg: 51, swing: 0.55, range: 3.6, arc: -0.15, heavy: [2.8, 0.45, 0.55], moveMul: MOVE.heavy, knock: 6 }, 'devour', 'scythe', '変異した敵を喰らうほど強くなる（エリア内で最大10層・1層につき+8%・HP1.5%回復）。'],
     ['m_midas', '神器「雷鳴の拳」', '⚡', 'mythic', 'fist', { guard: [0.7, 50, 50], dmg: 32, swing: 0.3, range: 2.5, arc: 0.6, heavy: [3.0, 0.35, 0.4], moveMul: MOVE.light, knock: 8, critChance: 0.15 }, 'stormfist', 'fists', '殴ると刻印1層・重撃は2層。5層で落雷。'],
@@ -410,7 +410,7 @@
     ['m_mace', '教会のメイス', '🔨', 'common', 'mace', { guard: [0.62, 120, 64], dmg: 38, swing: 0.5, range: 2.5, arc: 0.45, heavy: [2.4, 0.5, 0.55], moveMul: MOVE.heavy, knock: 8 }, null, 'mace', '村の教会に掛かっていた鉄のメイスと木の盾。'],
     ['m_flange', 'フランジメイス', '🔨', 'uncommon', 'mace', { guard: [0.7, 140, 66], dmg: 38, swing: 0.5, range: 2.5, arc: 0.45, heavy: [2.4, 0.5, 0.55], moveMul: MOVE.heavy, knock: 9, shieldMul: 1.5 }, null, 'flange', '六枚の鉄の羽根が鎧を割る。'],
     ['m_mstar', 'モーニングスター', '🔨', 'rare', 'mace', { guard: [0.72, 150, 66], dmg: 38, swing: 0.5, range: 2.5, arc: 0.45, heavy: [2.4, 0.5, 0.55], moveMul: MOVE.heavy, knock: 8, critChance: 0.15 }, null, 'mstar', '棘の付いた鉄球が深く食い込む。'],
-    ['m_silvermace', '銀のメイス', '🔨', 'epic', 'mace', { guard: [0.76, 160, 68], dmg: 39, swing: 0.48, range: 2.6, arc: 0.45, heavy: [2.4, 0.48, 0.55], moveMul: MOVE.heavy, knock: 9 }, 'silver', 'silvermace', '不死を退ける銀で鋳たメイス。'],
+    ['m_silvermace', '銀のメイス', '🔨', 'epic', 'mace', { guard: [0.76, 160, 68], dmg: 39, swing: 0.48, range: 2.6, arc: 0.45, heavy: [2.4, 0.48, 0.55], moveMul: MOVE.heavy, knock: 9 }, 'silver', 'silvermace', 'アンデッドを退ける銀で鋳たメイス。'],
     ['m_crozier', '司教の権杖', '🔨', 'legendary', 'mace', { guard: [0.8, 180, 70], dmg: 41, swing: 0.48, range: 2.7, arc: 0.45, heavy: [2.5, 0.48, 0.55], moveMul: MOVE.heavy, knock: 10 }, 'toll', 'crozier', '司教が手にした金の権杖と白銀の盾。'],
     // the big wrenches: tools of iron, three blows in turn, and a machine struck with one is mended (js/wrench.js)
     ['m_wrench', 'パイプレンチ', '🔧', 'common', 'blunt', { guard: [0.5, 50, 58], dmg: 58, swing: 0.56, range: 2.6, arc: 0.42, heavy: [2.6, 0.5, 0.6], moveMul: MOVE.heavy, knock: 9 }, null, 'wrench', '太い管を回すための鋳鉄のレンチ。頭が重く、振り下ろすとよく響く。'],
@@ -425,8 +425,8 @@
   ];
   const MTRAIT = {
     sweep: '横薙ぎ：一度に8体まで当たる', lunge: '居合：重撃で前方へ踏み込む。踏み込みの間は無敵', quake: '地震：重撃で周囲5mに衝撃波（重撃の55%のダメージ・1.2秒スタン）', pierceLine: '貫通：直線上の敵をまとめて貫く',
-    flameWave: '炎波：重撃で前方16mまで炎の斬撃波を放つ（重撃の70%のダメージ）', bash: '盾撃：重撃のスタンが1.4秒に延びる', devour: '喰魂：変異した敵を倒すたびにダメージ+8%・HP1.5%回復（エリア内で最大10層）', stormfist: '刻印：殴ると刻印（6秒）。5層で落雷。刻印の敵に拳の1000%・周囲5mに500%の雷ダメージ。ボス以外は0.6秒スタン', reap: '刈取：ほぼ全方位攻撃・与ダメージの1%を回復。重撃はボス以外のHP25%以下の敵を即死', thunder: '落雷：命中時40%で雷撃が近くの敵2体へ連鎖（重撃は必ず）。重撃で前方の敵4体に落雷', beam: '光刃：重撃で前方28mまで貫く光の斬撃を飛ばす（重撃の120%のダメージ）',
-    iai: '居合：重撃で前方20mを斬り抜けて0.6秒後にまとめて大ダメージ', breach: '破城：重撃が当たった敵に防御ダウン60%（8秒）', silver: '銀：不死の敵へのダメージ+50%', toll: '鐘：重撃で周囲5mに衝撃波（ダメージは重撃の50%）', press: '油圧：重撃が当たった地点の周囲3mに衝撃波（ダメージは重撃の50%）', dismantle: '分解：当てるたびに防御ダウン6%（6秒・最大5回）', abyssSpear: '深淵の槍：重撃で投げて重力場・もう一度重撃で呼び戻して貫く',
+    flameWave: '炎波：重撃で前方16mまで炎の斬撃波を放つ（重撃の70%のダメージ）', bash: '盾撃：重撃のスタンが1.4秒に延びる', devour: '喰魂：変異した敵を倒すたびにダメージ+8%・HP1.5%回復（エリア内で最大10層）', stormfist: '刻印：殴ると刻印（6秒）。5層で落雷。刻印の敵に拳の1000%・周囲5mに500%の雷ダメージ。ボス以外は0.6秒スタン', reap: '刈取：ほぼ全方位攻撃・与ダメージの1%を回復。重撃はボスと強敵以外のHP25%以下の敵を即死', thunder: '落雷：命中時40%で雷撃が近くの敵2体へ連鎖（重撃は必ず）。重撃で前方の敵4体に落雷', beam: '光刃：重撃で前方28mまで貫く光の斬撃を飛ばす（重撃の120%のダメージ）',
+    iai: '居合：重撃で前方20mを斬り抜けて0.6秒後にまとめて大ダメージ', breach: '破城：重撃が当たった敵に防御ダウン60%（8秒）', silver: '銀：アンデッドへのダメージ+50%', toll: '鐘：重撃で周囲5mに衝撃波（ダメージは重撃の50%）', press: '油圧：重撃が当たった地点の周囲3mに衝撃波（ダメージは重撃の50%）', dismantle: '分解：当てるたびに防御ダウン6%（6秒・最大5回）', abyssSpear: '深淵の槍：重撃で投げて重力場・もう一度重撃で呼び戻して貫く',
   };
   // What else the numbers of a weapon do, beside its trait: a line each ({ i: its picture, t }), read from the same numbers the fight uses. Every
   // screen that tells of a weapon tells these (tests/armtext_check.js: no number that works goes unsaid)

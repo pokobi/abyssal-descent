@@ -103,7 +103,7 @@
     const el = e.target.closest && e.target.closest('#ability-row .ab'); if (!el || !G.input.free) return; const i = UI.abEls.indexOf(el), sk = P().skills[i], d = sk && sk.def;
     const nm = d ? d.name : el === UI.pileEl ? 'パイルドライバー' : el === UI.grEl ? 'グラップル' : el === UI.dsEl ? '急加速' : '空き枠'; let ds = d ? d.desc : '';
     let live = ''; if (d) { try { live = G.StatusUI.skillFacts(sk).desc; } catch (e) { live = ''; } } // (its numbers as they stand now: level, boons, stats)
-    htm(E.tip, `<div class="tp-h"><b>${esc(nm)}</b>${d ? `<small>Lv${(sk.lv || 0) + 1}</small><em>クールタイム ${Math.round(sk.maxCd)}秒</em>` : ''}</div>${live || ds ? `<p>${live || U.hpText(ds)}</p>` : ''}`);
+    htm(E.tip, `<div class="tp-h"><b>${esc(nm)}</b>${d ? `<small>Lv${(sk.lv || 0) + 1}</small><em>クールタイム ${Math.round(sk.maxCd)}秒${G.abilities.SELF[sk.id] ? '（効果終了後）' : ''}</em>` : ''}</div>${live || ds ? `<p>${live || U.hpText(ds)}</p>` : ''}`);
     const r = el.getBoundingClientRect(); E.tip.style.left = r.left + r.width / 2 + 'px'; cls(E.tip, 'on', true);
   }
   function tipOff(e) { if (E.tip && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('#ability-row .ab'))) cls(E.tip, 'on', false); }

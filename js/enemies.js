@@ -2650,9 +2650,9 @@
     if (!b) {
       const el = document.createElement('div'); el.className = 'ebar';
       // name row (rank by colour + a small 精鋭 tag), then: element badge | health | trait chips, the shield, the full trait names (the foe you aim at), statuses
-      el.innerHTML = '<div class="mr">' + E.MIR_ICON + '<b>反射</b></div><div class="en"><span class="rk">精鋭</span><span class="lv"></span><span class="nm"></span></div><div class="hrow"><span class="eb"></span><div class="hb"><div class="tr"></div><div class="fl"></div></div><span class="ch"></span><span class="dd" style="display:none;flex:none;width:14px;height:16px;margin-left:-6px;line-height:0;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)">' + E.DD_ICON + '</span></div><div class="sb"><div class="fl"></div></div><div class="xn"></div><div class="st"></div>';
+      el.innerHTML = '<div class="mr">' + E.MIR_ICON + '<b>反射</b></div><div class="en"><span class="rk">精鋭</span><span class="lv"></span><span class="nw"><span class="nm"></span><span class="lbs"></span></span></div><div class="hrow"><span class="eb"></span><div class="hb"><div class="tr"></div><div class="fl"></div></div><span class="ch"></span><span class="dd" style="display:none;flex:none;width:14px;height:16px;margin-left:-6px;line-height:0;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)">' + E.DD_ICON + '</span></div><div class="sb"><div class="fl"></div></div><div class="xn"></div><div class="st"></div>';
       E.barRoot.appendChild(el);
-      b = { el, lv: el.querySelector('.lv'), nm: el.querySelector('.nm'), tr: el.querySelector('.hb .tr'), fl: el.querySelector('.hb .fl'), sb: el.querySelector('.sb'), sfl: el.querySelector('.sb .fl'), st: el.querySelector('.st'), eb: el.querySelector('.eb'), ch: el.querySelector('.ch'), xn: el.querySelector('.xn'), dd: el.querySelector('.dd'), used: false };
+      b = { el, lv: el.querySelector('.lv'), nm: el.querySelector('.nm'), lb: el.querySelector('.lbs'), tr: el.querySelector('.hb .tr'), fl: el.querySelector('.hb .fl'), sb: el.querySelector('.sb'), sfl: el.querySelector('.sb .fl'), st: el.querySelector('.st'), eb: el.querySelector('.eb'), ch: el.querySelector('.ch'), xn: el.querySelector('.xn'), dd: el.querySelector('.dd'), used: false };
       E.bars.push(b);
     }
     b.used = true; b.key = null; b.el.style.display = ''; if (b.el._s) b.el._s.display = '';
@@ -2688,12 +2688,12 @@
       const kg = !!e.graveSpawn;
       // the foe nearest the crosshair (within ~70px) shows its traits by name
       { const dx = scr.x - innerWidth / 2, dy = scr.y - innerHeight / 2, d2 = dx * dx + dy * dy; if (d2 < aimD2 && seen !== false) { aimD2 = d2; aimBar = b; } }
-      if (b.kl !== e.level || b.kn !== e.def.name || b.ke !== ke || b.kc !== kc || b.kmi !== (e.mutIcons || e.mutView) || b.kp !== e.pileRes || b.km !== km || b.kg !== kg || b.kh !== (e.hunt || 0) || b.key === null) {
-        b.kl = e.level; b.kn = e.def.name; b.ke = ke; b.kc = kc; b.kmi = e.mutIcons || e.mutView; b.kp = e.pileRes; b.km = km; b.kg = kg; b.kh = e.hunt || 0; b.key = 1;
+      if (b.kl !== e.level || b.kn !== e.def.name || b.ke !== ke || b.kc !== kc || b.kmi !== (e.mutIcons || e.mutView) || b.kp !== e.pileRes || b.km !== km || b.kg !== kg || b.kh !== (e.hunt || 0) || b.kd !== e.def || b.key === null) {
+        b.kl = e.level; b.kn = e.def.name; b.ke = ke; b.kc = kc; b.kmi = e.mutIcons || e.mutView; b.kp = e.pileRes; b.km = km; b.kg = kg; b.kh = e.hunt || 0; b.kd = e.def; b.key = 1;
         b.el.classList.toggle('hunt', !!e.hunt); // (a guardian of the elite hunt: framed in gold, hunt.js)
         b.el.classList.toggle('grave', kg); b.el.classList.toggle('cursed', kc && !kg);
         b.lv.textContent = !e.boss ? 'Lv' + e.level : e.hunt ? 'Lv' + G.ui.bossLv(e.level) : ''; // (a great foe of an elite area: the level it has as a guardian)
-        b.nm.textContent = e.def.name;
+        b.nm.textContent = e.def.name; b.lb.innerHTML = G.Labels.html(G.Labels.foe(e)); // (what it counts as: seen on the one you aim at)
         // traits as chips: mutations, a champion's trait, shock resistance against the pile driver (at most 4, then "+n")
         const chips = [], names = [];
         for (const id of e.mut ? Object.keys(e.mut) : e.mutView || []) { const m = G.Depth.MUT_BY_ID[id]; if (m) { chips.push([m.ch || m.name[0], '#' + m.col.toString(16).padStart(6, '0')]); names.push(m.name); } }

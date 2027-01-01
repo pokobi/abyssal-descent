@@ -576,3 +576,6 @@ html.sp #inv-ui.ib-pawn .iv-eq > .iv-mt { left: auto; right: 0; top: 4px; bottom
 html.sp #inv-ui.ib-pawn .ib-sum { container: ib-sum / inline-size; } @container ib-sum (max-width: 330px) { html.sp #inv-ui .ib-purse { font-size: 0; gap: 3px; } html.sp #inv-ui .ib-purse b { font: 700 12px/17px var(--nu); } html.sp #inv-ui .ib-tot > div { gap: 7px; } html.sp #inv-ui.ib-pawn .ib-sum .iv-all { min-width: 84px; padding: 0 12px; } }
 @container ib-sum (max-width: 216px) { html.sp #inv-ui .ib-purse > b:not(.to) { display: none; } }
 html.sp #inv-ui .iv-as.iv-as.iv-lock { opacity: 1; box-shadow: none; background: color-mix(in srgb, var(--ec) 30%, #14110f); } html.sp #inv-ui .sp-pips .iv-as.iv-lock > * { display: none; } html.sp #inv-ui .iv-weaprow .iv-wbox .sp-pips .iv-as.iv-as.iv-lock { background: var(--ec); }
+
+/* (what a thing counts as, js/labels.js: on the narrow cards it goes to a line of its own rather than off the edge) */
+html.sp .nu .nu-cards.many .nu-card .nu-kind:has(.lb) { flex-wrap: wrap; }

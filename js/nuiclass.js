@@ -174,7 +174,7 @@
   }
   const skillTip = (id, st) => {
     const f = facts(id, st), d = f.d, w = G.SkillCast && G.SkillCast.way(id), el = G.Elem && G.Elem.tagOf(d), E = el && G.Elem.BY[el];
-    return N.tip(d.name, `${N.rarName(d.rarity)}・${d.ult ? 'アルティメット' : 'スキル'}${E ? `・${E.name}属性` : ''}`, `${f.desc}${w ? `<div class="nc-tw"><b>${esc(w[0])}</b>${esc(w[1])}</div>` : ''}<div class="nc-trs"><div class="nc-tr"><span>${d.own ? '消費' : 'クールタイム'}</span><b>${d.own ? G.ownCost(d) : f.cd}</b></div>${f.rows}</div>`, d.rarity);
+    return N.tip(d.name, `${N.rarName(d.rarity)}・${d.ult ? 'アルティメット' : 'スキル'}${E ? `・${E.name}属性` : ''}${G.Labels.html(d)}`, `${f.desc}${w ? `<div class="nc-tw"><b>${esc(w[0])}</b>${esc(w[1])}</div>` : ''}<div class="nc-trs"><div class="nc-tr"><span>${d.own ? '消費' : 'クールタイム'}</span><b>${d.own ? G.ownCost(d) : f.cd}</b></div>${f.rows}</div>`, d.rarity);
   };
   // (what it does in a line: its first sentence, of a long one what stands before its last pause that fits)
   const wide = (t) => [...t].reduce((n, c) => n + (c < '\u0080' ? 0.5 : 1), 0);

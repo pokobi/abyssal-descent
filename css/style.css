@@ -2642,3 +2642,13 @@ html.m .cls-skill .sc-w { font-size: 17px; }
 .db-row .db-up { min-width: 220px; }
 .db-row .db-up b { color: var(--uc); }
 .wc-info .dur-line { width: 120px; margin-top: 5px; }
+
+/* what a thing counts as (labels.js): 爆発, 会心なし, アンデッド ... - flat words in a thin frame, on every card and beside the name of the foe aimed at */
+.lb { display: inline-block; box-sizing: border-box; margin: 0; padding: 0 .4em; border: 1px solid rgba(226,216,194,.42); border-radius: 2px; font: 600 .8em/1.4 'Saira Condensed', 'Zen Kaku Gothic New', 'Noto Sans JP', sans-serif; letter-spacing: 0; color: #d9d0bd; text-shadow: none; white-space: nowrap; vertical-align: .08em; }
+.lb + .lb { margin-left: .4em; }
+:is(.tt-cat, .ip-cat, .ivc-sub, .sc-h .nm, .np-k) > .lb:not(.lb + .lb) { margin-left: .7em; }
+:is(.nu-kind, .nt-kd) > .lb + .lb { margin-left: 0; }
+.ebar .en .nw { position: relative; }
+.ebar .lbs { display: none; position: absolute; left: 100%; top: 50%; transform: translateY(-50%); margin-left: .6em; white-space: nowrap; }
+.ebar.aim .lbs { display: block; }
+.ebar .lbs .lb { padding: 0 .35em; background: rgba(8,7,6,.55); font-size: max(10px, .74em); }

@@ -50,9 +50,12 @@
     if (over > 0) C.timedShield(Math.min(most, over), 8, cap);
     return h;
   };
-  C.heal = function (amount, silent) {
+  // 回復力 is the giver's: how much more what one gives mends, to oneself (a draught, a drop taken up, a boon: given by one's own hand) or to
+  // those at one's side. So what comes from a team-mate has his in it already when it gets here (by: 1), and one's own is not laid on it.
+  C.healK = () => Math.max(0, 1 + ((P && P.stats.healMul) || 0));
+  C.heal = function (amount, silent, by) {
     if (!P || P.dead || amount <= 0) return;
-    amount *= Math.max(0, 1 + P.stats.healMul);
+    amount *= by === undefined ? C.healK() : by;
     const max = P.stats.maxHp;
     const over = P.hp + amount - max;
     P.hp = Math.min(max, P.hp + amount);
@@ -1689,7 +1692,7 @@
           }
           G.RunLog.cur = rk0;
           if (z.kind === 'heal' && Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z) < r) { C.heal(z.hps * iv, true); pl.healZoneT = 0.6; }
-          if (z.kind === 'heal' && G.Rooms2) G.Rooms2.mercBathe(z.sk === 'barrier' ? 'wall' : 'spring', p, r, z.hps * iv);
+          if (z.kind === 'heal' && G.Rooms2) G.Rooms2.mercBathe(z.sk === 'barrier' ? 'wall' : 'spring', p, r, z.hps * iv * C.healK());
           if (z.kind === 'smoke' && C.inSmoke(z, pl.pos)) pl.smokeT = 0.6;
         }
       }

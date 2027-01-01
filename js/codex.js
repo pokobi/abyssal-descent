@@ -309,7 +309,7 @@
       html += bar('⚔️', '攻撃 (Lv1)', o.dmg, 60);
       html += bar('👟', '移動速度', o.speed, 12, o.speed.toFixed(1));
       html += bar('📐', 'サイズ', o.size, 1.6, '×' + o.size.toFixed(2));
-      html += `<div style="margin-top:8px"><span class="tag">⚔️ 攻撃：${((G.Blame && G.Blame.moves(o)) || []).join('・') || ATK[o.attack] || '-'}</span><span class="tag">🧠 ${AI[o.ai] || o.ai}</span>${(() => { const E = G.Elem, el = o.auFix || o.el; if (!el || !E.BY[el]) return ''; const L = E.BY[el]; return o.auFix ? `<span class="tag" style="color:${L.col}">${L.icon} 常に${L.name}属性（${L.name}に70%耐性）</span>` : `<span class="tag" style="color:${L.col}">${L.icon} ${L.name}属性の攻撃（${L.name}に${Math.round(((o.elRes && o.elRes[el]) || 0) * 100)}%耐性）</span>`; })()}${o.shield ? `<span class="tag">💠 シールド ${Math.round(o.shield * 100)}%</span>` : ''}${o.flyer ? '<span class="tag">🦇 飛行</span>' : ''}${o.elem ? `<span class="tag">${{ fire: '🔥 炎上', frost: '🐌 鈍化', poison: '☠️ 毒', shock: '⚡ 感電' }[o.elem]}を付与</span>` : ''}${o.revive ? '<span class="tag">☠ 復活</span>' : ''}${o.dodge ? '<span class="tag">🌫️ 回避</span>' : ''}${o.frontArmor ? '<span class="tag">🛡 正面装甲</span>' : ''}${o.undead ? '<span class="tag">💀 不死</span>' : ''}<span class="tag">🗺️ 出現 ${firstSeen(o)}</span><span class="tag">☠ 撃破 ${G.save.data.codex.kills[o.id] || 0}</span></div>`;
+      html += `<div style="margin-top:8px"><span class="tag">⚔️ 攻撃：${((G.Blame && G.Blame.moves(o)) || []).join('・') || ATK[o.attack] || '-'}</span><span class="tag">🧠 ${AI[o.ai] || o.ai}</span>${(() => { const E = G.Elem, el = o.auFix || o.el; if (!el || !E.BY[el]) return ''; const L = E.BY[el]; return o.auFix ? `<span class="tag" style="color:${L.col}">${L.icon} 常に${L.name}属性（${L.name}に70%耐性）</span>` : `<span class="tag" style="color:${L.col}">${L.icon} ${L.name}属性の攻撃（${L.name}に${Math.round(((o.elRes && o.elRes[el]) || 0) * 100)}%耐性）</span>`; })()}${o.shield ? `<span class="tag">💠 シールド ${Math.round(o.shield * 100)}%</span>` : ''}${o.flyer ? '<span class="tag">🦇 飛行</span>' : ''}${o.elem ? `<span class="tag">${{ fire: '🔥 炎上', frost: '🐌 鈍化', poison: '☠️ 毒', shock: '⚡ 感電' }[o.elem]}を付与</span>` : ''}${o.revive ? '<span class="tag">☠ 復活</span>' : ''}${o.dodge ? '<span class="tag">🌫️ 回避</span>' : ''}${o.frontArmor ? '<span class="tag">🛡 正面装甲</span>' : ''}${o.undead ? '<span class="tag">💀 アンデッド</span>' : ''}<span class="tag">🗺️ 出現 ${firstSeen(o)}</span><span class="tag">☠ 撃破 ${G.save.data.codex.kills[o.id] || 0}</span></div>`;
     } else if (bossy(tab)) {
       // stats from a real instance at its first appearance (same numbers the fight uses)
       // (one of the hunt: as it is there - its size and its blows by hunt.js; its health is a share of the area's foes, so no bar)
@@ -463,7 +463,7 @@
     if (bossCache[o.id]) return bossCache[o.id];
     if (o.abyss) { // (a deep one: its guardian's, at its size and health)
       const A = G.BossAbyss, s0 = bossStats(G.BOSS_BY_ID[o.abyss]), k = A.SIZE[o.abyss] || A.SIZE0;
-      return s0 ? (bossCache[o.id] = { hp: Math.round(s0.hp * A.HP_K), dmg: s0.dmg * A.DMG_K, size: s0.size * k, weak: s0.weak }) : null;
+      return s0 ? (bossCache[o.id] = { hp: Math.round(s0.hp * A.HP_K), dmg: s0.dmg * A.DMG_K, size: s0.size * k, weak: s0.weak, undead: s0.undead }) : null;
     }
     const R = G.Run, GM = G.game, keepRun = R.cur, keepArea = GM.area;
     R.cur = { id: 'normal', lv: 0 }; GM.area = BOSS_REF;
@@ -472,7 +472,7 @@
       const b = m.boss;
       const box = new THREE.Box3().setFromObject(m.root);
       const names = [...new Set(b.parts.map((p) => p.def && p.def.name).filter((n) => n && n !== o.name))].slice(0, 5);
-      return (bossCache[o.id] = { hp: Math.round(b.maxHp), dmg: b.dmgScale, size: box.max.y - box.min.y, weak: names });
+      return (bossCache[o.id] = { hp: Math.round(b.maxHp), dmg: b.dmgScale, size: box.max.y - box.min.y, weak: names, undead: b.parts.some((p) => p.def && p.def.undead) });
     } finally { R.cur = keepRun; GM.area = keepArea; }
   }
   function bossHpMax() {

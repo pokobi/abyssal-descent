@@ -71,7 +71,7 @@
     const mine = !!w && o === w, gun = k === 'weapon' || k === 'melee', x = gun && mine ? defOf(ui.ws) : o, no = on ? '' : why(o), cur = gun && wOf(ui.ws);
     const art = gun ? X.pic(x, k, 430, 176, true) : `<i>${N.icon(x.icon, k === 'attachment' ? '' : 'l')}</i>`;
     const f = X.FACTS[k === 'ult' ? 'skill' : k], sp = k === 'ult' || k === 'skill' ? (() => { try { return G.StatusUI.skillParts(o.id); } catch (er) { return null; } })() : null;
-    UI.put(e, `<div class="nx-d ${N.r(x.rarity)}"><div class="nk-band">${art}</div><div class="nu-kind"><b>${esc(Q.rname(x.rarity))}</b><span>${esc(gun ? x.cat : k === 'attachment' ? G.ATT_SLOTS[o.slot].name : k === 'ult' ? 'アルティメット' : 'スキル')}</span></div><b class="nx-name">${esc(N.bare(x.name))}</b>
+    UI.put(e, `<div class="nx-d ${N.r(x.rarity)}"><div class="nk-band">${art}</div><div class="nu-kind"><b>${esc(Q.rname(x.rarity))}</b><span>${esc(gun ? x.cat : k === 'attachment' ? G.ATT_SLOTS[o.slot].name : k === 'ult' ? 'アルティメット' : 'スキル')}</span>${G.Labels.html(x)}</div><b class="nx-name">${esc(N.bare(x.name))}</b>
       ${no ? `<div class="nk-why">${esc(no)}</div>` : ''}${gun && mine ? `<div class="nk-rar">${AR.rars(x).map((r) => chip('wr:' + r, Q.rname(r), cur.rar === r, r)).join('')}</div>` : ''}
       <div class="nk-txt nu-scroll">${x.desc ? `<div class="nx-desc">${sp ? sp.desc : G.U.descHTML(x.desc)}</div>` : ''}${f ? f(x, k, sp) : ''}</div>
       ${mine && !(k === 'melee' || k === 'ult') ? `<div class="nk-off">${N.btn({ label: '外す', tip: `data-a="${k === 'weapon' ? 'wclr' : k === 'attachment' ? 'aoff' : 'soff'}"` })}</div>` : ''}</div>`); X.shots(e);

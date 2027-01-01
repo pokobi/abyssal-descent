@@ -59,7 +59,7 @@
     if (id === 'heal') return `自分と周囲${md(n.r)}の味方を最大HPの${pc(n.heal)}回復。状態異常も解除。${n.os ? `${PR.OS_T}秒間、最大HPの${pc(n.os)}のオーバーシールド。` : ''}`;
     if (id === 'bless') return `自分と周囲${md(n.r)}の味方が${n.t}秒間、与ダメージ+${pc(n.dmg)}。移動・攻撃・リロードの速度+${pc(n.spd)}。`;
     if (id === 'sun') return `${n.st}秒かけて壁に沿って前へ${PR.SUN.len}m進む光球が周囲${n.sr}mの敵に毎秒${Math.round(n.dps)}の炎属性ダメージ。最後は爆発して半径${PR.SUN.r2}mに${Math.round(n.end)}の炎属性ダメージ。`;
-    return `照準先の半径${md(n.banR)}の敵が${n.banT}秒間、正面装甲とシールドを失い被ダメージ+${pc(n.ban)}。ボスには被ダメージだけ。`;
+    return `照準先の半径${md(n.banR)}の敵が${n.banT}秒間、正面装甲とシールドを失い被ダメージ+${pc(n.ban)}。ボスと強敵には被ダメージだけ。`;
   };
 
   // ---- what a rite does on this page: to you, to those who fight beside you here (a mercenary), or to the foes ----
@@ -82,11 +82,11 @@
     if (d.k === 'sun') return; // (its harm is done as it goes: sunTick)
     const near = !p.dead && p.pos.distanceTo(at) <= d.r + 0.6, L = beside(at, d.r);
     if (d.k === 'heal') {
-      if (near) { c.heal(p.stats.maxHp * d.v); cleanse(p); if (d.im) { p._immT = now() + PR.IMMUNE; c.temp('pr_immune', PR.IMMUNE, {}, '💧', '洗礼'); } if (d.os > 0) guard(p, Math.min(0.5, d.os)); }
+      if (near) { c.heal(p.stats.maxHp * d.v, false, 1); cleanse(p); if (d.im) { p._immT = now() + PR.IMMUNE; c.temp('pr_immune', PR.IMMUNE, {}, '💧', '洗礼'); } if (d.os > 0) guard(p, Math.min(0.5, d.os)); }
       for (const a of L) { mends(a, d.v); if (a.up) { a.cleanse(); if (d.os > 0) a.cover(a.info().maxHp * d.os, PR.OS_T, 'guard'); G.MercFigs.mend(a.ent.pos.clone().setY(a.ent.pos.y + 1.2)); } }
     } else if (d.k === 'bless') { if (near) c.temp('pr_bless', d.t, Object.assign({ dmg: d.v }, quick(d.s || 0)), PR.BY.bless.icon, '祝福'); for (const a of mercs(L)) a.up('bless', d.t, Object.assign({ dmg: d.v }, quick(d.s || 0))); if (others(L).length) allyUp(d.v, d.t); }
     else if (d.k === 'miracle') {
-      if (near) { c.heal(p.stats.maxHp * d.v); cleanse(p); c.temp('ult_miracle', d.t, Object.assign({ dmg: d.dm }, quick(d.sp)), '👼', '奇跡'); }
+      if (near) { c.heal(p.stats.maxHp * d.v, false, 1); cleanse(p); c.temp('ult_miracle', d.t, Object.assign({ dmg: d.dm }, quick(d.sp)), '👼', '奇跡'); }
       for (const a of (c.allies || [])) if (a.raise && a.down > 0 && a.ent.pos.distanceTo(at) <= d.r) a.raise();
       for (const a of L) { mends(a, d.v); if (a.up) { a.cleanse(); G.MercFigs.mend(a.ent.pos.clone().setY(a.ent.pos.y + 1.2)); a.up('miracle', d.t, Object.assign({ dmg: d.dm }, quick(d.sp))); } } if (others(L).length) allyUp(d.dm, d.t);
     }
@@ -277,6 +277,7 @@
       const o = p.pos.clone().setY(p.pos.y + (p.eyeH || 1.62) - 0.3), w = G.world.raycast(o, h, 2.1, { bars: true }); o.addScaledVector(h, w ? Math.max(0, w.t - 0.6) : 1.5);
       d.p = arr(o); d.q = [q.x, q.y, q.z].map((x) => Math.round(x * 1000) / 1000);
     }
+    if (d.k === 'heal' || d.k === 'miracle') d.v *= C().healK(); // (回復力: the one's who gives it, for all it reaches)
     PR.land(d); PR.show(d, p); if (PR.tell) PR.tell(d); PR.struck = [];
   }
   // the picture and the sound of one, here or done by a team-mate (who: its figure)
@@ -290,7 +291,7 @@
   PR.miracle = function (sk, p, k) {
     stopPray();
     const e = ek(sk) * (k || 1);
-    go({ k: 'miracle', p: arr(P().pos), r: p.r, v: Math.min(1, p.heal * e), t: p.dur, dm: 0.35 * e, sp: 0.2 * e });
+    PR.own = now() + p.dur; go({ k: 'miracle', p: arr(P().pos), r: p.r, v: Math.min(1, p.heal * e), t: p.dur, dm: 0.35 * e, sp: 0.2 * e });
     PR.gain(PR.GRACE);
   };
 

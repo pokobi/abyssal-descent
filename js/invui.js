@@ -1238,7 +1238,7 @@
       const k = sel.where.slice(2), w = k === 'm' ? P.melee : G.weapons.gunSlots()[+k];
       if (w) {
         const d = w.def, dps = k === 'm' ? G.weapons.meleeView(w).dps : G.weapons.gunDps(w);
-        return (cardHtml = `<div class="ivc" style="--rc:${R(d.rarity)}"><div class="ivc-h"><div class="ivc-ic">${d.icon}</div><div class="ivc-t"><b class="ivc-nm">${U.esc(d.name)}</b><span class="ivc-sub"><i>${G.RARITY[d.rarity] ? G.RARITY[d.rarity].name : ''}</i>${U.esc(d.cat || '')}</span></div><div class="ivc-dps"><b>${Math.round(dps)}</b>DPS</div></div>${armStats(k, w)}<div class="iv-asg">${k === 'm' ? meleeCore(w) : sockets(w, k)}</div></div>`);
+        return (cardHtml = `<div class="ivc" style="--rc:${R(d.rarity)}"><div class="ivc-h"><div class="ivc-ic">${d.icon}</div><div class="ivc-t"><b class="ivc-nm">${U.esc(d.name)}</b><span class="ivc-sub"><i>${G.RARITY[d.rarity] ? G.RARITY[d.rarity].name : ''}</i>${U.esc(d.cat || '')}${G.Labels.html(d)}</span></div><div class="ivc-dps"><b>${Math.round(dps)}</b>DPS</div></div>${armStats(k, w)}<div class="iv-asg">${k === 'm' ? meleeCore(w) : sockets(w, k)}</div></div>`);
       }
     }
     const it = selItem();
@@ -1253,7 +1253,7 @@
     const big = it.type === 'gun'; let words = UIV.describe(it, true);
     // (a phone's card: two lines of the comparison would leave no room for the main, so they come under it, before the enchantments)
     if (it.main && cmp && [...cmp.replace(/<[^>]+>/g, '')].reduce((n, c) => n + (c > '\u2000' ? 1 : 0.55), 0) > 19) { words = words.replace(/(<div class="ivt-main">[\s\S]*?<\/div>)/, (m) => m + cmp); cmp = ''; }
-    return (cardHtml = `<div class="ivc${big ? ' gun' : ''}" style="--rc:${R(d.rarity)}"><div class="ivc-h"><div class="ivc-ic">${it.type === 'armor' ? G.armorIcon(d) : d.icon}</div><div class="ivc-t"><b class="ivc-nm">${U.esc(d.name)}</b><span class="ivc-sub"><i>${G.RARITY[d.rarity] ? G.RARITY[d.rarity].name : ''}</i>${KIND_NAME(it, d)}${it.type === 'armor' ? '・' + G.ARMOR_MAT_BY_ID[d.mat].name : ''}${sel && isRec(it, sel.where) ? REC_TAG : ''}${it.n > 1 ? `　×${it.n}` : ''}</span></div></div><div class="ivc-b">${words}</div>${cmp}</div>`);
+    return (cardHtml = `<div class="ivc${big ? ' gun' : ''}" style="--rc:${R(d.rarity)}"><div class="ivc-h"><div class="ivc-ic">${it.type === 'armor' ? G.armorIcon(d) : d.icon}</div><div class="ivc-t"><b class="ivc-nm">${U.esc(d.name)}</b><span class="ivc-sub"><i>${G.RARITY[d.rarity] ? G.RARITY[d.rarity].name : ''}</i>${KIND_NAME(it, d)}${G.Labels.html(d)}${it.type === 'armor' ? '・' + G.ARMOR_MAT_BY_ID[d.mat].name : ''}${sel && isRec(it, sel.where) ? REC_TAG : ''}${it.n > 1 ? `　×${it.n}` : ''}</span></div></div><div class="ivc-b">${words}</div>${cmp}</div>`);
   }
   // the card carries what the chosen thing is mostly for as a button (what a double tap does: primary), 捨てる, and the rest behind メニュー
   // (what a long press opens). Left off where the card only looks back at a thing that is gone

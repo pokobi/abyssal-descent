@@ -102,6 +102,17 @@
   A.isUlt = (sk) => !!(sk && sk.def && sk.def.ult);
   A.MAXLV = 14; // stored; shown as Lv15
   A.ready = (sk) => sk && (sk.maxCharges ? sk.charges > 0 : sk.cd <= 0);
+  // ---- what you put on yourself: its wait begins when it ends ----
+  // The skills that change you for a time (a boon on you, a shape, a thing ridden, a gun of its own, what goes round you). While one of them
+  // is on, its wait stands still (A.update); what is set down, called or left in the world has its wait run from the cast, as before.
+  // on(sk): the seconds left of it, 0 when it is over (or was put out early)
+  const temp = (id) => () => { const t = P.temps.get(id); return t ? Math.max(0, t.t) : 0; }, aura = (sk) => { const a = A.auras && A.auras.find((q) => q.follow && q.sk === sk.id && q.t > 0); return a ? a.t : 0; };
+  const blades = (sk) => (P.bladesT > 0 && P.bladesSk === sk.id ? P.bladesT : 0);
+  A.SELF = { blades, ult_bladestorm: blades, ult_bloodstorm: aura, ult_inferno: aura, sk_shadow: () => (A.shadows ? Math.max(0, A.shadows.t) : 0),
+    ult_bombrun: () => (G.Para && G.Para.bombing() ? Math.max(0.01, G.Para.bomb().t || 0) : 0), ult_miracle: () => Math.max(0, Math.min(temp('ult_miracle')(), ((G.Priest && G.Priest.own) || 0) - G.game.time)), // (one's own: another priest's is on one as well)
+      ult_robot: () => (G.EngRobot && G.EngRobot.riding() ? 1 : 0) };
+  for (const id of ['berserk', 'cloak', 'sk_rapid', 'overdrive', 'ricostorm', 'haste', 'thornarmor', 'warcry', 'sk_scale', 'ult_bastion', 'ult_godfall', 'ult_berserk', 'ult_phoenix', 'ult_armory', 'ult_shadow', 'ult_overcharge', 'ult_titan', 'ult_breach']) A.SELF[id] = temp(id);
+  A.lasting = (sk) => (sk && Object.prototype.hasOwnProperty.call(A.SELF, sk.id) ? A.SELF[sk.id](sk) : 0);
   A.consume = function (sk) {
     G.buffs.emit('onSkill', { skill: sk });
     if (P.stats.techShield) C.timedShield(20 * P.stats.techShield, 6, 120);
@@ -228,7 +239,7 @@
         if (mc !== sk.maxCharges) { if (!sk.maxCharges) sk.charges = sk.cd > 0 ? mc - 1 : mc; else sk.charges = Math.max(0, sk.charges + mc - sk.maxCharges); sk.maxCharges = mc; } }
       // (a charge skill whose cooldown something set to 0 while charges were missing keeps refilling)
       if (sk.cd > 0 || (sk.maxCharges && sk.charges < sk.maxCharges)) {
-        sk.cd -= dt;
+        if (!(A.lasting(sk) > 0)) sk.cd -= dt;
         if (sk.cd <= 0) {
           if (sk.maxCharges) { sk.charges = Math.min(sk.maxCharges, sk.charges + 1); if (sk.charges < sk.maxCharges) sk.cd = A.cdOf(sk); else sk.cd = 0; }
           else sk.cd = 0;

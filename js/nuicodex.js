@@ -221,7 +221,7 @@
       const res = !el || !E.BY[el] ? '' : o.auFix ? `常に${elName(el)}・${elName(el)}に70%耐性` : `${elName(el)}攻撃・${elName(el)}に${Math.round(((o.elRes && o.elRes[el]) || 0) * 100)}%耐性`;
       return `<div class="nx-sts">${st('HP', o.hp / 900, Math.round(o.hp))}${st('攻撃', o.dmg / 60, Math.round(o.dmg))}${st('移動速度', o.speed / 12, o.speed.toFixed(1))}${st('サイズ', o.size / 1.6, '×' + o.size.toFixed(2))}</div>`
         + ln('攻撃', moves.map((m) => esc(m)).join('・') || P0.ATK[o.attack] || '-') + ln('行動', P0.AI[o.ai] || o.ai) + ln('属性', res)
-        + ln('特徴', some([o.shield && `シールド ${Math.round(o.shield * 100)}%`, o.flyer && '飛行', o.elem && { fire: '炎上', frost: '鈍化', poison: '毒', shock: '感電' }[o.elem] + 'を付与', o.revive && '復活', o.dodge && '回避', o.frontArmor && '正面装甲', o.undead && '不死']))
+        + ln('特徴', some([o.shield && `シールド ${Math.round(o.shield * 100)}%`, o.elem && { fire: '炎上', frost: '鈍化', poison: '毒', shock: '感電' }[o.elem] + 'を付与', o.revive && '復活', o.dodge && '回避']))
         + ln('出現', esc(P0.firstSeen(o))) + ln('撃破', U.fmt(G.save.data.codex.kills[o.id] || 0));
     },
     boss(o, t) {
@@ -272,7 +272,7 @@
   function kindOf(t, o) {
     if (t === 'buff' && NP.kindOf) return NP.kindOf(o);
     const R = G.RARITY[o.rarity], c = t === 'weapon' ? o.cat : t === 'melee' ? `近接武器・${o.cat}` : t === 'item' ? (o.kind === 'flask' ? '常に持つ' : o.kind === 'kit' ? '功績で持つ' : G.ITEM_CAT[o.cat].name) : t === 'armor' ? '防具' : t === 'depth' || t === 'rx' ? o.cat : t === 'stage' ? 'フィールド' : KIND[t];
-    return `${R && !/^(stage|depth|rx)$/.test(t) ? `<b>${R.name}</b>` : ''}<span>${esc(c || '')}</span>${elOf(o)}`;
+    return `${R && !/^(stage|depth|rx)$/.test(t) ? `<b>${R.name}</b>` : ''}<span>${esc(c || '')}</span>${elOf(o)}${G.Labels.html(bossy(t) ? ((P0.bossStats(o) || {}).undead ? ['undead'] : []) : o)}`;
   }
   function detail() {
     const t = P0.tab, o = sel; if (!o) return '';

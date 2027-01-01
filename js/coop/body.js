@@ -217,19 +217,33 @@
   const EDGE_N = 8, EDGE_VS = 'uniform float uW; uniform float uB; void main() { vec4 c = projectionMatrix * modelViewMatrix * vec4(position, 1.0); vec2 o = instanceMatrix[3].xy * 1.0e4 * uW; o.x *= projectionMatrix[0][0] / projectionMatrix[1][1]; '
     + 'c.xy += o * c.w; c.z += projectionMatrix[3][2] * uB / max(c.w, 0.2); gl_Position = c; }'; // (uB: how much nearer than the part itself, m)
   const EDGE_FS = 'uniform vec3 uC; void main() { gl_FragColor = vec4(uC, 1.0); }';
-  let edgeM = null, edgeZ = null, edgeI = null, edgeS = null;
-  function edgeMesh(geo, z) {
+  // (cloth that hangs on bones of its own, avatar.js Cloth: bent first, then moved to each side - the ways an attribute of the shape, for a
+  // mesh on bones cannot be an InstancedMesh)
+  const EDGE_VB = '#include <common>\n#include <skinning_pars_vertex>\nuniform float uW; uniform float uB; attribute vec2 way; void main() { vec3 transformed = position;\n#include <skinbase_vertex>\n#include <skinning_vertex>\n'
+    + 'vec4 c = projectionMatrix * modelViewMatrix * vec4(transformed, 1.0); vec2 o = way * uW; o.x *= projectionMatrix[0][0] / projectionMatrix[1][1]; c.xy += o * c.w; c.z += projectionMatrix[3][2] * uB / max(c.w, 0.2); gl_Position = c; }';
+  let edgeM = null, edgeZ = null, edgeI = null, edgeS = null, edgeMB = null, edgeZB = null, edgeW = null;
+  const edgeG = new WeakMap(), EDGE_ID = new THREE.Matrix4();
+  function edgeGeo(geo) {
+    let g = edgeG.get(geo); if (g) return g;
+    g = new THREE.InstancedBufferGeometry(); g.instanceCount = EDGE_N; if (geo.index) g.setIndex(geo.index);
+    for (const k of ['position', 'skinIndex', 'skinWeight']) g.setAttribute(k, geo.attributes[k]);
+    g.setAttribute('way', edgeW); edgeG.set(geo, g); return g;
+  }
+  function edgeMesh(geo, z, sk) {
     if (!edgeM) {
       // (uW: half the screen's height is 1; the ways are kept a ten-thousandth long, so that drawn with another material they stay put)
       // (the colour 3 cm nearer, so that the floor under the feet does not eat it; the depth 5 cm further, behind what glows on the figure)
-      const mk = (b, o) => new THREE.ShaderMaterial(Object.assign({ vertexShader: EDGE_VS, fragmentShader: EDGE_FS, uniforms: { uC: { value: new THREE.Color(0xff2436) }, uW: { value: 0.0052 }, uB: { value: b } }, side: THREE.DoubleSide }, o));
+      const mk = (b, o, vs) => new THREE.ShaderMaterial(Object.assign({ vertexShader: vs || EDGE_VS, fragmentShader: EDGE_FS, uniforms: { uC: { value: new THREE.Color(0xff2436) }, uW: { value: 0.0052 }, uB: { value: b } }, side: THREE.DoubleSide }, o));
       edgeM = mk(0.03, { depthWrite: false }); edgeZ = mk(-0.05, { colorWrite: false });
+      edgeMB = mk(0.03, { depthWrite: false }, EDGE_VB); edgeZB = mk(-0.05, { colorWrite: false }, EDGE_VB);
+      edgeW = new THREE.InstancedBufferAttribute(new Float32Array(Array.from({ length: EDGE_N * 2 }, (_, i) => Math[i % 2 ? 'sin' : 'cos']((i >> 1) / EDGE_N * Math.PI * 2))), 2);
       const a = new Float32Array(EDGE_N * 16), m = new THREE.Matrix4();
       for (let i = 0; i < EDGE_N; i++) { const w = i / EDGE_N * Math.PI * 2; m.makeTranslation(Math.cos(w) * 1e-4, Math.sin(w) * 1e-4, 0).toArray(a, i * 16); }
       edgeI = new THREE.InstancedBufferAttribute(a, 16); edgeS = new THREE.Sphere(new THREE.Vector3(), 1);
     }
-    const q = new THREE.InstancedMesh(geo, z ? edgeZ : edgeM, EDGE_N);
-    q.instanceMatrix = edgeI; q.boundingSphere = edgeS; q.raycast = () => {}; q.frustumCulled = false; q.castShadow = q.receiveShadow = false; q.renderOrder = z ? 3 : 1;
+    const q = sk ? new THREE.SkinnedMesh(edgeGeo(geo), z ? edgeZB : edgeMB) : new THREE.InstancedMesh(geo, z ? edgeZ : edgeM, EDGE_N);
+    if (sk) { q.bindMode = 'detached'; q.bind(sk, EDGE_ID); } else q.instanceMatrix = edgeI;
+    q._of = geo; q.boundingSphere = edgeS; q.raycast = () => {}; q.frustumCulled = false; q.castShadow = q.receiveShadow = false; q.renderOrder = z ? 3 : 1;
     q.userData.edge = q.userData.rime = true; // (rime: passed over by what lays a coat over every part - the frost, the red of one who is down)
     return q;
   }
@@ -249,9 +263,9 @@
     B.root.traverse((o) => { if (o.isMesh && o.geometry && !o.userData.rime && !o.userData.xr && !(o.material && (o.material.transparent || o.material.blending === THREE.AdditiveBlending))) L.push(o); });
     for (const o of L) {
       const e = had.get(o);
-      if (e && e[1].geometry === o.geometry) { list.push(e); had.delete(o); continue; }
+      if (e && e[1]._of === o.geometry) { list.push(e); had.delete(o); continue; }
       if (e) { edgeGone(e); had.delete(o); }
-      const q = edgeMesh(o.geometry), z = edgeMesh(o.geometry, true); list.push([o, q, z, o.renderOrder]); o.renderOrder = 2; o.add(q); o.add(z);
+      const sk = o.isSkinnedMesh ? o.skeleton : null, q = edgeMesh(o.geometry, false, sk), z = edgeMesh(o.geometry, true, sk); list.push([o, q, z, o.renderOrder]); o.renderOrder = 2; o.add(q); o.add(z);
     }
     for (const e of had.values()) edgeGone(e);
     B.edge = list;
@@ -259,8 +273,10 @@
   function warmXr() {
     if (xrWarm) return; xrWarm = 1;
     const g = new THREE.SphereGeometry(0.001, 4, 3), ms = xrM().map(([ro, mt]) => { const m = new THREE.Mesh(g, mt); m.renderOrder = ro; m.frustumCulled = false; m.position.set(0, -500, 0); G.scene.add(m); return m; });
-    for (const z of [false, true]) { const q = edgeMesh(g, z); q.position.set(0, -500, 0); G.scene.add(q); ms.push(q); }
-    setTimeout(() => { for (const m of ms) G.scene.remove(m); g.dispose(); }, 1500);
+    const gb = g.clone(), n = gb.attributes.position.count, sk = new THREE.Skeleton([new THREE.Bone()]);
+    gb.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(n * 4), 4)); gb.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(n * 4).map((_, i) => (i % 4 ? 0 : 1)), 4));
+    for (const z of [false, true]) for (const q of [edgeMesh(g, z), edgeMesh(gb, z, sk)]) { q.position.set(0, -500, 0); G.scene.add(q); ms.push(q); }
+    setTimeout(() => { for (const m of ms) G.scene.remove(m); g.dispose(); gb.dispose(); sk.dispose(); }, 1500);
   }
   function xrayLook(B, on) {
     if (on === !!B.xr) return;

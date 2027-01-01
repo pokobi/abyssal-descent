@@ -60,6 +60,7 @@ const PORT = +process.env.COOP_PORT || 9716, SHOT = process.env.ENG_SHOT || '';
     }
     // ---- one who comes in late: what stands there is there for them too, each with its gun, its health and what it became; worn down, broken, and gone with its builder
     { const at = (pg, dx, dz) => pg.eval(`G.player.pos.set(${spot[0]} + ${dx}, ${spot[1]}, ${spot[2]} + ${dz}); G.player.vel.set(0, 0, 0); 1`); await at(h, 1.6, -1.5); await at(g, 0, 1.6);
+      await h.eval('for (const e of G.enemies.list.slice()) { e.alive = false; e.remove(); } 1'); // (none left to be drawn to the magnet and break it)
       await h.eval(build('gun', 0, -2)); await h.eval(`G.Engineer.upgrade(G.Engineer.list.find((m) => m.own && m.k === 'gun'), true); G.Engineer.list.find((m) => m.own && m.k === 'gun').hp = 61; 1`); await h.eval(build('supply', 1.4, 0)); await g.eval(build('magnet', -1.8, 0)); await sleep(500);
       const c = await ch.page(`http://127.0.0.1:${PORT}/coop.html?room=${room}&name=Late${q}`); await c.until('window.G && G.Coop && G.Coop.id >= 2 && G.game.run && G.Coop.fpOk !== undefined', 120000); await c.eval(off); await c.running(); await c.eval(god(true)); await c.eval("setInterval(() => { if (G.game.state !== 'playing' && G.game.state !== 'dead') { G.ui.clearScreen(); G.game.state = 'playing'; } }, 100); 1");
       const L = "G.Engineer.list.map((m) => [m.who, m.k, m.up, Math.round(m.hp), m.w ? m.w.id : '', m.own ? 1 : 0].join(':')).sort().join(' ')", gid = await h.eval('G.player.weapons[0].id');

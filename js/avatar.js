@@ -653,7 +653,7 @@
     computeBoundingBox() { if (!this.boundingBox) { this.geometry.computeBoundingBox(); this.boundingBox = this.geometry.boundingBox; } }
     // (shut in ice, AV.ice: the rime takes the shape the cloth has, and the cloth is held in it until the rime is gone)
     add(o) {
-      if (o && o.userData.rime && G.vfx && G.vfx.onBones) { const c = new Cloth(o.geometry, G.vfx.onBones(o.material), this.skeleton); c.userData.rime = true; c.scale.copy(o.scale); c.frustumCulled = false; o.visible = false; o.userData.on = c; super.add(c); if (this.skeleton.cloth) this.skeleton.cloth.hold = true; }
+      if (o && o.userData.rime && !o.userData.edge && G.vfx && G.vfx.onBones) { const c = new Cloth(o.geometry, G.vfx.onBones(o.material), this.skeleton); c.userData.rime = true; c.scale.copy(o.scale); c.frustumCulled = false; o.visible = false; o.userData.on = c; super.add(c); if (this.skeleton.cloth) this.skeleton.cloth.hold = true; }
       return super.add(o);
     }
     remove(o) { if (o && o.userData.on) { super.remove(o.userData.on); o.userData.on = null; if (this.skeleton.cloth) this.skeleton.cloth.hold = false; } return super.remove(o); }

@@ -871,7 +871,7 @@
         G.vfx.nova(P.pos.clone(), 3, 0.25, { style: 'dark', dome: false }); G.fx.smoke(P.pos.clone().add(V(0, 0.8, 0)), 12, 1, 0x1a1024, 0.4, 1.1);
         G.sfx.magic(P.pos, 'dark'); break;
       case 'sk_rapid': // 連続射撃: its own rounds, fired by the trigger while it lasts (weapons.js W.rapidRun)
-        if (!G.weapons.rapidStart({ n: p.n + 2 * (m.x_more || 0), dmg: sc(p.dmg), pierce: 2 * (m.x_through || 0), iv: m.x_quick ? 0.14 : 0.2, last: m.x_last ? 2 : 1, back: !!m.x_back })) { G.ui.toastSmall('銃がない'); ok = false; break; }
+        if (!G.weapons.rapidStart({ n: p.n + 2 * (m.x_more || 0), dmg: sc(p.dmg), pierce: 2 * (m.x_through || 0), iv: m.x_quick ? 0.14 : 0.2, last: m.x_last ? 2 : 1, back: !!m.x_back, all: !!m.x_all })) { G.ui.toastSmall('銃がない'); ok = false; break; }
         tmp('sk_rapid', p.dur, {}, '🎳', '連続射撃');
         G.sfx.mech('boltBack'); G.sfx.mech('boltFwd', 0.13); break;
       case 'overdrive':

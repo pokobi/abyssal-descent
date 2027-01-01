@@ -41,6 +41,10 @@ try {
   mod({ x_last: 1 }); go(); check(near(log[4].d, 150, 0.4) && near(log[3].d, 75, 0.2), '決め弾: the last twice as hard');
   mod({ x_quick: 1 }); r = go(); check(near(r.gap, 0.14, 0.01), `引き金さばき: ${r.gap.toFixed(3)} s apart`);
   mod({ x_back: 1 }); r = go({ kill: true, s: 7 }); check(r.n > 20 && clock < 6.1, `撃破リロード: a kill each, ${r.n} rounds in ${clock.toFixed(1)} s`);
+  // 撃ち切り: the sights' button; and what the HUD is told of it all
+  mod({ x_all: 1, x_last: 1 }); { const u0 = W.update; let f = 0; W.update = function () { if (++f === 30) I.mpressed[2] = true; const v = u0.apply(this, arguments); I.mpressed[2] = false; return v; }; r = go({ idle: true, s: 2 }); W.update = u0; check(r.n === 5 && near(r.gap, 0.05, 0.012) && near(log[4].d, 150, 0.4), `撃ち切り: ${r.n} rounds ${r.gap.toFixed(3)} s apart, the last ${log[4] ? log[4].d.toFixed(0) : '-'}`); }
+  mod({}); r = go({ idle: true, s: 0.6 }); { const q = W.standIn(), k = q && q.rack(); check(!!q && q.id === 'rapid' && q.n() === 5 && W.standGun().id === 'sk_snap' && k.n === 5 && k.t < 6, `its own arm in hand and told: ${q && q.name()}`); I.mouse[2] = true; for (let i = 0; i < 40; i++) W.update(1 / 60); check(!(W.adsT > 0), 'never aimed'); I.mouse[2] = false;
+    const T = G.SkillCast.T.sk_rapid; check(T.on(sk), 'its key again'); T.end(sk); check(!W.rapidLeft() && !P.temps.has('sk_rapid') && !W.standIn(), '  puts it away'); }
   A.skm = M0; W.traceShot = shot0; C.felled = felled0;
   // the real rounds through the real combat, at a foe ahead
   G.enemies.list.length = 0; const def = (Array.isArray(G.ENEMIES) ? G.ENEMIES : Object.values(G.ENEMIES)).find((d) => d.id === 'hound_normal');

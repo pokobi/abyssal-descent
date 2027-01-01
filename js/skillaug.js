@@ -97,7 +97,7 @@
   // ---- definitions ----
   // generic per-skill upgrades are generated from the skill's parameters; uniques are listed below
   const NODMG = new Set(['dash', 'blink', 'chrono', 'healaura', 'berserk', 'barrier', 'cloak', 'overdrive', 'ricostorm', 'haste', 'rewind', 'warcry', 'thornarmor', 'flight', 'mark', 'harvest',
-    'ult_bastion', 'ult_timestop', 'ult_berserk', 'ult_armory', 'ult_shadow', 'ult_overcharge', 'ult_titan', 'ult_execution', 'ult_mark', 'sk_shadow', 'sk_scale', 'sk_sacrament', 'ult_miracle']);
+    'ult_bastion', 'ult_timestop', 'ult_berserk', 'ult_armory', 'ult_shadow', 'ult_overcharge', 'ult_titan', 'ult_execution', 'ult_mark', 'sk_shadow', 'sk_scale', 'ult_miracle']);
   // (these deal damage only by one of their own boons: 威力強化 comes once you hold one of them)
   const DMG_BY = { ult_bell: ['x_toll'], ult_godfall: ['x_nova', 'x_halo', 'x_ascend'] };
   // [key, name, icon, rarity, sm, desc?]  (desc defaults to the shared description of the sm keys)
@@ -125,7 +125,10 @@
     decoy: [['x_lure', '挑発', '📢', 'rare', { area: 0.4 }, '引きつける範囲+40%。'], ['x_twin', '双子の幻', '🎭', 'epic', { x_twin: 1 }, '囮を2体生み出す。敵は近い方を狙う。'], ['x_nova', '大爆発', '💥', 'rare', { x_nova: 1 }, '消滅時の爆発の範囲+60%・ダメージ+50%。'], ['x_cloak', '身代わり', '👻', 'epic', { x_cloak: 1 }, '使用時、2.5秒間透明になる。'], ['oh_stun', '幻惑', '💫', 'rare', { oh_stun: 1 }]],
     // (神聖魔法: js/priest.js)
     sk_sacrament: [['x_bell', '大聖堂', G.Icons && G.Icons.ch ? G.Icons.ch('pr:belfry', '🔔') : '🔔', 'rare', { x_bell: 1 }, '治癒・祝福の範囲が15mから21mになる。'], ['x_devote', '献身', G.Icons && G.Icons.ch ? G.Icons.ch('pr:devote', '🙏') : '🙏', 'epic', { x_devote: 1 }, '魔法の消費-20%。'], ['x_baptism', '洗礼', G.Icons && G.Icons.ch ? G.Icons.ch('pr:baptism', '💧') : '💧', 'epic', { x_baptism: 1 }, '治癒の後5秒間、状態異常が付かない。'],
-      ['x_sermon', '長い祝福', G.Icons && G.Icons.ch ? G.Icons.ch('pr:sermon', '📖') : '📖', 'rare', { x_sermon: 1 }, '祝福の効果時間が10秒から14秒になる。'], ['x_charge', 'クリティカルブレイク', G.Icons && G.Icons.ch ? G.Icons.ch('pr:charge', '📜') : '📜', 'rare', { x_charge: 1 }, 'アーマーブレイク中の敵への会心率+15%。']],
+      ['x_sermon', '長い祝福', G.Icons && G.Icons.ch ? G.Icons.ch('pr:sermon', '📖') : '📖', 'rare', { x_sermon: 1 }, '祝福の効果時間が10秒から14秒になる。'], ['x_charge', 'クリティカルブレイク', G.Icons && G.Icons.ch ? G.Icons.ch('pr:charge', '📜') : '📜', 'rare', { x_charge: 1 }, 'アーマーブレイク中の敵への会心率+15%。'],
+      ['x_mercy', '救済', G.Icons && G.Icons.ch ? G.Icons.ch('pr:mercy', '💛') : '💛', 'epic', { x_mercy: 1 }, 'ホーリークロスの光の中にいる自分と味方は毎秒、最大HPの2%回復。'],
+      ['x_repent', '懺悔', G.Icons && G.Icons.ch ? G.Icons.ch('pr:repent', '🗡️') : '🗡️', 'epic', { x_repent: 1 }, 'ホーリークロスの光の中の敵の与ダメージ減少が25%から40%になる。'],
+      ['x_triple', 'トリプルクロス', G.Icons && G.Icons.ch ? G.Icons.ch('pr:triple', '✝️') : '✝️', 'legendary', { x_triple: 1 }, 'ホーリークロスの左右に半径3mの十字架が1本ずつ落ちる。ダメージは50%。']],
     // (サンバースト: js/priest.js)
     sk_sunburst: [['x_pull', '引力', G.Icons && G.Icons.ch ? G.Icons.ch('pr:pull', '🌀') : '🌀', 'legendary', { x_pull: 1 }, '半径8mの敵を強く引き寄せ続ける。ボスと強敵には無効。'],
       ['x_wide', '巨大な太陽', G.Icons && G.Icons.ch ? G.Icons.ch('pr:wide', '☀️') : '☀️', 'rare', { x_wide: 1 }, '燃える範囲+2m。'],
@@ -144,7 +147,7 @@
       ['x_ap', '徹甲弾頭', '🔩', 'rare', { x_ap: 1 }, 'シールドへのダメージ+60%。'], ['x_many', '多弾頭', '🎆', 'rare', { x_many: 1 }, '狙える数とミサイルが6から9になる。'], ['x_air', '空中発射', '🪽', 'rare', { x_air: 1 }, '空中で撃つとダメージ+40%。'],
       ['x_fuel', '燃料回収', '🔋', 'rare', { x_fuel: 1 }, 'ミサイルが1発当たるごとに燃料+10。'], ['x_late', '時間差弾頭', '⏳', 'epic', { x_late: 1 }, '当たって2秒後、生き残った敵へ同じダメージのミサイルがもう1発落ちる。'], ['x_cluster', 'クラスター弾頭', '💥', 'epic', { x_cluster: 1 }, '着弾した場所の周囲3mにいるほかの敵へ50%のダメージ。'],
       ['x_reset', '撃破再装填', '🔁', 'epic', { x_reset: 1 }, 'ミサイルで敵を1体倒すごとにクールタイム-1秒。1回の発射で最大5秒。'], ['x_high', '上昇弾道', '🌠', 'rare', { x_high: 1 }, 'ミサイルが高く上がり、障害物を越えて真上から落ちる。'], ['x_all', '全弾集中', '🎯', 'legendary', { x_all: 1 }, '余ったミサイルも同じ敵へ飛ぶ。1体に6発まで。']],
-    sk_rapid: [['x_more', '追加弾', '🔫', 'rare', { x_more: 1 }, '撃てる弾+2発。'], ['x_through', '二枚抜き', '🔱', 'rare', { x_through: 1 }, '敵を2体まで貫通する。'], ['x_last', '決め弾', '💥', 'epic', { x_last: 1 }, '最後の1発のダメージ+100%。'], ['x_quick', '引き金さばき', '⏩', 'rare', { x_quick: 1 }, '発射間隔が0.2秒から0.14秒になる。'], ['x_back', '撃破リロード', '♻️', 'epic', { x_back: 1 }, 'この弾で敵を倒すと、撃てる弾+1発。']],
+    sk_rapid: [['x_more', '追加弾', '🔫', 'rare', { x_more: 1 }, '撃てる弾+2発。'], ['x_through', '二枚抜き', '🔱', 'rare', { x_through: 1 }, '敵を2体まで貫通する。'], ['x_last', '決め弾', '💥', 'epic', { x_last: 1 }, '最後の1発のダメージ+100%。'], ['x_quick', '引き金さばき', '⏩', 'rare', { x_quick: 1 }, '発射間隔が0.2秒から0.14秒になる。'], ['x_back', '撃破リロード', '♻️', 'epic', { x_back: 1 }, 'この弾で敵を倒すと、撃てる弾+1発。'], ['x_all', '撃ち切り', G.Icons && G.Icons.ch ? G.Icons.ch('rapid:all', '🎇') : '🎇', 'epic', { x_all: 1 }, '照準ボタンで残りの弾を一気に撃つ。']],
     cloak: [['x_assassin', '暗殺術', '🗡️', 'epic', { x_assassin: 1 }, '透明中の最初の一撃の会心ダメージ+100%。'], ['x_speed', '影走り', '🏃', 'uncommon', { x_speed: 1 }, '透明中、移動速度+30%。'], ['x_heal', '影の癒し', '💚', 'rare', { x_heal: 1 }, '透明中、毎秒最大HPの1.2%回復。'], ['x_smoke', '煙幕', '💨', 'rare', { x_smoke: 1 }, '使用時、足元に6秒間の煙幕を張る（半径5m）。']],
     overdrive: [['x_rate', '厚い弾幕', '🔥', 'rare', { x_rate: 1 }, '追加の弾が左右2発ずつになる。'], ['x_dmg', '強装弾', '🎯', 'rare', { x_dmg: 1 }, '追加の弾のダメージが40%から60%になる。'], ['x_reload', '全弾リロード', '♻️', 'rare', { x_reload: 1 }, '使用時、全ての武器のマガジンが全回復する。'], ['oc_haste', '突撃', '👟', 'uncommon', { oc_haste: 1 }]],
     blades: [['x_more', '刃の追加', '🌀', 'rare', { x_more: 1 }, '刃の数+3。'], ['x_wide', '大旋風', '⭕', 'uncommon', { x_wide: 1 }, '刃の回転半径+1.5m。'], ['oh_burn', '炎の刃', '🔥', 'uncommon', { oh_burn: 1 }], ['oh_frost', '氷の刃', '❄️', 'uncommon', { oh_frost: 1 }], ['x_rasp', '削り刃', '⚙️', 'epic', { x_rasp: 1 }, '命中時、防御ダウン4%（重複で最大20%・4秒）。']],
@@ -242,7 +245,7 @@
   for (const s of [...G.SKILLS, ...G.ULTS]) {
     const ult = !!s.ult, p = s.p, head = `${s.icon}${s.name}：`;
     const mk = (key, name, icon, rarity, sm, desc, max) => list.push({ id: `sk_${s.id}_${key}`, name: `${name}（${s.name}）`, icon, rarity, cat: ult ? 'ult' : 'skill', desc: head + (desc || descOf(sm)), sm, skill: s.id, max: max || 1, kind: 'buff' });
-    if (!NODMG.has(s.id)) { mk('dmg', '威力強化', '💥', 'uncommon', { dmg: 0.35 }, 'ダメージ+35%。', 3); if (DMG_BY[s.id]) list[list.length - 1].need = DMG_BY[s.id].map((k) => `sk_${s.id}_${k}`); }
+    if (!NODMG.has(s.id)) { mk('dmg', '威力強化', '💥', 'uncommon', { dmg: 0.35 }, s.id === 'sk_sacrament' ? 'ホーリークロスのダメージ+35%。' : 'ダメージ+35%。', 3); if (DMG_BY[s.id]) list[list.length - 1].need = DMG_BY[s.id].map((k) => `sk_${s.id}_${k}`); }
     // mastery: +1 level in a separate layer (shown Lv(base+mastery), numbers use the total) - the only way past Lv 15 (up to 15+3)
     mk('mastery', '習熟', '📘', 'rare', {}, 'スキルレベル+1。', 3);
     list[list.length - 1].mastery = true;

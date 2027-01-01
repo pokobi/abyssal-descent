@@ -17,7 +17,8 @@
   PR.OS = 0.15; PR.OS_T = 8;
   // ホーリークロス: how far off it may be set, its fall (s), how long it stands, how far about it its light reaches, how tall it is, its first blow,
   // what the light does a second, how much weaker those in it strike, how much more the undead take
-  const CR = (PR.CROSS = { reach: 25, fall: 0.38, t: 6, r: 6, h: 7, hit: 300, dps: 80, dim: 0.25, undead: 2, iv: 0.25 });
+  const CR = (PR.CROSS = { reach: 25, fall: 0.38, t: 6, r: 6, h: 7, hit: 300, dps: 80, dim: 0.25, undead: 2, iv: 0.25,
+    dimUp: 0.4, mend: 0.02, side: { r: 3, h: 4.2, k: 0.5, off: 7 } }); // (懺悔; 救済: of the greatest health a second; トリプルクロス: how far about each of the two, how tall, how much of the blow, how far to the side)
   // サンバースト (sk_sunburst; its numbers at Lv1 are the skill's own, data_items.js): how wide it bursts for each m it burns about it
   const SUN = (PR.SUN_SK = 'sk_sunburst');
   PR.SUN = { len: 25, t: 4, r: 5, r2: 8, dps: 160, end: 400, iv: 0.25 };
@@ -58,14 +59,14 @@
   const ek = (sk) => (sk ? A.effK(sk) : 1), pw = (PR.pw = (sk) => (sk ? A.power(sk) / A.SKILL_POW_MUL : 1)); // (pw: a blow grows as any skill's does)
   PR.nums = function (sk) {
     const k = ek(sk), a = m(), r = PR.R * (a.x_bell ? 1.4 : 1), t = a.x_sermon ? 14 : 10;
-    return { r, t, heal: (has('priest_1a') ? 0.15 : 0.1) * k, dmg: 0.15 * k, spd: 0.1 * k, os: has('priest_2b') ? PR.OS : 0, hit: CR.hit * pw(sk), dps: CR.dps * pw(sk), ban: (has('priest_1b') ? 0.35 : 0.2) * k, banR: has('priest_1b') ? 9 : PR.BAN_R, banT: PR.BAN_T };
+    return { r, t, heal: (has('priest_1a') ? 0.15 : 0.1) * k, dmg: 0.15 * k, spd: 0.1 * k, os: has('priest_2b') ? PR.OS : 0, hit: CR.hit * pw(sk), dps: CR.dps * pw(sk), dim: a.x_repent ? CR.dimUp : CR.dim, ban: (has('priest_1b') ? 0.35 : 0.2) * k, banR: has('priest_1b') ? 9 : PR.BAN_R, banT: PR.BAN_T };
   };
   const pc = (v) => Math.round(v * 1000) / 10 + '%', md = (v) => Math.round(v * 10) / 10 + 'm';
   PR.desc = function (id) {
     const n = PR.nums(slotOf());
     if (id === 'heal') return `自分と周囲${md(n.r)}の味方を最大HPの${pc(n.heal)}回復。状態異常も解除。${n.os ? `${PR.OS_T}秒間、最大HPの${pc(n.os)}のオーバーシールド。` : ''}`;
     if (id === 'bless') return `自分と周囲${md(n.r)}の味方が${n.t}秒間、与ダメージ+${pc(n.dmg)}。移動・攻撃・リロードの速度+${pc(n.spd)}。`;
-    if (id === 'cross') return `照準先に光の十字架を落とし半径${CR.r}mの敵に${Math.round(n.hit)}ダメージ。${CR.t}秒間立ち続け、光の中の敵に毎秒${Math.round(n.dps)}ダメージ。光の中の敵の与ダメージ-${CR.dim * 100}%。アンデッドへのダメージ+${(CR.undead - 1) * 100}%。`;
+    if (id === 'cross') return `照準先に光の十字架を落とし半径${CR.r}mの敵に${Math.round(n.hit)}ダメージ。${CR.t}秒間立ち続け、光の中の敵に毎秒${Math.round(n.dps)}ダメージ。光の中の敵の与ダメージ-${Math.round(n.dim * 100)}%。アンデッドへのダメージ+${(CR.undead - 1) * 100}%。`;
     return `照準先の半径${md(n.banR)}の敵が${n.banT}秒間、正面装甲とシールドを失い被ダメージ+${pc(n.ban)}。ボスと強敵には被ダメージだけ。`;
   };
 
@@ -81,7 +82,7 @@
     if (q) { const add = Math.min(Math.max(0, v - q.left), Math.max(0, c.osMax() - p.os)); p.os += add; q.left += add; q.t = PR.OS_T; return; }
     const n = (p.tShields || []).length; c.timedShield(v, PR.OS_T, p.os + v); if (p.tShields && p.tShields.length > n) p.tShields[p.tShields.length - 1].pr = 1;
   }
-  // d: { k the rite, p where, r how far, v how much, t how long, im: 洗礼, s: 祝福's speed, os: 守護; サンバースト's: q which way; ホーリークロス's: e its first blow, n what its light does a second }
+  // d: { k the rite, p where, r how far, v how much, t how long, im: 洗礼, s: 祝福's speed, os: 守護; サンバースト's: q which way; ホーリークロス's: e its first blow, n what its light does a second, w how much weaker those in it strike, h 救済's share of health a second, x: one of the two at its side }
   PR.land = function (d) {
     const p = P(), c = C(); if (!p) return;
     const at = V(d.p[0], d.p[1], d.p[2]);
@@ -281,7 +282,7 @@
   };
   function raise(d, who) {
     const at = V(d.p[0], d.p[1], d.p[2]), m = PR.crossRoom(at); at.y = m.y;
-    const o = { pos: at, top: m.top, h: m.h, r: d.r, fall: CR.fall, T: Math.min(12, Math.max(1, +d.t || CR.t)), t: 0, k: 0, hit: false, own: who === P(), d, who, area: G.game.area, off: false, done: false };
+    const o = { pos: at, top: m.top, h: d.x ? Math.min(m.h, CR.side.h) : m.h, w: U.clamp(+d.w || CR.dim, 0, 0.5), mend: U.clamp(+d.h || 0, 0, 0.2), r: d.r, fall: CR.fall, T: Math.min(12, Math.max(1, +d.t || CR.t)), t: 0, k: 0, hit: false, own: who === P(), d, who, area: G.game.area, off: false, done: false };
     crosses.push(o); const f = FXS(); if (f && f.cross) f.cross(o, who); return o;
   }
   // whether the light of o falls on e: within its reach over the floor, as high as the cross is, and nothing in between - seen from its foot
@@ -316,9 +317,9 @@
   }
   function crossLand(o) {
     o.hit = true; const c = C(), p = o.pos, r = o.r, v = +o.d.e || 0, L = PR.lit(o);
-    for (const e of L) dim(e);
+    for (const e of L) dim(e, o.w);
     const me = P(), l = me.pos.distanceTo(p); if (me.addShake) me.addShake(Math.max(0, 0.5 * (1 - l / (r * 4))), p);
-    snd('crossHit', p.clone());
+    if (!o.d.x) snd('crossHit', p.clone());
     if (G.ItemPhys) G.ItemPhys.blast(p, r);
     if (!o.own) return;
     crossHarm(o, L, v, true); if (o.off) return;
@@ -334,25 +335,40 @@
       o.t += dt; if (o.t < o.fall) continue;
       if (!o.hit) crossLand(o);
       // (each quarter of a second of its light, the last as it goes out)
-      while (!o.off && o.k < Math.round(o.T / CR.iv) && o.fall + (o.k + 1) * CR.iv <= o.t + 1e-6) { o.k++; const L = PR.lit(o); for (const e of L) dim(e); if (o.own) crossHarm(o, L, (+o.d.n || 0) * CR.iv, false); else weakened(o); }
+      while (!o.off && o.k < Math.round(o.T / CR.iv) && o.fall + (o.k + 1) * CR.iv <= o.t + 1e-6) { o.k++; const L = PR.lit(o); for (const e of L) dim(e, o.w); if (o.own) crossHarm(o, L, (+o.d.n || 0) * CR.iv, false); else weakened(o); }
       if (o.off) { const j = crosses.indexOf(o); if (j >= 0) crosses.splice(j, 1); continue; }
-      if (o.t >= o.fall + o.T) { o.done = true; crosses.splice(i, 1); snd('crossEnd', o.pos.clone()); }
+      if (o.t >= o.fall + o.T) { o.done = true; crosses.splice(i, 1); if (!o.d.x) snd('crossEnd', o.pos.clone()); }
     }
+    mendTick(dt);
     for (const e of dims) if (!e.alive || !PR.dimmed(e)) undim(e);
+  }
+  // 救済: once a second, whoever fights on its side and stands in its light (two crosses no more than one). Each page mends its own; in a bout only
+  // the one who called it
+  let mendT = 0;
+  const warms = (o, pos) => Math.hypot(pos.x - o.pos.x, pos.z - o.pos.z) <= o.r + 0.4 && pos.y < o.pos.y + o.h + 0.5 && pos.y + 1.7 > o.pos.y - 1 && G.world.los(_c1.set(o.pos.x, o.pos.y + 1.2, o.pos.z), _c2.set(pos.x, pos.y + 1.1, pos.z));
+  function mendTick(dt) {
+    const L = crosses.filter((o) => o.mend > 0 && o.hit && !o.off && (o.own || !G.game.bout)); if (!L.length) { mendT = 0; return; }
+    if ((mendT += dt) < 1 - 1e-6) return; mendT -= 1;
+    const k = (pos) => L.reduce((m, o) => (o.mend > m && warms(o, pos) ? o.mend : m), 0), p = P(), c = C();
+    if (!p.dead) { const v = k(p.pos); if (v > 0) c.heal(p.stats.maxHp * v, true, 1); }
+    for (const a of c.allies || []) if (a.hurt && a.hp > 0 && a.ent && a.ent.pos) { const v = k(a.ent.pos), top = a.info ? a.info().maxHp : a.maxHp || 0; if (v > 0 && top > 0) a.hp = Math.min(top, a.hp + top * v); }
   }
   // those in its light strike weaker: what they strike with (a foe's dmg, a guardian's dmgScale) reads less while it lasts, and is itself
   // again within half a second of their leaving it. Two crosses take no more than one
   const dims = new Set(), DIM_T = 0.5;
   PR.dimmed = (e) => !!e && (e._dimT || 0) > now();
-  PR.dimK = (e) => (PR.dimmed(e) ? 1 - CR.dim : 1);
+  // (_dimS: until when 懺悔's stronger one holds)
+  const dimV = (x) => ((x._dimT || 0) > now() ? ((x._dimS || 0) > now() ? CR.dimUp : CR.dim) : 0);
+  PR.dimK = (e) => (e ? 1 - dimV(e) : 1);
   function weaken(x, key) {
     if (x['_raw_' + key] !== undefined || typeof x[key] !== 'number') return;
-    let v = x[key]; const k = () => ((x._dimT || 0) > now() ? 1 - CR.dim : 1);
+    let v = x[key]; const k = () => 1 - dimV(x);
     Object.defineProperty(x, '_raw_' + key, { get: () => v, configurable: true, enumerable: false });
     Object.defineProperty(x, key, { get: () => v * k(), set: (n) => { v = n / k(); }, configurable: true, enumerable: true });
   }
-  function dim(e) {
+  function dim(e, w) {
     const b = (!e.rival && e.boss && G.bosses && G.bosses.ownerOf && G.bosses.ownerOf(e)) || null, t = now() + DIM_T;
+    if (w > CR.dim) { e._dimS = t; if (b) b._dimS = t; }
     if (b) { b._dimT = t; weaken(b, 'dmgScale'); } else if (!e.rival) weaken(e, 'dmg');
     e._dimT = t; if (!dims.has(e)) { dims.add(e); const f = FXS(); if (f && f.dim) f.dim(e, true); }
   }
@@ -360,11 +376,11 @@
   function weakened(o) {
     const p = P(); if (!G.game.bout || p.dead) return;
     if (Math.hypot(p.pos.x - o.pos.x, p.pos.z - o.pos.z) > o.r + 0.4 || p.pos.y > o.pos.y + o.h + 0.5 || p.pos.y + 1.7 < o.pos.y - 1 || !G.world.los(_c1.set(o.pos.x, o.pos.y + 1.2, o.pos.z), p.chestPos())) return;
-    C().temp('pr_dim', DIM_T, {}, PR.BY.cross.icon, '与ダメージ-' + CR.dim * 100 + '%');
+    C().temp('pr_dim', DIM_T, {}, PR.BY.cross.icon, '与ダメージ-' + Math.round(o.w * 100) + '%');
   }
   function undim(e) { dims.delete(e); const f = FXS(); if (f && f.dim) f.dim(e, false); }
   // (one who fights you in a bout: their blows come from their own page, and are weakened as they reach you)
-  { const hurt0 = C().damagePlayer; C().damagePlayer = function (v, i) { const a = i && i.attacker; return hurt0.call(this, a && a.rival && !i.fixed && PR.dimmed(a) ? v * (1 - CR.dim) : v, i); }; }
+  { const hurt0 = C().damagePlayer; C().damagePlayer = function (v, i) { const a = i && i.attacker; return hurt0.call(this, a && a.rival && !i.fixed && PR.dimmed(a) ? v * PR.dimK(a) : v, i); }; }
   function crossesOff() { for (const o of crosses) o.off = true; crosses.length = 0; for (const e of [...dims]) { e._dimT = 0; const b = e.boss && G.bosses && G.bosses.ownerOf && G.bosses.ownerOf(e); if (b) b._dimT = 0; undim(e); } }
 
   // ---- performing one ----
@@ -384,7 +400,7 @@
     let at = p.pos.clone();
     if (PLACED[r.id]) { const q = to || A.aim(PLACED[r.id]()).floorPt; if (q) at = q.clone(); }
     const d = { k: r.id, p: arr(at), r: r.id === 'ban' ? n.banR : r.id === 'cross' ? CR.r : n.r, v: r.id === 'heal' ? n.heal : r.id === 'bless' ? n.dmg : r.id === 'cross' ? 0 : n.ban, t: r.id === 'ban' ? n.banT : r.id === 'cross' ? CR.t : n.t, im: r.id === 'heal' && m().x_baptism ? 1 : 0 };
-    if (r.id === 'heal' && n.os) d.os = n.os; if (r.id === 'bless') d.s = n.spd; if (r.id === 'cross') { d.n = n.dps; d.e = n.hit; }
+    if (r.id === 'heal' && n.os) d.os = n.os; if (r.id === 'bless') d.s = n.spd; if (r.id === 'cross') { d.n = n.dps; d.e = n.hit; d.w = n.dim; if (m().x_mercy) d.h = CR.mend; if (m().x_triple) d.tw = 1; }
     const f0 = PR.faith(); A.consume(sk); const c = Math.max(0, f0 - PR.faith());
     if (p.cutReload) p.cutReload(); // (as any skill that goes off: a reload going on would take the arms' motion down at once - castanim.js)
     const CA = G.CastAnim, mv = 'pr_' + r.id;
@@ -393,17 +409,29 @@
     A.lastCastOk = true;
     return true;
   };
+  // トリプルクロス: one to each side of it as one looks at it, this side of a wall, on a floor; where there is none nearer either, none
+  function beside2(d) {
+    const p = P(), w = G.world, S = CR.side, at = V(d.p[0], d.p[1], d.p[2]), f = V(at.x - p.pos.x, 0, at.z - p.pos.z), L = [];
+    if (f.length() < 0.6) f.set(-Math.sin(p.yaw), 0, -Math.cos(p.yaw)); f.normalize();
+    for (const s of [-1, 1]) {
+      const dir = V(-f.z * s, 0, f.x * s), hit = w.raycast(at.clone().setY(at.y + 1.2), dir, S.off + 0.6, {}), m = Math.max(1.5, hit ? Math.min(S.off, hit.t - 0.6) : S.off);
+      for (const q of [m, m / 2]) { const x = at.x + dir.x * q, z = at.z + dir.z * q, y = w.floorBelow(x, at.y + 1.2, z); if (y > -50 && at.y - y < 6) { L.push(Object.assign({}, d, { p: arr(V(x, y, z)), r: S.r, n: d.n * S.k, e: d.e * S.k, x: 1 })); break; } }
+    }
+    return L;
+  }
   function go(d) {
     const p = P();
     // (what goes round you goes from where you stand as the hand opens)
     if (!PLACED[d.k]) d.p = arr(p.pos);
     if (d.k === 'heal' || d.k === 'miracle') d.v *= C().healK(); // (回復力: the one's who gives it, for all it reaches)
-    PR.land(d); PR.show(d, p); if (PR.tell) PR.tell(d); PR.struck = [];
+    if (d.k === 'cross' && d.h) d.h *= C().healK();
+    const two = d.tw ? beside2(d) : []; delete d.tw;
+    for (const q of [d, ...two]) { PR.land(q); PR.show(q, p); if (PR.tell) PR.tell(q); } PR.struck = [];
   }
   // the picture and the sound of one, here or done by a team-mate (who: its figure)
   PR.show = function (d, who) {
     if (d.k === 'sun') { launch(d, who); snd('sun', who === P() ? null : V(d.p[0], d.p[1], d.p[2])); return; }
-    if (d.k === 'cross') { raise(d, who); snd('cross', V(d.p[0], d.p[1], d.p[2])); return; }
+    if (d.k === 'cross') { raise(d, who); if (!d.x) snd('cross', V(d.p[0], d.p[1], d.p[2])); return; }
     const f = FXS(), at = V(d.p[0], d.p[1], d.p[2]); if (!f) return;
     if (d.k === 'miracle') f.miracle(at, d.r, who); else f.cast(d.k, at, d.r, who);
     snd(d.k, who === P() && d.k !== 'ban' ? null : at);

@@ -721,7 +721,7 @@
       sStyle(e.crosshair, 'opacity', 1); for (const k of ['ads', 'ring', 'nodot']) sClass(e.crosshair, k, false);
     } else if (H) { // (an ability's own arm: what it has left, and it goes where the sights are)
       const n = H.n ? H.n() : Infinity, ch = e.crosshair.children; sText(e.ammoMag, n == null ? '' : n === Infinity ? '∞' : n); sText(e.ammoMax, H.max ? H.max() : '');
-      sClass(e.ammo, 'own', false); sClass(e.ammo, 'low', n != null && n <= 3); sStyle(e.reloadBar, 'opacity', 0);
+      sClass(e.ammo, 'own', false); sClass(e.ammo, 'low', n != null && H.max && n <= H.max() * 0.25); sStyle(e.reloadBar, 'opacity', 0);
       sStyle(ch[0], 'top', '-15px'); sStyle(ch[1], 'top', '6px'); sStyle(ch[2], 'left', '-15px'); sStyle(ch[3], 'left', '6px');
       sStyle(e.crosshair, 'opacity', n == null ? 0 : 1); for (const k of ['ads', 'ring', 'nodot']) sClass(e.crosshair, k, false);
     } else if (P.meleeMode || !w) {

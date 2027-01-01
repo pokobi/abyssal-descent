@@ -386,7 +386,9 @@
       if (GP.aim) M.aimY = GP.aim;
       if (GP.drum) { const d = new THREE.Group(); d.position.set(GP.drum.at[0], GP.drum.at[1], GP.drum.at[2]); d.rotation.x = Math.PI / 2; for (const q of GP.drum.parts) d.add(new THREE.Mesh(q.g, MM[q.m] || metal)); d.userData.spin = true; g.add(d); M.bolt = d; }
     };
-    switch (def.arch) {
+    switch (GP && GP.hold ? 'own' : def.arch) {
+      // (an ability's own arm that is of no kind sold: it says itself where it is held and where it fires from)
+      case 'own': { putParts(); const H = GP.hold; for (const k of ['muzzle', 'fore', 'grip', 'ejector']) M[k].set(...H[k]); M.sightY = M.ironY = H.y; M.railY = H.y - 0.01; break; }
       case 'pistol': {
         // (the pistol with a shaped slide and a frame cut from one outline: gfx.js. Muzzle, grip, rail and sight line where they were)
         const PP = G.GFX && G.GFX.pistolParts ? G.GFX.pistolParts() : null;
@@ -1238,7 +1240,7 @@
     if (model.pip) { const u = W.pipMaterial().uniforms; u.uKind.value = model.pipKind || 0; u.uRK.value = lensQ() / 0.92; } // (the reticle of this scope, at this scope's size on the screen)
     if (W.melee) W.melee.show(false);
     // (how long the new one takes to come up: a skill may make it quicker, フルバースト's 持ち替え無用 - ultimates.js W.switchK)
-    W.switchMax = 0.35 * (W.switchK ? W.switchK() : 1);
+    W.switchMax = own && own.draw ? own.draw : 0.35 * (W.switchK ? W.switchK() : 1);
     W.switchT = immediate ? 0 : W.switchMax;
     W.adsT = 0;
     W.dirty = true;
@@ -1253,7 +1255,7 @@
   W.swapped = swapped;
   W.switchTo = function (i) {
     if (G.player && G.player.duelLock) return; // a duel (duel.js) keeps the melee weapon in hand
-    if (W.standGun()) return; // (nor is an ability's own arm let go of)
+    { const g = W.standGun(); if (g) { if (!g.quit) return; g.quit(); } } // (nor is an ability's own arm let go of, but for one that is over with that)
     const wasM = !!P.meleeMode;
     if (P.meleeMode && P.weapons[i]) { P.beginHands('switch'); P.meleeMode = false; if (W.melee) W.melee.show(false); if (i === P.wIdx) { G.sfx.mech('switch'); W.equip(false); swapped('m'); return; } }
     if (i === P.wIdx || !P.weapons[i]) return;
@@ -1636,9 +1638,9 @@
       }
     }
     // firing
-    const rapid = W.rapidLeft();
+    const rapid = W.rapidLeft(); if (W.stood === SNAP && model && model.noses) { const n = RP0 ? RP0.n : 0; model.noses.forEach((o, i) => { o.visible = i < n; }); }
     if (rapid && w.reloading && (I.mouse[0] || I.mpressed[0])) W.interruptReload(w); // (its rounds need none of the magazine's)
-    const busy = W.switchT > 0 || w.reloading || anim.melee > 0 || anim.throwT > 0 || P.mantle || P.pileState || G.ItemAnim.busy() || G.GrenHold.active() || G.abilities.wheelOpen() || !!(G.Arena2 && G.Arena2.mending()); // (mending a beacon: arena2.js)
+    const busy = W.switchT > 0 || snapEnd() || w.reloading || anim.melee > 0 || anim.throwT > 0 || P.mantle || P.pileState || G.ItemAnim.busy() || G.GrenHold.active() || G.abilities.wheelOpen() || !!(G.Arena2 && G.Arena2.mending()); // (mending a beacon: arena2.js)
     const trig = I.mouse[0], press = I.mpressed[0];
     if (press) W.trigBuf = 0.12; else W.trigBuf = Math.max(0, (W.trigBuf || 0) - dt);
     // The wait between shots. A shot that falls due inside a frame goes off in it, and the part of the frame after that moment counts
@@ -1649,6 +1651,7 @@
     W.cool = Math.max(-0.05, (W.cool || 0) - dt);
     const due = () => (cool0 > COOL_EPS ? Math.max(W.cool, -dt) : 0);
     if ((trig || W.trigBuf > 0) && P.sprinting) { P.lastShotT = t; P.sprinting = false; }
+    if (rapid && RP0 && RP0.all && !rapid.pod && I.mpressed[2]) RP0.rush = true; // (撃ち切り)
     if (rapid && !busy) { W.rapidRun(w, s, trig, due); return W.animate(dt, s); }
     // minigun spin / rail charge
     if (s.spinup) {
@@ -1922,16 +1925,22 @@
     if (G.MythicStage && w.def.mythic) G.MythicStage.shot(w, s, muzzle, fwd, tideLock); // (a mythic's own muzzle, trail and sound: mythic_stage.js)
   };
   // ---- 連続射撃 (abilities.js 'sk_rapid'): while it lasts and rounds are left, the trigger of the gun in hand fires the skill's own rounds
+  // (out of an arm of its own, SNAP, in the hands for as long: fired from the hip, never aimed. all: the sights' button lets go what is left, one
+  // right after another)
   // (o: n, dmg, pierce, iv s between them, last: the last one's damage x, back: a kill gives one). They are no rounds of the gun: none
   // from the magazine, none of its trait, falloff, spread, bolt or charge; your boons and crits, and the element it carries, go with them
-  let RP0 = null;
+  let RP0 = null, snapT = -9;   // (snapT: when its last round went off; the gun stays up a moment for its kick)
+  const snapEnd = () => !(RP0 && RP0.n > 0) && G.game.time < snapT && W.stood === SNAP;
+  const SNAP = (G.WEAPON_BY_ID.sk_snap = { id: 'sk_snap', name: '速射カービン', arch: 'rifle', parts: 'snap', rarity: 'common', finish: 'dark', own: true, draw: 0.2, quit: () => W.rapidStop() });
+  W.RUSH = 0.05;
+  W.rapidStop = () => { RP0 = null; snapT = -9; if (P && P.temps.has('sk_rapid')) G.combat.untemp('sk_rapid'); };
   W.rapidStart = function (o) {
     let i = P.wIdx; if (!P.weapons[i]) i = P.weapons.findIndex((x) => x);
     if (i < 0 || !P.weapons[i]) return false;
     if (P.meleeMode || i !== P.wIdx) W.switchTo(i);
     const w = P.weapons[i]; W.interruptReload(w); w.burstQ = 0; w.charge = 0; w.spin = 0;
     for (const k of ['flameLoop', 'spinLoop']) if (W[k]) { W[k].stop(); W[k] = null; }
-    RP0 = Object.assign({ max: o.n }, o); W.cool = Math.min(W.cool || 0, 0.2);
+    snapT = -9; RP0 = Object.assign({ max: o.n }, o); W.cool = Math.min(W.cool || 0, 0.2);
     return true;
   };
   // An ability that fires something of its own in place of the weapon carried stands in the weapon's place in every HUD for as long as it
@@ -1939,7 +1948,10 @@
   // it has left; n null: nothing to count; no n: without end), slots (what stands where the other weapons do), gun (its own arm, the def
   // of it while it is in the hands, else null: taken up in place of the gun carried, here and on every other screen, by G.WEAPON_BY_ID) }.
   // tests/standin_check.js
-  W.standIns = [];
+  W.standIns = [{ id: 'rapid', on: () => { const r = W.rapidLeft(); return !!(r && !r.pod) || (snapEnd() && !!P.weapon && !P.meleeMode); }, name: () => SNAP.name, icon: () => G.SKILL_BY_ID.sk_rapid.icon,
+    art: () => '<svg class="nh-si" viewBox="0 0 264 104" fill="#F4EFE4"><path d="M8 38h6v-5h8v5h5v-5h8v5h5v-5h8v5h34v-4h6v4h5v-4h6v4h5v-4h6v4h5v-4h6v4h8v-9h76l10 7 42 4 12 2v42h-10l-34-26h-16l10 38h-22l-14-36h-48v8h-34v26h-14V62H56V50H8z"/></svg>',
+    n: () => (RP0 ? RP0.n : 0), max: () => (RP0 ? RP0.max : ''), gun: () => SNAP, rack: () => { const t = RP0 && RP0.n > 0 ? P.temps.get('sk_rapid') : null; return t ? { n: RP0.n, max: RP0.max, t: t.t, T: t.max } : null; },
+    get slots() { return RP0 && RP0.all ? '<div class="wslot rb-sl"><b>右クリック</b><span class="nh-none">撃ち切り</span></div>' : ''; } }];
   W.standIn = () => W.standIns.find((q) => q.on()) || null;
   W.standGun = () => { const q = W.standIn(); return (q && q.gun && P && P.weapon && q.gun()) || null; };
   W.stood = null;   // (the one the hands were last given: another wanted, they are given that)
@@ -1953,11 +1965,12 @@
   W.rapidKeep = () => (RP0 && RP0.n > 0 && P.temps.has('sk_rapid') ? Object.assign({}, RP0) : undefined);
   W.rapidBack = function (o) { RP0 = o && o.n > 0 && P.temps.has('sk_rapid') ? Object.assign({}, o) : null; if (!RP0) P.temps.delete('sk_rapid'); };
   W.rapidRun = function (w, s, trig, due) {
-    if (!(trig || W.trigBuf > 0)) { if (W.cool < 0) W.cool = 0; return; }
+    const rush = RP0.rush; if (rush) W.cool = Math.min(W.cool, W.RUSH);
+    if (!(trig || rush || W.trigBuf > 0)) { if (W.cool < 0) W.cool = 0; return; }
     if (W.cool > COOL_EPS) return;
-    W.trigBuf = 0; W.cool = due() + RP0.iv;
+    W.trigBuf = 0; W.cool = due() + (rush ? W.RUSH : RP0.iv);
     W.rapidShot(w, s);
-    if (RP0.n <= 0) { G.combat.untemp('sk_rapid'); W.cool = Math.max(W.cool, 0.25); }
+    if (RP0.n <= 0) { snapT = G.game.time + 0.28; G.combat.untemp('sk_rapid'); W.cool = Math.max(W.cool, 0.25); }
   };
   W.rapidShot = function (w, s) {
     const R = RP0, lastOne = R.n === 1; R.n--;
@@ -1979,7 +1992,7 @@
     G.sfx.gun('dmr', { id: 'sk_rapid', suppressed: silent, vol: lastOne ? 1 : 0.85 }); G.sfx.mech('boltFwd', 0.05, 0.4);
     if (G.enemies.heardShot) G.enemies.heardShot(muzzle, d.arch, s.mute ? 2 : silent);
     if (!silent) G.fx.flash(muzzle, 0xa8ccff, 25, 0.06, 10);
-    anim.flash = silent ? 0.02 : 0.05; anim.flashS = silent ? 0.35 : 1;
+    anim.flash = silent ? 0.02 : 0.05; anim.flashS = silent ? 0.35 : 1; if (W.stood === SNAP) { anim.kw = 14; anim.kv += 0.55 * anim.kw / 0.46; }
     // (a small even kick whatever the gun: its own profile, brought to about the same climb)
     W.recoilShot(w, { recoil: ((G.WEAPON_ARCH[d.arch] || d).recoil || 1) * 1.6 / (W.RECOIL[d.arch] || W.RECOIL.rifle).v, rpm: 60 / R.iv });
     P.addShake(0.03); W.ejectCase(s);

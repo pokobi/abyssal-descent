@@ -784,7 +784,8 @@
   };
   W.setMelee = function () {
     P = G.player;
-    if (P.meleeMode || W.standGun()) return;
+    if (P.meleeMode) return;
+    { const g = W.standGun(); if (g) { if (!g.quit) return; g.quit(); } }
     P.beginHands('switch');   // (a reload, an item, a throwable, a search ... are put down: player.js stopActions)
     const old = P.weapon; if (old) { W.interruptReload(old); old.charge = 0; old.spin = 0; old.burstQ = 0; old.ramp = 0; }
     if (W.flameLoop) { W.flameLoop.stop(); W.flameLoop = null; }

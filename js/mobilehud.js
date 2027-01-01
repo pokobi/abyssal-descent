@@ -134,7 +134,7 @@
       if (gr) { const it = G.ITEM_BY_ID[P.grenadeSel]; pic(b.pc, it ? it.icon : ''); } else if (rd) pic(b.pc, rd.def.icon);
       if (count) {
         if (ride) { txt(b.n, '∞'); txt(b.sm, ''); cls(b.el, 'low', false); cls(b.el, 'jp', false); }
-        else if (own) { const n = H.n(); txt(b.n, n); txt(b.sm, H.max()); cls(b.el, 'low', n <= 3); cls(b.el, 'jp', false); }
+        else if (own) { const n = H.n(); txt(b.n, n); txt(b.sm, H.max()); cls(b.el, 'low', n <= H.max() * 0.25); cls(b.el, 'jp', false); }
         else if (heat) { const over = w.overheat > 0; txt(b.n, over ? '過熱' : Math.round(U.clamp(w.heat || 0, 0, 1) * 100)); txt(b.sm, over ? '' : '%'); cls(b.el, 'low', over || w.heat > 0.8); cls(b.el, 'jp', over); }
         else { txt(b.n, rp ? rp.n : inf ? '∞' : w.mag); txt(b.sm, rp ? rp.max : ws.mag); cls(b.el, 'low', !rp && !inf && w.mag <= (ws.mag > 1 ? Math.max(1, ws.mag * 0.25) : 0)); cls(b.el, 'jp', false); }
       } else cls(b.el, 'low', false);

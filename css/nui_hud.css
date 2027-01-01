@@ -543,6 +543,7 @@ html.nh:not(#_):not(#_):not(#_) {
     &.getup .hb { box-shadow: 0 0 0 1px rgba(224,184,96,.8); } &.getup .hb .fl { background: #CDA453; } &.getup .hb .tr { background: transparent; } &.elfix .hb { box-shadow: 0 0 0 max(1px, calc(2*var(--u))) var(--ec); }
     .hrow { gap: calc(5*var(--u)); } .ch { gap: calc(4*var(--u)); } .ch i:where(:not(.gx)) { min-width: 0; padding: 0; border-radius: 0; background: none; font: 900 max(12px, calc(13*var(--u)))/1.1 var(--jp); color: var(--c); text-shadow: inherit; } .ch i.more { background: none; color: var(--ash); }
     .xn { font: 700 max(12px, calc(13*var(--u)))/1.5 var(--jp); color: var(--bone); text-shadow: inherit; } .st { height: auto; min-height: 11px; margin-top: calc(2*var(--u)); font: 700 max(12px, calc(13*var(--u)))/1.3 var(--nu); }
+    .bn { margin-bottom: calc(2*var(--u)); font: 700 max(13px, calc(16*var(--u)))/1.3 var(--nu); color: var(--lamp2); text-shadow: inherit; }
     .mr { padding: 0; border: 0; background: none; box-shadow: none; b { font: 900 max(12px, calc(14*var(--u)))/1.3 var(--jp); color: var(--bone); text-shadow: inherit; } }
     &.target .tg { padding: 0; margin-bottom: calc(2*var(--u)); border-radius: 0; background: none; box-shadow: none; font: 900 max(12px, calc(15*var(--u)))/1.4 var(--jp); letter-spacing: .06em; color: var(--lamp2); text-shadow: inherit; } &.target.champ .tg { color: var(--blood-t); background: none; box-shadow: none; } }
   .ebar.nh-bh { opacity: .16 !important; }

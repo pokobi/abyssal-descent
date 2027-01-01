@@ -497,7 +497,7 @@
     const B = body.material.uniforms, Q = gl.material.uniforms, G0 = g.material.uniforms, from = who && who.pos ? who.pos : G.camera.position, yaw = Math.atan2(from.x - p.x, from.z - p.z), UPF = Math.min(24, o.top - p.y - 0.3 - H);
     // (its face to the one who called it; the figure on the floor lies the same way, its head away from them)
     body.rotation.y = yaw; G0.uO.value.set(Math.sin(yaw), Math.cos(yaw)); G0.uSeed.value = B.uSeed.value; B.uHi.value = Q.uHi.value = o.top; B.uLo.value = Q.uLo.value = p.y; Q.uLo.value = p.y - 0.2;
-    const lamp = w && w.lightSources ? { pos: V(p.x, p.y + H * 0.6, p.z), color: '#ffdf9a', intensity: 0, range: 15, flame: 0, emit: false, ph: 0, prio: 6, steady: true } : null; if (lamp) w.lightSources.push(lamp);
+    const side = !!(o.d && o.d.x), lamp = !side && w && w.lightSources ? { pos: V(p.x, p.y + H * 0.6, p.z), color: '#ffdf9a', intensity: 0, range: 15, flame: 0, emit: false, ph: 0, prio: 6, steady: true } : null; if (lamp) w.lightSources.push(lamp);
     const drop0 = Math.max(H + 0.6, Math.min(24, UPF > 0 ? UPF + H : 0)), key = 'cross' + (crossN = (crossN + 1) % 1000); let hit = false, acc = 0, acb = 0, gone = 0, chk = 0, floor = true;
     const spark = (n, k) => { for (let i = 0; i < n; i++) { const a = rnd(0, 6.283), c = Math.cos(a), s = Math.sin(a), v = rnd(2.5, 11) * k; G.fx.streak.spawn(p.x + c * 0.3, p.y + 0.15, p.z + s * 0.3, c * v, rnd(1.5, 9) * k, s * v, rnd(0.3, 0.7), rnd(0.01, 0.022), 1.5, 1.12, 0.58, 9, 1.6, 0.05); } };
     run((t, dt) => {
@@ -518,7 +518,7 @@
         for (let i = 0; i < 16; i++) { const a = rnd(0, 6.283), c = Math.cos(a), s = Math.sin(a), v = rnd(1, 4.5); G.fx.norm.spawn(p.x + c * 0.4, p.y + 0.1, p.z + s * 0.4, c * v, rnd(2.5, 6.5), s * v, rnd(0.5, 1), rnd(0.05, 0.11), 0.05, 0.16, 0.14, 0.12, 0.95, 14, 0.3); }
       }
       if ((chk -= dt) < 0) { chk = 0.3; const f = w.floorBelow(p.x, p.y + 0.5, p.z); floor = f > -50 && Math.abs(f - p.y) < 0.6; } // (the floor fallen away: the cross stays where it stands, its light finds nothing to lie on)
-      if (G.sfx && G.sfx.loopFrom && !o.off && left > 0.1) G.sfx.loopFrom(key, 'choir', V(p.x, p.y + 1.5, p.z), sm(0.1, 0.9, q) * sm(0, 0.8, left) * (0.82 + 0.18 * pulse));
+      if (G.sfx && G.sfx.loopFrom && !side && !o.off && left > 0.1) G.sfx.loopFrom(key, 'choir', V(p.x, p.y + 1.5, p.z), sm(0.1, 0.9, q) * sm(0, 0.8, left) * (0.82 + 0.18 * pulse));
       const u = out3(q / 0.3); g.visible = rim.visible = floor; G0.uF.value = Math.max(0.3, r * u); G0.uA.value = (0.52 + 0.12 * pulse + 0.75 * Math.exp(-q * 4)) * sm(0, 0.9, left) * fade; G0.uW.value = 0.55 + 0.25 * pulse + 0.7 * Math.exp(-q * 2.2);
       setWall(wv, p, r * u, 2.3 - 1.3 * u, (1 - sm(0.55, 1, u)) * 0.85 * fade); if (floor) setWall(rim, p, r, 0.5 + 0.1 * pulse, sm(0.2, 0.7, q) * sm(0, 0.8, left) * 0.3 * fade);
       if (lamp) { lamp.pos.y = p.y + H * 0.6; lamp.intensity = (19 + 5 * pulse + 30 * hot) * sm(0, 0.7, left) * fade; }

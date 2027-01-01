@@ -418,7 +418,7 @@
   }
   const dummies = [];
   function clearDummies() {
-    for (const d of dummies) { d.alive = false; d.removed = true; if (d.holder.parent) d.holder.parent.remove(d.holder); if (d.board && d.board.m.parent) d.board.m.parent.remove(d.board.m); if (d.board) { d.board.tex.dispose(); d.board.m.material.dispose(); } }
+    for (const d of dummies) { d.alive = false; d.removed = true; if (d.holder.parent) d.holder.parent.remove(d.holder); d.shed(); }
     const el = G.enemies.list; for (let i = el.length - 1; i >= 0; i--) if (el[i].lobbyDummy) el.splice(i, 1);
     dummies.length = 0;
   }
@@ -431,7 +431,6 @@
   }
   // where a target that moves is at the time t (from when the targets were set up): x, z on the floor (the one that flies: its rail's
   // point, y the rail's height), and how it swings (the hung one: about x and z)
-  const mv = { t0: 0 };
   function moverAt(m, t, o) {
     o.y = 0; o.rx = 0; o.rz = 0;
     if (m.kind === 'slide') { o.x = m.x; o.z = (m.z0 + m.z1) / 2 + (m.z1 - m.z0) / 2 * Math.sin(t * Math.PI * 2 / m.T); }
@@ -465,13 +464,19 @@
     const hl = [{ p: V(0, ht * 0.29 * k + y0, 0), r: 0.36 * sc, part: 'body' }, { p: V(0, ht * 0.58 * k + y0, 0), r: 0.4 * sc, part: 'body' }, { p: V(0, hd * k + y0, 0), r: 0.2 * sc, part: 'head' }];
     if (kind === 'weak') { const q = ud.weak || V(0, hd - 0.53, 0.3); hl.push({ p: q.clone().multiplyScalar(k).add(V(0, y0, 0)), r: 0.14 * sc, part: 'head' }); }
     const hitW = hl.map((h) => ({ w: V(), r: h.r, part: h.part, lp: h.p }));
-    const bd = board(w, 2.2, 0.62, 512, 144, true);
+    // (its body as a foe's is held: what a condition colours, coats and sways, what a sight or a mark lights through a wall. Its own
+    // materials, or a fire on one would show on all)
+    const EP = G.enemies.Enemy.prototype, skin = ud.pivot || body, own = new Map();
+    skin.traverse((o) => { if (!o.isMesh || !o.material || Array.isArray(o.material)) return; let m = own.get(o.material); if (!m) { const k = o.material; m = k.clone(); m.onBeforeCompile = k.onBeforeCompile; m.customProgramCacheKey = k.customProgramCacheKey; own.set(k, m); } o.material = m; });
+    const body3 = { group: skin, inner: (ud.pivot && ud.pivot.children[0]) || null, M: { all: [...own.values()] } };
+    { const q = hitW.find((h) => h.part === 'head'), n = new THREE.Object3D(); n.position.copy(q.lp); body.add(n); q.n = n; }
     const T = {
       isEnemy: true, custom: true, alive: true, noBar: true, ignoreCount: true, noReward: true, isTarget: true, lobbyDummy: true,
       def: DUMMY_DEF[kind === 'armored' ? 1 : 0],
       st: {}, level: G.Run.enemyLv(range.power), hp, maxHp: hp, shield, maxShield: shield, radius: 0.45 * sc, height: hT, pos, vel: V(), yaw,
       centerRef: V(pos.x, hT * 0.55, pos.z), hitW, bloodColor: 0xc8b070, lastHitT: -10, flinch: 0, elRes: null,
-      holder, model: ud.body || model, board: bd, log: [], last: hp + shield, fallT: 0, idx: i, drawT: 0, mover, form, at: {},
+      holder, figure: ud.body || model, model: body3, barToo: true, barNote: '', barLOS: false, seeT: i * 0.02, clk: 0, log: [], last: hp + shield, fallT: 0, idx: i, drawT: 0, mover, form, at: {},
+      coat: EP.coat, condLook: EP.condLook, updateAura: EP.updateAura, pose: EP.pose, state: 'chase',
       centerPos() { return this.centerRef.clone(); }, knockback() {},
       remove() { this.removed = true; },
       take(n) { if (n > 0) this.log.push([GM().time, n]); },
@@ -479,7 +484,7 @@
       place() {
         const m = this.mover;
         if (m) {
-          const a = moverAt(m, GM().time - mv.t0, this.at);
+          const a = moverAt(m, this.clk, this.at);
           holder.position.set(a.x + O.x, a.y, a.z + O.z);
           if (ud.hang) ud.hang.rotation.set(a.rx, 0, a.rz);
         }
@@ -489,22 +494,31 @@
         if (inBody) this.pos.set(hitW[0].w.x, Math.max(0, hitW[0].w.y - ht * 0.29), hitW[0].w.z); else this.pos.set(holder.position.x, 0, holder.position.z);
         if (m) this.vel.set((this.pos.x - px) * 60, 0, (this.pos.z - pz) * 60);
         this.centerRef.copy(hitW[1].w).lerp(hitW[0].w, 0.3);
-        if (inBody) bd.m.position.set(this.pos.x, this.pos.y - 0.45, this.pos.z); else bd.m.position.set(this.pos.x, hT + y0 + 0.62, this.pos.z);
+      },
+      // what it has in the scene and on the screen, given back
+      shed() {
+        if (this._coatK) this.coat(null); if (this._daub) { G.scene.remove(this._daub); this._daub = null; }
+        if (this.bar) { this.bar.el.style.display = 'none'; if (this.bar.el._s) this.bar.el._s.display = 'none'; this.bar.used = false; this.bar = null; }
+        for (const m of body3.M.all) m.dispose();
       },
       update(dt) {
         if (this.removed) return;
         this.alive = true;
         G.combat.updateStatus(this, dt);
+        // (one that moves does so as a foe would: held while stunned or frozen, slower while slowed, still while time stands)
+        { const ts = GM().enemyTimeScale; if (this.mover) this.clk += dt * (ts === undefined ? 1 : ts) * G.combat.speedMul(this); }
+        if ((this.seeT -= dt) <= 0) { this.seeT = 0.2; const P = G.player; this.barLOS = !!(P && G.world.los(P.eyePos ? P.eyePos() : V(P.pos.x, P.pos.y + 1.6, P.pos.z), this.centerRef)); }
         const tot = Math.max(0, this.hp) + this.shield;
         if (tot < this.last - 1e-6) this.take(this.last - tot);
         this.last = tot;
         const now = GM().time; while (this.log.length && now - this.log[0][0] > 5) this.log.shift();
         // knocked over: back, and up again
-        if (this.fallT > 0) { this.fallT = Math.max(0, this.fallT - dt); const q = this.fallT > 0.55 ? (0.9 - this.fallT) / 0.35 : this.fallT / 0.55; this.model.rotation.x = -1.2 * Math.sin(Math.min(1, q) * Math.PI / 2); }
-        else this.model.rotation.x = Math.sin(now * 30) * 0.04 * this.flinch;
+        if (this.fallT > 0) { this.fallT = Math.max(0, this.fallT - dt); const q = this.fallT > 0.55 ? (0.9 - this.fallT) / 0.35 : this.fallT / 0.55; this.figure.rotation.x = -1.2 * Math.sin(Math.min(1, q) * Math.PI / 2); }
+        else this.figure.rotation.x = Math.sin(now * 30) * 0.04 * this.flinch;
         this.flinch = Math.max(0, this.flinch - dt * 3);
         if (ud.weakMesh) ud.weakMesh.material.emissiveIntensity = 1.3 + Math.sin(now * 4) * 0.5;
         if (this.mover) this.place();
+        this.condLook(dt); this.pose(dt);
         this.drawT -= dt; if (this.drawT <= 0) { this.drawT = 0.15; drawDps(this); }
       },
       // it takes the blow that would have killed it, goes over and stands again full: down for that frame, so that all a kill sets off
@@ -530,20 +544,8 @@
     const now = GM().time, sum = T.log.reduce((a, e) => a + e[1], 0), span = Math.min(5, Math.max(1, now - T.log[0][0]));
     return { dps: sum / span, sum };
   }
-  function drawDps(T) {
-    const b = T.board, d = dps(T), sig = Math.round(d.dps) + '/' + Math.round(d.sum) + '/' + Math.round(T.hp) + '/' + Math.round(T.shield);
-    if (b.sig === sig) return; b.sig = sig;
-    plate(b, d.dps > 0 ? '#f0c860' : '#6a5a40');
-    const W = b.c.width, Hh = b.c.height;
-    text(b, d.dps > 0 ? `毎秒 ${U.fmt(d.dps)}` : '毎秒 —', W / 2, Hh * 0.33, 54, d.dps > 0 ? '#ffe090' : '#a89878', 900);
-    text(b, `5秒の合計 ${U.fmt(d.sum)}`, W / 2, Hh * 0.66, 28, '#d8c8a8', 700);
-    // its health (and shield) as a thin bar at the foot
-    const g = b.g, x0 = 40, x1 = W - 40, y = Hh - 22, k = Math.max(0, T.hp) / T.maxHp;
-    g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(x0, y, x1 - x0, 8);
-    g.fillStyle = '#c84030'; g.fillRect(x0, y, (x1 - x0) * k, 8);
-    if (T.maxShield > 0) { g.fillStyle = '#9ad0ff'; g.fillRect(x0, y - 7, (x1 - x0) * (T.shield / T.maxShield), 5); }
-    b.tex.needsUpdate = true;
-  }
+  // (over its bar, while there is anything to tell)
+  function drawDps(T) { const d = dps(T); T.barNote = d.sum > 0 ? `毎秒 ${U.fmt(d.dps)}　5秒の合計 ${U.fmt(d.sum)}` : ''; }
   L.dummies = () => dummies;
   L.dps = dps; // (what a target's board shows: per second over the last 5 s, and their sum)
   L.range = () => Object.assign({}, range);
@@ -557,7 +559,7 @@
     const lv = w.lobbyRefs.levers;
     if (lv.kind) lv.kind.arm.rotation.x = -0.6 + KINDS.indexOf(range.kind) * 0.6;
     if (lv.power) lv.power.arm.rotation.x = -0.9 + POWERS.indexOf(range.power) * 0.6;
-    drawBoard(w); mv.t0 = GM().time; spawnDummies();
+    drawBoard(w); spawnDummies();
   };
 
   // ---------------- the lift ----------------

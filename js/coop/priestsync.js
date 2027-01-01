@@ -36,7 +36,7 @@
       if (K.role === 'host') { m.i = from; K.relay(m, from); }
       if (by === K.id || !Array.isArray(d.p) || !d.p.every(Number.isFinite) || !(d.r > 0 && d.r < NEAR) || !(d.v >= 0 && d.v < 10)) return;
       if (d.k === 'sun' && !(Array.isArray(d.q) && d.q.length === 3 && d.q.every(Number.isFinite))) return;
-      if (d.k === 'cross' && !(d.r <= 12 && d.t > 0 && d.t <= 12)) return;
+      if (d.k === 'cross' && !(d.r <= 12 && d.t > 0 && d.t <= 12 && !(d.w > 0.5) && !(d.h > 0.2))) return;
       if (!K.hall && m.a !== G.game.area) return;
       const rp = K.players.get(by), at = V(d.p[0], d.p[1], d.p[2]); if (!rp || (K.samePlace && !K.samePlace(rp))) return;
       PR.show(d, rp);

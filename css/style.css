@@ -343,6 +343,7 @@ html.lb-set #app > #toasts { visibility: visible !important; } /* (the settings 
 .ebar .ch { min-width: 14px; flex: none; display: inline-flex; gap: 1px; text-align: left; }
 .ebar .ch i { font-style: normal; font-size: 9px; font-weight: 900; line-height: 12px; min-width: 12px; padding: 0 1px; border-radius: 6px; color: #141414; background: var(--c); text-align: center; text-shadow: none; }
 .ebar .ch i.more { background: #c8c8c8; }
+.ebar .bn { font-size: 12px; font-weight: 700; color: #ffe090; text-shadow: 0 0 3px #000, 0 0 2px #000; }
 .ebar .xn { display: none; font-size: 10px; font-weight: 700; color: #ffe9c0; text-shadow: 0 0 3px #000, 0 0 2px #000; }
 .ebar.aim .xn:not(:empty) { display: block; }
 .ebar.far .en, .ebar.far .st, .ebar.far .xn { display: none; }
@@ -2664,3 +2665,8 @@ u.lb-alt2.lb-alt2.lb-alt2 { display: inline-block; text-decoration: none; box-si
 #eng-marks .em { position: absolute; left: 0; top: 0; width: 60px; margin: -22px 0 0 -30px; display: flex; flex-direction: column; align-items: center; color: #f4efe4; transition: opacity .15s linear; }
 #eng-marks .em span { display: block; width: 22px; height: 22px; font-size: 20px; line-height: 22px; filter: drop-shadow(0 0 1px rgba(0,0,0,.95)) drop-shadow(0 1px 3px rgba(0,0,0,.9)); } #eng-marks .em svg { display: block; width: 100%; height: 100%; }
 #eng-marks .em b { font: 600 13px/15px 'Saira Condensed', sans-serif; font-variant-numeric: tabular-nums; text-shadow: 0 0 2px #000, 0 1px 3px #000; } #eng-marks .em.bad { color: #ff7a52; }
+/* what an ability's own arm has left, under the sights (js/standrack.js): a small mark a round, a thin line for its time */
+#skrack { display: none; --k: var(--u, .83px); } html.m #skrack { --k: .56px; }
+#skrack.on { display: block; position: absolute; z-index: 6; left: 50%; top: calc(50% + 150*var(--k)); width: 0; height: 0; pointer-events: none; opacity: .9; }
+#skrack svg { position: absolute; left: calc(-80*var(--k)); top: calc(-14*var(--k)); width: calc(160*var(--k)); height: calc(28*var(--k)); overflow: visible; } #skrack path { fill: #F4EFE4; stroke: rgba(12,11,10,.75); stroke-width: 1.6; paint-order: stroke; } #skrack path.gone { fill: rgba(244,239,228,.2); stroke: none; }
+#skrack > div { position: absolute; left: calc(-56*var(--k)); top: calc(21*var(--k)); width: calc(112*var(--k)); height: calc(3*var(--k)); background: rgba(244,239,228,.22); box-shadow: 0 0 0 1px rgba(0,0,0,.35); } #skrack > div > u { display: block; height: 100%; background: #F4EFE4; } #skrack.late > div > u { background: #FF7A52; } #skrack.bare > div { top: 0; }

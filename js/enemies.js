@@ -1990,6 +1990,20 @@
       if (m.worm) this.animateWorm(dt);
       this.pose(dt);
       if (this.atk > 0 && !this.attackState) this.atk = Math.max(0, this.atk - dt * 3);
+      this.condLook(dt);
+      // ornament particles
+      const def = this.def;
+      if (def.orn === 'ember' && Math.random() < dt * 6) G.fx.flameLick(this.pos.x + U.rand(-0.3, 0.3), this.pos.y + this.height * 0.7, this.pos.z + U.rand(-0.3, 0.3), 0.6);
+      if (def.orn === 'wisps' && Math.random() < dt * 8) G.fx.norm.spawn(this.pos.x, this.pos.y + this.height * 0.7, this.pos.z, U.rand(-0.3, 0.3), 0.5, U.rand(-0.3, 0.3), 1, 0.2, 0.6, 0.05, 0.02, 0.08, 0.6, -0.2, 1);
+      if (def.orn === 'sparks' && Math.random() < dt * 4) G.fx.arcsOn(this.centerPos(), this.radius * 0.7, this.height * 0.6, 1);
+      if (def.orn === 'ice' && Math.random() < dt * 3) G.fx.norm.spawn(this.pos.x, this.pos.y + this.height * 0.5, this.pos.z, 0, -0.3, 0, 1, 0.15, 0.5, 0.78, 0.82, 0.86, 0.36, 0.05, 1);
+      if (this.auraRing) this.auraRing.rotation.z += dt;
+      if (this.auraArea) this.auraArea.touch();
+      if (this.ring) this.ring.rotation.z -= dt * 2;
+    }
+    // how its body shows the conditions on it: recoloured, coated, and what rises off it (the hall's targets too: lobby.js)
+    condLook(dt) {
+      const m = this.model;
       // hit flash & status tint: every condition recolours the body so it reads at a glance
       const flash = Math.max(0, 1 - (G.game.time - this.lastHitT) * 8);
       const S = this.st, gt = G.game.time, ph = this.phase || (this.phase = Math.random() * 6);
@@ -2025,15 +2039,6 @@
         if (flash > 0) mat.emissive.add(FLASH.setRGB(flash * 0.6, flash * 0.5, flash * 0.45));
       }
       this.updateAura(dt, aura, auraK);
-      // ornament particles
-      const def = this.def;
-      if (def.orn === 'ember' && Math.random() < dt * 6) G.fx.flameLick(this.pos.x + U.rand(-0.3, 0.3), this.pos.y + this.height * 0.7, this.pos.z + U.rand(-0.3, 0.3), 0.6);
-      if (def.orn === 'wisps' && Math.random() < dt * 8) G.fx.norm.spawn(this.pos.x, this.pos.y + this.height * 0.7, this.pos.z, U.rand(-0.3, 0.3), 0.5, U.rand(-0.3, 0.3), 1, 0.2, 0.6, 0.05, 0.02, 0.08, 0.6, -0.2, 1);
-      if (def.orn === 'sparks' && Math.random() < dt * 4) G.fx.arcsOn(this.centerPos(), this.radius * 0.7, this.height * 0.6, 1);
-      if (def.orn === 'ice' && Math.random() < dt * 3) G.fx.norm.spawn(this.pos.x, this.pos.y + this.height * 0.5, this.pos.z, 0, -0.3, 0, 1, 0.15, 0.5, 0.78, 0.82, 0.86, 0.36, 0.05, 1);
-      if (this.auraRing) this.auraRing.rotation.z += dt;
-      if (this.auraArea) this.auraArea.touch();
-      if (this.ring) this.ring.rotation.z -= dt * 2;
     }
     // what shows about a body in each condition, read from six metres without the bar's marks (col / k, the strongest condition's
     // colour, are no longer drawn as a halo: each condition is the thing it is, in its shape, its movement and how much of it there is).
@@ -2705,7 +2710,7 @@
     const sharp = P.has('o_sharp');
     const rest = E.restSet();
     for (const e of E.list) {
-      if (e.noBar || e.boss && !e.showBar) { continue; }
+      if (e.noBar && !e.barToo || e.boss && !e.showBar) { continue; } // (barToo: a bar over it, but no mark on the compass)
       // (in sight of this screen's player: hasLOS is toward the foe's own target, which is you unless something else measured barLOS for it)
       const seen = e.barLOS === undefined ? e.hasLOS : e.barLOS;
       const show = e.alive && !e.burrowed && !(e.cloakOn) && e.state !== 'spawn' && (!e.untargetable || e.getUp) && (e.marked || (seen || G.game.time - e.lastHitT < 3 || e.showBar) && e.pos.distanceTo(P.pos) < (sharp ? 90 : 55));
@@ -2755,6 +2760,7 @@
       const s = e.st, R = (n) => ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ', 'Ⅺ', 'Ⅻ', 'XIII'][Math.min(13, Math.max(1, n || 1))] || 'Ⅰ'; let icons = C.luredBy(e) ? '🎭' : ''; // (a decoy has it)
       if (s.burn > 0) icons += '🔥' + (s.burnLv || 1) + ' '; if (s.frozen > 0) icons += '🧊 '; if (s.poison > 0) icons += '☠️' + R(s.poisonStacks || 1) + ' '; if (s.stun > 0) icons += '💫'; if (!e.boss && G.game.time < (e.stunImmuneUntil || 0)) icons += '🛡️'; if (s.slow > 0 || s.shellSlow > 0 || (G.Elem && G.Elem.slowOf(e) > 0)) icons += '🐌'; if (s.mark > 0) icons += '🎯'; if (s.bane > 0) icons += '🥀'; if (s.fear > 0) icons += '😱'; if (s.swirlDn > 0 && s.swirlEl && G.Elem) { const d = G.Elem.BY[G.Elem.IDS[s.swirlEl - 1]]; if (d) icons += '🌀' + d.icon + '↓'; }
       if (b.icons !== icons) { b.icons = icons; b.st.textContent = icons; }
+      { const nt = e.barNote || ''; if ((b.nt || '') !== nt) { b.nt = nt; if (!b.bn) { b.bn = document.createElement('div'); b.bn.className = 'bn'; b.el.prepend(b.bn); } b.bn.textContent = nt; b.bn.style.display = nt ? '' : 'none'; } } // (what you deal a target of the hall)
       // the element on it (element.js): an icon with a ring for the time left; one it was born with gets a double ring and colours the bar's frame
       { const EL = G.Elem, au = EL && EL.auraOf(e); const key = au ? au + (e.auFix ? '!' : '') : '';
         if (b.ek !== key) { b.ek = key; b.eb.textContent = au ? EL.BY[au].icon : ''; b.eb.className = 'eb' + (au ? ' on' : '') + (e.auFix ? ' fix' : ''); b.el.style.setProperty('--ec', au ? EL.BY[au].col : 'transparent'); b.el.classList.toggle('elfix', !!e.auFix); }

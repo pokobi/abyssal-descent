@@ -15,7 +15,7 @@
   const S = () => CL().state(), has = (id) => CL().has(id), skm = () => A.skm(SK), slotOf = () => (P().skills || []).find((s) => s && s.id === SK);
   const IC = (k, f) => (G.Icons && G.Icons.ch ? G.Icons.ch(k, f) : f);
   EN.START = 100; EN.MAX = 200; EN.KILL = 10; EN.BIG = 30; EN.CRATE = 2; EN.BACK = 0.5; EN.UPC = [30, 40]; EN.REACH = 7; EN.HOLD = 0.6;
-  EN.GUN = { share: 0.3, r: 20, turn: 9 }; EN.JUMP = { h: 4, r: 0.95, foe: 13 }; EN.PULL = { iv: 5, r: 8, t: 0.6, v: 14, stop: 1.1 };
+  EN.GUN = { share: 0.3, r: 20, turn: 9 }; EN.JUMP = { h: 4, r: 0.95, foe: 13, far: 20, low: 0.6 }; EN.PULL = { iv: 5, r: 8, t: 0.6, v: 14, stop: 1.1 };
   // (cost, health, how wide its foot is, how high it stands, from how far it draws a foe that would go for you)
   EN.KINDS = [
     { id: 'gun', name: '銃座', icon: IC('en:gun', '🔫'), cost: 40, hp: 100, r: 0.5, h: 1.4, draw: 20, short: '持っている銃を写して撃つ' },
@@ -84,7 +84,7 @@
     const t = id === 'gun' ? `今持っている銃を写して${EN.GUN.r}m以内の敵を撃つ。ダメージは元の銃の${pc(EN.share(sk, up))}。`
       : id === 'fence' ? `長さ${fenceLen()}mの柵。触れた敵と柵を殴った敵に毎秒${Math.round(EN.fenceDps(sk, up))}の雷属性ダメージ。`
         : id === 'supply' ? ((q) => `周囲${q.r}mの味方のリロード速度+${pc(q.rel)}・クールタイムの進み+${pc(q.cd)}。`)(EN.supply(sk, up))
-          : id === 'jump' ? `乗ると${md(EN.jumpH(up))}跳ぶ。しゃがんでいる間は跳ばない。踏んだ敵は吹き飛ぶ。ボスには無効。`
+          : id === 'jump' ? `乗ると${md(EN.jumpH(up))}跳ぶ。スライディングで乗ると滑った方向へ飛ぶ。しゃがんでいる間は跳ばない。踏んだ敵は吹き飛ぶ。ボスには無効。`
             : id === 'wall' ? `幅${EN.BY.wall.len}m。敵の弾と歩く敵を止める。自分と味方の弾は通る。` : `${EN.pullIv(up)}秒ごとに周囲${EN.PULL.r}mの敵を中心へ引き寄せる。ボスには無効。`;
     return `${t}HP${hp}。`;
   };
@@ -483,13 +483,16 @@
   }
 
   // ---- ジャンプ台 ----
+  // (slid onto, it throws you on the way you slide: JUMP.far m/s along, JUMP.low of its height)
   const VJ = (h) => Math.sqrt(2 * 22 * h);
   function pads(dt) {
     const p = P(), t = now();
     for (const m of list) {
       if (m.k !== 'jump' || m.foe) continue;
-      if (!p.dead && p.grounded && !p.crouching && !p.sliding && !p.rewinding && !p.duelLock && !(m.pT > t && m.pT < t + 1) && Math.hypot(p.pos.x - m.pos.x, p.pos.z - m.pos.z) < EN.JUMP.r && Math.abs(p.pos.y - m.pos.y) < 0.6) {
-        m.pT = t + 0.35; p.pos.y += 0.05; p.grounded = false; p.launchY ? p.launchY(VJ(m.n.h || 4), dt) : (p.vel.y = VJ(m.n.h || 4)); p.fallFrom = p.pos.y;
+      if (!p.dead && p.grounded && (p.sliding || !p.crouching) && !p.rewinding && !p.duelLock && !(m.pT > t && m.pT < t + 1) && Math.hypot(p.pos.x - m.pos.x, p.pos.z - m.pos.z) < EN.JUMP.r && Math.abs(p.pos.y - m.pos.y) < 0.6) {
+        const sl = Math.hypot(p.vel.x, p.vel.z), far = p.sliding && sl > 1, vy = VJ((m.n.h || 4) * (far ? EN.JUMP.low : 1));
+        if (far) { const k = Math.max(sl, EN.JUMP.far) / sl; p.endSlide(); p.vel.x *= k; p.vel.z *= k; p.fovKick = 9; G.sfx.whoosh(0.35, 0.5); }
+        m.pT = t + 0.35; p.pos.y += 0.05; p.grounded = false; p.launchY ? p.launchY(vy, dt) : (p.vel.y = vy); p.fallFrom = p.pos.y;
         if (m.n.run) C.temp('en_run', 5, { dmg: 0.15 }, EN.BY.jump.icon, '助走台');
         spring(m); if (EN.tell && !m.own) EN.tell('pad', m);
       }

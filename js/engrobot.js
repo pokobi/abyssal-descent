@@ -480,8 +480,8 @@
   let el = null; const cls = (e, k, on) => { const c = e._c || (e._c = {}); on = !!on; if (c[k] !== on) { c[k] = on; e.classList.toggle(k, on); } }, txt = (e, v) => { if (e._t !== v) { e._t = v; e.textContent = v; } }, wid = (e, v) => { v = v.toFixed(1) + '%'; if (e._w !== v) { e._w = v; e.style.width = v; } };
   function plateEl() {
     if (el && el.isConnected) return true; const bl = document.getElementById('hud-bl'); if (!bl) return false; const m = document.documentElement.classList.contains('m'), row = (k, t) => `<span class="rb-key"><b class="rb-cap">${G.U.esc(k)}</b>${t}</span>`;
-    el = document.createElement('div'); el.id = 'eng-robot'; el.innerHTML = `<div class="rb-top"><span class="rb-name">ロボット</span><b class="rb-n"></b><span class="rb-mx"></span></div><div class="rb-bar"><b class="rb-lag"></b><b class="rb-fill"></b></div><div class="rb-tm"><b></b></div>${m ? `<div class="rb-keys">${row('射撃', '機関砲') + row('構え', '叩きつけ') + row('アルティメット', '降りる')}</div>` : ''}`;
-    const q = (c) => el.querySelector(c); el._n = q('.rb-n'); el._mx = q('.rb-mx'); el._s = q('.rb-tm b'); el._fill = q('.rb-fill'); el._lag = q('.rb-lag'); bl.appendChild(el); return true;
+    el = document.createElement('div'); el.id = 'eng-robot'; el.innerHTML = `<div class="rb-top"><span class="rb-name">ロボット</span><b class="rb-n"></b><span class="rb-mx"></span></div><div class="rb-bar"><b class="rb-lag"></b><b class="rb-fill"></b></div>${m ? `<div class="rb-keys">${row('射撃', '機関砲') + row('構え', '叩きつけ') + row('アルティメット', '降りる')}</div>` : ''}`;
+    const q = (c) => el.querySelector(c); el._n = q('.rb-n'); el._mx = q('.rb-mx'); el._fill = q('.rb-fill'); el._lag = q('.rb-lag'); bl.appendChild(el); return true;
   }
   // (what stands in the weapon's place meanwhile: nuihud.js refreshWeapon, mobilehud.js gunTick)
   const gunShape = (y) => `<path d="M4 ${y + 6}h40v-6h44v6h8v32h-8v6h-52v8h-26v-12h-6zM99 ${y + 3}h8v38h-8zM110 ${y + 3}h8v38h-8zM121 ${y + 3}h8v38h-8zM132 ${y + 5}h100v10h-100zM132 ${y + 17}h108v10h-108zM132 ${y + 29}h100v10h-100zM184 ${y + 2}h10v40h-10zM236 ${y + 3}h22v14h-22zM243 ${y + 15}h19v14h-19zM236 ${y + 27}h22v14h-22z"/>`;
@@ -491,10 +491,13 @@
   ER.hud = function () {
     const r = R, hud = document.getElementById('hud'); if (!!r !== rode) { rode = !!r; if (hud) hud.classList.toggle('nh-ride', rode); if (G.ui.refreshWeapon) G.ui.refreshWeapon(); }
     if (hud && !!hud._rbS !== !!(r && r.st >= 0)) { hud._rbS = !!(r && r.st >= 0); hud.classList.toggle('rb-slam', hud._rbS); }
+    // (the time it has left: the arc on the right of the sights, a wider one than the gun's and the pack's)
+    const ta = ER._arc && ER._arc.isConnected ? ER._arc : r && hud && G.Sights ? (ER._arc = G.Sights.make('robot-time', 'right')) : null;
+    if (ta) { G.Sights.on(ta, 'on', !!r); if (r) { G.Sights.set(ta, r.t / r.T); G.Sights.on(ta, 'low', r.t < 3); } }
     if (!r) { if (el) cls(el, 'on', false); return; } if (!plateEl()) return;
     const h = r.hp / r.max; if (!el._c || !el._c.on) { el._lk = h; } cls(el, 'on', true); cls(el, 'low', h < 0.35); el._lk = Math.max(h, (el._lk || h) - 0.006);
     const hk = G.ui.hpK || 1; txt(el._n, String(Math.ceil(r.hp * hk))); txt(el._mx, '/ ' + Math.round(r.max * hk)); // (hpK: ten times, in a bout, as your own HP is shown)
-    wid(el._s, clamp(r.t / r.T, 0, 1) * 100); cls(el, 'late', r.t < 3); wid(el._fill, h * 100); wid(el._lag, el._lk * 100);
+    wid(el._fill, h * 100); wid(el._lag, el._lk * 100);
   };
 
   // ================================================================ its sounds: iron, oil under pressure, small motors

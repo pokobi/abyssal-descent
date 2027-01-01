@@ -19,6 +19,7 @@ html.m .sga { position: fixed; --a: .56px; }
 #shield-gauge { --c: #8CC4F0; } #shield-gauge.broken .sa-bed { stroke: rgba(255,86,104,.6); }
 #dash-bar { --c: #FF8A66; } #dash-bar.full { --c: #F0B65C; } #dash-bar.up .sa-fill { filter: brightness(1.25); }
 #dash-bar.kick .sa-fill { animation: saKick .42s ease-out; } @keyframes saKick { 0% { stroke: #fff; stroke-width: 12; } 100% { stroke-width: 5; } }
+#robot-time { --a: calc(1.45*var(--u, .83px)); --c: #F4EFE4; opacity: .6; } html.m #robot-time { --a: .8px; } #robot-time path { stroke-width: 4; } #robot-time .sa-edge { stroke-width: 7; } #robot-time.low { --c: #FF7A42; opacity: .9; }
 #heat-arc.in { --a: calc(.84*var(--u, .83px)); } html.m #heat-arc.in { --a: .47px; }
 #heat-arc.over .sa-fill { stroke: #FFF0DC; animation: pulse .3s infinite alternate; }
 /* 誘導ミサイル held (js/para.js PA.lockUi): the ring, the brackets on the foes, the count under it */

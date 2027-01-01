@@ -33,10 +33,10 @@
   const spend = (v) => { if (!free()) { PA.add(-v * PA.useK()); J.rest = 0; } };
   // (what comes in at one stroke is shown beside the gauge; several within a second as one number)
   let upN = 0, upFrom = 0, upAge = 9, upSeq = 0;
-  PA.gain = function (v) {
+  PA.gain = function (v, big) {
     if (!PA.is()) return; const f = PA.fuel(); PA.add(v); const g = PA.fuel() - f; if (!(g > 0.01)) return;
     if (upAge > 0.9) { upN = 0; upFrom = f; } upN += g; upAge = 0; upSeq++;
-    if (FX()) FX().snd('fuel');
+    if (FX()) FX().snd(big || g >= 25 ? 'refill' : 'fuel');
   };
   PA.now = () => ({ '燃料の最大': String(PA.max()), '地上での回復': '毎秒' + Math.round(PA.backRate()), '回復の開始': '着地の' + FUEL.wait + '秒後', '上昇の消費': '毎秒' + Math.round(FUEL.rise * PA.useK()), '上昇できる高さ': '約' + Math.round(PA.reach()) + 'm', '空中での撃破': '+' + FUEL.kill });
   // (how high it goes is what the fuel gives; only where no fuel is spent - the range in the hall - it stops somewhere)
@@ -329,9 +329,9 @@
     } else if (!B) p.jet = 0;
     if (p.dead) { p.jet = 0; J.burst = null; J.glide = false; }
     if (FX()) FX().tick(dt);
-    PA.hud(dt);
+    PA.hud(dt); PA.rack();
   };
-  PA.onKill = function () { if (PA.airborne()) PA.gain(FUEL.kill); };
+  PA.onKill = function () { if (PA.airborne()) PA.gain(FUEL.kill, true); };
   PA.reset = function () { B = null; Object.assign(J, { rest: 9, h: 9, need: 0.05, base: null, burst: null, burstT: -9, glide: false, dry: false, told: false, tap: false, got: 0 }); upAge = 9; const p = P(); if (p) { p.jet = 0; if (p.temps) p.temps.delete(UL); } };
 
   // ---------------- the gauge: under the health, and a thin one by the sights while the pack is at work ----------------
@@ -346,7 +346,7 @@
       el.innerHTML = '<div class="jf-top"><span class="jf-name">燃料</span><b class="jf-n"></b><span class="jf-mx"></span></div><div class="jf-bar"><b class="jf-fill"></b><b class="jf-new"></b></div><b class="jf-up"></b>';
       const q = (c) => el.querySelector(c); el._n = q('.jf-n'); el._mx = q('.jf-mx'); el._fill = q('.jf-fill'); el._new = q('.jf-new'); el._up = q('.jf-up'); el._seq = upSeq; bl.appendChild(el);
     }
-    if (!eg || !eg.isConnected) { eg = document.createElement('div'); eg.id = 'jetgauge'; eg.innerHTML = '<b class="jg-fill"></b><span class="jg-ic"></span>'; eg.lastChild.innerHTML = G.Icons && G.Icons.of ? G.Icons.of(CL().BY.para.pas.icon) : ''; eg.style.setProperty('--jc', CL().BY.para.col); eg._f = eg.firstChild; hud.appendChild(eg); }
+    if (!eg || !eg.isConnected) { eg = document.createElement('div'); eg.id = 'jetgauge'; eg.innerHTML = '<b class="jg-fill"></b><b class="jg-new"></b><b class="jg-up"></b><span class="jg-ic"></span>'; eg.lastChild.innerHTML = G.Icons && G.Icons.of ? G.Icons.of(CL().BY.para.pas.icon) : ''; eg.style.setProperty('--jc', CL().BY.para.col); eg._f = eg.firstChild; eg._new = eg.children[1]; eg._up = eg.children[2]; eg._seq = upSeq; hud.appendChild(eg); }
     return true;
   }
   PA.hud = function (dt) {
@@ -361,8 +361,33 @@
       const a = !el._alt; el._alt = a; cls(el, 'upa', a); cls(el, 'upb', !a);
     } else if (upAge > 1.4) { cls(el, 'upa', false); cls(el, 'upb', false); }
     seenT = f >= mx - 0.01 || (p.grounded && !work) ? Math.min(seenT, Math.max(0, seenT - dt * 3)) : 0.7; // (full, or on the ground: gone in a moment)
+    // (what came in at one stroke is told where one looks: the piece it added lights up, its number beside it)
+    if (eg._seq !== upSeq) {
+      eg._seq = upSeq; txt(eg._up, '+' + Math.round(upN)); eg._new.style.bottom = (upFrom / mx * 100).toFixed(1) + '%'; eg._new.style.height = (Math.max(0, f - upFrom) / mx * 100).toFixed(1) + '%';
+      const a = !eg._alt; eg._alt = a; cls(eg, 'upa', a); cls(eg, 'upb', !a);
+    } else if (upAge > 1.2) { cls(eg, 'upa', false); cls(eg, 'upb', false); }
+    if (upAge < 1.2) seenT = Math.max(seenT, 0.1);
     const show = seenT > 0 && !p.dead; cls(eg, 'on', show); if (!show) return;
     cls(eg, 'low', low); const h = (f / mx * 100).toFixed(1) + '%'; if (eg._h !== h) { eg._h = h; eg._f.style.height = h; }
+  };
+
+  // ---------------- the rockets left in 爆撃: a rack of them under the sights, each gone up out of it as it is fired, and their number ----------------
+  // (the pieces are made once for a rack of that many; a shot only marks one of them)
+  const RKT = '<svg viewBox="0 0 26 66" class="bk-r"><path class="bk-fl" d="M8 54 L13 66 L18 54 Z"/><path d="M7 40 L1 53 L1 57 L7 53 Z M19 40 L25 53 L25 57 L19 53 Z" fill="#8f5a2c"/><path d="M7 18 H19 V53 H7 Z" fill="#dfe3e0"/><path d="M14.5 18 H19 V53 H14.5 Z" fill="#aab1b0"/><path d="M13 1 C17.5 6 19 12 19 18 H7 C7 12 8.5 6 13 1 Z" fill="#ff8a34"/><path d="M13 1 C17.5 6 19 12 19 18 H14.5 C14.5 11 14 6 13 1 Z" fill="#d9651c"/><path d="M7 24 H19 V28 H7 Z" fill="#ff8a34"/><path d="M9 53 H17 V56 H9 Z" fill="#4a4540"/></svg>';
+  const GONE = '<svg viewBox="0 0 26 66" class="bk-g"><path d="M13 2 C17.5 7 19 12 19 18 V40 L25 53 V57 L19 53 H7 L1 57 V53 L7 40 V18 C7 12 8.5 7 13 2 Z" fill="rgba(12,11,10,.5)" stroke="rgba(244,239,228,.5)" stroke-width="1.6"/></svg>';
+  let rk = null;
+  PA.rack = function () {
+    const b = PA.bombing() ? B : null; if (!b) { if (rk) cls(rk, 'on', false); return; }
+    const hud = document.getElementById('hud'); if (!hud) return;
+    if (!rk || !rk.isConnected) { rk = document.createElement('div'); rk.id = 'bombrack'; rk.innerHTML = '<div class="bk-num"><b class="bk-n"></b><span class="bk-mx"></span></div><div class="bk-body"><div class="bk-row"></div><div class="bk-life"><div class="bk-time"><b class="bk-left"></b></div><span class="bk-sec"><b class="bk-s1"></b><small>秒</small></span></div></div>'; hud.appendChild(rk); rk._n = rk.querySelector('.bk-n'); rk._mx = rk.querySelector('.bk-mx'); rk._row = rk.querySelector('.bk-row'); rk._left = rk.querySelector('.bk-left'); rk._s1 = rk.querySelector('.bk-s1'); }
+    if (rk._max !== b.max) { rk._max = b.max; rk._row.innerHTML = Array.from({ length: b.max }, (q, i) => `<span class="bk-s" style="--i:${i}">${GONE}${RKT}</span>`).join(''); rk._row.style.setProperty('--n', b.max); txt(rk._mx, '/ ' + b.max); rk._at = null; }
+    if (rk._b !== b || rk._at !== b.n) {
+      const shot = rk._b === b && rk._at !== null && b.n < rk._at, S = rk._row.children;
+      for (let i = 0; i < S.length; i++) { const out = i >= b.n; cls(S[i], 'out', out); cls(S[i], 'fly', out && (S[i].classList.contains('fly') || (shot && i < rk._at))); cls(S[i], 'next', i === b.n - 1); if (!out) cls(S[i], 'fly', false); }
+      if (shot) { const a = !rk._alt; rk._alt = a; cls(rk, 'sha', a); cls(rk, 'shb', !a); } else { cls(rk, 'sha', false); cls(rk, 'shb', false); }
+      rk._b = b; rk._at = b.n; txt(rk._n, String(b.n)); cls(rk, 'low', b.n <= 3); cls(rk, 'none', b.n === 0);
+    }
+    wid(rk._left, U.clamp(b.t / b.T, 0, 1) * 100); txt(rk._s1, Math.max(0, b.t).toFixed(1)); cls(rk, 'late', b.t <= 2.5); cls(rk, 'on', true);
   };
 
   // ---------------- its drawings (parafx.js) on the class's own things ----------------

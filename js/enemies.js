@@ -1558,7 +1558,7 @@
           if (inWind) return { x: 0, z: 0 };
           if (!A.dir) { A.dir = V(dirx, 0, dirz); G.sfx.monster(this.pos, 'hiss', def.pitch, 0.9); G.sfx.whoosh(0.25, 0.6); }
           this.atk = Math.min(1, (A.t - A.wind) * 4);
-          E.all(this, tgt, (t) => { if (!E.had(A, t) && Math.hypot(t.pos.x - this.pos.x, t.pos.z - this.pos.z) < E.ARM.dash(this) && E.reaches(this, t)) { E.got(A, t); hitPlayer(this.dmg, undefined, t); MV().mirror(() => G.vfx.slash(this.centerPos(), A.dir, E.ARM.dash(this), 2.2, 0xd0b0ff, { tilt: -0.6, dur: 0.1 })); } }, { A, r: E.ARM.dash(this) });
+          E.all(this, tgt, (t) => { if (!E.had(A, t) && Math.hypot(t.pos.x - this.pos.x, t.pos.z - this.pos.z) < E.ARM.dash(this) && Math.abs(t.pos.y - this.pos.y) < 1.8 && E.reaches(this, t)) { E.got(A, t); hitPlayer(this.dmg, undefined, t); MV().mirror(() => G.vfx.slash(this.centerPos(), A.dir, E.ARM.dash(this), 2.2, 0xd0b0ff, { tilt: -0.6, dur: 0.1 })); } }, { A, r: E.ARM.dash(this) });
           if (A.hit || A.t - A.wind > 0.5) end();
           return { x: A.dir.x, z: A.dir.z, speed: 19 };
         }

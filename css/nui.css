@@ -205,7 +205,7 @@
 .nu .nu-kind { display: flex; flex-wrap: wrap; align-items: center; gap: 0 calc(12*var(--u)); font: 500 var(--f16)/calc(24*var(--u)) var(--nu); color: var(--ash); }
 .nu .nu-kind > b { color: color-mix(in srgb, var(--rc) 62%, #fff); font-weight: 700; white-space: nowrap; }
 .nu .nu-kind > span { white-space: nowrap; }
-:is(.nu, .nt) .nu-kind > .nu-own { color: var(--bone); font-weight: 700; }
+:is(.nu, .nt) .nu-kind > .nu-own { color: var(--bone); font-weight: 700; } :is(.nu, .nt) .nu-kind > .nu-sk { color: #FFD08A; font-weight: 700; white-space: nowrap; }
 .nu .nu-kind > .nu-el { display: inline-flex; align-items: center; gap: calc(5*var(--u)); }
 .nu .nu-el > .nu-ei { width: calc(18*var(--u)); height: calc(18*var(--u)); }
 .nu .nu-name { display: block; font: 800 var(--f22)/calc(32*var(--u)) var(--mi); letter-spacing: .03em; word-break: auto-phrase; overflow-wrap: anywhere; }

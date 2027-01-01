@@ -404,7 +404,7 @@
     const l = p.querySelector('.nu-cards.many'); let b = p.querySelector('.sp-big'); if (!l) { if (b) b.remove(); return; }
     if (!b) { b = document.createElement('div'); l.after(b); }
     // (a row too narrow for both: its kind alone, how rare it is being said at the right; one still too long is drawn narrower)
-    for (const k of l.querySelectorAll('.nu-kind')) { k.classList.remove('k1'); const s = k.querySelector(':scope > span'); if (s) s.style.transform = ''; if (s && k.scrollWidth > k.clientWidth + 1) { k.classList.add('k1'); if (s.offsetWidth > k.clientWidth) s.style.transform = `scaleX(${Math.max(0.7, k.clientWidth / s.offsetWidth).toFixed(3)})`; } }
+    for (const k of l.querySelectorAll('.nu-kind')) { k.classList.remove('k1', 'k2'); const s = k.querySelector(':scope > .nu-own') || k.querySelector(':scope > span'); if (s) s.style.transform = ''; if (s && k.scrollWidth > k.clientWidth + 1) { k.classList.add('k1'); if (k.scrollWidth > k.clientWidth + 1) k.classList.add('k2'); if (s.offsetWidth > k.clientWidth) s.style.transform = `scaleX(${Math.max(0.7, k.clientWidth / s.offsetWidth).toFixed(3)})`; } }
     const c = l.querySelector('.nu-card.on'), h = c ? [...c.children].filter((e) => e.matches('.nu-card-in, .nu-card-ft')).map((e) => e.outerHTML).join('') : '';
     b.className = 'sp-big' + (c ? ' ' + [...c.classList].filter((k) => /^nu-r-|np-curse/.test(k)).join(' ') : ' none'); if (b._h !== h || (h && !b.firstChild)) { b.innerHTML = h; b._h = h; }
   };

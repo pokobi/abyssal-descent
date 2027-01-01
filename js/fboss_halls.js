@@ -1086,7 +1086,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           G.fx.dust(T.clone().setY(0.1), V(0, 1, 0), 0x6a645e, 26); G.fx.sparks(T.clone().setY(0.3), V(0, 1, 0), 22, 0xffd8a0, 9);
           G.vfx.nova(T.clone().setY(0.05), 3.4, 0.35, { style: 'shock', dome: false, ground: this.var.glow });
           G.vfx.quake && G.vfx.quake(T, 3.4, a.dir);
-          this.area(() => { if (hd(P.pos, T) < 3.4) { this.hit(NUM.dmg.slam, 'aoe', T.clone()); P.vel.y = Math.max(P.vel.y, 5); } });
+          this.area(() => { if (hd(P.pos, T) < 3.4 && P.pos.y < 2.6) { this.hit(NUM.dmg.slam, 'aoe', T.clone()); P.vel.y = Math.max(P.vel.y, 5); } });
           if (this.phase >= 2) { this.ringStart(a, 0, T); this.tip('ring', '⚠ 床を走る衝撃 — 跳べ'); }
           this.jit = 1.2;
         }
@@ -1328,7 +1328,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           const T = a.T; P.addShake(0.8); G.sfx.impact(T, 'metal'); G.sfx.explosion && G.sfx.explosion(T, 1.6); G.sfx.rumble && G.sfx.rumble(0.6, 0.9);
           G.fx.dust(T.clone().setY(0.1), V(0, 1, 0), 0x6a645e, 34); G.fx.sparks(T.clone().setY(1), V(0, 1, 0), 30, 0xffd8a0, 10);
           G.vfx.nova(T.clone().setY(0.05), 4.6, 0.4, { style: 'shock', dome: false, ground: this.var.glow });
-          this.area(() => { if (hd(P.pos, T) < 4.6) { this.hit(NUM.dmg.land, 'aoe', T.clone()); const o = V(P.pos.x - T.x, 0, P.pos.z - T.z).normalize(); P.vel.addScaledVector(o, 9); P.vel.y = 6; } });
+          this.area(() => { if (hd(P.pos, T) < 4.6 && P.pos.y < 2.6) { this.hit(NUM.dmg.land, 'aoe', T.clone()); const o = V(P.pos.x - T.x, 0, P.pos.z - T.z).normalize(); P.vel.addScaledVector(o, 9); P.vel.y = 6; } });
           this.jit = 2;
         }
         if (a.landed) this.bodyTo({ crouch: 0.15, lean: 0.05 }, 2.5);
@@ -1454,7 +1454,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         if (k >= 1 && !a.hitDone) {
           a.hitDone = true; this.charge('H', 0); P.addShake(0.8); G.sfx.impact(T, 'metal'); G.sfx.explosion && G.sfx.explosion(T, 1.5); G.sfx.rumble && G.sfx.rumble(0.5, 0.8);
           G.fx.dust(T.clone().setY(0.1), V(0, 1, 0), 0x6a645e, 28); G.vfx.nova(T.clone().setY(0.05), 3.6, 0.35, { style: 'shock', dome: false, ground: this.var.glow });
-          this.area(() => { if (hd(P.pos, T) < 3.6) { this.hit(NUM.dmg.slam, 'aoe', T.clone()); P.vel.y = Math.max(P.vel.y, 5); } });
+          this.area(() => { if (hd(P.pos, T) < 3.6 && P.pos.y < 2.6) { this.hit(NUM.dmg.slam, 'aoe', T.clone()); P.vel.y = Math.max(P.vel.y, 5); } });
           this.ringStart(a, 0, T);
         }
         if (a.ring != null) { const rr = 0.5 + (a.t - W - GO) / 1.0 * 11; this.ringStep(a, rr, NUM.dmg.ring); if (rr > 11.5) this.ringEnd(a); }

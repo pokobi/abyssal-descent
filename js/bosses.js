@@ -965,7 +965,7 @@
         if (this.stateT <= 0) {
           this.pos.y = 0; this.state = 'ground'; this.groundT = 16 / sp; this.cd = 1.5;
           G.sfx.explosion(this.pos, 1.4); G.fx.dust(this.pos, V(0, 1, 0), 0x7a6a50, 24); P.addShake(0.6);
-          this.area(() => { if (this.playerDistH() < 5) this.hurtPlayer(36, 'aoe'); });
+          this.area(() => { if (this.playerDistH() < 5 && P.pos.y - this.pos.y < 2.6) this.hurtPlayer(36, 'aoe'); });
           // fail to break eggs -> remaining hatch now
           for (const e of this.eggs) if (e.alive) this.hatch(e);
         }
@@ -984,7 +984,7 @@
       const a = this.act; a.t += dt;
       if (a.k.startsWith('x_')) { if (BS.runX(this, a, dt)) { this.act = null; this.cd = 1.4 / sp; } return; }
       if (a.k === 'bite') {
-        if (a.t > 0.5 && !a.hit) { a.hit = true; if (this.playerDistH() < 5.5) this.hurtPlayer(26, 'melee', null, 'poison'); G.sfx.monster(this.pos, 'hiss', 0.6, 1); }
+        if (a.t > 0.5 && !a.hit) { a.hit = true; if (this.playerDistH() < 5.5 && P.pos.y - this.pos.y < 3.4) this.hurtPlayer(26, 'melee', null, 'poison'); G.sfx.monster(this.pos, 'hiss', 0.6, 1); }
         if (a.t > 1) { this.act = null; this.cd = 1; }
       } else if (a.k === 'leap') {
         if (!a.to) { a.to = BS.leapTo(this, V(P.pos.x, 0, P.pos.z), 7); a.from = this.pos.clone(); a.tg = this.tele(a.to, 5, 1.0 / sp, 0xc02010); G.sfx.monster(this.pos, 'chitter', 0.5, 1); }
@@ -992,7 +992,7 @@
         if (a.t < wind) return;
         const k = Math.min(1, (a.t - wind) / dur);
         this.pos.lerpVectors(a.from, a.to, k); this.pos.y = Math.sin(k * Math.PI) * a.to.arc;
-        if (k >= 1 && !a.hit) { a.hit = true; this.pos.y = 0; G.sfx.explosion(this.pos, 1.2); G.fx.dust(this.pos, V(0, 1, 0), 0x7a6a50, 20); P.addShake(0.5); this.area(() => { if (this.playerDistH() < 5) this.hurtPlayer(32, 'aoe'); }); }
+        if (k >= 1 && !a.hit) { a.hit = true; this.pos.y = 0; G.sfx.explosion(this.pos, 1.2); G.fx.dust(this.pos, V(0, 1, 0), 0x7a6a50, 20); P.addShake(0.5); this.area(() => { if (this.playerDistH() < 5 && P.pos.y - this.pos.y < 2.6) this.hurtPlayer(32, 'aoe'); }); }
         if (a.t > wind + dur + 0.5) { this.act = null; this.cd = 1.2; }
       } else if (a.k === 'web') {
         if (a.t > 0.5 && !a.done) { a.done = true; this.shootWeb(this.phase >= 2 ? 5 : 3); }

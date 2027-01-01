@@ -428,7 +428,7 @@
       if (A.flung) E.all(e, tgt, (t) => {
         const S = E.per(A, t); if (!(S.wall && !S.slam && s >= S.wall.at)) return;
         S.slam = true;
-        if (hd(t.pos, S.wall.p) < 1.4) { hitP(e, t, e.dmg * 0.6, 'melee'); show('wh', arr(S.wall.p)); }
+        if (hd(t.pos, S.wall.p) < 1.4 && Math.abs(t.pos.y + 1 - S.wall.p.y) < 2) { hitP(e, t, e.dmg * 0.6, 'melee'); show('wh', arr(S.wall.p)); }
       }, { A, k: 'slam', r: shoveAt(e) + 5 });
       const wall = E.per(A, tgt).wall;
       if (s > Math.max(0.45, wall ? wall.at + 0.05 : 0)) endA(e);

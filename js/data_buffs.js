@@ -640,7 +640,7 @@
     if (n) { const p = e.pos.clone(); p.y += 0.15; G.fx.ring(p, 6, 0xb8a888, 0.45); G.fx.dust(p, G.U.V(0, 1, 0), 0x6a6052, 6); } } } });
   // the 神官's own (js/priest.js), offered to nobody else
   { const pr = () => !!P && P.cls === 'priest', ic = (k, f) => (G.Icons && G.Icons.ch ? G.Icons.ch('pr:' + k, f) : f);
-    add('pr_candle', 'キャンドル', ic('candle', '🕯️'), 'uncommon', 'skill', '祈りでたまる信仰が毎秒1から1.5になる。', { flag: true, need: pr });
+    add('pr_candle', 'キャンドル', ic('candle', '🕯️'), 'uncommon', 'skill', '祈りでたまる信仰が毎秒3から4.5になる。', { flag: true, need: pr });
     add('pr_beads', 'ロザリオ', ic('beads', '📿'), 'rare', 'skill', '敵を倒した時にたまる信仰が5から8になる。', { flag: true, need: pr });
     add('pr_oil', '聖油', ic('oil', '🧴'), 'epic', 'melee', '信仰10につき盾＆メイスのダメージ+3%（最大+30%）。', { need: pr, hooks: { preHit(c) { const d = P.melee && P.melee.def; if (c.src === 'melee' && d && d.mcat === 'mace') c.bonus += G.Priest.oil(); } } }); }
   // the 技師's own (js/engineer.js reads them)

@@ -27,7 +27,7 @@ try {
   // ---- its three boons ----
   { const ids = ['pr_candle', 'pr_beads', 'pr_oil'], pool = () => G.game.buffPool().filter((b) => ids.includes(b.id)).length, n0 = pool(); P.cls = 'soldier'; const n1 = pool(); P.cls = 'priest';
     check(n0 === 3 && n1 === 0, `キャンドル, ロザリオ, 聖油: offered to a 神官 alone (${n0}, ${n1})`); const with1 = (id, f) => { P.buffs.set(id, 1); P.recalc(); f(); P.buffs.delete(id); P.recalc(); };
-    with1('pr_candle', () => check(near(PR.rate(), 1.5), 'キャンドル: 1.5 a second')); with1('pr_beads', () => { set(50); CL.onKill({}, {}); check(PR.faith() === 58, 'ロザリオ: a kill gives 8'); }); check(near(PR.rate(), 1), 'and 1 without it'); }
+    with1('pr_candle', () => check(near(PR.rate(), 4.5), 'キャンドル: 4.5 a second')); with1('pr_beads', () => { set(50); CL.onKill({}, {}); check(PR.faith() === 58, 'ロザリオ: a kill gives 8'); }); check(near(PR.rate(), 3), 'and 3 without it'); }
   // ---- アーマーブレイク ----
   const e = G.enemies.spawn(G.ENEMY_BY_ID.skeleton_normal, 1, P.pos.clone().add(new H.THREE.Vector3(0, 0, 5)), {}); e.centerRef = e.pos; e.radius = 0.5; e.burrowed = e.untargetable = false; e.def = Object.assign({}, e.def, { frontArmor: 0.7 }); e.pos.set(P.pos.x, P.pos.y, P.pos.z + 5); e.shield = 50; e.hp = e.maxHp = 5000; e.yaw = Math.PI;
   G.enemies.inRadius = (p, r) => G.enemies.list.filter((x) => x.alive && x.pos.distanceTo(p) < r); // (the page-less game's finds nobody)
@@ -58,7 +58,7 @@ try {
     check(near(b / a, 1.3, 0.02) && near(c / a, 1.12, 0.02) && near(d / a, 1, 0.02) && near(k1 / k0, 1, 0.02), `聖油: x${(b / a).toFixed(2)} full, x${(c / a).toFixed(2)} at 45, x${(d / a).toFixed(2)} at 5, x${(k1 / k0).toFixed(2)} with a knife`); P.buffs.delete('pr_oil'); P.melee = m0; P.recalc(); }
   // ---- 祈り ----
   set(40); P.crouching = true; P.grounded = true; P.vel.set(0, 0, 0); P.lastHurtT = -99; W.adsT = 0; W.switchT = 0; P.meleeMode = false; P.weapon.reloading = false; P.castAim = null;
-  tick(1.4); const early = P.praying; tick(0.2); check(!early && P.praying, 'crouched and still for 1.5 s: the prayer begins'); const f0 = PR.faith(); tick(10); check(near(PR.faith() - f0, 10, 0.05), '1 a second');
+  tick(0.9); const early = P.praying; tick(0.2); check(!early && P.praying, 'crouched and still for 1 s: the prayer begins'); const f0 = PR.faith(); tick(10); check(near(PR.faith() - f0, 30, 0.15), '3 a second');
   I.mouse[2] = true; tick(0.02); check(!P.praying, 'the sights end it'); I.mouse[2] = false; tick(1); P.lastHurtT = G.game.time; tick(0.4); check(PR.waitK() < 0.1, 'a hit starts the wait again'); tick(1.7); check(P.praying, 'and it begins again');
   P.vel.set(3, 0, 0); tick(0.02); check(!P.praying, 'a step ends it'); P.vel.set(0, 0, 0); set(100); tick(3); check(!P.praying, 'full: no prayer'); P.crouching = false;
   // ---- 奇跡, the save ----

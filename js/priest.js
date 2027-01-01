@@ -11,7 +11,7 @@
   const PR = (G.Priest = {}), A = G.abilities, U = G.U, V = U.V;
   const CL = () => G.Classes, C = () => G.combat, P = () => G.player, now = () => G.game.time;
   const SK = (PR.SK = 'sk_sacrament');
-  PR.KILL = 5; PR.GRACE = 60; PR.RATE = 1; PR.WAIT = 1.5; PR.R = 15; PR.BAN_R = 6; PR.BAN_T = 8; PR.REACH = 45; PR.IMMUNE = 5; PR.LOW = 25;
+  PR.KILL = 5; PR.GRACE = 60; PR.RATE = 3; PR.WAIT = 1; PR.R = 15; PR.BAN_R = 6; PR.BAN_T = 8; PR.REACH = 45; PR.IMMUNE = 5; PR.LOW = 25;
   // サンバースト: how far it goes and for how long, how far about it burns, how far it bursts, what each does; 守護: the overshield a 治癒 leaves, and for how long
   PR.SUN = { len: 25, t: 4, r: 5, r2: 8, dps: 160, end: 400, iv: 0.25 }; PR.OS = 0.15; PR.OS_T = 8;
   PR.EMBER = { n: 60, t: 4, r: 2, gap: 1.5 }; // (残り火: a second, how long a spot burns, how far about it, a spot every so many m)

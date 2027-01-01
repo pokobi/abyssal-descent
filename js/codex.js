@@ -385,7 +385,7 @@
   // (the rarity of a field is its depth: the surface uncommon, the eight of the middle tiers one pool and rare, the deep epic; the backrooms,
   // met at any depth, rare)
   const FIELD_INFO = {
-    mall: { icon: '🛍️', rarity: 'uncommon', desc: '明かりのついたままの無人のショッピングモール。エスカレーターと動く歩道が止まらずに動き続ける。' },
+    mall: { icon: '🛍️', rarity: 'uncommon', desc: '閉店して久しい無人のショッピングモール。エスカレーターと動く歩道だけが今も動き続ける。' },
     neon: { icon: '🌃', rarity: 'uncommon', desc: '看板の光に埋もれた夜の高層街。高架の線路を無人の電車が走り抜け、当たると敵もろとも大ダメージを受ける。' },
     jukai: { icon: '🌲', rarity: 'uncommon', desc: '塔のような枯れ木と絡み合う根の森。低い所には濃い霧がたまり、枝の上は見通しがいい。' },
     library: { icon: '📚', rarity: 'rare', desc: '天井まで本棚の続く大図書館。大きな本棚がレールの上を往復し、道と隠れる場所が変わる。' },

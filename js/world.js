@@ -1241,7 +1241,7 @@
         g.setIndex(d.p.length / 3 > 65535 ? new THREE.BufferAttribute(ix.slice(), 1) : new THREE.BufferAttribute(Uint16Array.from(ix), 1));
         bound(g);
         const m = new THREE.Mesh(g, mats.vc ? (mats.vc[k] || mats.vc.wall) : (mats[k] || mats.wall));
-        m.castShadow = shadows !== false && k !== 'water' && k !== 'lava' && k !== 'web' && k !== 'vine';
+        m.castShadow = shadows !== false && k !== 'water' && k !== 'lava' && k !== 'web' && k !== 'vine' && !(m.material.userData && m.material.userData.noCast);   // (noCast: what stands inside something that casts for it, field_library.js)
         m.receiveShadow = true;
         m.matrixAutoUpdate = false; m.updateMatrix();
         parent.add(m); yield m;

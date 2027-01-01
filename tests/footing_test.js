@@ -128,7 +128,8 @@ const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.COOP_PORT || 993
         w.buildNav(); w.reachMask = w.reach(si()); c.alive = false; w.removeCollider(c); const M = w.reachMask.slice(); w.navPatch(x, z, x + 5, z + 2); const off = un(); w.reachMask = M; return { layers: w.L, stood: un(), off };`);
       check(r.stood > 5 && r.off === 0, `${f}: a wall gone, a foe may walk where it stood (${JSON.stringify(r)})`);
     }
-    for (const [f, n, seed] of [['halls', 5, 4195], ['plant', 5, 4195], ['castle', 5, 4195], ['foundry', 4, 4098]]) {
+    for (const [f, n, seed] of [['halls', 5, 4195], ['plant', 5, 4195], ['castle', 5, 4195], ['foundry', 4, 4098],
+      ['library', 8, 1010762300]]) {
       const r = await J(`
         const w = __gen('${f}', ${n}, ${seed}), was = G.world, s = w.navIdx(w.spawn.x, w.spawn.z, w.spawn.y), D = w.destructibles.filter((d) => d.alive && d.col), nb = w.nb.slice(), M = w.reachMask.slice(); let opened = 0, no = 0, more = 0; const at = [];
         G.world = w; try { for (const d of D) G.combat.removeDestructibleSilent(d); const R = w.reach(s);

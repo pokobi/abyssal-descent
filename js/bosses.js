@@ -1275,7 +1275,7 @@
   BS.fieldFall = function (b, dt) {
     b._fallT = (b._fallT || 0) + dt;
     if (b._fallT > 3 || b.ownBlast) return;
-    if (b._fallT < 2.5 && Math.random() < dt * 8) {
+    if (b._fallT > 0 && b._fallT < 2.5 && Math.random() < dt * 8) {
       const p = b.pos.clone().add(V(U.rand(-3, 3), U.rand(1, 6), U.rand(-3, 3)));
       G.fx.explosion(p, U.rand(1.5, 3), 0xffa050, { decal: false }); G.sfx.explosion(p, 0.6);
     }

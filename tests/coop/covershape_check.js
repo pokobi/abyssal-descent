@@ -26,6 +26,7 @@ const WAS = { grave: '22 7 6 8 6 3 6', hamlet: '26 7 9 9 6 5 2', dusk: '15 7 8 3
 // each end at a height of their own; what stands in the middle has the same boxes to either side of it, its broken top not; crags, blocks of ice, a leaning stone, a cart and its load have no side that is square at all)
 const OVER = { grave: 'P1', hamlet: 'C1.4 B1.9', dusk: 'P1.3', gate: 'C.9 B1 U1.2', castle: 'C1.1 W1 P1.2 B.9', void: 'C1.3', catacombs: 'C1 P1.3 B1.1 U.9', halls: 'C1.4 P1', flooded: 'P1.3 B1', frozen: 'C1.7 M1.3 P2.1 B1.3 L1.6 U2.3', foundry: 'M1.1 P.8 U.9',
   sanctum: 'C1.2 M.8 P1.1', mine: 'C1.4 M1.3 P1.2 B1.7 L1.1 U2.5', battlefield: 'C1.4 M2.8 W1.8 P3.3 B1.8 L.9 U1.3', shaft: 'C2.1 M2.7 W1.7 P1.5 B3 L1.1 U1.8', pillars: 'C1.2 M2.7 B1.4 L.9 U1.2', plant: 'P.9 B1.1 L1.5' };
+WAS.library = '9 3 1 1 6 1 1';
 const most = (f, k) => { const m = new RegExp(k + '([.\\d]+)').exec(OVER[f] || ''); return m ? +m[1] : MOST; }, boxes = (f, k) => { const n = WAS[f] ? +WAS[f].split(' ')['CMWPBLU'.indexOf(k)] : 9; return n < 4 ? 6 : n * 2; };
 
 // ---------------------------------------------------------------- the game's files, on a page that draws nothing

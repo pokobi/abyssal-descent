@@ -49,6 +49,7 @@
   R.blueForce = null;
   // (the fields that keep their own colour however deep they are met: world.js asks as it makes the world)
   R.NO_BLUE = new Set(['backroom']);
+  R.NO_BLUE.add('library'); // (its green shades and white globes are its own in every run)
   R.blue = (n) => (R.blueForce != null ? !!R.blueForce : R.segBase(n) === 'ruin');
   // what colour the fires of such a place burn in (world.js G.Blue.TONES): the nightmare's its purple, the abyss's its red, blue below them
   // (pokobi, 2026-12-26: every area of the two; the fires of the fight keep their own)

@@ -91,6 +91,7 @@
     fb_grave: { sweep: '薙ぎ払い', slam: '叩きつけ', fling: '墓石投げ', whirl: '棺の振り回し', throw: '棺投げ', pits: '墓穴', summon: '亡者', burst: '青い火' },
     fb_halls: { sweep: '剣の薙ぎ払い', slam: '槌の叩きつけ', thrust: '槍の突き', volley: '弩の連射', bash: '盾の突進', grab: '掴み', stomp: '踏みつけ', scatter: '腕の乱舞', combo: '連撃', spin: '回転斬り', dive: '急降下', pincer: '挟み撃ち' },
     fb_hamlet: { reap: '大鎌', furrow: '畝', crows: '鴉', straw: '藁の束', pounce: '飛びかかり', blaze: '火走り' },
+    fb_library: { swipe: '薙ぎ払い', slam: '大書の叩きつけ', volley: 'ページの刃', shelves: '本棚の将棋倒し', hush: '落ちてきた本', whirl: 'ページの渦', gaze: '視線', rush: '突進' },
     fb_mine: { snap: '噛みつき', charge: '突進', spikes: '結晶の棘', shards: '結晶の破片', acid: '酸', eggs: '卵', roll: '転がり', burrow: '地中からの奇襲', dive: '急降下' },
     fb_pillars: { pounce: '飛びかかり', tongue: '舌', sweep: '尾の薙ぎ', spit: '毒液', charge: '突進', perch: '飛び降り', topple: '柱倒し', rockfall: '落石', camo: '奇襲', spin: '転がり', roar: '咆哮' },
     fb_plant: { swipe: '薙ぎ払い', hook: '鉤の叩きつけ', claw: '爪', discharge: '放電', cable: '電線', stomp: '踏みつけ', leap: '飛びかかり', turbine: '排気', overload: '過負荷', dispatch: '点検機' },
@@ -163,6 +164,7 @@
   const ZONE = { fire: '炎', acid: '酸', poison: '毒の霧', shock: '感電', arrowrain: '矢の雨', gravity: '重力場', whirl: '渦', grasp: '亡者の手', ink: '墨', fbmelt: '溶鉄' };
   B.zone = (kind) => ZONE[kind];
   const BARREL = { plant: '爆発したドラム缶', mall: '破裂したヘリウムボンベ', backroom: '爆発した洗剤缶', station: '爆発したガスボンベ' };
+  BARREL.library = '爆発したランプ油';
   B.barrel = (d) => (G.Run && G.game.run && BARREL[G.Run.field(G.game.area)]) || '爆発した樽';
   // yours, or a friend's: what a throwable, a launcher's round or a skill is called (runlog.js keys it)
   B.own = function (info) { const n = G.RunLog.nameOf(G.RunLog.key(info, 'explosion')); return n ? n[1] : '爆発'; };

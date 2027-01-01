@@ -150,7 +150,7 @@ module.exports = function (T, dummy) {
   class Camera extends Obj { constructor() { super(); this.isCamera = true; this.fov = 75; this.aspect = 16 / 9; this.projectionMatrix = new Matrix4(); this.matrixWorldInverse = new Matrix4(); } updateProjectionMatrix() {} }
   class Mesh extends Obj { constructor(g, m) { super(); this.isMesh = true; this.geometry = g || dummy(); this.material = m || dummy(); } }
   class Bone extends Obj { constructor() { super(); this.isBone = true; } }
-  class Skeleton { constructor(b, inv) { this.bones = b || []; this.boneInverses = inv || []; } update() {} calculateInverses() {} pose() {} dispose() {} }
+  class Skeleton { constructor(b, inv) { this.bones = b || []; this.boneInverses = inv || []; this.boneMatrices = new Float32Array(this.bones.length * 16); } update() {} calculateInverses() {} pose() {} dispose() {} }
   class SkinnedMesh extends Mesh { constructor(g, m) { super(g, m); this.isSkinnedMesh = true; } bind(s) { this.skeleton = s; } normalizeSkinWeights() {} }
   class InstancedMesh extends Mesh { constructor(g, m, n) { super(g, m); this.count = n; this.instanceMatrix = { array: new Float32Array(n * 16), setUsage() {} }; } setColorAt() {} setMatrixAt(i, m) { for (let k = 0; k < 16; k++) this.instanceMatrix.array[i * 16 + k] = m.elements[k]; } getMatrixAt(i, m) { m.fromArray(this.instanceMatrix.array, i * 16); } dispose() {} }
   class CatmullRomCurve3 { // (the centripetal one)

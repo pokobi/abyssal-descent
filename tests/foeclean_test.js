@@ -45,6 +45,8 @@ function setup() {
     if (!T.hits) return dp0.apply(this, arguments);
     const p = G.player.pos, L = T.lit().concat(...recent.map((q) => q.L)).filter((q) => over(q, p.x, p.z, 0.6)), a = o && o.attacker;
     const h = { t: +now.toFixed(2), src: o && o.src, k: o && o.blA, by: a && (a.name || (a.def && a.def.id)), seen: L.length > 0, trail: L.length > 0 || T.trail.some((q) => over(q, p.x, p.z, 0.6)), full: Math.max(0, ...L.map((q) => q.t / q.ml)) };
+    // (the leaves the flock of books throws are in the air, in sight, all their way: no ring is laid for them. Walls stop each of them, nffoes_library.js pages)
+    if (h.by === 'ff_bookswarm' && h.src === 'ranged') h.shot = 1;
     if (o && 'tl' in o) h.shot = 1; if (o && o.tick) h.pool = 1;
     Object.defineProperty(h, 'who', { value: a || null }); T.hits.push(h); return 0;
   };
@@ -186,6 +188,7 @@ function halls() {
   // what is done to each to cut its move short, as the fight does it
   const CUT = {
     fb_backroom: (b) => { b.lamp.hp = 0; }, fb_mall: (b) => { b.bunch.hp = 0; },
+    fb_library: (b) => { b.book.hp = 0; },
     fb_frozen: (b) => { b.chestP.hp = 0; }, fb_grave: (b) => { b.lantern.hp = 0; },
     fb_shaft: (b) => { if (!b.airborne()) return false; b.crashCd = 0; b.wingAcc = b.maxHp; }, fb_foundry: (b) => { b.hp = b.maxHp * 0.6; },
     fb_plant: (b) => { b.insulBroken(0); }, fb_sanctum: (b) => { b.hp = b.maxHp * 0.58; }, fb_pillars: (b) => { b.flinch(); },

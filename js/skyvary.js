@@ -160,6 +160,12 @@
       D('dust', '舞う塵', 2, { p: [P.dust] }),
       D('haze', '冷えた靄', 2, { fogD: 1.5, fog: '#161a22', k: 0.45, amb: 0.92 }),
     ],
+    // (the library: under a roof as well)
+    library: [
+      D('base', '', 5),
+      D('dust', '舞う塵', 2, { p: [P.dust] }),
+      D('haze', '煤けた空気', 2, { fogD: 1.35, fog: '#1a150c', k: 0.4, amb: 0.94 }),
+    ],
     // (the power station stands in a cave, its hall under a roof: dust and a stale haze only)
     plant: [
       D('base', '', 5),

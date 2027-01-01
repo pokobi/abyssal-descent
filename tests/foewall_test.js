@@ -28,6 +28,7 @@ const LIST = [
   ['ff_pikeman', 'lancecharge', 6, { h: 1 }], ['ff_pikeman', 'thrusts', 2.6], ['ff_prisoner', 'sweep', 2], ['ff_prisoner', 'ball', 6, { at: 'spot' }], ['ff_orebeetle', 'oreroll', 7],
   ['ff_orebeetle', 'oreshed', 2.8, { at: 'spot' }], ['ff_icewarden', 'fists', 2.2, { h: 0.2 }], ['ff_knight', 'shieldpush', 2.6], ['ff_knight', 'wheel', 2.6, { turned: true }], ['ff_rockwarden', 'rollrock', 9], ['ff_jailer', 'shove', 1.35],
   ['ff_lost', 'clutch', 1.6], ['ff_lost', 'topple', 4], ['ff_wiring', 'floorarc', 6], ['ff_wiring', 'lash', 2],
+  ['ff_bookswarm', 'ram', 6], ['ff_bookswarm', 'pages', 6], ['ff_bookswarm', 'rain', 5, { over: true }], ['ff_scribe', 'inkthrow', 6], ['ff_scribe', 'penlash', 1.8], ['ff_scribe', 'inkline', 6],
   ['ff_spacesuit', 'tool', 7], ['ff_spacesuit', 'ring', 8], ['ff_spacesuit', 'gas', 2.5], ['ff_parasite', 'leap', 5], ['ff_parasite', 'slam', 1.4], ['ff_parasite', 'spines', 6],
   ['ff_mannequin', 'chop', 1.7], ['ff_mannequin', 'hug', 3.6], ['ff_guard', 'taser', 7], ['ff_guard', 'baton', 1.8],
 ];
@@ -41,7 +42,7 @@ function setup(off) {
   const FT = (window.FT = {}), step = (n) => { for (let i = 0; i < n; i++) { GM.step(1 / 60, 1); if (GM.state !== 'playing') { G.ui.clearScreen(); GM.state = 'playing'; } } };
   // an open flat place, L long the way of an axis (the walls are boxes), and some room about it
   // (level all the way, to 5 cm: from a dip in the ground a foe finds the low step a higher one)
-  const level = (p, d, l) => { for (let t = 0; t <= l; t += 0.5) if (Math.abs(G.world.floorBelow(p.x + d.x * t, p.y + 0.6, p.z + d.z * t) - p.y) > 0.05) return Math.max(0, t - 0.5); return l; };
+  const level = (p, d, l) => { for (let t = 0; t <= l; t += 0.5) if (Math.abs(G.world.floorBelow(p.x + d.x * t, p.y + 0.6, p.z + d.z * t) - p.y) > 0.05 || !E.airOk(p.x + d.x * t, p.z + d.z * t)) return Math.max(0, t - 0.5); return l; };   // (and where one on the wing may be)
   const wide = (p, d, L) => { let l = L; for (const s of [-1.6, 0, 1.6]) l = Math.min(l, H.run(V(p.x - d.z * s, p.y, p.z + d.x * s), d, L)); return level(p, d, l); };
   let Q = null;
   const place = (L) => {

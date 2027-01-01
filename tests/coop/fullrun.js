@@ -121,7 +121,7 @@ exports.run = async function (o) {
       if (L.from) { await h.eval(`G.game.enterArea(${L.from}, ${J(L.kind || (L.from % 7 === 0 ? 'boss' : L.from % 7 === 6 ? 'shop' : 'combat'))}); 1`); }
       // (what a page said in the legs before is theirs)
       if (li) for (const p of pages) if (p) { p._e0 = p.errs.length; p._en = 0; }
-      let key = '', gt = 0, best = null, assist = 0, done = false, lastArea = 0, areaGt = 0, over = Date.now() + (L.max || 45) * 60000, fired = new Set(), said = new Set(), won = false;
+      let key = '', gt = 0, best = null, assist = 0, done = false, lastArea = 0, areaGt = 0, over = Date.now() + (L.max || 45) * 60000, fired = new Set(), saw = new Set(), said = new Set(), won = false;
       while (!done) {
         await sleep(1000);
         // (a page on its way back: nothing is judged meanwhile, but it has to come)
@@ -165,7 +165,7 @@ exports.run = async function (o) {
           if (assist++ > 1) { fail(R, 'given up'); break; }
           await all((p) => p.eval('__rb.assist = 1; 1')); key = ''; ctx.wall = wall;
         }
-        if (s.every((q) => q.won) && !won) { won = true; log('  the clear screen on every page'); R.won = true; }
+        s.forEach((q, i) => { if (q.won) saw.add(i); }); if (saw.size === s.length && !won) { won = true; log('  the clear screen on every page'); R.won = true; }
         if (L.until && L.until(a, s)) { R.home = R.far = true; done = true; log('  far enough'); }
         if (won && s.every((q) => q.lobby)) { R.home = true; done = true; log('  back in the hall of descent'); }
         if (Date.now() > over) { fail(R, 'out of time at area ' + a.area + ' ' + J(a).slice(0, 400)); break; }

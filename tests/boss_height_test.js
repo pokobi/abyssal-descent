@@ -6,15 +6,15 @@
 // up there too; and from the highest ledge something still reaches you.
 //   node tests/boss_height_test.js [guardian ...]     (mine gate ...; all twelve: some 35 minutes, one: two to four)
 const path = require('path');
-const ALL = ['backroom', 'battlefield', 'castle', 'catacombs', 'dusk', 'foundry', 'frozen', 'gate', 'grave', 'hamlet', 'mine', 'plant', 'shaft', 'station', 'mall'];
+const ALL = ['backroom', 'battlefield', 'castle', 'catacombs', 'dusk', 'foundry', 'frozen', 'gate', 'grave', 'hamlet', 'library', 'mine', 'plant', 'shaft', 'station', 'mall'];
 
 // in the page. step(dt, you, vy): one step of the game, you held there; rest(): a breath for the page between two moves
 async function probe(G, step, field, rest) {
   // the moves to jump; ring: only what runs out from where it lands (it lands on you, and is left by walking: here it comes down 6 m short)
-  const JUMP = { backroom: ['swipe', 'slam', 'wires', 'lurk'], battlefield: ['sweep'], castle: ['sweep'], catacombs: ['lash'], dusk: ['drop'], foundry: ['swipe', 'wave'], frozen: ['sweep', 'pulse'], gate: ['sweep'], grave: ['slam', 'whirl'], hamlet: ['furrow'], mine: ['burrow', 'dive'], plant: ['swipe', 'hook', 'stomp', 'overload'], shaft: ['rings'], station: ['swipe', 'wire', 'drop', 'cross'], mall: ['swipe', 'slam', 'leap'] }[field];
+  const JUMP = { backroom: ['swipe', 'slam', 'wires', 'lurk'], battlefield: ['sweep'], castle: ['sweep'], catacombs: ['lash'], dusk: ['drop'], foundry: ['swipe', 'wave'], frozen: ['sweep', 'pulse'], gate: ['sweep'], grave: ['slam', 'whirl'], hamlet: ['furrow'], library: ['swipe', 'slam'], mine: ['burrow', 'dive'], plant: ['swipe', 'hook', 'stomp', 'overload'], shaft: ['rings'], station: ['swipe', 'wire', 'drop', 'cross'], mall: ['swipe', 'slam', 'leap'] }[field];
   const RING = { backroom: ['lurk'], dusk: ['drop'], plant: ['hook'], mine: ['burrow', 'dive'], station: ['drop'], mall: ['leap'] }[field] || [], FAR = ['slam', 'furrow', 'wave', 'rings', 'overload', 'pulse'];
   // what hurts by what it leaves or calls up, or not at all: not counted as a blow here
-  const SOFT = ['horn', 'summon', 'eggs', 'dispatch', 'pits', 'river', 'cable'];
+  const SOFT = ['horn', 'summon', 'eggs', 'dispatch', 'pits', 'river', 'cable', 'hush'];
   // a foundry's heap keeps its list by itself: from which stage each of its moves comes
   const HEAP = { slam: 1, swipe: 1, spit: 1, river: 1, wave: 1, throw: 2, sink: 2, geyser: 3 };
   const BS = G.bosses, P = G.player, w = G.world, FX = G.fx, b = BS.active, AD = w.arenaD || w.D, DT = 1 / 60, V0 = 7.676, GR = 22, VH = Math.sqrt(2 * GR * 0.86);
@@ -71,7 +71,7 @@ async function probe(G, step, field, rest) {
     const L = list.filter((q) => q[1] === p && !(q[2] && p > 1)); if (!L.length) continue; if (p > 1 && !stage(p, [ground.x, 0, ground.z])) { late = p; break; }
     for (const [id] of L) for (const [name, t] of floors) {
       if (rest) await rest();
-      const jumps = JUMP.includes(id), ring = RING.includes(id), S = (field === 'backroom' && id === 'slam' ? from(t, [10.8, 11.6, 12.4]) : field === 'mall' && id === 'slam' ? from(t, [12.2, 13, 14]) : from(t)).filter((s) => (ring || (jumps && FAR.includes(id)) ? s.d >= (id === 'slam' ? 8 : 6) : true)), r = { id, p, name, y: t.y, n: 0, hit: 0, marked: 0, jumps, over: 0, heavy: 0, tried: 0, lead: null, bad: [] };
+      const jumps = JUMP.includes(id), ring = RING.includes(id), S = ((field === 'backroom' || field === 'library') && id === 'slam' ? from(t, [10.8, 11.6, 12.4]) : field === 'mall' && id === 'slam' ? from(t, [12.2, 13, 14]) : from(t)).filter((s) => (ring || (jumps && FAR.includes(id)) ? s.d >= (id === 'slam' ? 8 : 6) : true)), r = { id, p, name, y: t.y, n: 0, hit: 0, marked: 0, jumps, over: 0, heavy: 0, tried: 0, lead: null, bad: [] };
       for (const s of S) { const q = run(id, t, s, ring); r.n++; if (q.hit === null) continue; r.hit++; if (q.mark) r.marked++; const w0 = q.warn ?? 0; r.lead = Math.min(r.lead ?? 99, q.hit - w0); if (jumps) { r.tried++; const g = leap(id, t, s, ring, q.hit, w0 + 0.3, 0.35, 0.1), h = leap(id, t, s, ring, q.hit, 0, 0.24, 0.16, VH); if (g === null) r.over++; else r.bad.push('jump ' + s.d + ' m, ' + g.toFixed(2)); if (h === null) r.heavy++; else r.bad.push('low jump ' + s.d + ' m, ' + h.toFixed(2)); } if (!q.mark) r.bad.push('no mark ' + s.d + ' m by ' + q.by + ' {' + q.why + '}'); }
       rows.push(r);
     }

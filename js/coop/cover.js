@@ -847,6 +847,35 @@
     U(q) { const P = [0.44, 0.52, 0.5], I = (k, v) => ({ tint: q.t(k, v || 0.85, P), chip: 0.04, n: 0.002 }); q.box('pconc', -1.16, -0.01, -0.62, 1.16, 0.34, 0.62, 0.03, { tint: q.t(1, 0.9), chip: 0.4 }); q.box('prust', -1.02, 0.34, -0.48, 1.02, 0.42, 0.48, 0.005, { tint: [0.9, 0.85, 0.8], chip: 0 }); q.rod('ppaint', [-0.98, 0.84, 0], [-0.02, 0.84, 0], 0.38, { g: G_DRUM(), one: false, tint: q.t(3, 0.85, P) }); for (let i = 0; i < 18; i++) { const t = i / 18 * 2 * PI; q.beam('ppaint', [-0.9, 0.84 + Math.sin(t) * 0.39, Math.cos(t) * 0.39], [-0.12, 0.84 + Math.sin(t) * 0.39, Math.cos(t) * 0.39], 0.02, 0.05, { tint: q.t(i, 0.8, P), chip: 0 }); } q.rod('pcast', [-1.06, 0.84, 0], [-0.96, 0.84, 0], 0.36, { g: G_DRUM(), tint: [0.8, 0.8, 0.8] }); q.box('ppaint', -0.72, 0.42, -0.34, -0.24, 0.6, 0.34, 0.01, I(5)); q.box('ppaint', -0.66, 1.1, -0.16, -0.3, LOW, 0.16, 0.01, I(6, 1)); q.rod('pcast', [-0.04, 0.84, 0], [0.3, 0.84, 0], 0.075, { g: G_CYL(), tint: [0.8, 0.75, 0.7] }); q.rod('pcast', [0.1, 0.84, 0], [0.2, 0.84, 0], 0.17, { g: G_CYL(), tint: [0.7, 0.66, 0.6] }); q.rod('pcast', [0.34, 0.8, 0], [0.74, 0.8, 0], 0.4, { g: G_DRUM(), one: false, tint: q.t(8, 0.9, [0.9, 0.86, 0.8]) }); q.rod('pcast', [0.74, 0.8, 0], [1.08, 0.8, 0], 0.2, { g: G_DRUM(), one: false, tint: q.t(9, 0.85, [0.9, 0.86, 0.8]) }); q.rod('pcast', [1.04, 0.8, 0], [1.12, 0.8, 0], 0.29, { g: G_DRUM(), one: false, tint: q.t(10, 0.8, [0.9, 0.86, 0.8]) }); q.rod('pcast', [0.54, 0.95, -0.24], [0.54, LOW, -0.24], 0.15, { g: G_CYL(), one: false, tint: q.t(11, 0.85, [0.9, 0.86, 0.8]) }); q.rod('pcast', [0.54, LOW - 0.07, -0.24], [0.54, LOW, -0.24], 0.23, { g: G_DRUM(), one: false, tint: q.t(12, 0.8, [0.9, 0.86, 0.8]) }); q.box('pcast', 0.36, 0.42, -0.3, 0.72, 0.56, 0.3, 0.01, { tint: [0.75, 0.72, 0.68], chip: 0 }); q.hits([[-1.13, 0, -0.59, 1.13, 0.33, 0.59]]); q.hits([[-1.03, 0.33, -0.49, 1.03, 0.44, 0.49], [-1.04, 0.47, -0.15, 0.01, 1.21, 0.15], [-1.04, 0.52, -0.31, -0.05, 1.14, 0.31], [-1.08, 0.69, -0.36, 0.01, 0.98, 0.36], [-0.54, 1.1, -0.16, -0.3, 1.24, 0.16], [0.07, 0.7, -0.14, 0.23, 0.98, 0.14], [0.32, 0.42, -0.18, 0.77, 1.18, 0.18], [0.31, 0.41, -0.29, 0.75, 1.12, 0.29], [0.34, 0.6, -0.37, 0.76, 1.02, 0.37], [0.88, 0.62, -0.23, 1.15, 1.03, 0.23], [0.36, 1.13, -0.44, 0.74, 1.24, -0.04]], 'metal'); },
   });
 
+  // ---------------- the library: a short stack still up, one come down at one end, a reader's desk, crates of books
+  // (the field's own hand, js/field_library.js: a face to build on, in the piece's own frame)
+  function lbHand(q) {
+    if (q.lb) return q.lb; const L = G.Library, M = q.M, y0 = q.y0; L.mats(M.w || G.world);
+    const B = { _grp: (k) => M.g[k] || (M.g[k] = { p: [], n: [], u: [], c: [], i: [] }), geo: (k, g, m, o) => M.geo(k, g, m, Object.assign({ gy: y0 - 9 }, o)) }, at = (a, y, b) => [q.X(a, b), y0 + y, q.Z(a, b)], dir = (a, b) => [q.X(a, b) - q.X(0, 0), 0, q.Z(a, b) - q.Z(0, 0)];
+    // along a at b = e looking f (ax 'a'), or along b at a = e ('b'), from s0
+    const face = (ax, e, f, s0) => (ax === 'a' ? { P: (u, y, d) => at(s0 + u, y, e + f * d), n: dir(0, f), t: dir(1, 0) } : { P: (u, y, d) => at(e + f * d, y, s0 + u), n: dir(f, 0), t: dir(0, 1) });
+    return (q.lb = { L, B, face });
+  }
+  // a case from a0 to a1, w each way of its middle, up to h
+  function lbCase(q, a0, a1, w, h, k) {
+    const { L, B, face } = lbHand(q), O = { key: q.s * 0.37 + (k || 0), dep: w - 0.03, plinth: 0.16, cap: 0.14, flat: 1 };
+    for (const f of [-1, 1]) L.caseFront(B, face('a', f * w, f, a0), a1 - a0, 0, h, Object.assign({}, O, { key: O.key + f }));
+    for (const [e, f] of [[a0, -1], [a1, 1]]) { const F = face('b', e, f, -w); L.bx(B, F, 'lbWood', 0, 0, -0.04, w * 2, h, 0, [0.92, 0.92, 0.92], true); L.bx(B, F, 'lbWood', 0.1, 0.24, 0, w * 2 - 0.1, h - 0.24, 0.02, [1.08, 1.05, 1], true); }
+    L.bx(B, face('a', 0, 1, a0), 'lbWood', 0, h - 0.02, -w, a1 - a0, h, w, [0.85, 0.84, 0.82], false, 'u'); q.hit(a0, 0, -w, a1, h, w, 'wood');
+  }
+  field('library', {
+    st: { mk: 'lbWood', tr: 'lbWood' }, arm: 0.42, edge: 0.6,
+    run(q, a0, a1, b0, b1, S) { S.forEach((s, i) => lbCase(q, Math.max(a0, s[0]), Math.min(a1, s[1]), (b1 - b0) / 2, s[2], i * 3)); },
+    low(q, a0, a1, b0, b1) { lbCase(q, a0, a1, (b1 - b0) / 2, LOW, 11); },
+    P(q) { const { L, B, face } = lbHand(q), w = 0.6, H = 3.6; for (const [ax, e, f] of [['a', w, 1], ['a', -w, -1], ['b', w, 1], ['b', -w, -1]]) { const F = face(ax, e, f, -w); L.caseFront(B, { P: (u, y, d) => F.P(u + 0.08, y, d), n: F.n, t: F.t }, w * 2 - 0.16, 0, H, { key: q.s + e * 3 + (ax === 'a' ? 1 : 2), dep: 0.4, plinth: 0.16, cap: 0.2 }); for (const u of [0, w * 2 - 0.08]) L.bx(B, F, 'lbWood', u, 0, -0.08, u + 0.08, H, 0, [0.95, 0.94, 0.92], true); } L.bx(B, face('a', 0, 1, -w), 'lbWood', 0, H - 0.02, -w, w * 2, H, w, [0.85, 0.84, 0.82], false, 'u'); q.hit(-w, 0, -w, w, H, w, 'wood'); },
+    W(q) { lbCase(q, -2.2, 2.2, 0.42, H3, 5); },
+    B(q) { fall(q, -2.6, 2.6, 2.6).forEach((s, i) => lbCase(q, s[0], s[1], 0.42, s[2], 20 + i)); },
+    L(q) { lbCase(q, -1.75, 1.75, 0.42, LOW, 7); },
+    U(q) { lbCase(q, -1.1, 1.1, 0.8, LOW, 9); },
+    M(q) { for (const t of [0, 2]) lbCase(q.sub(0, 0, t, 4), 0.5, 2.75, 0.42, LOW, 3); lbCase(q, -0.5, 0.5, 0.48, 2.1, 1); },
+    C(q) { this.P(q.sub(0, 0, 0, 5)); for (const t of [0, 2]) { const h = q.sub(0, 0, t, 9), w = this.arm; this.run(h, -3.65, -this.edge, -w, w, [[-3.65, -2.95, 1.75], [-2.95, -2.05, 2.5], [-2.05, -this.edge, 2.85]]); lbCase(h.sub(-3.65 + w, w + (2.85 - w) / 2, 1, 3), -(2.85 - w) / 2, (2.85 - w) / 2, w, LOW, 2); } },
+  });
+
   // ---------------- the backrooms: stretches of the partitions, papered and skirted, one torn open to its plasterboard and studs; a square
   // column; walls to the breast; cartons piled up. Drawn with the field's own hand (field_backroom.js, BR.T), for its light lies in the
   // colours of what is drawn: a stone of the mason's own would stand there unlit

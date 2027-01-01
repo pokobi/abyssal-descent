@@ -36,6 +36,7 @@ const CASES = {
   foundry: { ease: 'b.cooled = false; b.heat = 1', list: [['body', P('b.body'), 'body'], ['body, set hard', P('b.body'), 'body', 'b.cooled = true'], ['a split', P('b.cracks[0].p'), 'body', 'b.cooled = true'], ['heart', P('b.heart'), 'body']] },
   flooded: { ease: 'b.setFlag(0, false); ARM.c3n.visible = true', list: [['body', part.main, 'body'], ['head down', part.main, 'body', 'b.setFlag(0, true)'], ['eye, head down', part.main, 'head', 'b.setFlag(0, true)'], ['arm', P('ARM.part'), 'body'], ['arm lying where it struck', P('ARM.part'), 'body', 'ARM.c3n.visible = false']] },
   halls: { ease: 'b.setFlag(2, false)', list: [['body', part.main, 'body'], ['helm', part.main, 'head'], ['shield arm', P('ARM.part'), 'body'], ['shield arm, shield up', P('ARM.part'), 'body', 'b.setFlag(2, true)'], ['another arm', P("b.arms.find((a) => a.key !== 'D').part"), 'body']] },
+  library: { ease: 'b.stunT = 0; b.bookOut = 0', list: [['body', part.main, 'body'], ['head', part.main, 'head'], ['arm', part.main, 'leg'], ['blindfold off', part.main, 'body', 'b.phase = 3'], ['catalogue', P('b.book'), 'core'], ['catalogue, wide open', P('b.book'), 'core', "b.act = { k: 'volley', t: 0, wind: 9 }"], ['staggered', part.main, 'body', "b.state = 'stun'; b.stunT = 9"]] },
   hamlet: { ease: '0', list: [['body', part.main, 'body'], ['the split in its chest', part.main, 'heart'], ['a crow', part.main, 'crow']] },
 };
 function TONGUE() { return 'b.tongueHp = 1; b.tg.alive = true; b.J.tongue.forEach((n) => { n.visible = true; })'; }

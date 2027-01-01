@@ -321,7 +321,7 @@
   function detailHTML(d) {
     const lk = look(d), shut = d.id === 'extra' && !R.unlocked('extra', d.lv);
     return `<div class="ls-det-h"><i class="ls-gl">${GLYPH[d.id]}</i><div><div class="ls-det-n">${crowns(d)}${label(d)}</div><div class="ls-det-s">${shut ? '未解放' : clearOf(d)}</div></div></div>
-      <p class="ls-det-d">${lk.desc}</p>${factsHTML(d)}
+      ${lk.desc ? `<p class="ls-det-d">${lk.desc}</p>` : ''}${factsHTML(d)}
       ${shut ? `<div class="ls-shut"><i>${IC.lock}</i>${opens(d.lv)}</div>` : ''}`;
   }
   function recsHTML() {

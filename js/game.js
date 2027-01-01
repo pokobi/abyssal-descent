@@ -2271,11 +2271,13 @@
     const out = [];
     const r = rnd || Math.random;
     for (let i = 0; i < n && pool.length; i++) {
-      const rar = U.weighted(G.RARITY_ORDER.filter((k) => pool.some((b) => b.rarity === k)), (k) => G.rarityWeight(k, GM.area, luck) * (boost && G.RARITY[k].tier < 2 ? 0.25 : 1), r);
-      const cands = pool.filter((b) => b.rarity === rar && !out.includes(b));
+      // (one boon of a skill to a screen, as long as there is anything else to lay beside it)
+      const left = pool.filter((b) => !out.includes(b)), rest = out.some((b) => b.skill) ? left.filter((b) => !b.skill) : left, open = rest.length ? rest : left;
+      const rar = U.weighted(G.RARITY_ORDER.filter((k) => open.some((b) => b.rarity === k)), (k) => G.rarityWeight(k, GM.area, luck) * (boost && G.RARITY[k].tier < 2 ? 0.25 : 1), r);
+      const cands = open.filter((b) => b.rarity === rar);
       if (!cands.length) continue;
       // prefer mechanics over plain stats a bit
-      const b = U.weighted(cands, (b) => (b.skill ? 10 : b.cat === 'stat' ? 0.7 : 1.2) * (G.Classes ? G.Classes.boonW(b) : 1), r); // (boons that suit the class: x1.3 - x2)
+      const b = U.weighted(cands, (b) => (b.skill ? 3 : b.cat === 'stat' ? 0.7 : 1.2) * (G.Classes ? G.Classes.boonW(b) : 1), r); // (boons that suit the class: x1.3 - x2)
       out.push(b);
     }
     // keep survivability on the table: most offers include at least one defence boon
@@ -2481,7 +2483,7 @@
       else if (k === 'item') c = pickItem(r, G.ITEMS, luck);
       else if (k === 'pile' || k === 'tech') c = GM.rollBuffs(1, false, G.isTech)[0];
       else if (k === 'ult') c = pickBy(r, G.ULTS.filter((x) => !(P.skills[0] && P.skills[0].id === x.id)), luck);
-      else c = GM.rollBuffs(1)[0];
+      else c = GM.rollBuffs(1, false, used && [...used].some((id) => (G.BUFF_BY_ID[id] || {}).skill) ? (b) => !b.skill && b.cat !== 'relic' : null)[0]; // (one of a skill's on the shelf, as on a screen)
       if (c && !(used && used.has(c.id))) return c;
     }
     return null;
@@ -3182,7 +3184,7 @@
       if (o.kind === 'weapon') {
         const mkW = () => { const nw = G.weapons.make(ob.id); nw.ver++; nw.mag = G.weapons.stats(nw).mag; return nw; };
         if (P.weapons.length < P.stats.weaponSlots) { const nw = mkW(); P.weapons.push(nw); done(); fin(() => GM._toHand(nw)); return; }
-        return modal('交換する武器を選択', G.NuShop ? `${ob.icon} <b>${ob.name}</b>　手放す武器は買値の${G.Pawn.armPct()}%で下取り（初期装備は0🪙）` : `${ob.icon} <b>${ob.name}</b> 　手放す武器は<b>下取り</b>されます（買値の${G.Pawn.armPct()}%・初期装備は0🪙）。`, G.weapons.gunsInOrder().map((pw) => [pw, P.weapons.indexOf(pw)]).map(([pw, i]) => ({ icon: pw.def.icon, arm: pw, label: `${G.weapons.keyLabel(pw)}${pw.def.name}　→ 下取り +${U.fmt(G.Pawn.tradeValue(pw))}🪙`, sub: G.RARITY[pw.def.rarity].name + (Object.keys(pw.atts).length ? ' · アタッチメント' + Object.keys(pw.atts).length + '個はインベントリへ' : ''), brief: G.RARITY[pw.def.rarity].name + (Object.keys(pw.atts).length ? '　アタッチメント' + Object.keys(pw.atts).length + '個' : ''), terms: Object.keys(pw.atts).length ? 'アタッチメントは外してインベントリへ' : '', onPick: () => { G.Pawn.tradeIn(pw); GM.stashAtts(pw); P.weapons[i] = mkW(); P.wIdx = i; done(); fin(() => G.weapons.equip(false)); } })), { pick: true });
+        return modal('交換する武器を選択', G.NuShop ? `${ob.icon} <b>${ob.name}</b>　手放す武器は買値の${G.Pawn.armPct()}%で下取り` : `${ob.icon} <b>${ob.name}</b> 　手放す武器は<b>下取り</b>されます（買値の${G.Pawn.armPct()}%）。`, G.weapons.gunsInOrder().map((pw) => [pw, P.weapons.indexOf(pw)]).map(([pw, i]) => ({ icon: pw.def.icon, arm: pw, label: `${G.weapons.keyLabel(pw)}${pw.def.name}　→ 下取り +${U.fmt(G.Pawn.tradeValue(pw))}🪙`, sub: G.RARITY[pw.def.rarity].name + (Object.keys(pw.atts).length ? ' · アタッチメント' + Object.keys(pw.atts).length + '個はインベントリへ' : ''), brief: G.RARITY[pw.def.rarity].name + (Object.keys(pw.atts).length ? '　アタッチメント' + Object.keys(pw.atts).length + '個' : ''), terms: Object.keys(pw.atts).length ? 'アタッチメントは外してインベントリへ' : '', onPick: () => { G.Pawn.tradeIn(pw); GM.stashAtts(pw); P.weapons[i] = mkW(); P.wIdx = i; done(); fin(() => G.weapons.equip(false)); } })), { pick: true });
       }
       if (o.kind === 'ult') {
         const give = () => { P.skills[0] = G.abilities.makeSlot(ob.id); P.skills[0].cd = 20; G.ui.buildAbilityRow && G.ui.buildAbilityRow(); done(); };

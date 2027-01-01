@@ -291,14 +291,6 @@
     if (ar) for (const sl of G.ARMOR_SLOTS) { const id = `ar_${sl.id}_${tree(c.id).armor}_${ar}`; if (G.ARMOR_BY_ID[id]) out.armor.push(id); }
     return out;
   };
-  // what of a kit weapon's price its raising by the branch is (def.raised of the rarity it is given at): given, so worth nothing - a kit
-  // weapon sells for what was added to it in the run only (pawn.js PW.armPrice, inventory.js)
-  M.kitRaise = function (def) {
-    const p = G.player, b = def && (def.base || def); if (!p || !b || !def.from) return 0;
-    let k = null; try { k = M.kitOf(p.cls); } catch (e) { return 0; }
-    const r = b.kind === 'melee' ? k.melee === b.id && k.meleeRar : k.gun === b.id && k.gunRar;
-    return r ? G.armAt(b, r).raised || 0 : 0;
-  };
   // whether the branch works now: not in a run with no slot to save it in (the developer's runs; co-op's is slot 0)
   M.on = () => { const GM = G.game; return !!GM && GM.slot !== null; };
 

@@ -54,7 +54,7 @@ const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.COOP_PORT || 973
       await p.eval("G.player.perks = ['para_2a']; G.player.recalc(); G.Classes.state().fuel = 100; 1"); await p.gameFor(0.2);
       await touch('touchStart', [[1, ...jump]]); await sleep(60); await touch('touchEnd', []); await p.gameFor(0.3); await p.eval('__s.length = 0; 1');
       await touch('touchStart', [[2, ...jump]]); await sleep(60); await touch('touchEnd', []); await p.gameFor(0.4); const dash = await log();
-      check(dash.jets.includes(4) && dash.v > 14 && dash.f0 - dash.f1 > 10, 'tapped in the air: 急加速 ' + JSON.stringify(dash)); await sleep(300); await down();
+      check(dash.jets.includes(4) && dash.v > 14 && dash.f0 - dash.f1 < 6, 'tapped in the air: 急加速 ' + JSON.stringify(dash)); await sleep(300); await down();
       // the missiles
       const set = await J(p, `const P = G.player, w = G.world, e0 = new THREE.Vector3(P.pos.x, P.pos.y + 1.6, P.pos.z); G.enemies.clear(); let best = null;
         for (let k = 0; k < 24 && !best; k++) { const y = k / 24 * 6.283, L = [-0.32, 0, 0.32].map((d) => { const x = P.pos.x - Math.sin(y + d) * 9, z = P.pos.z - Math.cos(y + d) * 9, f = w.floorBelow(x, P.pos.y + 1.5, z); return Math.abs(f - P.pos.y) < 1.2 && w.los(e0, new THREE.Vector3(x, f + 1, z)) ? new THREE.Vector3(x, f, z) : null; }); if (L.every(Boolean)) best = [y, L]; }

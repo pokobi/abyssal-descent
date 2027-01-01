@@ -2694,7 +2694,7 @@
       // name row (rank by colour + a small 精鋭 tag), then: element badge | health | trait chips, the shield, the full trait names (the foe you aim at), statuses
       el.innerHTML = '<div class="mr">' + E.MIR_ICON + '<b>反射</b></div><div class="en"><span class="rk">精鋭</span><span class="lv"></span><span class="nw"><span class="nm"></span><span class="lbs"></span></span></div><div class="hrow"><span class="eb"></span><div class="hb"><div class="tr"></div><div class="fl"></div></div><span class="ch"></span><span class="dd" style="display:none;flex:none;width:14px;height:16px;margin-left:-6px;line-height:0;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)">' + E.DD_ICON + '</span></div><div class="sb"><div class="fl"></div></div><div class="xn"></div><div class="st"></div>';
       E.barRoot.appendChild(el);
-      b = { el, lv: el.querySelector('.lv'), nm: el.querySelector('.nm'), lb: el.querySelector('.lbs'), tr: el.querySelector('.hb .tr'), fl: el.querySelector('.hb .fl'), sb: el.querySelector('.sb'), sfl: el.querySelector('.sb .fl'), st: el.querySelector('.st'), eb: el.querySelector('.eb'), ch: el.querySelector('.ch'), xn: el.querySelector('.xn'), dd: el.querySelector('.dd'), used: false };
+      b = { el, lv: el.querySelector('.lv'), nm: el.querySelector('.nm'), lb: el.querySelector('.lbs'), rk: el.querySelector('.rk'), tr: el.querySelector('.hb .tr'), fl: el.querySelector('.hb .fl'), sb: el.querySelector('.sb'), sfl: el.querySelector('.sb .fl'), st: el.querySelector('.st'), eb: el.querySelector('.eb'), ch: el.querySelector('.ch'), xn: el.querySelector('.xn'), dd: el.querySelector('.dd'), used: false };
       E.bars.push(b);
     }
     b.used = true; b.key = null; b.el.style.display = ''; if (b.el._s) b.el._s.display = '';
@@ -2704,7 +2704,23 @@
   const _hpv = new THREE.Vector3();
   // change-only style writes (no DOM work, no string garbage when nothing moved)
   const sty = (el, k, v) => { const c = el._s || (el._s = {}); if (c[k] !== v) { c[k] = v; el.style[k] = v; } };
+  // What the foe you aim at counts as (アンデッド, 飛行 ...) stands to the right of its name, and gives way to the names round it: with another
+  // foe's name there the words are not shown. Looked at as it becomes the one you aim at, then eight times a second, before the frame's own
+  // writes, and only with another bar as near as that on the screen (b.x, b.y: where each was put)
+  let aimed = null, lbAt = 0;
+  function labelRoom() {
+    const b = aimed, now = performance.now(); if (!b || !b.used || now < lbAt || !b.lb.firstChild) return;
+    lbAt = now + 125; let hit = false, r = null; const m = b.lbOff ? 6 : 1; // (once away it comes back with a little more room than that)
+    for (const o of E.bars) {
+      if (hit) break; if (o === b || !o.used || Math.abs(o.x - b.x) > 440 || Math.abs(o.y - b.y) > 70) continue;
+      r = r || b.lb.getBoundingClientRect(); const q = o.nm.getBoundingClientRect(); if (!r.width || !q.width) continue; // (far off: no name shown)
+      const l = (o.ke ? o.rk : o.lv).getBoundingClientRect().left || q.left;
+      hit = r.left < q.right + m && r.right > l - m && r.top < q.bottom + m && r.bottom > q.top - m;
+    }
+    b.lbOff = hit; sty(b.lb, 'visibility', hit ? 'hidden' : '');
+  }
   E.updateBars = function () {
+    labelRoom();
     const cam = G.camera;
     let aimBar = null, aimD2 = 70 * 70;
     const sharp = P.has('o_sharp');
@@ -2724,7 +2740,7 @@
       if (e.barPos) hp.copy(e.barPos());
       if (!G.fx.project(hp, scr)) { if (e.bar) { e.bar.el.style.display = 'none'; e.bar.used = false; e.bar = null; } continue; }
       if (!e.bar) e.bar = getBar();
-      const b = e.bar;
+      const b = e.bar; b.x = scr.x; b.y = scr.y;
       sty(b.el, 'left', Math.round(scr.x * 2) / 2 + 'px'); sty(b.el, 'top', Math.round(scr.y * 2) / 2 + 'px');
       const ke = !!e.elite, kc = !!e.cursed, km = !!e.marked;
       const kg = !!e.graveSpawn;
@@ -2770,6 +2786,7 @@
       sty(b.el, 'opacity', dist > 40 && !e.marked ? 0.6 : 1);
     }
     for (const b of E.bars) if (b.used) b.el.classList.toggle('aim', b === aimBar);
+    if (aimed !== aimBar) { aimed = aimBar; lbAt = 0; if (aimed) { aimed.lbOff = true; sty(aimed.lb, 'visibility', 'hidden'); } } // (until labelRoom has looked, the next frame)
     for (const [e, m] of E.marks) if (!e.alive || !E.list.includes(e)) { m.remove(); E.marks.delete(e); }
     spread();
   };

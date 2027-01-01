@@ -144,23 +144,25 @@
   UI.refreshWeapon = function () {
     const p = P(), e = UI.el, w = p.weapon, m = p.melee, md = m && m.def;
     const H = G.weapons.standIn(); cls(E && E.hud, 'nh-stand', !!H); cls(E && E.hud, 'nh-nocount', !!H && !(H.n && H.n() != null));
-    if (H) { // (an ability's own arm, weapons.js W.standIn: it, and where the rest of the weapons stand what else it does)
+    if (H) { cls(E && E.hud, 'nh-broke', false); // (an ability's own arm, weapons.js W.standIn: it, and where the rest of the weapons stand what else it does)
       UI.put(e.wName, `<b class="nh-nm">${H.name()}</b>`); if (E) UI.put(E.sil, H.art ? H.art() : `<i class="nh-si ic">${N.icon(H.icon(), 'b')}</i>`);
       UI.put(e.wSlots, H.slots || ''); return;
     }
     if (!w && !(p.meleeMode && md)) return;
     const cur = p.meleeMode && md ? m : w, d = cur.def, inHand = p.meleeMode && md;
-    UI.put(e.wName, `<b class="nh-nm" style="--rc:${RAR(d.rarity)}">${esc(d.name)}</b>${G.Elem.badge(cur, 'in')}`);
+    // (broken: said beside its name, its shape and its line red, here and where it is carried: durability.js)
+    const brk = G.weapons.broken(cur); cls(E && E.hud, 'nh-broke', brk);
+    UI.put(e.wName, `<b class="nh-nm" style="--rc:${RAR(d.rarity)}">${esc(d.name)}</b>${G.Elem.badge(cur, 'in')}${brk ? '<em class="nh-brk">破損</em>' : ''}`);
     htm(e.wAtts, ''); if (E) UI.put(E.sil, sil(cur, inHand));
     // the others carried, in the order of their keys (js/weapons.js order): shape and key; a slot with nothing in it, its key and a gap
     const o = G.weapons.order(), key = (n) => (n ? esc(G.input.tagName('w' + n)) : 'ホイール');
     let s = '', free = Math.max(0, p.stats.weaponSlots - p.weapons.length);
-    const slot = (n, h, act, g) => { s += `<div class="wslot${act ? ' active' : ''}"${n ? ` data-w="${n}"` : ''}${g >= 0 ? ` data-g="${g}"` : ''}><b>${key(n)}</b>${h}</div>`; };
+    const slot = (n, h, act, g, bk) => { s += `<div class="wslot${act ? ' active' : ''}${bk ? ' brk' : ''}"${n ? ` data-w="${n}"` : ''}${g >= 0 ? ` data-g="${g}"` : ''}><b>${key(n)}</b>${h}</div>`; };
     const none = '<span class="nh-none">空き</span>';
     o.forEach((t, i) => {
       if (!t) { if (free > 0) { free--; slot(i < 3 ? i + 1 : 0, none, false); } return; }
       const ml = t === 'm', x = ml ? m : t, xd = ml ? md : t.def; if (!xd) { slot(i < 3 ? i + 1 : 0, '', false, -1); return; }
-      slot(i < 3 ? i + 1 : 0, `${sil(x, ml)}<span class="wn">${esc(xd.name)}</span>${G.Elem.badge(x, 'in')}`, ml ? p.meleeMode : !p.meleeMode && t === w, ml ? -1 : p.weapons.indexOf(t));
+      slot(i < 3 ? i + 1 : 0, `${sil(x, ml)}<span class="wn">${esc(xd.name)}</span>${G.Elem.badge(x, 'in')}${G.weapons.broken(x) ? '<em class="nh-brk">破損</em>' : ''}`, ml ? p.meleeMode : !p.meleeMode && t === w, ml ? -1 : p.weapons.indexOf(t), G.weapons.broken(x));
     });
     for (; free > 0; free--) slot(0, none, false);
     UI.put(e.wSlots, s); G.Dur.hud();

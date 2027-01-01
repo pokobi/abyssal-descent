@@ -103,7 +103,7 @@
     '🧲': ['magnet', '#ff5a5a'],
     '🐦': ['swallow', '#ff8436'],
     '⏱': ['stopwatch', '#c9d2dc'],
-    '⭕': ['plain-circle', '#ff5a4a'],
+    '⭕': ['reach-s', '#ff8a5a'],
     '🎰': ['slot-machine', '#f0b040'],
     '🛒': ['shopping-cart', '#7acb6a'],
     '🫀': ['heart-organ', '#e05060'],
@@ -377,6 +377,15 @@
   const badge = (name, c) => ({ d: PATHS[name] || '', c, s: 0.44, x: 282, y: 282, back: 1 });
   // zoom / tilt a drawing about the centre (badges stay put in their corner)
   const Z = (layers, k, r) => layers.map((l) => (l.back ? l : Object.assign({}, l, { gk: k, gr: r || 0 })));
+  // (the rock of the earth element: a boulder in facets with a smaller one before it - the silhouette of that name is the hand of the game of
+  // stone, scissors and paper. A plain cross for what is one more, a ring with arrows out of it for what reaches further, and the sights' cross
+  // drawn to the size of the rest)
+  const FACETS = [['#f0c878', 110, 196, 214, 92, 262, 212, 176, 288], ['#d8a048', 226, 88, 338, 116, 424, 226, 334, 256, 274, 208], ['#c08a3c', 34, 316, 102, 206, 166, 294, 148, 424, 56, 408], ['#a87430', 178, 300, 266, 224, 328, 268, 306, 438, 160, 428], ['#8a5c26', 342, 268, 430, 238, 482, 356, 448, 410, 404, 352, 330, 390], ['#b88038', 322, 452, 344, 400, 402, 366, 462, 420, 472, 466, 396, 484]];
+  const ring0 = (x, y, a, b) => `M${x - a} ${y}a${a} ${a} 0 1 1 ${2 * a} 0a${a} ${a} 0 1 1 ${-2 * a} 0zM${x - b} ${y}a${b} ${b} 0 1 0 ${2 * b} 0a${b} ${b} 0 1 0 ${-2 * b} 0z`;
+  PATHS.rock = FACETS.map((f) => PG(...f.slice(1))).join('');
+  PATHS['plus-s'] = 'M200 60H312V200H452V312H312V452H200V312H60V200H200z';
+  PATHS['reach-s'] = ring0(256, 256, 128, 92) + [0, 1, 2, 3].map((i) => { const c = [1, 0, -1, 0][i], s = [0, 1, 0, -1][i], p = [150, -20, 190, -20, 190, -58, 250, 0, 190, 58, 190, 20, 150, 20]; let o = []; for (let k = 0; k < p.length; k += 2) o.push(256 + p[k] * c - p[k + 1] * s, 256 + p[k] * s + p[k + 1] * c); return PG(...o); }).join('');
+  PATHS.crosshair = ring0(256, 256, 168, 128) + R(236, 30, 40, 150, 4) + R(236, 332, 40, 150, 4) + R(30, 236, 150, 40, 4) + R(332, 236, 150, 40, 4);
   const big = (name, c, s, x, y) => ({ d: PATHS[name] || '', c, s: s || 1, x: x || 0, y: y || 0 });
 
   // ---------------- registry ----------------
@@ -397,7 +406,7 @@
     '🦶': ['steeltoe-boots', '#ffb070'], '🧷': ['pin', '#c8d0d8'], '👤': ['person', '#b8c0d0'], '📍': ['pin', '#ff6a5a'], '📨': ['scroll-unfurled', '#e8d4a0'], '🥀': ['fizzing-flask', '#d8d040'],
     '✝': ['cross-s', '#f0dc9a'], '🪙': ['coin', '#e2b24a'], '💠': ['cut-diamond', '#8fd0ff'], '🔧': ['spanner', '#c8c0b0'], '🌌': ['night-sky', '#9a8ad8'], '🗂': ['card-joker', '#e8c870'], '🔀': ['cycle', '#e8c870'], '🗄': ['rifle', '#c8c0b0'], '⛪': ['greek-temple', '#b0b8c8'],
     '🕊': ['swallow', '#e8e4d8'], '🏚': ['house', '#b09a7a'], '☣': ['biohazard', '#a8d848'], '🔢': ['histogram', '#e8c870'], '⚫': ['plain-circle', '#4a4a50'], '⚪': ['plain-circle', '#e0dcd0'],
-    '⬛': ['stone-block', '#5a5650'], '♨': ['fog', '#ffb070'], '🌡': ['flame', '#ff9a6a'], '🔸': ['cut-diamond', '#ffa040'], '📋': ['scroll-unfurled', '#d8c8a0'], '➕': ['heart-plus', '#72d46a'],
+    '⬛': ['stone-block', '#5a5650'], '♨': ['fog', '#ffb070'], '🌡': ['flame', '#ff9a6a'], '🔸': ['cut-diamond', '#ffa040'], '📋': ['scroll-unfurled', '#d8c8a0'], '➕': ['plus-s', '#72d46a'],
     '🦊': ['wolf-head', '#ff9a50'], '🐗': ['rhinoceros-horn', '#c8a880'], '🐂': ['rhinoceros-horn', '#d8b890'], '🌳': ['sprout', '#7ac860'], '🌇': ['sunrise', '#ffb060'], '🌐': ['vortex', '#b8a0ff'],
     '🌸': ['flower-star', '#ffa8c8'], '🐝': ['cricket', '#f0c840'], '🤐': ['silenced', '#b0b8c0'], '🐚': ['snail', '#d8c8b0'], '🧟': ['hooded-figure', '#9ab890'], '🎃': ['drama-masks', '#e89a40'],
     '🫧': ['water-drop', '#a0d8f0'], '😇': ['angel-outfit', '#fff0b0'], '🗽': ['moai', '#b0b0a8'], '🫕': ['bubbling-flask', '#c8a060'], '🛞': ['gears', '#b0a898'], '⛏': ['warhammer', '#c0b8a8'],
@@ -412,6 +421,7 @@
   PATHS['cross-s'] = 'M212 28H300Q286 96 283 173Q360 170 428 156V244Q360 230 283 227Q286 360 306 484H206Q226 360 229 227Q152 230 84 244V156Q152 170 229 173Q226 96 212 28z';
   PATHS['cross-ring'] = 'M256 88a112 112 0 1 1 0 224a112 112 0 1 1 0 -224zM256 120a80 80 0 1 0 0 160a80 80 0 1 0 0 -160z';
   for (const e in EMO) { const [n, c] = EMO[e]; if (PATHS[n]) SPEC['e:' + e] = [big(n, c)]; }
+  SPEC['e:🪨'] = FACETS.map((f) => L(PG(...f.slice(1)), f[0]));
   SPEC['e:✝'] = [big('cross-ring', '#c89a48'), big('cross-s', '#f0e4c0')];
 
   // private-use characters stand for entity icons inside ordinary strings
@@ -1478,6 +1488,39 @@
   IC.itemIcons = II;
   // (an empty part's sign: the plate drawing in one dull brass, dark where it is dark)
   const lumOf = (c) => { const g = hexRgb(c); return (g[0] * 0.3 + g[1] * 0.59 + g[2] * 0.11) / 255; };
+  // ---------------- what an emoji stood for badly: its own drawing, by the id of the boon / the skill (IC.ownIcons) ----------------
+  const spin = (p, a, cx, cy) => { const c = Math.cos(a), s = Math.sin(a), o = []; for (let i = 0; i < p.length; i += 2) o.push(Math.round(cx + p[i] * c - p[i + 1] * s), Math.round(cy + p[i] * s + p[i + 1] * c)); return PG(...o); };
+  const dye = (ly, c, k) => (ly || []).map((l) => Object.assign({}, l, { c: mix(l.c, c, k) }));
+  const arrowAt = (x, y, k) => [L(spin([-9 * k, -150 * k, 9 * k, -150 * k, 9 * k, 96 * k, -9 * k, 96 * k], 0.5, x, y), '#b08a58'), L(spin([-34 * k, 84 * k, 34 * k, 84 * k, 0, 160 * k], 0.5, x, y), '#dfe5ea'),
+    L(spin([-9 * k, -96 * k, -36 * k, -126 * k, -36 * k, -176 * k, -9 * k, -146 * k], 0.5, x, y), '#e8dcc0'), L(spin([9 * k, -96 * k, 36 * k, -126 * k, 36 * k, -176 * k, 9 * k, -146 * k], 0.5, x, y), '#e8dcc0')];
+  const swordAt = (x, y, k, a, c) => [L(spin([-17 * k, -170 * k, 0, -205 * k, 17 * k, -170 * k, 17 * k, 70 * k, -17 * k, 70 * k], a, x, y), c), L(spin([-58 * k, 70 * k, 58 * k, 70 * k, 58 * k, 94 * k, -58 * k, 94 * k], a, x, y), '#c8a860'), L(spin([-11 * k, 94 * k, 11 * k, 94 * k, 11 * k, 158 * k, -11 * k, 158 * k], a, x, y), '#7a5a3a')];
+  const cloudAt = (x, y, k, c) => L(O(x - 88 * k, y + 14 * k, 62 * k) + O(x - 14 * k, y - 34 * k, 86 * k) + O(x + 84 * k, y + 6 * k, 68 * k) + R(x - 92 * k, y + 8 * k, 186 * k, 68 * k, 30 * k), c);
+  const cardAt = (x, y, a, c) => [L(spin([-72, -112, 72, -112, 72, 112, -72, 112], a, x, y), c), L(spin([0, -52, 34, 0, 0, 52, -34, 0], a, x, y), '#8a6a34')];
+  const shieldD = PATHS.shield || '';
+  const OWN = () => ({
+    s_magSize_1: SPEC['att:g_ext'], s_magSize_2: SPEC['att:g_ext'], s_magSize_3: SPEC['att:g_ext'], t_bigmag: SPEC['att:g_drum'], c_rust: dye(SPEC['att:g_ext'], '#a0522a', 0.62),
+    e_bandolier: SPEC['item:g_frag'], h_hip: [big('mp5', '#d8b078')], k_speed: [big('running-shoe', '#ff9a5a')], m_bunny: [big('leg-armor', '#a8c8e8')],
+    k_heal: [L(PATHS.drop || '', '#e04a4a'), L(R(232, 262, 48, 150, 6) + R(181, 313, 150, 48, 6), '#ffe8e0')],
+    t_glass: [L(ring0(196, 372, 92, 62), '#b08a58'), L(O(196, 372, 26), '#d8c090'), L(spin([-150, -62, 190, -44, 190, 44, -150, 62], -0.56, 246, 232), '#a8e0f8', { o: 0.9 }), L(spin([178, -62, 212, -62, 212, 62, 178, 62], -0.56, 246, 232), '#d8f4ff'), L(spin([-118, -34, 160, -26, 160, -10, -118, -14], -0.56, 246, 232), '#ffffff', { o: 0.6, i: 1 })],
+    t_chaos: swordAt(256, 284, 1.2, 0.62, '#d8a0ff'), z_blades: [...swordAt(150, 262, 0.98, 0, '#a8d8ff'), ...swordAt(362, 262, 0.98, Math.PI, '#a8d8ff')], k_cleave: [L('M36 300C60 130 240 30 476 92C300 96 150 180 110 372C60 372 34 340 36 300z', '#9fc8e8'), ...swordAt(286, 300, 1.05, 0.9, '#dfe5ea')],
+    d_shieldregen: [L(shieldD, '#5aa8ff'), L(PATHS.sparkles || '', '#e8f6ff', { s: 0.5, x: 128, y: 110, i: 1 })], d_bulwark: [big('round-shield', '#c89a5a')], d_ranged: [L(shieldD, '#9aa4b0'), L(spin([-16, -90, 0, -128, 16, -90, 16, 70, -16, 70], 2.2, 300, 200), '#e0b050')],
+    d_aegis: [L(shieldD, '#f0c04a'), L(PATHS['flat-star'] || '', '#fff6d8', { s: 0.46, x: 138, y: 116, i: 1 })], sk_sk_shieldrush_oc_shield: [big('shield', '#a8b4c0')],
+    e_choice: [...cardAt(150, 286, -0.3, '#c8b078'), ...cardAt(362, 286, 0.3, '#c8b078'), ...cardAt(256, 250, 0, '#f0dca0')], s_reloaddmg: [big('reload-gun-barrel', '#ffb060')],
+    k_laceration: [big('plain-dagger', '#8ad850')], k_whet: SPEC['item:u_chisel'], rx_master: [big('bubbling-flask', '#c890ff')],
+    toxic: [cloudAt(262, 300, 1.55, '#7ac040'), L(PATHS['death-skull'] || '', '#1c2c12', { s: 0.38, x: 164, y: 186, i: 1 })], whirlpool: [big('vortex', '#3f9dff')],
+    arrowrain: [...arrowAt(130, 196, 0.92), ...arrowAt(276, 250, 0.92), ...arrowAt(408, 306, 0.92)], fireball: [big('comet-spark', '#ff8436')],
+    sk_fireball_x_triple: [big('comet-spark', '#ff8436', 0.52, 4, 236), big('comet-spark', '#ff8436', 0.52, 124, 14), big('comet-spark', '#ff8436', 0.52, 244, 236)],
+    ult_judgement: [big('power-lightning', '#ffe14a', 0.56, -16, 40), big('power-lightning', '#fff0a0', 0.74, 130, 100), big('power-lightning', '#ffe14a', 0.56, 242, 0)],
+    ult_inferno: [big('flame', '#c8281c', 0.62, -22, 196), big('flame', '#c8281c', 0.62, 218, 196), big('flame', '#ff6a2a', 0.84, 42, 30)], ult_bloodstorm: [big('raining', '#d83a3a')],
+    m_hush: [...dye(SPEC['att:m_supp2'], '#1c2026', 0.45).filter((l) => !l.back && !(l.s === 0.44)), badge('silenced', '#a8b0bc')],
+  });
+  IC.ownIcons = function () {
+    const W = OWN();
+    for (const list of [G.BUFFS, G.SKILLS, G.ULTS, G.ATTACHMENTS]) for (const o of list || []) {
+      const d = Object.prototype.hasOwnProperty.call(W, o.id) && W[o.id]; if (!d || !d.length) continue;
+      const k = 'own:' + o.id; if (!SPEC[k]) IC.def(k, d, o.icon); o.icon = IC.ch(k, o.icon);
+    }
+  };
   IC.applyData = function () {
     IC.def('ui:os', OS());
     for (const [k, layers] of Object.entries(ATT)) IC.def('att:' + k, layers);
@@ -1524,6 +1567,7 @@
     IC.def('rapid:all', II['rapid:all'], '🎇');
     IC.def('item:flask', II.flask, '🧪');
     IC.def('item:h_medkit', II.h_medkit, '🧰');
+    IC.ownIcons();
     if (G.ARMOR_SLOTS) for (const s of G.ARMOR_SLOTS) { const ly = ARMOR[s.id] && ARMOR[s.id].plate; if (ly) { IC.def('aslot:' + s.id, ly.map((l) => Object.assign({}, l, { c: mix('#2c261e', '#b8a684', lumOf(l.c)) }))); s.icon = IC.ch('aslot:' + s.id, s.icon); } }
   };
   IC.warm = function () {

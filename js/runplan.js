@@ -7,7 +7,7 @@
   // fields: graveyard (outdoor night) / gate (dungeon entrance) / halls (deep multi-storey dungeon) / ruin (the ruined depths)
   R.DIFFS = {
     easy: { name: 'イージー', en: 'EASY', icon: '🌙', col: '#7acb6a', areas: 14, mul: 0.65, segs: [['grave', 3], ['grave', 5]], draw: [[0], [0, 1]], depth: [0, 0], desc: '短めのラン。敵も穏やか。' },
-    normal: { name: 'ノーマル', en: 'NORMAL', icon: '⚔️', col: '#e0c070', areas: 21, mul: 1, segs: [['grave', 3], ['gate', 5], ['halls', 7]], draw: [[0], [1, 2], [2, 3]], depth: [0, 0, 0], desc: '標準の難易度。' },
+    normal: { name: 'ノーマル', en: 'NORMAL', icon: '⚔️', col: '#e0c070', areas: 21, mul: 1, segs: [['grave', 3], ['gate', 5], ['halls', 7]], draw: [[0], [1, 2], [2, 3]], depth: [0, 0, 0], desc: '' },
     hard: { name: 'ハード', en: 'HARD', icon: '🔥', col: '#e07040', areas: 21, mul: 1.5, segs: [['gate', 3], ['halls', 6], ['ruin', 9]], draw: [[0, 1], [1, 2], [2, 3]], depth: [0, 8, 16], desc: '手強い敵・深層の変異体・異変が現れる。' },
     extra: { name: 'エクストラ', en: 'EXTRA', icon: '☠️', col: '#78b0f0', areas: 21, mul: 3, segs: [['ruin', 6], ['ruin', 10], ['ruin', 10]], draw: [[0, 1], [2, 3], [3]], depth: [6, 22, 34], desc: 'ラン中に魂の灯火は増えない。' },
   };

@@ -292,7 +292,7 @@
   F.join = function (c) {
     const e = entry(c), p = pres.get(c) || {};
     if (!e || e.st !== 'ok') return;
-    if (p.ver) { say(p.ver === 'me' ? '版が違う。ページを読み込み直してください' : p.ver === 'you' ? '版が違う・相手が古い' : '版が違う'); return; }
+    if (p.ver) { say(p.ver === 'me' ? '版が違う・こちらが古い' : p.ver === 'you' ? '版が違う・相手が古い' : '版が違う'); return; }
     if (withHost(c)) { say('すでに一緒にいる'); return; }
     unnote('call' + c);
     const g = G.game;

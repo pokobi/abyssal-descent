@@ -782,7 +782,7 @@
     const gcd = P.grappleCd, gmax = cap(G.grappleCdOf(st));
     setCd(UI.grEl, gcd / Math.max(0.01, gmax), gcd, gcd <= 0);
     sClass(UI.grEl, 'active-on', P.grapple.state === 'attached');
-    { const D = G.Para && G.Para.dash(); sStyle(UI.dsEl, 'display', D ? '' : 'none'); if (D) { setCd(UI.dsEl, D.left / D.cd, D.left, D.left <= 0 && !D.poor); sClass(UI.dsEl, 'active-on', P.jet === 4); } }
+    { const D = G.Para && G.Para.dash(); sStyle(UI.dsEl, 'display', D ? '' : 'none'); if (D) { setCd(UI.dsEl, D.left / D.cd, D.left, D.left <= 0); sClass(UI.dsEl, 'active-on', P.jet === 4); } }
     const pmax = cap(P.pileCdMax());
     setCd(UI.pileEl, P.pileFree ? 0 : (P.pileCd || 0) / pmax, P.pileFree ? 0 : P.pileCd || 0, P.pileReady());
     sClass(UI.pileEl, 'active-on', !!P.pileState);

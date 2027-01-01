@@ -1,8 +1,8 @@
 'use strict';
 // 空挺兵 (the paratrooper): the jet pack and its fuel, its skill 誘導ミサイル (sk_missile), its ultimate 爆撃 (ult_bombrun), the 秘伝 and its boons.
 //  - 燃料: a gauge (0..PA.max()) kept with the class's state (CL.state().fuel, saved by CL.keep). It comes back on the ground, and a foe felled
-//    from the air gives some at once. Only the pack spends it: up FUEL.rise a second, held up at its height FUEL.hold, a 急加速
-//    FUEL.burst at a stroke.
+//    from the air gives some at once. Only the pack spends it: up FUEL.rise a second, held up at its height FUEL.hold. A 急加速
+//    takes none: it has its wait.
 //  - the pack: the jump key held in the air (PA.move, from Player.update: after the jump, the wall jump, the water and the ladders have had
 //    their say). It lifts as long as there is fuel, however high: to keep a height, the key is let go and
 //    pressed again. Only where no fuel is spent does it stop, PA.HIGH m over the last floor. Walls, ceilings and the bounds of the map are the player's own (Player.physics).
@@ -15,9 +15,9 @@
   const PA = (G.Para = {}), A = G.abilities, C = G.combat, I = G.input, U = G.U, V = U.V;
   const CL = () => G.Classes, P = () => G.player, now = () => G.game.time;
   const SK = (PA.SK = 'sk_missile'), UL = (PA.UL = 'ult_bombrun');
-  const FUEL = (PA.FUEL = { max: 100, rise: 40, hold: 20, burst: 15, back: 20, wait: 1.5, kill: 30 }); // (wait: s on the ground after the last of it was spent before any comes back)
+  const FUEL = (PA.FUEL = { max: 100, rise: 40, hold: 20, back: 20, wait: 1.5, kill: 30 }); // (wait: s on the ground after the last of it was spent before any comes back)
   PA.HIGH = 30; PA.UP = 5.5; PA.UP2 = 11; PA.AIR = 0.2;
-  // (急加速: off at v0 + out, dying away towards out with no step in it, over len m; the push holds the height for push s, then the fall comes back bit by bit)
+  // (急加速: off at v0 + out, dying away towards out with no step in it, over len m; the push adds nothing up or down: a climb goes on and dies away by half the weight - not at all with the pack's key held - and a fall is caught within push s, then comes back bit by bit)
   const BURST = (PA.BURST = { len: 9, v0: 2, out: 17, fade: 0.25, push: 0.2, T: 0.5, turn: 2, cd: 3, run: 11, air: 1.8, slide: 0.45 });
   const EMERG = (PA.EMERG = { hp: 0.3, t: 3, red: 0.4, cd: 60 });
   const S = () => CL().state(), has = (id) => CL().has(id), boon = (id) => !!P() && P().has(id), FX = () => G.ParaFx;
@@ -101,12 +101,12 @@
         if (wl > 0) { const a = U.clamp(Math.atan2(b.d.x * wz - b.d.z * wx, b.d.x * wx + b.d.z * wz), -BURST.turn * dt, BURST.turn * dt), c = Math.cos(a), n = Math.sin(a), x = b.d.x; b.d.x = x * c - b.d.z * n; b.d.z = x * n + b.d.z * c; }
         const t1 = b.t + dt, v1 = BURST.out + BURST.v0 * BURST.fade / dt * (Math.exp(-b.t / BURST.fade) - Math.exp(-t1 / BURST.fade)), v = Math.max(b.e, v1); b.t = t1; b.v = v;
         p.vel.x = b.d.x * v; p.vel.z = b.d.z * v; if (p._corr) p._corr.x = p._corr.z = 0;
-        if (t1 < BURST.push) { p.vel.y = 0; if (p._corr) p._corr.y = 0; p._ay = 0; p.jet = 4; return; }
+        if (t1 < BURST.push) { const g = (p._gN || 0) * dt, vy = p.vel.y + g; p.vel.y = vy > 0 ? vy - (I.down('jump') ? 0 : g * 0.5) : vy * Math.exp(-14 * dt); if (p._corr) p._corr.y = 0; p._ay = 0; p.jet = 4; return; }
       }
     }
     const asked = PA.phone() ? J.tap && !down && J.h > 0 && J.h < 0.18 : I.hit('sprint'); if (!down) J.tap = false;
     if (asked && air && ok && has('para_2a')) {
-      if (PA.dashLeft() > 0) { if (now() - J.burstT > 0.3) { if (FX()) FX().snd('dry'); } } else if (PA.fuel() < FUEL.burst * PA.useK() && !free()) { if (FX()) FX().snd('dry'); G.ui.toastSmall(CL().PERK.para_1a.icon + ' 燃料が足りない'); } else { startBurst(p, wx, wz, wl); p.jet = 4; return; }
+      if (PA.dashLeft() > 0) { if (now() - J.burstT > 0.3) { if (FX()) FX().snd('dry'); } } else { startBurst(p, wx, wz, wl); p.jet = 4; return; }
     }
     // ---- the pack
     if (ok && air && down && J.h >= J.need) {
@@ -140,7 +140,7 @@
     // (the way one steers, or not at all: the way one faces. Always level: it does not lift)
     if (wl > 0) d.set(wx, 0, wz); if (d.lengthSq() < 1e-4) d.set(fx, 0, fz); d.normalize();
     // (e: the speed one had that way already - it is never slower than that)
-    J.burst = { d, t: 0, v: 0, e: Math.max(0, p.vel.x * d.x + p.vel.z * d.z) }; if (!p.grounded) p.vel.y = 0; J.burstT = now(); spend(FUEL.burst);
+    J.burst = { d, t: 0, v: 0, e: Math.max(0, p.vel.x * d.x + p.vel.z * d.z) }; J.burstT = now();
     p.sprintToggle = true; p._spCancel = false; p.fovKick = Math.max(p.fovKick || 0, 9); if (p.sliding) p.endSlide();
     if (p.wj) p.wj = null; if (p.cutUse) p.cutUse();
     if (FX()) FX().burst(p.pos.clone(), d.clone());
@@ -432,8 +432,8 @@
     const h = (f / mx * 100).toFixed(1) + ' 200'; if (eg._h !== h) { eg._h = h; eg._f.style.strokeDasharray = h; }
   };
 
-  // 急加速 as the row of keys tells it (ui.js, mobilehud.js): null for who has none, else the s left of cd, and whether the fuel is short of it
-  PA.dash = () => (PA.is() && has('para_2a') ? { left: PA.dashLeft(), cd: BURST.cd, poor: PA.fuel() < FUEL.burst * PA.useK() && !free() } : null);
+  // 急加速 as the row of keys tells it (ui.js, mobilehud.js): null for who has none, else the s left of cd
+  PA.dash = () => (PA.is() && has('para_2a') ? { left: PA.dashLeft(), cd: BURST.cd } : null);
 
   // ---------------- 爆撃's own sign, well under the sights so that they stand free: the rockets left in a row, one by one, and under them the time left as a thin line ----------------
   const ROCKET = 'M0 -17 C2.7 -13.5 3.7 -10 3.7 -6 V8 H-3.7 V-6 C-3.7 -10 -2.7 -13.5 0 -17 Z M-3.7 10.5 H3.7 V16 H-3.7 Z';

@@ -189,6 +189,11 @@ html.nh #hud #hud-br {
   #ammo { position: absolute; right: 0; bottom: calc(17*var(--u)); height: calc(48*var(--u)); display: flex; align-items: flex-end; gap: calc(8*var(--u)); white-space: nowrap; } #ammo-mag { font: 700 calc(72*var(--u))/calc(48*var(--u)) var(--nu); transform-origin: 80% 80%; } #ammo-sep, #ammo-max { font: 600 var(--h24)/calc(20*var(--u)) var(--nu); color: var(--ash); } #ammo-sep { margin-right: calc(-4*var(--u)); } #ammo.low #ammo-mag { color: #FF6B78; }
   .nh-load { position: absolute; right: 0; bottom: 0; width: calc(160*var(--u)); height: calc(8*var(--u)); overflow: hidden; background: rgba(12,11,10,.7); box-shadow: 0 0 0 1px rgba(244,239,228,.34); opacity: 0; transition: opacity .12s linear; &.on { opacity: 1; } s { position: absolute; inset: 0; background: linear-gradient(180deg, #FFDA98, var(--lamp) 40%); transform-origin: 0 50%; } u { position: absolute; left: 0; top: 0; bottom: 0; width: var(--sw, 0); background: linear-gradient(90deg, transparent calc(100% - 2px), rgba(8,7,6,.85) 0) 0 0 / var(--st, 100%) 100% repeat-x; } }
 }
+/* (a broken weapon: the word beside its name, its shape and its line red; one carried the same, small) */
+html.nh #hud #hud-br .nh-brk { flex: none; padding: 0 calc(7*var(--u)); background: #C22B3C; color: #FFF; font: 800 var(--h16)/calc(24*var(--u)) var(--jp); font-style: normal; text-shadow: none; }
+html.nh #hud #hud-br .wslot.brk .nh-si, html.nh #hud.nh-broke #hud-br .nh-sil .nh-si { filter: brightness(.62) sepia(1) saturate(7) hue-rotate(-42deg) drop-shadow(0 0 2px rgba(0,0,0,.9)); }
+html.nh #hud #hud-br .wslot.brk .nh-brk { padding: 0 calc(5*var(--u)); font-size: var(--h15); line-height: calc(20*var(--u)); }
+html.nh #hud.nh-broke #hud-br #arm-dur { background: #FF5668; box-shadow: 0 0 0 1px rgba(0,0,0,.5); }
 html.nh #hud.nh-melee #hud-br { #ammo { display: none; } .nh-sil { width: calc(260*var(--u)); height: calc(66*var(--u)); } .nh-sil .nh-si.ml { width: calc(200*var(--u)); height: calc(66*var(--u)); object-position: 0 60%; } #arm-dur { width: calc(260*var(--u)); } }
 @keyframes nhGlow { from { opacity: 1; } to { opacity: 0; } }
 

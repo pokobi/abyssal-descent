@@ -1782,4 +1782,5 @@
     if (!bare && sk && !A.isUlt(sk) && on('ult_overcharge')) { const k = skm('ult_overcharge').x_amp; if (k) for (const key of ['r', 'len', 'range', 'w']) if (p[key]) p[key] *= 1 + 0.3 * k; }
     return p;
   };
+  if (G.Icons) G.Icons.ownIcons(); // (before the boons for them are written: their words begin with the picture)
 })();

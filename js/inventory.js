@@ -235,13 +235,11 @@
     if (it.type === 'valuable') return Math.max(1, Math.round(d.value * it.n * (G.Run ? G.Run.valuableMul() : 1)));
     if (it.type === 'armor') return Math.max(5, Math.round(d.price * R * IV.enchMul(it) * (0.2 + 0.8 * IV.durFrac(it)) / 5) * 5); // the more worn, the less it sells for
     if (IV.isArm(it)) { // like the one in your hands: any attachments on it count
-      // (one of the starting kit: worth nothing as it was given, and what its raising added once it is raised - pawn.js PW.armPrice; the
-      // more worn, the less)
-      const base = G.Pawn.armValue(d, !!(it.gun && it.gun.kit), G.weapons.durOf(it));
+      // (the more worn, the less)
+      const base = G.Pawn.armValue(d, G.weapons.durOf(it));
       const atts = (it.type === 'gun' || it.type === 'melee') && it.gun && it.gun.atts ? Object.values(it.gun.atts).filter((a) => G.ATT_BY_ID[a]) : [];
       return base + atts.reduce((sum, a) => sum + (G.Pawn ? G.Pawn.attValue(a) : 0), 0);
     }
-    if (d.given) return 0; // (a part of the starting kit: data_weapons.js G.kitAtt)
     return Math.max(1, Math.round((d.price || 0) * R / 5) * 5) * it.n;
   };
 

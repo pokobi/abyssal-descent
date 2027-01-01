@@ -451,6 +451,9 @@
       let wantCrouch;
       if (S.crouchToggle) { if (crouchHit) this.crouchToggle = !this.crouchToggle; wantCrouch = this.crouchToggle; }
       else wantCrouch = I.down('crouch');
+      // (祈り, priest.js: once it has begun you stay down with the key let go; what ends the prayer lets you up, and so does the key again)
+      if (!this.praying) this._prayUp = false;
+      else if (!S.crouchToggle) { if (crouchHit) this._prayUp = true; if (!this._prayUp && !(wl > 0)) wantCrouch = true; }
       if (G.Para && G.Para.bombing()) wantCrouch = this.crouchToggle = false; // (爆撃: crouch takes it down through the air)
       if (S.autoSprint) this.sprintToggle = !I.down('sprint'); // run by default, hold Shift to walk
       else if (S.sprintTap === false) this.sprintToggle = I.down('sprint'); // the toggle turned off in the settings: run only while Shift is held
@@ -1480,7 +1483,7 @@
       return {
         lvl, dmg: base, dmgMax: base * (1 + 1.5 * hk), heightPer10: 100 * hk, heightCap: 150 * hk,
         radius: this.pileRadius(), cd: this.pileCdMax(), shieldMul: st.pileShieldMul ? 3 : 2,
-        fx: [st.pileFire && '🔥 炎の亀裂', st.pileShock && '⚡ 雷撃連鎖×4', st.pileFrost && '❄️ 氷を付ける', st.pileStun && '💫 スタン1.5秒', st.pileVacuum && `🌀 着弾後${this.pilePull().t}秒間、半径${this.pilePull().r}mを吸引`, st.pileQuake && '☄️ 余震×3・着弾から1秒間無敵', st.pileQuick && '⚡ 撃破1体につきクールタイム-1秒', st.pileBounce && '🦘 跳ね返り（追加1回）', st.pileShield && `🛡️ オーバーシールド+${30 * st.pileShield}`, st.pileHeal && `💚 命中1体につきHPを${st.pileHeal}回復`, st.pileMeteor && '☄️ 隕石の追加爆発'].filter(Boolean),
+        fx: [st.pileFire && '🔥 炎の亀裂', st.pileShock && '⚡ 雷撃連鎖×4', st.pileFrost && '❄️ 氷を付与', st.pileStun && '💫 スタン1.5秒', st.pileVacuum && `🌀 着弾後${this.pilePull().t}秒間、半径${this.pilePull().r}mを吸引`, st.pileQuake && '☄️ 余震×3・着弾から1秒間無敵', st.pileQuick && '⚡ 撃破1体につきクールタイム-1秒', st.pileBounce && '🦘 跳ね返り（追加1回）', st.pileShield && `🛡️ オーバーシールド+${30 * st.pileShield}`, st.pileHeal && `💚 命中1体につきHPを${st.pileHeal}回復`, st.pileMeteor && '☄️ 隕石の追加爆発'].filter(Boolean),
       };
     }
     startPile() {

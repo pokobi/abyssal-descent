@@ -92,7 +92,7 @@
   add('k_speed', '追撃', '🐆', 'uncommon', 'mobility', '撃破時、3秒間移動速度+25%。', { hooks: { onKill() { C.temp('k_speed', 3, { moveSpeed: 0.25 }, '🐆'); } } });
   add('k_cd', '血の巡り', '⏳', 'rare', 'skill', '撃破時、スキルのクールタイム-0.5秒。', { max: 3, hooks: { onKill(c, n) { C.cdReduce(0.5 * n); } } });
   add('k_shield', '魂の盾', '💠', 'uncommon', 'defense', '撃破時、オーバーシールド+5（最大50）。', { max: 3, hooks: { onKill(c, n) { C.overshield(5 * n, 50); } } });
-  add('k_chain', '感電死', '⚡', 'rare', 'element', '撃破時、近くの敵2体に雷撃が走って雷を付ける。', { max: 2, hooks: { onKill(c, n) { C.chain(c.pos, 2 * n, sc(30), 10, { src: 'buff', proc: true }); } } });
+  add('k_chain', '感電死', '⚡', 'rare', 'element', '撃破時、近くの敵2体に雷撃が走って雷を付与する。', { max: 2, hooks: { onKill(c, n) { C.chain(c.pos, 2 * n, sc(30), 10, { src: 'buff', proc: true }); } } });
   add('k_frenzy', '殺戮', '🩸', 'rare', 'offense', '撃破ごとに与ダメージ+3%（最大+30%）。5秒間撃破がないとリセット。', {
     hooks: {
       onKill(c, n, s) { s.k = Math.min(10, (s.k || 0) + 1); s.t = 5; },
@@ -103,7 +103,7 @@
   add('k_coin', '略奪者', '💰', 'common', 'economy', '撃破時、追加でコイン+2。', { max: 5, hooks: { onKill(c, n) { C.coins(2 * n, c.pos, null, true); } } });
   add('k_plague', '疫病', '🦠', 'rare', 'element', '状態異常の敵を倒すと、その状態異常が周囲6mの敵に伝染する。', { hooks: { onKill(c) { C.spreadStatus(c.e, 6); } } });
   add('k_ash', '火葬', '🔥', 'uncommon', 'element', '撃破時、周囲4mの敵を炎上させる。', { hooks: { onKill(c) { for (const e of C.inRadius(c.pos, 4)) if (!e.ally && !(P.has('k_icegrave') && G.Elem.side(e) === 'ice')) C.ignite(e, 2, 'k_ash'); } } });
-  add('k_icegrave', '氷の棺', '❄️', 'uncommon', 'element', '撃破時、周囲4mの敵に氷を付ける。', { hooks: { onKill(c) { for (const e of C.inRadius(c.pos, 4)) if (!e.ally && !(P.has('k_ash') && G.Elem.side(e) === 'fire')) G.Elem.give(e, 'ice', { key: 'k_icegrave' }); } } });
+  add('k_icegrave', '氷の棺', '❄️', 'uncommon', 'element', '撃破時、周囲4mの敵に氷を付与する。', { hooks: { onKill(c) { for (const e of C.inRadius(c.pos, 4)) if (!e.ally && !(P.has('k_ash') && G.Elem.side(e) === 'fire')) G.Elem.give(e, 'ice', { key: 'k_icegrave' }); } } });
   add('k_grapple', 'グラップルの補充', '⚓', 'uncommon', 'mobility', '撃破時、35%でグラップルのクールタイムをリセット。', { hooks: { onKill() { if (Math.random() < 0.35) P.freeGrapple(); } } });
   add('k_overkill', 'オーバーキル', '🔪', 'rare', 'offense', '撃破時の超過ダメージが一番近い敵に転移する。', { hooks: { onKill(c) { if (c.overkill > 1) { const t = C.nearest(c.pos, 12, c.e); if (t) C.damageEnemy(t, c.overkill, { src: 'buff', proc: true, fixed: true }); } } } });
   add('k_soul', '人魂', '👻', 'epic', 'offense', '撃破時、追尾する人魂が近くの敵へ飛ぶ。', { max: 2, hooks: { onKill(c, n) { for (let i = 0; i < n; i++) C.soulBolt(c.pos, sc(45)); } } });
@@ -149,7 +149,7 @@
   add('h_inferno', '業火', '🔥', 'uncommon', 'element', '炎上ダメージ+60%。', { mods: { burnDmg: 0.6 }, max: 3 });
   add('h_shatter', '砕氷', '🧊', 'rare', 'element', '凍結中と凍結が解けた後3秒間、敵へのダメージ+50%。', { hooks: { tick() { for (const e of G.enemies.list) if (e.st && e.st.frozen > 0) e._frzT = G.game.time; }, preHit(c) { if (c.e.st && (c.e.st.frozen > 0 || Math.abs(G.game.time - (c.e._frzT ?? -99)) < 3)) c.bonus += 0.5; } } });
   add('h_corrode', '猛毒', '🧪', 'uncommon', 'element', '毒の最大スタック+5・毒ダメージ+30%。', { mods: { poisonDmg: 0.3, poisonStacks: 5 }, max: 2 });
-  add('h_overcurrent', '過電流', '🔌', 'uncommon', 'element', '雷を付けた時、近くの敵1体にも雷撃が走って雷が付く。', { flag: true });
+  add('h_overcurrent', '過電流', '🔌', 'uncommon', 'element', '雷を付与した時、近くの敵1体にも雷撃が走って雷が付く。', { flag: true });
   add('h_hemorrhage', '毒抜き', '💉', 'rare', 'element', '毒の敵にヘッドショット時、毒のスタックを全て消費して残りの毒ダメージを一度に与える。', { hooks: { onHit(c) { if (c.head && !c.proc && c.e.hp > 0) C.burstPoison(c.e); } } });
   add('h_critheal', '手応え', '💖', 'uncommon', 'defense', '会心時にHPを0.5回復。1回の攻撃につき1回まで。', { max: 3, hooks: { onHit(c, n, s) { if (c.crit && !c.proc && oncePer(c, s, 'critheal')) C.heal(0.5 * n); } } });
   add('h_critcd', '冴え', '💫', 'rare', 'skill', '会心時、スキルのクールタイム-0.3秒。1回の攻撃につき1回まで。', { hooks: { onHit(c, n, s) { if (c.crit && !c.proc && oncePer(c, s, 'critcd')) C.cdReduce(0.3); } } });
@@ -268,12 +268,12 @@
   // ---------- elemental mastery ----------
   add('x_master', '万病', '👑', 'legendary', 'element', '状態異常ダメージ+50%・持続時間+50%。', { mods: { dotDmg: 0.5, dotTime: 0.5 } });
   add('x_spread', '延焼', '🔥', 'rare', 'element', '炎上が燃え移る距離+3m・燃え移る数+2。', { flag: true });
-  add('x_shatter', '氷の破片', '❄️', 'rare', 'element', '凍結中か氷が付いた敵を倒すと氷片が飛び散って周囲に範囲ダメージ。氷を付ける。', { hooks: { onKill(c) { if ((c.e.st && c.e.st.frozen > 0) || (G.Elem && G.Elem.auraOf(c.e) === 'ice')) { C.explode(c.pos, 4, sc(40), { src: 'buff', proc: true, color: 0xbfe8ff, small: true }); for (const e of C.inRadius(c.pos, 4)) if (e.alive && !e.ally) G.Elem.give(e, 'ice', { key: 'x_shatter' }); } } } });
+  add('x_shatter', '氷の破片', '❄️', 'rare', 'element', '凍結中か氷が付いた敵を倒すと氷片が飛び散って周囲に範囲ダメージ。氷を付与する。', { hooks: { onKill(c) { if ((c.e.st && c.e.st.frozen > 0) || (G.Elem && G.Elem.auraOf(c.e) === 'ice')) { C.explode(c.pos, 4, sc(40), { src: 'buff', proc: true, color: 0xbfe8ff, small: true }); for (const e of C.inRadius(c.pos, 4)) if (e.alive && !e.ally) G.Elem.give(e, 'ice', { key: 'x_shatter' }); } } } });
   add('x_toxburst', '毒爆', '☠️', 'rare', 'element', '毒が最大まで重なった敵は破裂して周囲に毒を撒く。', { flag: true });
   add('x_overload', '過負荷', '⚡', 'rare', 'element', '雷が付いた敵のシールドへのダメージ+200%。シールドを割ると近くの敵2体へ雷撃が連鎖する。', { hooks: { preHit(c) { if (G.Elem && G.Elem.laid(c.e) === 'volt') c.shieldBonus = (c.shieldBonus || 0) + 2; }, onShieldBreak(c) { if (c.e && G.Elem && G.Elem.laid(c.e) === 'volt') C.chain(c.e, 2, sc(40), 8, { src: 'buff', proc: true }); } } });
-  add('x_frostaura', '冷気の衣', '🥶', 'rare', 'element', '周囲5mの敵に氷を付け続ける。この氷は鈍化30%。', { hooks: { tick(dt, n, s) { s.t = (s.t || 0) - dt; if (s.t > 0) return; s.t = 0.8; for (const e of C.inRadius(P.pos, 5)) if (!e.ally) G.Elem.give(e, 'ice', { key: 'x_frostaura', iceSlow: 0.3 }); } } });
+  add('x_frostaura', '冷気の衣', '🥶', 'rare', 'element', '周囲5mの敵に氷を付与し続ける。この氷は鈍化30%。', { hooks: { tick(dt, n, s) { s.t = (s.t || 0) - dt; if (s.t > 0) return; s.t = 0.8; for (const e of C.inRadius(P.pos, 5)) if (!e.ally) G.Elem.give(e, 'ice', { key: 'x_frostaura', iceSlow: 0.3 }); } } });
   // ---------- elements (element.js): leaving them, and the reactions. A reaction boon is its own factor, apart from 属性熟練 ----------
-  add('rx_linger', '残り香', '⌛', 'common', 'attr', '敵に付けた属性の時間+3秒。', { mods: { elAuraT: 3 }, max: 2 });
+  add('rx_linger', '残り香', '⌛', 'common', 'attr', '敵に付与した属性の時間+3秒。', { mods: { elAuraT: 3 }, max: 2 });
   add('rx_sigil', '染料', '🖐️', 'uncommon', 'attr', '銃の属性付与の間隔-40%。', { mods: { elIcd: 0.4 } });
   add('rx_permafrost', '永久凍土', '🥶', 'uncommon', 'attr', '凍結時間+1秒。ボスへの鈍化も+1秒。', { mods: { rxFreezeT: 1 } });
   add('rx_chainblast', '誘爆', '🎆', 'uncommon', 'attr', '爆轟の範囲+50%。', { mods: { rxBlastR: 0.5 } });
@@ -305,7 +305,7 @@
   add('z_blades', '浮かぶ剣', '🌀', 'epic', 'summon', '周囲を2本の霊刃が回転して触れた敵を切り裂く。', { max: 3, flag: true });
   add('z_wolf', '狼の霊', '🐺', 'legendary', 'summon', '霊狼が2秒ごとに近くの敵へ噛みついて大ダメージを与える。噛まれた敵は8秒間被ダメージ+15%。', { hooks: { tick(dt, n, s) { s.t = (s.t || 0) - dt; if (s.t > 0) return; s.t = 2 / n; const e = C.prey(P.pos, 18); if (e) C.spiritBite(e, sc(55)); } } });
   add('z_owl', '使い魔のフクロウ', '🦉', 'epic', 'summon', '3秒ごとに近くの敵へ追尾魔弾を2発放つ。', { max: 2, hooks: { tick(dt, n, s) { s.t = (s.t || 0) - dt; if (s.t > 0) return; s.t = 3 / n; const es = some(30, 2), r = P.yaw || 0; if (es.length) for (const k of [-0.35, 0.35]) C.soulBolt(P.eyePos().add(new THREE.Vector3(Math.cos(r) * k, 0.6, -Math.sin(r) * k)), sc(35), k > 0 && es[1] || es[0]); } } });
-  add('z_storm', '雷雲', '🌩️', 'legendary', 'summon', '4秒ごとにランダムな敵3体へ落雷して雷を付ける。', { hooks: { tick(dt, n, s) { s.t = (s.t || 0) - dt; if (s.t > 0) return; s.t = 4 / n; for (const e of some(35, 3, true)) C.lightningStrike(e, sc(80)); } } });
+  add('z_storm', '雷雲', '🌩️', 'legendary', 'summon', '4秒ごとにランダムな敵3体へ落雷して雷を付与する。', { hooks: { tick(dt, n, s) { s.t = (s.t || 0) - dt; if (s.t > 0) return; s.t = 4 / n; for (const e of some(35, 3, true)) C.lightningStrike(e, sc(80)); } } });
   add('z_orbs', '水晶玉', '🔮', 'epic', 'summon', '3つの宝珠が周囲を回って敵の投射物を相殺する。', { flag: true });
   add('z_mine', '自動地雷', '⚙️', 'rare', 'summon', '8秒ごとに足元へ地雷を設置する。', { hooks: { tick(dt, n, s) { s.t = (s.t || 0) - dt; if (s.t > 0) return; s.t = 8 / n; C.dropMine(P.pos.clone(), sc(90)); } } });
 
@@ -410,7 +410,7 @@
   add('p_fast', '早打ち', '⚡', 'uncommon', 'pile', 'パイルドライバーの撃破1体につきクールタイム-1秒（最大-4秒）。', { mods: { pileQuick: 1 }, hooks: { onKill(c) { if (!(c.info && c.info.pile) || P.pileQuickN >= 4) return; P.pileQuickN = (P.pileQuickN || 0) + 1; P.pileCd = Math.max(0, (P.pileCd || 0) - 1); } } });
   add('p_fire', '焼けた杭', '🔥', 'rare', 'pile', '着弾点に5秒間燃える炎の亀裂を残す。', { mods: { pileFire: 1 } });
   add('p_shock', '帯電した杭', '⚡', 'rare', 'pile', '着弾時、範囲外の敵4体へ雷撃が連鎖する。', { mods: { pileShock: 1 } });
-  add('p_frost', '凍った杭', '❄️', 'rare', 'pile', '着弾範囲に氷を付ける。', { mods: { pileFrost: 1 } });
+  add('p_frost', '凍った杭', '❄️', 'rare', 'pile', '着弾範囲に氷を付与する。', { mods: { pileFrost: 1 } });
   add('p_stun', '大地割り', '💫', 'uncommon', 'pile', '着弾範囲の敵を1.5秒スタンさせる。', { mods: { pileStun: 1 } });
   add('p_vacuum', '吸い込み', '🌀', 'epic', 'pile', '着弾後2秒間、半径10mの敵を着弾点へ引き寄せ続ける。', { mods: { pileVacuum: 1 } });
   add('p_bounce', '跳ね返り', '🦘', 'epic', 'pile', '着弾後に大きく跳ね上がり、クールタイムなしでもう一度パイルドライバーを放てる。', { mods: { pileBounce: 1 } });

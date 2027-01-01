@@ -90,7 +90,7 @@
     engineer: [[PK('engineer_1a', '量産', '⚙️', '銃座を2台まで置ける。銃座1台のダメージは-25%。'), PK('engineer_1b', '最高傑作', '🏆', '銃座のダメージ+40%・HP+100%。')],
       [PK('engineer_2a', '自走式', '🚶', '銃座が歩いて付いてくる。'), PK('engineer_2b', '合体', '🔗', '機械を別の機械に重ねて置くと1台に合体し、組み合わせごとの効果が付く。全15通り。組み合わせは組み立てのホイールに表示。')]],
     para: [[PK('para_1a', '大型タンク', '🔋', '燃料の最大が100から150になる。'), PK('para_1b', '全開噴射', '🚀', '上昇の速さ+100%。')],
-      [PK('para_2b', 'セカンドタンク', '🛢️', '空中で燃料が切れた瞬間、燃料が全回復する。クールタイム30秒。'), PK('para_2a', '急加速', '💨', '空中でダッシュすると、燃料15を使って入力した方向へ水平に7m突き進む。クールタイム3秒。')]],
+      [PK('para_2b', 'セカンドタンク', '🛢️', '空中で燃料が切れた瞬間、燃料が全回復する。クールタイム30秒。'), PK('para_2a', '急加速', '💨', '空中でダッシュすると、入力した方向へ水平に9m突き進む。クールタイム3秒。')]],
   };
   CL.PERKS = PERKS; CL.PERK = {};
   for (const cls in PERKS) PERKS[cls].forEach((pair, t) => pair.forEach((pk, k) => { Object.assign(pk, { cls, tier: t + 1, slot: k ? 'B' : 'A' }); CL.PERK[pk.id] = pk; }));
@@ -109,7 +109,7 @@
   CL.kit = function (P) {
     const c = CL.of(P.cls);
     const w = G.weapons.make(c.gun); w.kit = true;
-    if (c.atts) { for (const sl in c.atts) w.atts[sl] = G.kitAtt(c.atts[sl]); w.ver++; w.mag = G.weapons.stats(w).mag; } // (its parts sell for nothing: data_weapons.js)
+    if (c.atts) { for (const sl in c.atts) w.atts[sl] = G.kitAtt(c.atts[sl]); w.ver++; w.mag = G.weapons.stats(w).mag; }
     P.weapons = [w];
     P.melee = G.weapons.makeMelee(c.melee); P.melee.kit = true;
     P.skills = [G.abilities.makeSlot(c.ult), G.abilities.makeSlot(c.skill), null, null];

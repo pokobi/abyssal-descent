@@ -148,6 +148,7 @@ html.m-off #lbar { visibility: hidden; }
 #m-gun span { min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 1.5; }
 #m-gun.nar span, #m-gun.nar u { display: none; }
 #m-gun.press { opacity: .65; }
+#m-gun.brk .g { filter: brightness(.62) sepia(1) saturate(7) hue-rotate(-42deg); } #m-gun.brk > .mx::after { content: '破損'; order: -1; flex: none; padding: 0 5px; background: #C22B3C; color: #fff; font: 700 11px/17px var(--sans, sans-serif); }
 #m-gun .dur-line { position: absolute; right: 0; bottom: 1px; width: 92px; height: 2px; } #m-gun.nar .dur-line { width: 40px; }
 html.m #screens .db-row .btn { min-width: 0; } html.m #screens .db-row .db-up { min-width: 0; }
 #m-close { display: none; position: absolute; z-index: 90; right: calc(var(--u) * 10 + env(safe-area-inset-right, 0px)); top: calc(var(--u) * 8); min-height: 44px; box-sizing: border-box; padding: calc(var(--u) * 7) calc(var(--u) * 16); border-radius: 6px; background: rgba(66,59,50,.82); box-shadow: var(--gl-be); color: #f4ecdc; font-weight: 600; font-size: calc(var(--u) * 15); }

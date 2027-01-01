@@ -50,7 +50,7 @@
 
   // ---- shared effects (on hit / on cast), described automatically ----
   const OH = {
-    oh_burn: '命中した敵を炎上させる。', oh_frost: '命中した敵に氷を付ける。', oh_poison: '命中した敵に毒を付与する。',
+    oh_burn: '命中した敵を炎上させる。', oh_frost: '命中した敵に氷を付与する。', oh_poison: '命中した敵に毒を付与する。',
     oh_shock: '命中時35%で近くの敵2体へ雷撃が連鎖する（与ダメージの30%）。', oh_stun: '命中した敵を0.8秒スタン。同じ敵には2秒に1回・ボスには無効。',
     oh_mark: '命中した敵に被ダメージ+60%の刻印（3秒）。',
     oh_blast: '命中時60%で小爆発（与ダメージの60%）が起きる。', oh_exec: 'HP12%以下になった敵を即死させる。ボスと強敵には無効。',
@@ -171,8 +171,8 @@
     warcry: [['x_rally', '鼓舞', '📯', 'rare', { x_rally: 1 }, '効果中、与ダメージ+20%。'], ['x_long', '畏怖', '😱', 'uncommon', { x_long: 1 }, '恐怖時間+2秒。'], ['oc_heal', '雄叫びの癒し', '💚', 'uncommon', { oc_heal: 1 }], ['oc_shield', '戦士の気迫', '🛡️', 'uncommon', { oc_shield: 1 }]],
     arrowrain: [['oh_poison', '毒矢', '☠️', 'uncommon', { oh_poison: 1 }], ['oh_burn', '火矢', '🔥', 'uncommon', { oh_burn: 1 }], ['oh_frost', '氷矢', '❄️', 'uncommon', { oh_frost: 1 }], ['oh_stun', '縫い止め', '💫', 'rare', { oh_stun: 1 }]],
     quake: [['x_after', '余震', '🌋', 'legendary', { x_after: 1 }, '1秒後にもう一度揺れる。'], ['x_long', '激震', '💫', 'rare', { x_long: 1 }, 'スタン時間+1.5秒。'], ['oh_mark', '断層', '🎯', 'epic', { oh_mark: 1 }], ['oh_burn', '溶岩噴出', '🔥', 'rare', { oh_burn: 1 }], ['x_sink', '地盤沈下', '🐌', 'rare', { x_sink: 1 }, '最大までためて放つと、当たった敵の移動速度-40%（5秒）。ボスには無効。']],
-    icespear: [['x_triple', '氷の三叉', '🧊', 'legendary', { x_triple: 1 }, '扇状に3本放つ。'], ['x_deep', '永久凍結', '❄️', 'uncommon', { x_deep: 1 }, '凍結時間+1秒。'], ['oh_blast', '氷の炸裂', '💥', 'rare', { oh_blast: 1 }], ['oh_mark', '凍傷', '🎯', 'epic', { oh_mark: 1 }], ['x_icicle', '氷柱', '💠', 'rare', { x_icicle: 1 }, '最大までためて放つと、刺さった場所に氷柱が残る。2秒後に砕けて半径3mの敵に60%のダメージを与えて氷を付ける。']],
-    waterbolt: [['x_triple', '三連水弾', '💧', 'legendary', { x_triple: 1 }, '扇状に3つ放つ。'], ['oh_stun', '水圧', '💫', 'rare', { oh_stun: 1 }], ['oh_mark', '濡れ衣', '🎯', 'epic', { oh_mark: 1 }], ['x_puddle', '水たまり', '🌊', 'rare', { x_puddle: 1 }, '最大までためて撃つと、当たった場所に6秒間の水たまりが残る。中の敵に水を付け続ける。']],
+    icespear: [['x_triple', '氷の三叉', '🧊', 'legendary', { x_triple: 1 }, '扇状に3本放つ。'], ['x_deep', '永久凍結', '❄️', 'uncommon', { x_deep: 1 }, '凍結時間+1秒。'], ['oh_blast', '氷の炸裂', '💥', 'rare', { oh_blast: 1 }], ['oh_mark', '凍傷', '🎯', 'epic', { oh_mark: 1 }], ['x_icicle', '氷柱', '💠', 'rare', { x_icicle: 1 }, '最大までためて放つと、刺さった場所に氷柱が残る。2秒後に砕けて半径3mの敵に60%のダメージを与えて氷を付与する。']],
+    waterbolt: [['x_triple', '三連水弾', '💧', 'legendary', { x_triple: 1 }, '扇状に3つ放つ。'], ['oh_stun', '水圧', '💫', 'rare', { oh_stun: 1 }], ['oh_mark', '濡れ衣', '🎯', 'epic', { oh_mark: 1 }], ['x_puddle', '水たまり', '🌊', 'rare', { x_puddle: 1 }, '最大までためて撃つと、当たった場所に6秒間の水たまりが残る。中の敵に水を付与し続ける。']],
     whirlpool: [['x_wide', '大渦', '🌀', 'rare', { x_wide: 1 }, '渦の範囲+30%。'], ['oh_frost', '冷たい渦', '❄️', 'uncommon', { oh_frost: 1 }], ['oh_mark', '渦の目', '🎯', 'epic', { oh_mark: 1 }], ['x_spout', '水柱', '💧', 'epic', { x_spout: 1 }, '渦が消える時に中の敵を打ち上げて85ダメージ。']],
     fireball: [['x_triple', '三連火球', '🌞', 'legendary', { x_triple: 1 }, '扇状に3つ放つ。'], ['x_napalm', '焼夷', '🔥', 'rare', { x_napalm: 1 }, '爆発地点に4秒間燃える炎を残す。'], ['oh_stun', '爆風', '💫', 'rare', { oh_stun: 1 }], ['oh_mark', '焼き印', '🎯', 'epic', { oh_mark: 1 }], ['x_tail', '火の尾', '☄️', 'rare', { x_tail: 1 }, '最大までためて放つと、火球が飛んだ道に3秒間燃える炎が残る。']],
     thornarmor: [['x_harden', '硬い殻', '🛡️', 'rare', { x_harden: 1 }, '被ダメージ軽減+12%。'], ['x_reflect', '鋭いトゲ', '🌵', 'epic', { x_reflect: 1 }, '反射ダメージ+100%。'], ['x_heal', '樹液', '💚', 'uncommon', { x_heal: 1 }, '効果中、毎秒HP0.9回復。'], ['oc_shield', '樹皮', '🛡️', 'uncommon', { oc_shield: 1 }]],
@@ -254,8 +254,9 @@
     if (!rite && (p.r || p.len || p.range || p.w || ['blades', 'ult_bladestorm'].includes(s.id))) mk('area', '範囲拡張', '⭕', 'uncommon', { area: 0.25 }, s.id === 'decoy' ? '引きつける範囲+25%。' : '範囲・射程+25%。', 2);
     if (p.dur) mk('dur', '持続延長', '⌛', 'uncommon', { dur: 0.3 }, '効果時間+30%。', 2);
     for (const [key, name, icon, rarity, sm, desc, max] of (UQ[s.id] || []).concat(UQ2[s.id] || [])) mk(key, name, icon, rarity, sm, desc, max || (key === 'charges' ? 2 : 1));
-    { const el = G.Elem && G.Elem.skEl(s.id); if (el) { const E = G.Elem.BY[el]; mk('elT', E.name + 'の余波', E.icon, 'uncommon', { x_elT: 1 }, `付ける${E.name}属性の時間+4秒。`); mk('elCd', '属性チャージ', '🔄', 'rare', { x_elCd: 1 }, 'この技で属性反応が起きると、クールタイム-1秒（1秒に1回まで）。'); } }
+    { const el = G.Elem && G.Elem.skEl(s.id); if (el) { const E = G.Elem.BY[el]; mk('elT', E.name + 'の余波', E.icon, 'uncommon', { x_elT: 1 }, `付与する${E.name}属性の時間+4秒。`); mk('elCd', '属性チャージ', '🔄', 'rare', { x_elCd: 1 }, 'この技で属性反応が起きると、クールタイム-1秒（1秒に1回まで）。'); } }
   }
   for (const b of list) { G.BUFFS.push(b); G.BUFF_BY_ID[b.id] = b; }
   G.SKILL_AUGS = list;
+  if (G.Icons) G.Icons.ownIcons();
 })();

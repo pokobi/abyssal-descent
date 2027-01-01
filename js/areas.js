@@ -1345,7 +1345,7 @@
     P.addShake(0.3);
   };
 
-  // ---------------- exit markers (the stacked-storey fields, where the slabs above hide the hanging sign, every gate of a room too low for it, and a gate out of the main hall's sight) ----------------
+  // ---------------- exit markers (the stacked-storey fields, where the slabs above hide the hanging sign, every gate of a room too low for it, a gate out of the main hall's sight, and the station, whose modules stand in front of its gates) ----------------
   // a small screen marker per open gate: icon, name, distance; at the edge of the screen when the gate is out of view
   const _em = new THREE.Vector3();
   AR.exitMarks = function (w) {
@@ -1353,7 +1353,7 @@
     const on = root && w.exits && GM.state === 'playing';
     for (const ex of w.exits || []) {
       let m = ex.mark;
-      if (!on || !ex.open || !ex.type || !(w.strata || ex.lowSign || ex.door)) { if (m) m.style.display = 'none'; continue; }
+      if (!on || !ex.open || !ex.type || !(w.strata || ex.lowSign || ex.door || w.biome === 'station')) { if (m) m.style.display = 'none'; continue; }
       if (!m) {
         m = ex.mark = document.createElement('div'); m.className = 'exit-mark';
         const T = AR.TYPES[ex.type]; m.style.setProperty('--c', typeof T.color === 'string' ? T.color : '#' + (+T.color).toString(16).padStart(6, '0'));

@@ -170,7 +170,7 @@
     const nx = cur !== 'm' && W.glNext ? W.glNext() : null, it = nx && nx[1] > 0 ? G.ITEM_BY_ID[nx[0]] : null;
     txt(gn, nx ? (it ? it.name + ' ×' + (nx[1] === Infinity ? '∞' : nx[1]) : '投擲物なし') : info.name);
     // (how worn it is: durability.js)
-    { const w = cur === 'm' ? G.player.melee : cur, on = G.Dur.wears(w), d = W.durInfo(w), k = on ? d.k.toFixed(2) + d.col : ''; cls(gd, 'no', !on); if (gd._k !== k) { gd._k = k; gd.style.setProperty('--dk', d.k.toFixed(3)); gd.style.setProperty('--dc', d.col); cls(gd, 'blink', d.blink && !d.broken); cls(gd, 'brk', d.broken); } }
+    { const w = cur === 'm' ? G.player.melee : cur, on = G.Dur.wears(w), d = W.durInfo(w), k = on ? d.k.toFixed(2) + d.col : ''; cls(gd, 'no', !on); if (gd._k !== k) { gd._k = k; gd.style.setProperty('--dk', d.k.toFixed(3)); gd.style.setProperty('--dc', d.col); cls(gd, 'blink', d.blink && !d.broken); cls(gd, 'brk', d.broken); cls(gun, 'brk', on && d.broken); } }
   }
 
   // ---------------- which way one faces: a strip at the top, with the foes, the ways out and the chests on it ----------------

@@ -119,7 +119,7 @@
     ['y_ruin', 'rocket', '神器「終末の砲声」', 'mythic', { dmg: 1.11 }, 'ruin', 'black', '着弾点に3秒間ブラックホールを残す。敵を引き寄せて最後に再び爆発する。装弾数は1発で固定。アタッチメントは装着不可。'],
     ['y_hasso', 'carbine', '神器「八艘飛び」', 'mythic', { dmg: 0.9 }, 'hop', 'gold', '敵に当たったロケットが近くの別の敵へ飛び移る。最大3回。'],
     ['y_eternal', 'lmg', '神器「無尽蔵」', 'mythic', { dmg: 1, rpm: 1.1 }, 'eternal', 'gold', 'マガジンもリロードもない。10秒撃ち続けると過熱して3秒撃てなくなる。指を離せば4秒で冷める。'],
-    ['y_moon', 'pistol', '神器「六文銭」', 'mythic', { dmg: 0.89, rpm: 1.1, mag: 1.5 }, 'moon', 'steel', '6発目ごとに必ず会心・2体貫通・氷を付ける弾になる。会心で倒すと6発目までのカウントが2進む。'],
+    ['y_moon', 'pistol', '神器「六文銭」', 'mythic', { dmg: 0.89, rpm: 1.1, mag: 1.5 }, 'moon', 'steel', '6発目ごとに必ず会心・2体貫通・氷を付与する弾になる。会心で倒すと6発目までのカウントが2進む。'],
     ['y_crown', 'dmr', '神器「王の印章」', 'mythic', { dmg: 0.96, rpm: 1.15 }, 'crown', 'gold', 'ヘッドショットした敵に被ダメージが増える「王印」を刻む。王印の敵が倒れると、周囲10mの敵全員に王印が移る。'],
     ['y_tide', 'shotgun', '神器「蒼海の咆哮」', 'mythic', { dmg: 0.8125, pellets: 1.2 }, 'tide', 'steel', '水属性の散弾。水が付いた敵を狙うと、散弾が全弾中心に収束する。'],
     ['y_storm', 'sniper', '神器「稲妻」', 'mythic', { dmg: 0.94, rpm: 1.25, mag: 1.4 }, 'stormcall', 'steel', 'ヘッドショットで天から雷が落ちて周囲5体へ連鎖する。'],
@@ -139,7 +139,7 @@
     toxic: stTrait('☠️', '猛毒', 'poison', 0.4, null, () => '（蓄積）'),
     shock: { icon: '⚡', name: '電撃', el: 'volt', txt: (t) => elName('volt') + `シールドへのダメージ+${pc(t.sh - 1)}` },
     lifesteal: { icon: '🩸', name: '吸血', txt: (t) => `与ダメージの${+(t.ls * 100).toFixed(1)}%を回復` },
-    wildfire: { icon: '🔥', name: '野火', txt: (t) => `この武器で付けた炎上は燃え移る距離+${t.r}m・燃え移る数+${t.n}` },
+    wildfire: { icon: '🔥', name: '野火', txt: (t) => `この武器で付与した炎上は燃え移る距離+${t.r}m・燃え移る数+${t.n}` },
     ricochet: { icon: '↪️', name: '跳弾', txt: (t) => `命中時${pc(t.p)}で近くの敵へ跳ねる（${t.n}回まで）` },
     pierce: { icon: '➶', name: '貫通', txt: (t, d) => `敵を${(d && d.pierce ? d.pierce : 1 + t.n) + 1}体まで貫通する` },
     execute: { icon: '⚰️', name: '処刑', txt: (t) => `精鋭・強敵・ボス以外のHP${pc(t.hp)}未満の敵を即死させる` },
@@ -351,9 +351,9 @@
   G.ATTACHMENTS = ATTACHMENTS;
   G.ATT_BY_ID = Object.fromEntries(ATTACHMENTS.map((a) => [a.id, a]));
   // One given with a class's starting kit (classes.js CL.kit, meta.js M.kit): the same part in everything (its picture too: it is made upon
-  // it), but worth nothing. It has an id of its own (the part's with '~k'), so it stays what it is in the bag, on another weapon, on the
+  // it), worth what it is. It has an id of its own (the part's with '~k'), so it stays what it is in the bag, on another weapon, on the
   // ground, in a save and with a friend. In no list: not in shops, chests or the codex. G.attBase: the id of the part it is
-  for (const a of ATTACHMENTS) G.ATT_BY_ID[a.id + '~k'] = Object.assign(Object.create(a), { id: a.id + '~k', of: a.id, price: 0, given: true });
+  for (const a of ATTACHMENTS) G.ATT_BY_ID[a.id + '~k'] = Object.assign(Object.create(a), { id: a.id + '~k', of: a.id, given: true });
   G.kitAtt = (id) => (G.ATT_BY_ID[id + '~k'] ? id + '~k' : id);
   G.attBase = (id) => (G.ATT_BY_ID[id] && G.ATT_BY_ID[id].of) || id;
   // does this attachment fit this weapon? (the kind of gun; a melee weapon takes a 属性コア only, and the weapon itself: one that carries an element of its own,
@@ -506,8 +506,7 @@
       o.price = Math.round((RPRICE[rar] + ((ARCH[b.arch] && ARCH[b.arch].price) || 0)) / 50) * 50;
       o.raised = o.price - Math.round((RPRICE[b.rarity] + ((ARCH[b.arch] && ARCH[b.arch].price) || 0)) / 50) * 50;
     }
-    // (o.raised: what the raising added to its price - a weapon of the starting kit, worth nothing as it was given, is worth that much
-    // once it is raised: pawn.js)
+    // (o.raised: what the raising added to its price)
     RAISED.set(key, o);
     return o;
   };

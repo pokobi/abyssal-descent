@@ -994,7 +994,7 @@
   // what a refusal or a failed line is called, as a player is told it
   K.whyText = function (why, w) {
     const T = { na: '相手が見つからない', net: 'ネットワークに接続できない', time: '相手から応答がない', full: '満員', closed: '入れない設定になっている', nf: 'フレンドではない', deny: '断られた', busy: '相手は今入れない場所にいる', end: 'そのランは終わった', guide: '相手は手引きの途中' };
-    if (why === 'ver') return w === 'you' ? '版が違う。ページを読み込み直してください' : w === 'me' ? '版が違う。相手のページが古い' : '版が違う。両方のページを読み込み直してください';
+    if (why === 'ver') return w === 'you' ? '版が違う・こちらが古い' : w === 'me' ? '版が違う・相手が古い' : '版が違う';
     return T[why] || String(why || '接続できなかった');
   };
   // this page's station (net.js): its address is the friend code (friends.js), the room's code of a test (?room=X&host=1) or the one the

@@ -164,9 +164,12 @@
   };
 
   // ---------------- the line under the weapon's name, always there ----------------
-  let el = null, key = '';
+  let el = null, key = '', brks = '';
   DU.hud = function () {
     const p = P(); if (!p || !p.weapons || !G.ui || !G.ui.el || !G.ui.el.wName) return;
+    // (one broken or mended, in the hand or not: the weapons' place tells it)
+    const bs = p.weapons.map((x) => (W.broken(x) ? 1 : 0)).join('') + (p.melee && W.broken(p.melee) ? 'm' : '');
+    if (bs !== brks) { brks = bs; G.ui.refreshWeapon(); }
     const w = p.meleeMode ? p.melee : p.weapon, on = DU.wears(w), n = on ? W.durInfo(w) : null, k = on ? `${Math.round(n.k * 200)}|${n.col}|${n.broken ? 2 : n.blink ? 1 : 0}` : '';
     if (!el || !el.isConnected) { el = document.createElement('div'); el.id = 'arm-dur'; el.innerHTML = '<span class="ad-f"></span>'; G.ui.el.wName.after(el); key = null; }
     if (k === key) return; key = k;

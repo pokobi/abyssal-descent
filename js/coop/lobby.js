@@ -208,7 +208,7 @@
   const NEXT = [
     [/見つからない/, ['相手がゲームを開いているか確認', '相手が開いてから一覧で再試行']],
     [/満員/, [`最大${K.MAX}人。誰かが抜けるのを待つ`]],
-    [/相手のページが古い/, ['相手にページを読み込み直してもらう']],
+    [/相手(のページ)?が古い/, ['相手にページを読み込み直してもらう']],
     [/版が違う/, ['読み込み直して同じ版にする'], 'reload'],
     [/ネットワーク/, ['ネットワークの接続を確認', '広告ブロックなどの拡張機能を確認'], 'reload'],
     [/応答/, ['しばらく待って再試行', 'どちらかが別の回線で試す']],
@@ -218,8 +218,8 @@
   UI.fail = function (msg) {
     const cp = $('.lb-cp'); if (!cp) return;
     // (the PC's own look: the reason alone, and under it only what neither it nor the button says)
-    const nu = !!K.NuRoom, both = /両方のページ/.test(msg), n = NEXT.find((r) => r[0].test(msg));
-    let next = n ? n[1] : ['しばらく待って再試行'];
+    const nu = !!K.NuRoom, both = /両方のページ|^版が違う$/.test(msg), n = NEXT.find((r) => r[0].test(msg));
+    let next = n ? n[1] : ['しばらく待って再試行']; if (both) next = next.concat('相手のページも読み込み直してもらう'); // (a host of an older build still sends the long wording)
     if (nu && n && n[2] === 'reload') { if (/^版が違う/.test(msg)) { msg = '版が違う'; next = both ? ['相手のページも読み込み直してもらう'] : []; } else next = ['回線を確認', '広告ブロックなどの拡張機能を確認']; }
     clearInterval(depT); if (UI.departEl) { UI.departEl._live = false; UI.departEl.classList.remove('show', 'on'); }
     K.lobbyEl.style.display = ''; K.lobbyEl.classList.remove('leave');

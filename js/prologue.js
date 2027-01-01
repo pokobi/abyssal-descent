@@ -17,7 +17,6 @@
     foeDmg: 0.45,           // a foe's blow here, to what it is in a run
     floor: 0.2,             // the health a blow leaves you, of the most
     lost: 26,               // seconds without seeing or hitting a foe that is far off, before it is let go
-    keySkip: 'KeyH',
     idle: 9,                // seconds of standing about before the way on is lit
   });
   const root = document.documentElement, phone = () => root.classList.contains('m');
@@ -222,6 +221,8 @@
 
   // ---------------- to pass over it: a key held ----------------
   let sk = null, skT = 0, skTouch = false;
+  // (a key nothing is set on, whatever the keys are set to: H is the ping's)
+  const skipKey = PR.skipKey = () => { const used = new Set(Object.values(G.BIND).flat()); return ['KeyK', 'KeyL', 'KeyP', 'KeyO', 'KeyJ', 'KeyI', 'KeyH'].find((c) => !used.has(c)) || 'KeyK'; };
   function skipBar() {
     if (sk) return sk; const d = document.createElement('div'); d.id = 'pr-skip';
     d.innerHTML = '<span class="pr-k"></span><b>飛ばす</b><s><u></u></s>'; el('app').appendChild(d);
@@ -230,10 +231,10 @@
     return (sk = { d, k: d.firstChild, u: d.querySelector('u'), on: false, w: -1 });
   }
   function skipTick(dt) {
-    const s = skipBar(), held = (skTouch || !!I.keys[CFG.keySkip]) && !leaving && GM().state === 'playing' && !ending;
+    const s = skipBar(), held = (skTouch || !!I.keys[skipKey()]) && !leaving && GM().state === 'playing' && !ending;
     skT = held ? skT + dt : Math.max(0, skT - dt * 3);
     const show = !leaving && !ending && (skT > 0 || (sc < 2 && GM().time - t0 < CFG.skipSay && GM().time - t0 > 1)) && GM().state === 'playing';
-    if (show !== s.on) { s.on = show; if (show) s.k.innerHTML = phone() ? '<small>長押し</small>' : `<small>長押し</small><kbd>${CFG.keySkip.replace('Key', '')}</kbd>`; s.d.classList.toggle('on', show); }
+    if (show !== s.on) { s.on = show; if (show) s.k.innerHTML = phone() ? '<small>長押し</small>' : `<small>長押し</small><kbd>${skipKey().replace('Key', '')}</kbd>`; s.d.classList.toggle('on', show); }
     const k = Math.round(Math.min(1, skT / CFG.skipHold) * 50) / 50; if (k !== s.w) { s.w = k; s.u.style.transform = `scaleX(${k})`; }
     if (skT >= CFG.skipHold) { skT = 0; PR.skip(); }
   }

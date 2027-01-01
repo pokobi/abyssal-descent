@@ -1263,7 +1263,7 @@
       // (while it cannot see you - you are unseen, or it is blinded - it never faces where you really are: it looks the way it wanders,
       // and where it stops it turns its head left and right. A blow already begun, a shot it goes to look into, and fear keep their own facing)
       const seek = blind && !this.attackState && !probe && !(st.fear > 0);
-      const faceT = !seek && (this.attackState || distH < 12 || def.ai === 'ranged');
+      const faceT = !seek && (this.attackState || (!(this._sky > 0) && (distH < 12 || def.ai === 'ranged'))); // (up after one in the air it looks where it flies: skyhunt.js)
       const wantYaw = seek ? Math.atan2(Math.cos(this.wanderA || 0), Math.sin(this.wanderA || 0)) + (this.wanderT <= 0.9 ? Math.sin(G.game.time * 5 + (this.wanderA || 0)) * 0.9 : 0)
         : faceT && !(st.fear > 0) ? Math.atan2(toT.x, toT.z) : (mx || mz) ? Math.atan2(mx, mz) : this.yaw;
       if (!(st.stun > 0 || st.frozen > 0) && !(this.attackState && this.attackState.lockYaw)) this.yaw += U.wrapAngle(wantYaw - this.yaw) * per144(Math.min(1, H144 * (this.big ? 4 : 8)), dt);
@@ -1504,11 +1504,11 @@
             const want = tgt.eye.clone().sub(c); if (want.dot(A.dir) > 0) A.dir.lerp(want.normalize(), Math.min(1, SW.turn * dt)).normalize();
           }
           this.atk = 1;
-          this.pos.addScaledVector(A.dir, SW.speed * dt);
+          this.pos.addScaledVector(A.dir, (this._sky > 0 ? E.skyDive(this, A.t - A.wind) : SW.speed) * dt);
           if (!A.hit && this.centerPos().distanceTo(tgt.eye) < 1.3 && E.reaches(this, tgt)) { A.hit = true; hitPlayer(this.dmg); }
           const wall = this.hitWallFlag && A.t - A.wind > 0.08;
           if (A.t - A.wind > SW.dur || A.hit && A.t - A.wind > 0.3 || (A.groundT || 0) > 0.15 || wall) {
-            end(); this.alt = U.rand(3, 5);
+            const air = this._sky > 0, d = A.dir; end(); if (air) E.skyOut(this, d); else this.alt = U.rand(3, 5);
             if (A.hit) this.swoopMiss = 0; else if ((this.swoopMiss = (this.swoopMiss || 0) + 1) >= 2) { this.swoopMiss = 0; this.repoT = SW.repo * 1.6; } else if (wall) this.repoT = SW.repo;
           }
           return { x: 0, z: 0, speed: 0, fly: true };

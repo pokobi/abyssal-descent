@@ -2277,7 +2277,7 @@
       const cands = open.filter((b) => b.rarity === rar);
       if (!cands.length) continue;
       // prefer mechanics over plain stats a bit
-      const b = U.weighted(cands, (b) => (b.skill ? 3 : b.cat === 'stat' ? 0.7 : 1.2) * (G.Classes ? G.Classes.boonW(b) : 1), r); // (boons that suit the class: x1.3 - x2)
+      const b = U.weighted(cands, (b) => (b.skill ? 5 : b.cat === 'stat' ? 0.7 : 1.2) * (G.Classes ? G.Classes.boonW(b) : 1), r); // (boons that suit the class: x1.3 - x2)
       out.push(b);
     }
     // keep survivability on the table: most offers include at least one defence boon

@@ -366,7 +366,7 @@
   }
   // (its key once more: over at once, as when its time is up; its cooldown runs from there)
   PA.stop = () => { if (!PA.bombing() || B.el < BR.stop) return false; B.t = 0; return true; };
-  { const k0 = A.key; A.key = function (sk) { if (sk && sk.id === UL && PA.bombing()) { PA.stop(); return; } return k0.apply(this, arguments); }; }
+  if (G.SkillCast) G.SkillCast.T[UL] = { k: 'finish', on: () => PA.bombing() && B.t > 0, rest: () => (B ? B.t : 0), end: () => PA.stop() };
   // (the trigger of the gun in hand is the rockets' while there are any: as 連続射撃's is - weapons.js W.rapidLeft, W.rapidRun)
   { const W = G.weapons, l0 = W.rapidLeft, r0 = W.rapidRun, pod = { n: 0, max: 0, pod: true };
     W.rapidLeft = function () { const p = P(); if (p && armed() && p.weapon && !p.meleeMode) { pod.n = B.n; pod.max = B.max; return pod; } return l0.apply(W, arguments); };

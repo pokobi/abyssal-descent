@@ -506,7 +506,7 @@
   };
   add('m_myth', '疾風の理', '🍃', 'mythic', 'mobility', 'スキルとグラップルのクールタイムの減る速さがスプリント中は+50%・スライディング中とグラップル中は+100%。', { hooks: {
     tick(dt) { const g = P.grapple && P.grapple.state && P.grapple.state !== 'none'; const k = P.sliding || g ? 1 : P.sprinting ? 0.5 : 0; if (!k) return;
-      for (const sk of P.skills) if (sk && !(sk.def && sk.def.ult) && sk.cd > 0) sk.cd = Math.max(0, sk.cd - dt * k);
+      for (const sk of P.skills) if (sk && !(sk.def && sk.def.ult) && sk.cd > 0 && !(G.abilities.lasting(sk) > 0)) sk.cd = Math.max(0, sk.cd - dt * k);
       if (P.grappleCd > 0) P.grappleCd = Math.max(0, P.grappleCd - dt * k); } } });
   add('x_myth', '元素の王', '🌐', 'mythic', 'attr', '全ての属性反応のダメージ+60%。反応発生時、その反応の属性を持つスキルのクールタイム-1秒。', { mods: { reactDmg: 0.6, reactAmp: 0.6 } });
   // (its body is kept here, not in the buff's state, which is written into the save: data_buffs h_focus)

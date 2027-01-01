@@ -256,10 +256,8 @@ html:not(.m) #inv-ui .iv-stp .sg .gx { margin: 0 calc(4*var(--u)) 0 calc(2*var(-
 #inv-ui .iv-wh .wnm > b { font: inherit; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 #inv-ui .iv-wbox.empty .wnm { font: 500 var(--f16)/calc(32*var(--u)) var(--nu); letter-spacing: 0; color: var(--ash); }
 #inv-ui .ib-e { flex: none; width: calc(18*var(--u)); height: calc(18*var(--u)); }
-#inv-ui .iv-wbox > .ib-line { position: absolute; left: 0; right: 0; bottom: calc(113*var(--u)); height: calc(50*var(--u)); border-bottom: max(1px, calc(2*var(--u))) solid #A9A297; }
-#inv-ui .iv-wbox > .ib-line::before { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(150,144,132,.22), rgba(150,144,132,0)); -webkit-mask: linear-gradient(90deg, #000 40%, transparent 96%); mask: linear-gradient(90deg, #000 40%, transparent 96%); }
-#inv-ui .iv-wbox.ib-now > .ib-line { border-color: var(--bone); }
-#inv-ui .iv-wbox.ib-now > .ib-line::before { background: linear-gradient(0deg, rgba(200,192,176,.3), rgba(150,144,132,0)); }
+#inv-ui .iv-wbox > .ib-line { position: absolute; left: 0; right: 0; bottom: calc(113*var(--u)); height: calc(50*var(--u)); border-bottom: max(2px, calc(3*var(--u))) solid var(--rc, #A9A297); }
+#inv-ui .iv-wbox > .ib-line::before { content: ""; position: absolute; inset: 0; top: calc(-38*var(--u)); background: linear-gradient(0deg, rgba(var(--rg, 150,144,132),.5), rgba(var(--rg, 150,144,132),.16) 55%, rgba(var(--rg, 150,144,132),0)); }
 #inv-ui .iv-wbox.empty > .ib-line { border-color: var(--cell); border-bottom-width: 1px; }
 #inv-ui .iv-wbox.empty > .ib-line::before { opacity: .4; }
 #inv-ui .iv-wbox > .ib-lamp { bottom: calc(113*var(--u)); height: calc(84*var(--u)); }

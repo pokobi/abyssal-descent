@@ -521,7 +521,7 @@
     if (hop && ((hop.t -= dt) <= 0 || p.dead)) hop = null; if (hop) cd = Math.max(cd, hop.cd);
     const rel = Math.max(best ? best.n.rel : 0, hop ? hop.rel : 0) + (shelter ? 0.2 : 0);
     if (rel > 0) { const T = p.temps.get('en_supply'); if (!T || T.en !== rel) { C.temp('en_supply', 1, { reloadSpeed: rel }, EN.BY.supply.icon, '補給機'); const q = p.temps.get('en_supply'); if (q) { q.en = rel; q.aura = 1; } } else T.t = 1; supOn = true; } else if (supOn) { supOn = false; C.untemp('en_supply'); }
-    if (cd > 0) for (const sk of p.skills) if (sk && sk.cd > 0) sk.cd = Math.max(0.0001, sk.cd - dt * cd);
+    if (cd > 0) for (const sk of p.skills) if (sk && sk.cd > 0 && !(A.lasting(sk) > 0)) sk.cd = Math.max(0.0001, sk.cd - dt * cd);
   }
 
   // ---- ジャンプ台 ----

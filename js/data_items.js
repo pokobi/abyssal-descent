@@ -164,7 +164,7 @@
     ['sk_net', '投網', '🥅', 'uncommon', 2800, 12, '照準地点へ半径3mの網を投げて敵を2秒足止め。飛行中の敵は落下。ボスと強敵は足止めの代わりに動きが30%遅くなる。', { r: 3, dur: 2, dmg: 41 }],
     ['sk_rail', 'レールガン', '🪡', 'legendary', 5100, 14, '射程80mの鉄弾を放ち、一直線の敵を全て貫く。', { dmg: 224 }],
     // (空挺兵's: js/para.js. n: how many it looses, per: at most at one foe)
-    ['sk_missile', '誘導ミサイル', '🚀', 'uncommon', 2600, 10, '押している間に捉えた敵を最大6体まで狙い、離すと誘導ミサイルを6発撃つ。1体に2発まで。1発135.3ダメージ。', { n: 6, per: 2, range: 40, dmg: 135.3 }],
+    ['sk_missile', '誘導ミサイル', '🚀', 'uncommon', 2600, 10, '長押しで円の中の敵を最大6体までロックオンし、離すと誘導ミサイルを6発撃つ。1体に2発まで。1発135.3ダメージ。', { n: 6, per: 2, range: 40, dmg: 135.3 }],
   ];
   G.SKILLS = SK.map(([id, name, icon, rarity, price, cd, desc, p]) => ({ id, name, icon, rarity, price, cd, desc, p, kind: 'skill' }));
   // (own: a class's alone - no stand, shop or stone has it)

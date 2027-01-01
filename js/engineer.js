@@ -157,7 +157,7 @@
     if (k.len) {
       const q = lay(id, c, yaw); c.copy(q.at); o.len = q.len; if (!q.ok) o.ok = false;
     } else if (o.ok && !room(k, c)) o.ok = false;
-    const same = list.filter((m) => m.own && (m.k === 'gun') === (id === 'gun')), out = same.slice(0, Math.max(0, same.length + 1 - (id === 'gun' ? EN.guns() : EN.slots())));
+    const same = list.filter((m) => m.own && (m.k === 'gun') === (id === 'gun')), out = same.slice(0, Math.max(0, same.length + 1 - (id === 'gun' ? EN.guns() : EN.slots()))); o.out = out;
     if (o.ok) for (const m of list) if (!m.foe && !out.includes(m) && Math.abs(m.pos.y - c.y) < 1.5 && !(k.len && band(m)) && (k.len ? distTo({ k: id, pos: c, yaw, len: o.len }, m.pos) : distTo(m, c)) < k.r + EN.BY[m.k].r) o.ok = false;
     if (o.ok && (w.interactables || []).some((q) => q.pos && !q.used && Math.abs(q.pos.y - c.y) < 2.5 && Math.hypot(q.pos.x - c.x, q.pos.z - c.z) < (k.len ? 0.7 : 1.2))) o.ok = false;
     const n = { k: id, pos: c, yaw, len: o.len }; if (o.ok && (atExit(n, 2) || beltAt(c, k.len ? 0.1 : k.r) || footing(n, k.r) === false)) o.ok = false;
@@ -676,6 +676,8 @@
   function way(id) {
     if (TK[id]) return TK[id];
     const T = (TK[id] = { k: 'place', press: true, turn: 'free', pose: 'en_aim', face: () => ({ icon: EN.BY[id].icon, name: EN.BY[id].name }), say: '場所と向きを指定',
+      // (as many stand as may: which one is taken up for it, said for as long as the place is being chosen)
+      warn: true, tally: () => { const q = T.last && T.last.out; return q && q.length ? `設置上限　一番古い${EN.nameOf(q[0])}を回収` : ''; },
       spot: (sk, s) => {
         const o = EN.spot(id, s ? s.rot : 0), k = EN.BY[id], c = o.at;
         if (k.len && !o.fuse) { const q = { x: Math.cos(o.yaw), z: -Math.sin(o.yaw) }, h = o.len / 2; o.loops = [{ pts: [[c.x - q.x * h, c.z - q.z * h], [c.x, c.z], [c.x + q.x * h, c.z + q.z * h]], y: c.y, fade: 0, w: 0.12 }]; }
@@ -746,7 +748,7 @@
   EN.prompt = function (best, I2) {
     const m = best.m, p = P(), k = EN.BY[m.k], c = EN.upCost(m), hp = Math.ceil(m.hp), low = p.crouching, back = backOf(m); seenT = now();
     const what = m.up >= 2 ? '改造は最大' : `改造 ${m.up}/2`, rows = low ? [] : EN.rows(m), fix = m.up < 2 && hp < m.max && m.k !== 'wall' && m.f !== 'wall';
-    G.ui.showInteract({ key: `en${m.id}:${m.up}:${Math.round(hp / 5)}:${low ? 1 : 0}:${EN.scrap() >= c ? 1 : 0}:${back}:${fix ? 1 : 0}:${rows.map((r) => r[1] + '>' + r[2]).join()}`, icon: k.icon, name: EN.nameOf(m), rc: '#d8893a', cat: `HP ${hp}/${m.max}・${what}`, desc: !low && m.f ? EN.FUSED[m.k + '+' + m.f] : '', stats: rowHTML(rows), note: low ? '' : `${fix ? '改造でHP25%回復<br>' : ''}しゃがんで長押しで回収（スクラップ+${back}）`,
+    G.ui.showInteract({ key: `en${m.id}:${m.up}:${Math.round(hp / 5)}:${low ? 1 : 0}:${EN.scrap() >= c ? 1 : 0}:${back}:${fix ? 1 : 0}:${rows.map((r) => r[1] + '>' + r[2]).join()}`, icon: k.icon, name: EN.nameOf(m), rc: '#34c07c', cat: `HP ${hp}/${m.max}・${what}`, desc: !low && m.f ? EN.FUSED[m.k + '+' + m.f] : '', stats: rowHTML(rows), note: low ? '' : `${fix ? '改造でHP25%回復<br>' : ''}しゃがんで長押しで回収（スクラップ+${back}）`,
       action: low ? '長押しで回収' : m.up < 2 ? `改造（スクラップ${c}）` : null });
     const at = performance.now();
     if (low) {

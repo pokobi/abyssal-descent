@@ -16,7 +16,7 @@
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, k) => a + (b - a) * k, ease = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
   // k: how much larger the body; in / out: the climb in, and the machine folding away (s). gap: between two rounds. spread: rad. slam: the arm
   // up, the blow, the arm free again (s); fwd: how far ahead it lands. flame / pod / boom: 火炎放射器, ミサイルポッド, 突撃自爆. auto: 自動操縦
-  const N = (ER.N = { k: 1.3, in: 0.85, out: 0.45, gap: 0.1, range: 80, spread: 0.011, slam: { hit: 0.34, free: 0.95, fwd: 2.3 }, twin: 1.5, plate: 1.5, arm: 1.4,
+  const N = (ER.N = { k: 1.3, in: 0.85, out: 0.45, gap: 0.1, range: 80, spread: 0.011, head: 1.8, slam: { hit: 0.34, free: 0.95, fwd: 2.3 }, twin: 1.5, plate: 1.5, arm: 1.4,
     flame: { r: 6, k: 0.4, cos: 0.62 }, pod: { every: 2, n: 4, k: 4, r: 2, range: 30 }, boom: { r: 8, k: 4 }, heal: 0.3, field: 15, auto: { t: 8, v: 4.2, near: 6, range: 45 } });
   let R = null, BOT = null, HOLD = false, outT = 9, seq = 0, said = null;
   ER.cur = () => R; ER.bot = () => BOT;
@@ -89,18 +89,18 @@
   // from where its rounds are seen to come: the end of the barrels as drawn
   function muzzle(side) {
     const me = P(); if (G.avatar.tpK > 0.3 && mine && mine.root.visible && mine.root.parent) { const q = (side < 0 && mine.J.muz2) || mine.J.muz; return q.getWorldPosition(V()); }
-    G.camera.updateMatrixWorld(); return G.camera.localToWorld(side < 0 ? V(-0.36, 0.2, -1.35) : V(0.4, -0.3, -1.45));
+    G.camera.updateMatrixWorld(); return G.camera.localToWorld(side < 0 ? V(-0.36, 0.2, -1.5) : V(0.4, -0.3, -1.62));
   }
   // one round along d from o: whom it meets, else the wall. by: whose picture (the muzzle)
   function round(o, d, muz, r) {
     const c = C(), w = G.world, h = w.raycast(o, d, N.range), lim = h ? h.t : N.range, e = G.enemies.raycastAll(o, d, lim, null, 0.12)[0], t = e ? e.t : lim, at = o.clone().addScaledVector(d, t);
     if (e) {
-      const info = { src: 'skill', ult: true, sk: UL, pos: at.clone(), dir: d.clone(), knock: 0.6 }; if (r.m.x_burn) info.burn = true;
-      c.damageEnemy(e.e, r.gun, info); G.fx.sparks(at, d.clone().negate(), 4, 0xffc070, 5);
+      const info = { src: 'skill', ult: true, sk: UL, pos: at.clone(), dir: d.clone(), knock: 0.6, head: e.part === 'head', part: e.part, headMul: N.head + ((P().stats || {}).headMul || 0) }; if (r.m.x_burn) info.burn = true;
+      c.damageEnemy(e.e, r.gun, info); G.fx.sparks(at, d.clone().negate(), 9, 0xffc070, 7);
     } else if (h) {
       if (h.c && h.c.dest) c.damageDestructible(h.c.dest, r.gun, h.point); if (h.c && h.c.gim && G.Gim) G.Gim.hit(h.c.gim, r.gun, 'bullet', h.point, d);
       for (const b of G.bosses.all()) if (b.onWorldHit) b.onWorldHit(h);
-      if (!(G.Water && G.Water.shot(h.point))) { const metal = h.c && h.c.surf === 'metal'; if (metal) G.fx.sparks(h.point, h.normal, 6, 0xffd090, 6); else G.fx.dust(h.point, h.normal, 0x8a8070, 3); G.fx.decal(h.point, h.normal, metal ? 'holeM' : 'hole', 0.2); if (Math.random() < 0.4) G.sfx.impact(h.point, h.c && h.c.surf); }
+      if (!(G.Water && G.Water.shot(h.point))) { const metal = h.c && h.c.surf === 'metal'; if (metal) G.fx.sparks(h.point, h.normal, 12, 0xffd090, 8); else { G.fx.dust(h.point, h.normal, 0x8a8070, 7); G.fx.sparks(h.point, h.normal, 4, 0xffb060, 6); } G.fx.decal(h.point, h.normal, metal ? 'holeM' : 'hole', 0.36); if (Math.random() < 0.4) G.sfx.impact(h.point, h.c && h.c.surf); }
       if (r.m.x_burn && Math.random() < 0.4) G.fx.flameLick(h.point.x, h.point.y, h.point.z, 0.7);
     }
     if (G.Strata.doors.length) for (const [dr] of G.Strata.doorsOnRay(o, d, t)) G.Strata.hitDoor(dr, r.gun, 'bullet');
@@ -108,20 +108,20 @@
   }
   // (drawn on each page from what it knows of the machine: never sent, ten a second)
   function shotFx(muz, at, hot) {
-    G.fx.tracer(muz, at, hot ? 0xff8a3a : 0xffd080, 0.03, 0.06); G.fx.flash(muz, 0xffb060, 16, 0.05, 7);
-    const d = at.clone().sub(muz).normalize(); for (let i = 0; i < 2; i++) G.fx.add.spawn(muz.x, muz.y, muz.z, d.x * 3, d.y * 3, d.z * 3, 0.05, 0.22, 0.1, 2.4, 1.5, 0.7, 1, 0, 0);
+    G.fx.tracer(muz, at, hot ? 0xff7a2a : 0xffb050, 0.065, 0.075); G.fx.tracer(muz, at, 0xfff0d0, 0.022, 0.06); G.fx.flash(muz, 0xffa048, 34, 0.06, 11); if (Math.random() < 0.34) G.fx.smoke(muz, 1, 0.35);
+    const d = at.clone().sub(muz).normalize(); for (let i = 0; i < 4; i++) G.fx.add.spawn(muz.x + d.x * i * 0.09, muz.y + d.y * i * 0.09, muz.z + d.z * i * 0.09, d.x * 5, d.y * 5, d.z * 5, 0.06, 0.34 - i * 0.05, 0.12, 2.4, 1.5, 0.7, 1, 0, 0);
   }
   const jit = (d, k) => { const a = Math.random() * TAU, q = Math.sqrt(Math.random()) * k, s = Math.abs(d.y) < 0.99 ? V(0, 1, 0).cross(d).normalize() : V(1, 0, 0), u = d.clone().cross(s); return d.clone().addScaledVector(s, Math.cos(a) * q).addScaledVector(u, Math.sin(a) * q).normalize(); };
   function gunTick(dt) {
     const r = R, me = P(), on = r.in <= 0 && I.mouse[0] && !HOLD;
     r.gcd -= dt; r.fire = on ? 0.16 : Math.max(0, r.fire - dt);
-    if (!on) { r.gcd = Math.max(0, r.gcd); return; }
+    if (!on) { r.gcd = Math.max(0, r.gcd); if (r.loud && r.fire <= 0) { r.loud = false; snd('rest'); } return; }
     if (G.game.search) G.game.cancelSearch();
     let k = 0;
     while (r.gcd <= 0 && k++ < 4) {
       r.gcd += N.gap; r.n++; const side = r.m.x_twin && r.n % 2 ? -1 : 1, mz = muzzle(side), eye = G.camera.position.clone(), f = me.look ? me.look() : me.forward();
       plain(() => round(eye, jit(f, N.spread), mz, r));
-      G.sfx.gun('lmg', { id: UL, vol: 0.8 }); r.kick = 1; r.side = side; me.lastShotT = now(); me.addShake(0.035);
+      if (!r.loud) { r.loud = true; snd('spin'); } snd('shot'); r.kick = 1; r.side = side; me.lastShotT = now(); me.addShake(0.05);
       if (G.fx.casing) { const rt = right(me.yaw), q = G.camera.position.clone().addScaledVector(rt, side * 0.55).add(V(0, -0.45, 0)).addScaledVector(f, 0.5); G.fx.casing(q, rt.multiplyScalar(side * (1.6 + Math.random())).add(V(0, 1.6 + Math.random(), 0)).add(me.vel), 'rifle'); }
     }
   }
@@ -196,7 +196,7 @@
       const q = e.centerPos().sub(eye), d = Math.hypot(q.x, q.z), yw = Math.atan2(-q.x, -q.z); let dy = (yw - b.yaw) % TAU; if (dy > Math.PI) dy -= TAU; else if (dy < -Math.PI) dy += TAU;
       b.yaw += clamp(dy, -6 * dt, 6 * dt); b.pitch = U.damp(b.pitch, Math.atan2(q.y, d), 10, dt); const f = V(-Math.sin(b.yaw), 0, -Math.cos(b.yaw)), reach = d - (e.radius || 0.5);
       if (Math.abs(dy) < 0.35) {
-        if (b.gcd <= 0) { b.gcd = Math.max(b.gcd + N.gap, 0); b.n++; b.fire = 0.16; const D = q.clone().normalize(), mz = botMuzzle(b); plain(() => round(eye, jit(D, N.spread * 1.6), mz, b.r)); G.sfx.gun('lmg', { pos: mz, vol: 0.7 }); }
+        if (b.gcd <= 0) { b.gcd = Math.max(b.gcd + N.gap, 0); b.n++; b.fire = 0.16; const D = q.clone().normalize(), mz = botMuzzle(b); plain(() => round(eye, jit(D, N.spread * 1.6), mz, b.r)); snd('shot', mz, 0.85); }
         if (b.st < 0 && reach < N.slam.fwd + b.r.r * 0.6) { b.st = 0; b.hit = false; b.slams++; snd('wind', b.pos.clone()); }
       }
       if (reach > 2.6 && b.st < 0) {
@@ -226,7 +226,7 @@
       else {
         if (r.in > 0) { r.in -= dt; if (r.in <= 0) { snd('ready'); own(() => { if (r.m.x_field && G.Engineer && G.Engineer.upgradeNear) G.Engineer.upgradeNear(me.pos, N.field); }); } }
         else r.t -= dt;
-        r.jolt = Math.max(0, r.jolt - dt * 3); r.kick = Math.max(0, (r.kick || 0) - dt * 11); r.spin += dt * (r.fire > 0 ? 26 : 0);
+        r.jolt = Math.max(0, r.jolt - dt * 3); r.kick = Math.max(0, (r.kick || 0) - dt * 11); r.spin += dt * (r.fire > 0 ? 21 : 0);
         // (it is their time that the buff's sign counts)
         gunTick(dt); slamTick(dt); if (r.in <= 0) own(() => pods(r, me.chestPos(), me.yaw, dt));
         const sp = me.speedH || 0, w0 = r.walk; if (me.grounded && sp > 0.6) r.walk += dt * (0.9 + sp * 0.2) * Math.PI; if (Math.floor(w0 / Math.PI) !== Math.floor(r.walk / Math.PI)) step(me.pos, sp);
@@ -236,7 +236,7 @@
       }
     }
     botTick(dt); outT += dt;
-    if (BOT) { const b = BOT; b.r.spin += dt * (b.fire > 0 ? 26 : 0); alone('me', b.pos, b.yaw, { pitch: b.pitch, sp: b.sp, fire: b.fire > 0, slams: b.slams, spin: b.r.spin, hp: 1, twin: !!b.r.m.x_twin, pod: !!b.r.m.x_pod }, dt); }
+    if (BOT) { const b = BOT; b.r.spin += dt * (b.fire > 0 ? 21 : 0); alone('me', b.pos, b.yaw, { pitch: b.pitch, sp: b.sp, fire: b.fire > 0, slams: b.slams, spin: b.r.spin, hp: 1, twin: !!b.r.m.x_twin, pod: !!b.r.m.x_pod }, dt); }
     for (const [id, m] of figs) if (id !== 'me' && now() - m.seen > 0.6) drop(id);
     ER.hud();
   };
@@ -313,9 +313,12 @@
     // an upper arm (both sides alike)
     put('upper', { paint: [bx(0.13, 0.3, 0.14, 0.03, 0, -0.17, 0)], iron: [drum(0.085, 0.16, 0, 0, 0, 'x', 24), drum(0.065, 0.15, 0, -0.35, 0, 'x', 22)], steel: [drum(0.04, 0.18, 0, 0, 0, 'x', 14), drum(0.03, 0.17, 0, -0.35, 0, 'x', 12)], rod: [rod([0, -0.04, -0.1], [0, -0.32, -0.08], 0.014)], rubber: [drum(0.024, 0.15, 0, -0.11, -0.095, [-0.06, 0, 0], 14)] });
     // the gun's forearm: the bore along +z. The barrels turn (a joint of their own)
-    put('gun', { paint: [bx(0.15, 0.16, 0.26, 0.03, 0, 0, 0.1)], iron: [drum(0.082, 0.2, 0, 0, 0.29, 'z', 28), bx(0.1, 0.1, 0.14, 0.02, 0, 0, -0.06), bx(0.05, 0.05, 0.3, 0.012, 0, 0.1, 0.2)], paintDk: [bx(0.13, 0.19, 0.2, 0.02, -0.14, -0.05, 0.09)], brass: Array.from({ length: 7 }, (_, i) => drum(0.011, 0.07, -0.085 - i * 0.004 + 0.02, 0.055 - Math.abs(i - 3) * 0.004, 0.03 + i * 0.024, 'x', 8)), steel: bolts([[0.077, 0.05, 0.02], [0.077, -0.05, 0.02], [0.077, 0.05, 0.18], [0.077, -0.05, 0.18]], 0.012, 'x').concat([drum(0.088, 0.02, 0, 0, 0.2, 'z', 28), drum(0.088, 0.02, 0, 0, 0.38, 'z', 28)]) });
-    const br = []; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; br.push(rod([Math.cos(a) * 0.043, Math.sin(a) * 0.043, 0], [Math.cos(a) * 0.043, Math.sin(a) * 0.043, 0.46], 0.0145, 12)); }
-    put('barrels', { steel: br, iron: [drum(0.066, 0.025, 0, 0, 0.12, 'z', 24), drum(0.066, 0.03, 0, 0, 0.33, 'z', 24), drum(0.02, 0.4, 0, 0, 0.2, 'z', 10)] });
+    // (a cannon, not a toy of thin pipes: three thick bores in a cooling jacket, each with its own brake, and a belt of long rounds)
+    put('gun', { paint: [bx(0.19, 0.2, 0.3, 0.03, 0, 0, 0.08)], iron: [drum(0.094, 0.26, 0, 0, 0.31, 'z', 32), bx(0.13, 0.13, 0.16, 0.022, 0, 0, -0.1), bx(0.07, 0.06, 0.36, 0.014, 0, 0.125, 0.2), rod([0.075, -0.1, 0.0], [0.075, -0.1, 0.42], 0.02, 14), rod([-0.075, -0.1, 0.0], [-0.075, -0.1, 0.42], 0.02, 14)], paintDk: [bx(0.18, 0.25, 0.27, 0.022, -0.185, -0.06, 0.07)],
+      brass: Array.from({ length: 7 }, (_, i) => drum(0.016, 0.1, -0.09 - i * 0.004 + 0.01, 0.085 - Math.abs(i - 3) * 0.005, -0.03 + i * 0.036, 'x', 10)), rod: [rod([0.075, -0.1, 0.4], [0.075, -0.1, 0.5], 0.011, 10), rod([-0.075, -0.1, 0.4], [-0.075, -0.1, 0.5], 0.011, 10)],
+      steel: bolts([[0.097, 0.065, -0.02], [0.097, -0.065, -0.02], [0.097, 0.065, 0.18], [0.097, -0.065, 0.18]], 0.015, 'x').concat([0.2, 0.26, 0.32, 0.38, 0.44].map((z) => drum(0.103, 0.022, 0, 0, z, 'z', 32))) });
+    const br = [], brk = []; for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + 0.5, x = Math.cos(a) * 0.045, y = Math.sin(a) * 0.045; br.push(rod([x, y, 0], [x, y, 0.62], 0.0225, 18)); brk.push(drum(0.034, 0.05, x, y, 0.55, 'z', 20), drum(0.034, 0.05, x, y, 0.625, 'z', 20), drum(0.027, 0.03, x, y, 0.59, 'z', 18)); }
+    put('barrels', { steel: br, iron: brk.concat([drum(0.083, 0.035, 0, 0, 0.17, 'z', 28), drum(0.083, 0.04, 0, 0, 0.4, 'z', 28), drum(0.024, 0.5, 0, 0, 0.25, 'z', 12)]) });
     // the other forearm: a pile of a fist, two jaws at its end
     put('fist', { paint: [bx(0.17, 0.18, 0.3, 0.035, 0, 0, 0.14)], iron: [drum(0.1, 0.09, 0, 0, 0.32, 'z', 28), bx(0.1, 0.1, 0.12, 0.02, 0, 0, -0.05)], paintDk: [bx(0.2, 0.05, 0.22, 0.014, 0, 0.1, 0.14)], steel: [drum(0.106, 0.022, 0, 0, 0.285, 'z', 28)].concat(bolts([[0.087, 0.05, 0.06], [0.087, -0.05, 0.06], [0.087, 0.05, 0.22], [0.087, -0.05, 0.22]], 0.013, 'x')), rod: mir((s) => [rod([s * 0.06, -0.1, 0.02], [s * 0.05, -0.095, 0.3], 0.013)]), rubber: mir((s) => [drum(0.022, 0.15, s * 0.06, -0.1, 0.1, 'z', 12)]) });
     put('jaw', { iron: [plate([[-0.05, 0.0], [0.05, 0.0], [0.06, 0.1], [0.05, 0.2], [0.01, 0.26], [-0.035, 0.25], [-0.01, 0.17], [-0.02, 0.09]], 0.14, 0.016, 0, 0, 0, [Math.PI / 2, 0, Math.PI / 2])], steel: [drum(0.026, 0.17, 0, 0, 0.01, 'x', 12)].concat([0.1, 0.14, 0.18].map((z) => bx(0.12, 0.018, 0.018, 0.003, 0, -0.018, z, [Math.PI / 4, 0, 0]))) });
@@ -335,9 +338,9 @@
     mats(); const root = new THREE.Group(), J = {}, HY = 0.75;
     J.hips = part('hips', root, 0, HY, 0); J.torso = part('torso', J.hips, 0, 0.09, 0);
     J.legs = [-1, 1].map((s) => { const hip = part('thigh', J.hips, s * 0.37, 0, -0.06), kn = part('shin', hip, 0, -0.35, 0), an = part('foot', kn, 0, -0.31, 0); return { hip, kn, an, s }; });
-    J.shR = part('upper', J.torso, -0.6, 0.7, -0.1); J.elR = part('gun', J.shR, 0, -0.35, 0); J.brl = part('barrels', J.elR, 0, 0, 0.36); J.muz = new THREE.Object3D(); J.muz.position.set(0, 0, 0.85); J.elR.add(J.muz);
+    J.shR = part('upper', J.torso, -0.6, 0.7, -0.1); J.elR = part('gun', J.shR, 0, -0.35, 0); J.brl = part('barrels', J.elR, 0, 0, 0.36); J.muz = new THREE.Object3D(); J.muz.position.set(0, 0, 1.04); J.elR.add(J.muz);
     J.shL = part('upper', J.torso, 0.6, 0.7, -0.1); J.elL = part('fist', J.shL, 0, -0.35, 0); J.jaw = [-1, 1].map((s) => { const j = part('jaw', J.elL, 0, s * 0.045, 0.35); j.scale.y = s; return j; });
-    J.gun2 = part('gun', J.torso, 0.42, 0.98, -0.05); J.brl2 = part('barrels', J.gun2, 0, 0, 0.36); J.muz2 = new THREE.Object3D(); J.muz2.position.set(0, 0, 0.85); J.gun2.add(J.muz2); J.gun2.scale.setScalar(0.8);
+    J.gun2 = part('gun', J.torso, 0.42, 0.98, -0.05); J.brl2 = part('barrels', J.gun2, 0, 0, 0.36); J.muz2 = new THREE.Object3D(); J.muz2.position.set(0, 0, 1.04); J.gun2.add(J.muz2); J.gun2.scale.setScalar(0.8);
     J.pods = [part('pod', J.torso, 0.17, 1.0, -0.42), part('pod', J.torso, -0.17, 1.0, -0.42)]; for (const q of J.pods) q.rotation.x = -0.35;
     if (o && o.shadow === false) root.traverse((m) => { if (m.isMesh) m.castShadow = false; });
     return { root, J, walk: 0, sl: -1, slams: null, up: 0, spin: 0, seen: 0, HY };
@@ -354,10 +357,10 @@
     J.legs.forEach((l, i) => { const a = Math.sin(ph + (i ? Math.PI : 0)), lift = Math.max(0, Math.cos(ph + (i ? Math.PI : 0))), bend = 0.36 + low * 0.7 + (1 - up) * 0.95 + (s.air ? 0.35 + i * 0.25 : 0), h = -bend - a * 0.42 * st * dir - lift * 0.22 * st, kn = bend * 2 - 0.06 + lift * 0.5 * st; l.hip.rotation.x = lerp(l.hip.rotation.x, h, k * 1.4 > 1 ? 1 : k * 1.4); l.kn.rotation.x = lerp(l.kn.rotation.x, kn, k * 1.4 > 1 ? 1 : k * 1.4); l.an.rotation.x = -(l.hip.rotation.x + l.kn.rotation.x) + (s.air ? 0.3 : 0); l.hip.rotation.z = l.s * 0.05; });
     // the gun's arm looks where the rider looks; the other hangs ready, goes up over the head and comes down before the feet
     const pit = clamp(s.pitch || 0, -0.9, 0.9), rk = s.fire ? (Math.random() - 0.5) * 0.03 : 0, tx = J.torso.rotation.x, fold = (1 - up) * 1.1;
-    J.shR.rotation.set(-0.25 + fold * 0.4, 0, -0.1); J.elR.rotation.set(0.25 - pit - tx - fold + rk, 0.06, 0); J.elR.position.z = s.fire ? -0.012 * Math.random() : 0; J.brl.rotation.z = J.brl2.rotation.z = s.spin || 0;
+    J.shR.rotation.set(-0.25 + fold * 0.4, 0, -0.1); J.elR.rotation.set(0.25 - pit - tx - fold + rk, 0.06, 0); J.elR.position.z = s.fire ? -0.05 * Math.random() : 0; J.brl.rotation.z = J.brl2.rotation.z = s.spin || 0;
     if (sw >= 0) { J.shL.rotation.set(lerp(-0.3 + fold * 0.4, -2.75, sw), 0, lerp(0.12, 0.05, sw)); J.elL.rotation.set(lerp(0.15 - fold, -0.35, sw), lerp(-0.12, -0.5, sw), 0); } else { const q = -sw; J.shL.rotation.set(lerp(-0.3, -0.95, q), 0, lerp(0.12, -0.12, q)); J.elL.rotation.set(lerp(0.15, 0.75, q), -0.3, 0); }
     const jw = sw > 0.05 ? 0.05 : 0.28 + 0.06 * Math.sin(now() * 1.7); J.jaw[0].rotation.x = jw; J.jaw[1].rotation.x = -jw;
-    J.gun2.visible = !!s.twin; J.gun2.rotation.set(-pit - tx, 0, 0); if (!J.fl) J.fl = [J.muz, J.muz2].filter(Boolean).map((q) => { const f = burstOf(); q.add(f); return f; }); J.fl.forEach((f, i) => { f.visible = !!s.fire && Math.random() < 0.6 && (!i || !!s.twin); if (f.visible) blink(f, 0.42); }); for (const q of J.pods) q.visible = !!s.pod;
+    J.gun2.visible = !!s.twin; J.gun2.rotation.set(-pit - tx, 0, 0); if (!J.fl) J.fl = [J.muz, J.muz2].filter(Boolean).map((q) => { const f = burstOf(); q.add(f); return f; }); J.fl.forEach((f, i) => { f.visible = !!s.fire && Math.random() < 0.6 && (!i || !!s.twin); if (f.visible) blink(f, 0.7); }); for (const q of J.pods) q.visible = !!s.pod;
   }
   // the flame at the muzzle: the guns' own picture of it (weapons.js), four of them, turned any way
   let fmap; function burstOf() {
@@ -399,7 +402,7 @@
     let m = B.robot; const was = m && m.on;
     if (!on) { if (was) { m.on = false; m.root.visible = false; const at = rp.pos.clone(), bad = o && o[0] === 3; snd(bad ? 'broken' : 'out', at); hands(J, B, true); } return false; }
     if (!m) { m = B.robot = build(); B.root.add(m.root); m.root.position.z = 0.08; } if (!was) { m.on = true; m.root.visible = true; m.slams = null; m.fs = o[4]; m.gt = 0; if (o[1] < 0.6) snd('in', rp.pos.clone()); }
-    const f = V(-Math.sin(rp.yaw), 0, -Math.cos(rp.yaw)), sp = Math.hypot(rp.vel.x, rp.vel.z); m.spin += dt * (o[3] ? 26 : 0);
+    const f = V(-Math.sin(rp.yaw), 0, -Math.cos(rp.yaw)), sp = Math.hypot(rp.vel.x, rp.vel.z); m.spin += dt * (o[3] ? 21 : 0);
     const s = { in: o[1], pitch: rp.pitch, sp, fwd: rp.vel.x * f.x + rp.vel.z * f.z < -0.3 ? -1 : 1, air: !rp.gnd, low: rp.cr, fire: !!o[3], slams: o[4], spin: m.spin, twin: !!(o[5] & 1), pod: !!(o[5] & 2), slam: m.sl >= 0 }, w0 = m.walk;
     set(m, s, dt); sit(J, dt, s); hands(J, B, false); if (Math.floor(w0 / Math.PI) !== Math.floor(m.walk / Math.PI) && rp.gnd) snd('step', rp.pos.clone(), 0.6);
     far(m, rp.pos, rp.yaw, rp.pitch, !!o[3], !!(o[5] & 4), o[4], dt);
@@ -411,14 +414,14 @@
   function far(m, at, yaw, pitch, fire, hot, slams, dt) {
     if (m.fs === undefined) m.fs = slams; if (slams !== m.fs) { m.fs = slams; snd('wind', at.clone()); m.ht = N.slam.hit; } if (m.ht > 0) { m.ht -= dt; if (m.ht <= 0) snd('slam', at.clone()); }
     m.gt = (m.gt || 0) - dt; if (!fire || m.gt > 0) return; m.gt = N.gap; const cp = Math.cos(pitch), d = jit(V(-Math.sin(yaw) * cp, Math.sin(pitch), -Math.cos(yaw) * cp), N.spread), mz = m.J.muz.getWorldPosition(V()), eye = at.clone().add(V(0, 2.05, 0)), h = G.world.raycast(eye, d, N.range), e = G.enemies.raycastAll(eye, d, h ? h.t : N.range, null, 0.12)[0];
-    plain(() => shotFx(mz, eye.addScaledVector(d, e ? e.t : h ? h.t : N.range), hot)); G.sfx.gun('lmg', { pos: mz, vol: 0.7 });
+    plain(() => shotFx(mz, eye.addScaledVector(d, e ? e.t : h ? h.t : N.range), hot)); snd('shot', mz, 0.85);
   }
   // ---- a machine by itself in the room ----
   const figs = new Map();
   function alone(id, pos, yaw, s, dt) {
     let m = figs.get(id); if (!m) { m = build(); m.root.name = 'engrobot'; m.root.scale.setScalar(N.k); m.root.position.copy(pos); figs.set(id, m); m.slams = s.slams | 0; }
     if (m.root.parent !== G.scene) G.scene.add(m.root); m.seen = now(); m.root.position.lerp(pos, id === 'me' ? 1 : Math.min(1, dt * 12)); m.root.rotation.y = yaw + Math.PI; m.root.visible = true;
-    if (s.spin === undefined) { m.spin += dt * (s.fire ? 26 : 0); s.spin = m.spin; } set(m, s, dt); return m;
+    if (s.spin === undefined) { m.spin += dt * (s.fire ? 21 : 0); s.spin = m.spin; } set(m, s, dt); return m;
   }
   function drop(id) { const m = figs.get(id); if (!m) return; figs.delete(id); if (m.root.parent) m.root.parent.remove(m.root); }
 
@@ -435,7 +438,7 @@
     o.arm = new THREE.Group(); g.add(o.arm); const ga = part('gun', o.arm, 0, 0, 0); ga.rotation.y = Math.PI; o.brl = part('barrels', ga, 0, 0, 0.36); o.up = part('upper', o.arm, 0, 0.0, 0.05); o.up.rotation.x = -1.15 + Math.PI;
     o.arm2 = new THREE.Group(); g.add(o.arm2); const g2 = part('gun', o.arm2, 0, 0, 0); g2.rotation.y = Math.PI; o.brl2 = part('barrels', g2, 0, 0, 0.36); o.up3 = part('upper', o.arm2, 0, 0, 0.05); o.up3.rotation.x = Math.PI + 0.35;
     o.fist = new THREE.Group(); g.add(o.fist); const fi = part('fist', o.fist, 0, 0, 0); fi.rotation.y = Math.PI; o.jaw = [-1, 1].map((s) => { const j = part('jaw', fi, 0, s * 0.045, 0.35); j.scale.y = s; return j; }); o.up2 = part('upper', o.fist, 0, 0, 0.05); o.up2.rotation.x = -1.15 + Math.PI;
-    o.fl = [ga, g2].map((a) => { const s = burstOf(); s.position.set(0, 0, 0.98); a.add(s); return s; });
+    o.fl = [ga, g2].map((a) => { const s = burstOf(); s.position.set(0, 0, 1.14); a.add(s); return s; });
     for (const k of Object.keys(M)) if (M[k + 'In']) g.traverse((m) => { if (m.isMesh && m.material === M[k]) m.material = M[k + 'In']; });
     g.traverse((m) => { if (m.isMesh) { m.frustumCulled = false; m.castShadow = false; } }); g.visible = false; o.y = o.x = 0; o.vy = 0; return o;
   }
@@ -461,9 +464,9 @@
     const bad = hp < 0.35; o.lt.forEach((l, i) => { const m = bad ? (Math.floor(t * 5) % 2 ? M.warnNo : M.ironIn) : hp > i * 0.33 + 0.02 ? M.warnOk : M.ironIn; if (l.children[0].material !== m) l.children[0].material = m; });
     // the gun's arm
     const kk = s.kick || 0, rs = () => (Math.random() - 0.5) * 0.006 * kk, one = !s.m || !s.m.x_twin || s.side > 0;
-    o.arm.position.set(xe * 0.93 * 0.62 + 0.08 - o.x * 0.7 + bxx + rs(), -0.35 + by + o.y - (1 - k2) * 0.5 + rs() + jy, -0.62 + (one ? kk * 0.022 : 0)); o.arm.rotation.set(0.05 + (1 - k2) * -0.9 + o.y, 0.1 + o.x * 0.8, 0.04); o.brl.rotation.z = o.brl2.rotation.z = s.spin || 0;
-    o.arm2.visible = !!(s.m && s.m.x_twin); o.arm2.scale.setScalar(0.8); o.arm2.position.set(-xe * 0.66 - o.x * 0.7 + bxx, 0.27 + by * 0.6 + o.y + (1 - k2) * 0.4, -0.75 + (one ? 0 : kk * 0.022)); o.arm2.rotation.set(-0.05 + o.y, -0.1 + o.x * 0.8, 0);
-    o.fl.forEach((f, i) => { const on = kk > 0.45 && (i ? !one : one); f.visible = on; if (on) blink(f, 0.2); });
+    o.arm.position.set(xe * 0.93 * 0.62 + 0.08 - o.x * 0.7 + bxx + rs(), -0.35 + by + o.y - (1 - k2) * 0.5 + rs() + jy, -0.62 + (one ? kk * 0.06 : 0)); o.arm.rotation.set(0.05 + (1 - k2) * -0.9 + o.y, 0.1 + o.x * 0.8, 0.04); o.brl.rotation.z = o.brl2.rotation.z = s.spin || 0;
+    o.arm2.visible = !!(s.m && s.m.x_twin); o.arm2.scale.setScalar(0.8); o.arm2.position.set(-xe * 0.66 - o.x * 0.7 + bxx, 0.27 + by * 0.6 + o.y + (1 - k2) * 0.4, -0.75 + (one ? 0 : kk * 0.06)); o.arm2.rotation.set(-0.05 + o.y, -0.1 + o.x * 0.8, 0);
+    o.fl.forEach((f, i) => { const on = kk > 0.45 && (i ? !one : one); f.visible = on; if (on) blink(f, 0.36); });
     // the other: hangs at the side, up over the eye, and down before it
     if (r && r.slams !== o.slams) { o.slams = r.slams; o.sl = 0; } if (o.sl >= 0) { o.sl += dt; if (o.sl > N.slam.free) o.sl = -1; }
     const sw = SW(o.sl), up = Math.max(0, sw), dn = Math.max(0, -sw), fx = -(xe * 0.93 * 0.62 + 0.09);
@@ -477,14 +480,21 @@
   let el = null; const cls = (e, k, on) => { const c = e._c || (e._c = {}); on = !!on; if (c[k] !== on) { c[k] = on; e.classList.toggle(k, on); } }, txt = (e, v) => { if (e._t !== v) { e._t = v; e.textContent = v; } }, wid = (e, v) => { v = v.toFixed(1) + '%'; if (e._w !== v) { e._w = v; e.style.width = v; } };
   function plateEl() {
     if (el && el.isConnected) return true; const bl = document.getElementById('hud-bl'); if (!bl) return false; const m = document.documentElement.classList.contains('m'), row = (k, t) => `<span class="rb-key"><b class="rb-cap">${G.U.esc(k)}</b>${t}</span>`;
-    el = document.createElement('div'); el.id = 'eng-robot'; el.innerHTML = `<div class="rb-top"><span class="rb-name">ロボット</span><b class="rb-n"></b><span class="rb-mx"></span><span class="rb-s"></span></div><div class="rb-bar"><b class="rb-lag"></b><b class="rb-fill"></b></div><div class="rb-keys">${m ? row('射撃', '機関砲') + row('構え', '叩きつけ') + row('アルティメット', '降りる') : row('左クリック', '機関砲') + row('右クリック', '叩きつけ') + row(G.K('skill1'), '降りる')}</div>`;
-    const q = (c) => el.querySelector(c); el._n = q('.rb-n'); el._mx = q('.rb-mx'); el._s = q('.rb-s'); el._fill = q('.rb-fill'); el._lag = q('.rb-lag'); el._cap = el.querySelectorAll('.rb-cap')[2]; bl.appendChild(el); return true;
+    el = document.createElement('div'); el.id = 'eng-robot'; el.innerHTML = `<div class="rb-top"><span class="rb-name">ロボット</span><b class="rb-n"></b><span class="rb-mx"></span></div><div class="rb-bar"><b class="rb-lag"></b><b class="rb-fill"></b></div><div class="rb-tm"><b></b></div>${m ? `<div class="rb-keys">${row('射撃', '機関砲') + row('構え', '叩きつけ') + row('アルティメット', '降りる')}</div>` : ''}`;
+    const q = (c) => el.querySelector(c); el._n = q('.rb-n'); el._mx = q('.rb-mx'); el._s = q('.rb-tm b'); el._fill = q('.rb-fill'); el._lag = q('.rb-lag'); bl.appendChild(el); return true;
   }
+  // (what stands in the weapon's place meanwhile: nuihud.js refreshWeapon, mobilehud.js gunTick)
+  const gunShape = (y) => `<path d="M4 ${y + 6}h40v-6h44v6h8v32h-8v6h-52v8h-26v-12h-6zM99 ${y + 3}h8v38h-8zM110 ${y + 3}h8v38h-8zM121 ${y + 3}h8v38h-8zM132 ${y + 5}h100v10h-100zM132 ${y + 17}h108v10h-108zM132 ${y + 29}h100v10h-100zM184 ${y + 2}h10v40h-10zM236 ${y + 3}h22v14h-22zM243 ${y + 15}h19v14h-19zM236 ${y + 27}h22v14h-22z"/>`;
+  ER.gunName = () => '機関砲'; ER.spread = N.spread;
+  ER.gunArt = () => `<svg class="nh-si rb-gun" viewBox="0 0 264 104" fill="#F4EFE4">${R && R.m.x_twin ? gunShape(2) + gunShape(54) : gunShape(28)}</svg>`;
+  let rode = false;
   ER.hud = function () {
-    const r = R; if (!r) { if (el) cls(el, 'on', false); return; } if (!plateEl()) return;
-    const h = r.hp / r.max; if (!el._c || !el._c.on) { el._lk = h; if (!document.documentElement.classList.contains('m')) txt(el._cap, G.K('skill1')); } cls(el, 'on', true); cls(el, 'low', h < 0.35); el._lk = Math.max(h, (el._lk || h) - 0.006);
+    const r = R, hud = document.getElementById('hud'); if (!!r !== rode) { rode = !!r; if (hud) hud.classList.toggle('nh-ride', rode); if (G.ui.refreshWeapon) G.ui.refreshWeapon(); }
+    if (hud && !!hud._rbS !== !!(r && r.st >= 0)) { hud._rbS = !!(r && r.st >= 0); hud.classList.toggle('rb-slam', hud._rbS); }
+    if (!r) { if (el) cls(el, 'on', false); return; } if (!plateEl()) return;
+    const h = r.hp / r.max; if (!el._c || !el._c.on) { el._lk = h; } cls(el, 'on', true); cls(el, 'low', h < 0.35); el._lk = Math.max(h, (el._lk || h) - 0.006);
     const hk = G.ui.hpK || 1; txt(el._n, String(Math.ceil(r.hp * hk))); txt(el._mx, '/ ' + Math.round(r.max * hk)); // (hpK: ten times, in a bout, as your own HP is shown)
-    txt(el._s, Math.max(0, r.t).toFixed(1) + '秒'); wid(el._fill, h * 100); wid(el._lag, el._lk * 100);
+    wid(el._s, clamp(r.t / r.T, 0, 1) * 100); cls(el, 'late', r.t < 3); wid(el._fill, h * 100); wid(el._lag, el._lk * 100);
   };
 
   // ================================================================ its sounds: iron, oil under pressure, small motors
@@ -498,6 +508,16 @@
     else if (what === 'ready') mk(pos, 0.6, 0.4, (k) => { servo(k, k.t, 60, 150, 0.4, 1.2); k.tn({ t: k.t + 0.03, f0: 880, f1: 880, d: 0.06, g: 0.1 }); k.tn({ t: k.t + 0.13, f0: 1175, f1: 1175, d: 0.09, g: 0.1 }); });
     else if (what === 'out') mk(pos, 0.8, 0.55, (k) => { hiss(k, k.t, 0.4, 1.2); clang(k, k.t + 0.05, 0.5, 0.9); servo(k, k.t + 0.05, 220, 80, 0.4, 0.9); thud(k, k.t + 0.34, 0.6); });
     else if (what === 'broken') mk(pos, 1.6, 0.85, (k) => { thud(k, k.t, 1.1, 120); clang(k, k.t, 1, 0.7); clang(k, k.t + 0.13, 0.6, 1.2); clang(k, k.t + 0.3, 0.4, 0.95); clang(k, k.t + 0.52, 0.25, 1.4); servo(k, k.t + 0.05, 300, 40, 0.9, 1.4); hiss(k, k.t + 0.1, 0.9, 1); });
+    // (one round of the cannon: the recorded shot of a heavy gun pitched far down, and under it a blow one feels, the breech's iron, the mouth's blast. Ten a second: all short)
+    else if (what === 'shot') {
+      S.gun('lmg', pos ? { pos, vol: 0.75 * v, pitch: 0.66 } : { id: UL, vol: 0.9 * v, pitch: 0.66 });
+      mk(pos, 0.2, 0.78 * v, (k) => {
+        k.tn({ type: 'triangle', f0: k.vr(128, 0.05), f1: 40, fd: 0.05, g: 1.05, a: 0.001, d: 0.12 }); k.tn({ f0: k.vr(62, 0.04), f1: 34, fd: 0.07, g: 0.75, a: 0.002, d: 0.14 });
+        k.nz({ buf: 'brown', f: [['lowpass', 620, 0.7, 140, 0.1]], g: 1.25, a: 0.001, d: 0.11 }); k.nz({ buf: 'pink', f: [['bandpass', k.vr(1350, 0.08), 0.9, 500, 0.05]], g: 0.5, a: 0.001, d: 0.045 });
+        k.tn({ t: k.t + 0.034, f0: k.vr(236, 0.04), f1: 228, g: 0.2, a: 0.001, d: 0.05 }); k.nz({ t: k.t + 0.034, buf: 'pink', f: [['bandpass', k.vr(820, 0.1), 4]], g: 0.42, a: 0.001, d: 0.035 });
+      }, 0.3);
+    } else if (what === 'spin') mk(pos, 0.3, 0.4, (k) => { servo(k, k.t, 70, 190, 0.22, 1.1); clang(k, k.t, 0.3, 0.7); });
+    else if (what === 'rest') mk(pos, 1.1, 0.5, (k) => { servo(k, k.t, 180, 46, 0.55, 0.9); clang(k, k.t + 0.03, 0.4, 0.62); k.nz({ t: k.t, buf: 'brown', f: [['lowpass', 420, 0.6, 90, 0.8]], g: 0.9, a: 0.01, d: 0.8 }); hiss(k, k.t + 0.25, 0.5, 0.45); }, 0.7);
     else if (what === 'step') mk(pos, 0.35, 0.34 * v, (k) => { thud(k, k.t, 0.8, 84); clang(k, k.t + 0.004, 0.16, 0.8); servo(k, k.t - 0, 150, 110, 0.12, 0.35); });
     else if (what === 'land') mk(pos, 0.6, 0.6, (k) => { thud(k, k.t, 1.1, 100); clang(k, k.t, 0.4, 0.75); hiss(k, k.t + 0.05, 0.2, 0.5); });
     else if (what === 'wind') mk(pos, 0.4, 0.5, (k) => { servo(k, k.t, 110, 330, 0.24, 1.3); hiss(k, k.t + 0.2, 0.08, 0.7); });
@@ -532,6 +552,7 @@
       x_boom: [l(star(256, 256, 150, 250, 11), '#d8481c'), l(star(256, 256, 118, 200, 11), '#ffa030'), l(star(256, 256, 92, 156, 11), '#ffe48a')].concat(face(256, 268, 0.78)),
       x_auto: face(256, 300, 1.08).concat([l(r(250, 92, 12, 84, 4), ST), l(o(256, 86, 20), '#e04a34'), l(o(250, 80, 7), '#ffc0b0'), ev('M150 30C108 66 108 116 150 152L170 132C142 106 142 76 170 50Z', '#8fd8f4'), ev('M362 30C404 66 404 116 362 152L342 132C370 106 370 76 342 50Z', '#8fd8f4'), ev('M106 4C40 56 40 126 106 178L124 160C74 118 74 64 124 22Z', '#5aa8cc'), ev('M406 4C472 56 472 126 406 178L388 160C438 118 438 64 388 22Z', '#5aa8cc')]),
     };
+    IC.def('rb:gun', [l(r(44, 184, 154, 142, 18), YE), l(r(44, 184, 154, 32, 14), YL), l(r(188, 198, 38, 114, 8), ID), l(r(220, 206, 236, 24, 6) + r(220, 243, 248, 24, 6) + r(220, 280, 236, 24, 6), ST), l(r(220, 208, 236, 8) + r(220, 245, 248, 8) + r(220, 282, 236, 8), SL), l(r(328, 196, 28, 118, 7), ID)], '🔫'); ER.gunIcon = IC.ch('rb:gun', '🔫');
     IC.def('item:' + UL, D.ult); const u = G.SKILL_BY_ID[UL]; if (u) u.icon = IC.ch('item:' + UL, u.icon);
     for (const b of G.SKILL_AUGS || []) if (b.skill === UL) { const k = b.id.slice(4 + UL.length), d = D[k]; if (d) { IC.def('rb:' + k, d, b.icon); b.icon = IC.ch('rb:' + k, b.icon); } }
   }

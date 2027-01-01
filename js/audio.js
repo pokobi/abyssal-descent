@@ -1866,7 +1866,7 @@
     const pl = shotPlan(kind, supp, auto, room, fl, false, rId(opts)), p = pl.p, buf = takeOf(pl, [kind, supp, auto, room, fl, false, rId(opts)]);
     // (each named gun a little off the next one's pitch)
     // (a recorded shot: its pitch a hair off at each shot (+-1.2 %) and its level (+-0.4 dB), nothing more)
-    const at = opts.pos || null, out = dest(at, p.wet, gunDry), src = ctx.createBufferSource(), rate = (opts.id && !supp ? 0.97 + hr(hs(opts.id), 1) * 0.06 : 1) * vr(1, pl.R ? 0.012 : 0.015) * (at ? 1 : 1 + THIN.up * thinK), ebb = at ? 1 : 1 - THIN.tail * thinK;   // (thinK: its last rounds, above dest)
+    const at = opts.pos || null, out = dest(at, p.wet, gunDry), src = ctx.createBufferSource(), rate = (opts.id && !supp ? 0.97 + hr(hs(opts.id), 1) * 0.06 : 1) * vr(1, pl.R ? 0.012 : 0.015) * (at ? 1 : 1 + THIN.up * thinK) * (opts.pitch || 1), ebb = at ? 1 : 1 - THIN.tail * thinK;   // (thinK: its last rounds, above dest)
     out.gain.value = v * p.lv * pl.gv * vr(1, pl.R ? 0.045 : 0.05); src.buffer = buf; src.playbackRate.value = rate;
     // (your own shots asked for in one instant - a gun fires one a frame, but a page held up for a moment can hand over several at once -
     // are the same front laid on itself: each one more in the same 12 ms comes in at 1/sqrt(n), so they add up as power, not as amplitude;

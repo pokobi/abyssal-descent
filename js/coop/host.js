@@ -226,6 +226,7 @@
         } finally { lead = true; }
       };
     }
+    if (G.EngBlow && G.EngBlow.wrap) { G.EngBlow.wrap(); G.EngBlow.wrapMoves(); }
     // A guardian's swing or rush (bosses.js Boss.each) goes through everyone in its way, not only the one it goes for. What a blow remembers of
     // the one it looks at is kept for each player apart: worn, whose marks are on o now and whose are laid by (n: which blow of the move; at the
     // next one all begin anew); WAY, where the weapon was when it last looked at them - nothing, unless that was a step ago

@@ -87,6 +87,7 @@ button { font-family: inherit; }
 #cast-arc .ca-t { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 4px; font: 700 20px/22px 'Saira Condensed', 'Noto Sans JP', sans-serif; color: #FF8A5C; white-space: nowrap; text-shadow: 0 0 2px #000, 0 1px 3px #000; }
 #cast-arc.txt svg { visibility: hidden; }
 #cast-arc.txt .ca-t { margin-top: -6px; font-size: 17px; color: #F4EFE4; }
+#cast-arc.txt.warn .ca-t { margin-top: 2px; font-weight: 700; font-size: 18px; color: #FFB45C; }
 #cast-arc.hit svg { animation: cast-hit .22s ease-out; }
 #cast-arc.end .ca-fg { animation: cast-end .1s infinite alternate; }
 @keyframes cast-end { from { opacity: 1; } to { opacity: 0.25; } }
@@ -215,12 +216,6 @@ button { font-family: inherit; }
 #heat-gauge.over .hg-bar { border-color: #ffd8b0; box-shadow: 0 0 10px rgba(255,200,150,0.75); }
 #heat-gauge.over .hg-bar i { background: linear-gradient(90deg, #ff5a28, #fff2dc); }
 #heat-gauge.over .hg-s { text-shadow: 0 0 8px rgba(255,90,40,0.85); animation: pulse .3s infinite alternate; }
-#heat-arc { position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; margin: -30px 0 0 -30px; pointer-events: none; opacity: 0; transition: opacity .2s; }
-#heat-arc svg { width: 100%; height: 100%; overflow: visible; }
-#heat-arc path { fill: none; stroke-width: 2.5; stroke-linecap: round; }
-#heat-arc .ha-t { stroke: rgba(0,0,0,0.4); }
-#heat-arc .ha-f { stroke: #e8c070; stroke-dasharray: 0 100; filter: drop-shadow(0 0 1.5px rgba(0,0,0,0.9)); }
-#heat-arc.over .ha-f { stroke: #fff0dc; animation: pulse .3s infinite alternate; }
 #reload-bar { height: 3px; background: rgba(255,255,255,0.1); margin-top: 4px; opacity: 0; }
 #reload-bar div { height: 100%; width: 0; background: var(--gold); }
 
@@ -2052,23 +2047,12 @@ html.m .alch-item .ai-ic { animation: none !important; }
 body.inv-open #feed { display: none; }
 /* the HUD tour: an outline and a label round each part of the screen */
 /* melee guard gauge: a thin upright bar just right of the crosshair; it drains as blocked damage is cut and refills after a rest */
-#guard-gauge { position: absolute; left: calc(50% + 64px); top: 50%; width: 9px; height: 118px; transform: translateY(-50%); border-radius: 5px; background: rgba(10,8,6,0.55); border: 1px solid rgba(220,200,160,0.45); box-shadow: 0 0 8px rgba(0,0,0,0.5); opacity: 0; transition: opacity .25s; pointer-events: none; }
-#guard-gauge.on { opacity: 0.55; }
-#guard-gauge.on.active { opacity: 1; border-color: rgba(255,226,150,0.9); }
-#guard-gauge i { position: absolute; left: 1px; right: 1px; bottom: 1px; border-radius: 4px; background: linear-gradient(0deg, #b58a3a, #ffe8a8); transition: height .08s; max-height: calc(100% - 2px); }
-#guard-gauge span { position: absolute; left: 50%; top: calc(100% + 4px); transform: translateX(-50%); font-size: 13px; filter: drop-shadow(0 0 3px #000); }
-#guard-gauge.hit { box-shadow: 0 0 14px rgba(255,220,140,0.9); }
-#guard-gauge.hit i { background: #fff6d8; }
-#guard-gauge.empty { border-color: rgba(255,90,70,0.9); }
-#guard-gauge.empty span { filter: grayscale(1) drop-shadow(0 0 3px #000); }
 /* right-click hold on a weapon: a ring fills at the cursor */
 #iv-dropring { position: fixed; width: 58px; height: 58px; margin: -29px 0 0 -29px; z-index: 9999; pointer-events: none; display: flex; align-items: center; justify-content: center; }
 #iv-dropring i { position: absolute; inset: 0; border-radius: 50%; --p: 0; background: conic-gradient(#ff5a40 calc(var(--p) * 1turn), rgba(255,255,255,0.16) 0); -webkit-mask: radial-gradient(farthest-side, transparent 68%, #000 71%); mask: radial-gradient(farthest-side, transparent 68%, #000 71%); }
 #iv-dropring span { font-size: 18px; filter: drop-shadow(0 0 3px #000); }
 /* the skip hint fills while the wheel is held */
 /* the bottom quarter of the bar is marked as a red frame: a guard can only be raised above it */
-#guard-gauge u { position: absolute; left: -3px; right: -3px; bottom: -3px; height: calc(25% + 3px); border: 1px solid rgba(255,80,60,0.8); border-radius: 3px; background: rgba(255,50,30,0.12); box-shadow: 0 0 6px rgba(255,60,40,0.4); text-decoration: none; box-sizing: border-box; }
-#guard-gauge.low i { background: linear-gradient(0deg, #8a2a1c, #e0705a); }
 /* stepping into the rift of light */
 #rift-fade { position: fixed; inset: 0; z-index: 9000; pointer-events: none; opacity: 0; background: radial-gradient(circle, #fff 0%, var(--c) 70%); transition: opacity 1.3s ease-in; }
 #rift-fade.on { opacity: 1; }
@@ -2224,30 +2208,8 @@ html.m *::-webkit-scrollbar { width: 6px; height: 6px; }
 .wslot.qsfill { animation: qsfill 0.7s ease-out; }
 @keyframes qsfill { 0% { color: #fff6d0; border-color: #ffe27a; box-shadow: 0 0 10px rgba(255,226,122,0.75); } 100% { box-shadow: 0 0 0 rgba(255,226,122,0); } }
 #hp-wrap.iron { border-color: #d89a62; box-shadow: 0 0 0 1px #d89a62, 0 0 14px rgba(192,138,90,0.6); }
-#focus-bar { position: absolute; left: calc(50% - 26px); top: calc(50% + 26px); width: 52px; height: 4px; background: rgba(0,0,0,0.55); border: 1px solid rgba(255,255,255,0.35); border-radius: 3px; overflow: hidden; display: none; }
-#focus-bar.on { display: block; }
-#focus-bar i { display: block; height: 100%; width: 0; background: #7cc0ff; }
-#focus-bar.full { border-color: #ffe27a; box-shadow: 0 0 8px #ffe27a; }
-#focus-bar.full i { background: #ffe27a; }
 /* 疾駆 (突撃兵): the gauge under the crosshair (UI.clsHud); full: gold and glowing; empty (the slower fire): a red rim */
-#dash-bar { position: absolute; left: calc(50% - 32px); top: calc(50% + 30px); width: 64px; height: 4px; background: rgba(0,0,0,0.55); border: 1px solid rgba(255,255,255,0.35); border-radius: 3px; overflow: hidden; display: none; transition: border-color 0.2s, box-shadow 0.2s; }
-#dash-bar.on { display: block; }
-#dash-bar b { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ff6a50, #ffa070); }
-#dash-bar.full { border-color: #ffe27a; box-shadow: 0 0 8px #ffe27a; animation: dashFull 0.8s ease-in-out infinite alternate; }
-#dash-bar.full b { background: linear-gradient(90deg, #ffd060, #fff2b0); }
-#dash-bar.empty { border-color: rgba(255,90,64,0.7); opacity: 0.7; }
-#dash-bar.ads { top: calc(50% + 25vh); left: calc(50% - 40px); width: 80px; height: 5px; opacity: 0.85; }
-#dash-bar.up b { filter: brightness(1.35); }
-#dash-bar.held:not(.full) { border-color: #ffd0a0; }
 /* the time the gauge will not drain: a hairline under the bar, drawn in to its middle */
-#dash-hold { position: absolute; left: calc(50% - 32px); top: calc(50% + 40px); width: 64px; height: 2px; display: none; pointer-events: none; }
-#dash-hold.on { display: block; }
-#dash-hold b { display: block; height: 100%; width: 0; margin: 0 auto; border-radius: 1px; background: #ffe9b0; opacity: 0.8; box-shadow: 0 0 3px rgba(0,0,0,0.9); }
-#dash-hold.low b { background: #ff8a5a; }
-#dash-hold.ads { top: calc(50% + 25vh + 11px); left: calc(50% - 40px); width: 80px; }
-#dash-bar.kick { animation: dashKick 0.42s ease-out; }
-#dash-bar.full.kick { animation: dashKick 0.42s ease-out, dashFull 0.8s ease-in-out 0.42s infinite alternate; }
-@keyframes dashKick { 0% { transform: scale(1, 1); filter: brightness(2.4); } 25% { transform: scale(1.35, 2.2); filter: brightness(2); } 100% { transform: scale(1, 1); filter: brightness(1); } }
 /* full: a streak thrown out from each end of the bar; the view's two sides flare and then keep a faint glow while it lasts */
 #dash-burst { position: absolute; left: 50%; top: calc(50% + 32px); width: 0; height: 0; pointer-events: none; }
 #dash-burst.ads { top: calc(50% + 25vh + 2px); }
@@ -2262,7 +2224,6 @@ html.m *::-webkit-scrollbar { width: 6px; height: 6px; }
 #dash-veil.on { opacity: 0.3; }
 #dash-veil.kick { animation: dashVeil 0.55s ease-out; }
 @keyframes dashVeil { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0.3; } }
-@keyframes dashFull { from { box-shadow: 0 0 5px #ffe27a; } to { box-shadow: 0 0 11px #ffe27a; } }
 /* the class screen / status screen: the effect's table */
 .cls-pas { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 7px 9px; margin-bottom: 6px; font-size: 12px; }
 .cls-pas-h { font-size: 14px; margin-bottom: 4px; } .cls-pas-h em { font-style: normal; margin-left: 8px; color: var(--cc, #ffd27a); font-weight: 800; }
@@ -2339,7 +2300,6 @@ html.m .cls-foot { margin-top: 8px; justify-content: flex-end; }
 html.m .cls-foot .btn { font-size: 22px; padding: 14px 30px; }
 .cls-pas td.on { width: 1%; white-space: nowrap; padding-left: 12px; padding-right: 12px; }
 /* aiming down the sights: lower, near the bottom of the scope, a little see-through (out of the way of the reticle) */
-#focus-bar.ads { top: calc(50% + 25vh); left: calc(50% - 40px); width: 80px; height: 5px; opacity: 0.85; }
 /* the status sheet takes the mouse (its tooltips: stats, boons, class effect); it sits in the HUD layer, which lets clicks through */
 #status-overlay { pointer-events: auto; }
 /* the class screen: the class's strength in one large line, under its name */
@@ -2349,27 +2309,7 @@ html.m .cls-foot .btn { font-size: 22px; padding: 14px 30px; }
 .cls-merit b { display: block; font-size: 22px; line-height: 1.35; color: #fff4dc; }
 html.m .cls-merit b { font-size: 26px; } html.m .cls-merit small { font-size: 16px; }
 /* 連斬 (剣士): stacks and time left, under the crosshair */
-#blade-bar { position: absolute; left: calc(50% - 40px); top: calc(50% + 26px); width: 80px; display: none; flex-direction: column; gap: 3px; pointer-events: none; }
-#blade-bar.on { display: flex; }
-#blade-bar .bb-seg { display: flex; gap: 2px; }
-#blade-bar .bb-seg i { flex: 1; height: 5px; background: rgba(0,0,0,0.55); border: 1px solid rgba(255,255,255,0.35); border-radius: 2px; }
-#blade-bar .bb-seg i.on { background: #ffb040; border-color: #ffd890; }
-#blade-bar.full .bb-seg i.on { background: #ffe27a; border-color: #fff0b0; box-shadow: 0 0 6px #ffe27a; }
-#blade-bar .bb-time { height: 3px; background: rgba(0,0,0,0.55); border: 1px solid rgba(255,255,255,0.3); border-radius: 2px; overflow: hidden; }
-#blade-bar .bb-time i { display: block; height: 100%; width: 0; background: #ffd890; }
 /* 連斬: larger and louder (the swordsman watches it all the time) */
-#blade-bar { left: calc(50% - 75px); top: calc(50% + 34px); width: 150px; gap: 4px; filter: drop-shadow(0 0 3px rgba(0,0,0,0.9)); }
-#blade-bar .bb-seg { gap: 4px; }
-#blade-bar .bb-seg i { height: 11px; border-width: 1.5px; border-radius: 3px; transform: skewX(-18deg); }
-#blade-bar .bb-seg i.on { background: linear-gradient(180deg, #ffe0a8, #ffa030); box-shadow: 0 0 8px rgba(255,176,64,0.85); }
-#blade-bar.full .bb-seg i.on { background: linear-gradient(180deg, #fff6c8, #f0c040); box-shadow: 0 0 10px #ffe27a; animation: bbPulse 0.9s ease-in-out infinite alternate; }
-#blade-bar .bb-time { height: 6px; border-radius: 3px; }
-#blade-bar .bb-time i { background: linear-gradient(90deg, #ffa030, #ffe8c0); }
-@keyframes bbPulse { from { filter: brightness(1); } to { filter: brightness(1.35); } }
-html.m #blade-bar { transform: scale(0.85); }
-#blade-bar { top: calc(50% + 72px); } /* (further below the crosshair) */
-#blade-bar { transition: opacity 0.35s; }
-#blade-bar.dim { opacity: 0.35; }
 
 
 /* ---- 秘伝 (classes.js): the choice after a guardian, in the class's colour; the perks on the class / status screens; 携行防盾 */
@@ -2400,11 +2340,6 @@ html.m .pk-cards { flex-direction: column; gap: 12px; padding: 12px; } html.m .c
 .cls-pk-c i:not(.gx) { font-style: normal; margin-left: 6px; font-size: 10px; padding: 0 6px; border-radius: 99px; background: var(--cc, #ffd27a); color: #1a1410; font-weight: 800; }
 .cls-pk-c.on { background: color-mix(in srgb, var(--cc, #ffd27a) 14%, transparent); border-radius: 4px; }
 .cls-pk-c.off { opacity: 0.4; }
-#shield-gauge { position: absolute; left: calc(50% + 48px); top: calc(50% - 42px); width: 8px; height: 84px; border: 1px solid rgba(180,220,255,0.75); border-radius: 3px; background: rgba(0,0,0,0.5); display: none; pointer-events: none; filter: drop-shadow(0 0 3px rgba(0,0,0,0.9)); }
-#shield-gauge.on { display: block; }
-#shield-gauge i { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(#e0f0ff, #5aa8ff); border-radius: 2px; }
-#shield-gauge.broken { border-color: rgba(255,120,100,0.85); }
-#shield-gauge b { position: absolute; top: calc(100% + 3px); left: 50%; transform: translateX(-50%); font-size: 11px; color: #ffb0a0; white-space: nowrap; font-weight: 700; }
 #shield-veil { position: fixed; inset: 0; pointer-events: none; box-shadow: inset 0 0 90px rgba(110,180,255,0.55); opacity: 0; transition: opacity .15s; }
 #shield-veil.on { opacity: 0.45; } #shield-veil.hit { opacity: 1; transition: none; }
 

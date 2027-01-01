@@ -374,21 +374,18 @@
       const g = document.createElement('div'); g.id = 'heat-gauge';
       g.innerHTML = '<span class="hg-l">熱</span><span class="hg-bar"><i></i></span><b class="hg-s"></b>';
       const am = UI.el.ammo; if (am && am.parentNode === wi) am.after(g); else wi.appendChild(g);
-      const arc = document.createElement('div'); arc.id = 'heat-arc';
-      // (the right-hand side of a ring round the crosshair, filling from below)
-      arc.innerHTML = '<svg viewBox="-30 -30 60 60"><path class="ha-t" d="M 13 22.5 A 26 26 0 0 0 13 -22.5" pathLength="100"/><path class="ha-f" d="M 13 22.5 A 26 26 0 0 0 13 -22.5" pathLength="100"/></svg>';
-      hud.appendChild(arc);
-      H = UI._heat = { g, arc, fill: g.querySelector('.hg-bar i'), st: g.querySelector('.hg-s'), af: arc.querySelector('.ha-f'), on: false, q: -1, over: null, arcOn: false };
+      const arc = G.Sights.make('heat-arc', 'right'); arc.classList.add('on'); arc.style.opacity = '0';
+      H = UI._heat = { g, arc, fill: g.querySelector('.hg-bar i'), st: g.querySelector('.hg-s'), af: arc._f, on: false, q: -1, over: null, arcOn: false };
     }
     if (!H.on) { H.on = true; H.g.style.display = ''; UI.el.ammo.style.display = 'none'; H.q = -1; H.over = null; }
     const over = w.overheat > 0, k = Math.max(0, Math.min(1, w.heat || 0)), q = Math.round(k * 100);
     if (over !== H.over) { H.over = over; H.g.classList.toggle('over', over); H.arc.classList.toggle('over', over); H.st.textContent = over ? '過熱' : ''; H.q = -1; }
     if (q !== H.q) {
       H.q = q; const c = over ? '' : heatCol(k);
-      H.fill.style.width = q + '%'; H.fill.style.background = c; H.af.style.strokeDasharray = q + ' 100'; H.af.style.stroke = c;
+      H.fill.style.width = q + '%'; H.fill.style.background = c; G.Sights.set(H.arc, q / 100); H.af.style.stroke = c;
       H.g.classList.toggle('hot', !over && k >= 0.75);
     }
-    const arcOn = over || k >= 0.5;
+    const arcOn = over || k >= 0.5; sClass(H.arc, 'in', P.cls === 'para');
     if (arcOn !== H.arcOn) { H.arcOn = arcOn; H.arc.style.opacity = arcOn ? '1' : '0'; }
   };
   UI.buildAbilityRow = function () {
@@ -546,10 +543,10 @@
     // 防弾盾 (重装兵): its strength as an upright gauge beside the crosshair while the sights are up, a blue rim round the screen
     let sg = UI._shEl;
     if (CL.has('heavy_2a')) {
-      if (!sg || !sg.isConnected) { const hud = document.getElementById('hud'); if (!hud) return; sg = UI._shEl = document.createElement('div'); sg.id = 'shield-gauge'; sg.innerHTML = '<i></i><b></b>'; hud.appendChild(sg); const v = document.createElement('div'); v.id = 'shield-veil'; hud.appendChild(v); UI._shVeil = v; }
+      if (!sg || !sg.isConnected) { const hud = document.getElementById('hud'); if (!hud) return; sg = UI._shEl = G.Sights.make('shield-gauge', 'left', { text: 1 }); const v = document.createElement('div'); v.id = 'shield-veil'; hud.appendChild(v); UI._shVeil = v; }
       const st = CL.state(), up = CL.shieldRaised(), mx = CL.shMax(), broke = (st.shBrokeT || 0) > G.game.time;
-      sStyle(sg.firstChild, 'height', (Math.max(0, Math.min(1, (st.shHp ?? mx) / mx)) * 100).toFixed(1) + '%');
-      sText(sg.lastChild, broke ? `${Math.ceil(st.shBrokeT - G.game.time)}秒` : '');
+      G.Sights.set(sg, (st.shHp ?? mx) / mx);
+      G.Sights.text(sg, broke ? `${Math.ceil(st.shBrokeT - G.game.time)}秒` : '');
       sg.classList.toggle('on', up); sg.classList.toggle('broken', broke);
       if (UI._shVeil) { UI._shVeil.classList.toggle('on', up && !broke); UI._shVeil.classList.toggle('hit', (st.shFlash || 0) > 0.5); }
     } else if (sg) { sg.classList.remove('on'); if (UI._shVeil) UI._shVeil.classList.remove('on', 'hit'); }
@@ -557,38 +554,33 @@
     // 連斬 (剣士): the stacks as segments (5 / 6 / 7) and the time left as one long bar, under the crosshair like the sniper's gauge
     let bb = UI._bladeEl;
     if (P.cls === 'blade') {
-      if (!bb || !bb.isConnected) { const hud = document.getElementById('hud'); if (!hud) return; bb = UI._bladeEl = document.createElement('div'); bb.id = 'blade-bar'; bb.innerHTML = '<div class="bb-seg"></div><div class="bb-time"><i></i></div>'; hud.appendChild(bb); bb._max = 0; }
-      const n = CL.blade(), mx = CL.bladeMax(), seg = bb.firstChild;
-      if (bb._max !== mx) { bb._max = mx; seg.innerHTML = '<i></i>'.repeat(mx); bb._n = -1; }
-      if (bb._n !== n) { bb._n = n; [...seg.children].forEach((x, i) => x.classList.toggle('on', i < n)); bb.classList.toggle('full', n >= mx); }
+      if (!bb || !bb.isConnected) { const hud = document.getElementById('hud'); if (!hud) return; bb = UI._bladeEl = G.Sights.make('blade-bar', 'under', { thin: 1, text: 1 }); }
+      const n = CL.blade(), mx = CL.bladeMax(); G.Sights.set(bb, n / mx); G.Sights.text(bb, String(n)); bb.classList.toggle('full', n >= mx);
       const left = n ? Math.max(0, CL.state().bladeT - G.game.time) / 7.5 : 0;
-      sStyle(bb.lastChild.firstChild, 'width', (left * 100).toFixed(1) + '%');
+      G.Sights.thin(bb, left);
       bb.classList.toggle('on', n > 0);
       bb.classList.toggle('dim', n > 0 && 7.5 - left * 7.5 > 1.5); // (full strength for 1.5 s after a hit, faint after that)
     } else if (bb) bb.classList.remove('on');
     let fb = UI._focusEl;
     if (P.cls === 'sniper') {
       // (its own element on the HUD, not in the crosshair: the crosshair is hidden while aiming down a scope)
-      if (!fb || !fb.isConnected) { const hud = document.getElementById('hud'); if (!hud) return; fb = UI._focusEl = document.createElement('div'); fb.id = 'focus-bar'; fb.innerHTML = '<i></i>'; hud.appendChild(fb); }
+      if (!fb || !fb.isConnected) { const hud = document.getElementById('hud'); if (!hud) return; fb = UI._focusEl = G.Sights.make('focus-bar', 'under'); }
       const f = CL.focus();
-      sStyle(fb.firstChild, 'width', (f * 100).toFixed(1) + '%'); fb.classList.toggle('full', f >= 1); fb.classList.toggle('on', f > 0.01 && !P.meleeMode); fb.classList.toggle('ads', G.weapons.adsT > 0.5);
+      G.Sights.set(fb, f); fb.classList.toggle('full', f >= 1); fb.classList.toggle('on', f > 0.01 && !P.meleeMode); fb.classList.toggle('ads', G.weapons.adsT > 0.5);
     } else if (fb) fb.classList.remove('on');
     // 全力疾走 (突撃兵): its gauge as a thin bar under the crosshair, gold and glowing when full, red-rimmed when empty (the slower fire)
     let db = UI._dashEl;
     if (P.cls === 'assault') {
-      if (!db || !db.isConnected) { const hud = document.getElementById('hud'); if (!hud) return; db = UI._dashEl = document.createElement('div'); db.id = 'dash-bar'; db.innerHTML = '<b></b>'; hud.appendChild(db); }
+      if (!db || !db.isConnected) { const hud = document.getElementById('hud'); if (!hud) return; db = UI._dashEl = G.Sights.make('dash-bar', 'under', { thin: 1 }); }
       const g = CL.dash(), ds = CL.state();
-      sStyle(db.firstChild, 'width', (g * 100).toFixed(1) + '%'); sClass(db, 'full', g >= 1); sClass(db, 'empty', g <= 0);
+      G.Sights.set(db, g); sClass(db, 'dim', g <= 0); sClass(db, 'full', g >= 1); sClass(db, 'empty', g <= 0);
       sClass(db, 'on', !P.dead); sClass(db, 'ads', G.weapons.adsT > 0.5); sClass(db, 'up', !!ds.dashUp && g < 1); sClass(db, 'held', g > 0 && (ds.dashHold || 0) > G.game.time); // (held: a kill keeps it from draining)
       if (UI._dashVeil) sClass(UI._dashVeil, 'on', g >= 1 && !P.dead);
       // the time it will not drain (after it is full, after a kill): a hairline under the bar, drawing in to its middle as the time runs out.
       // Only while that time is running - gone while the gauge is filling or the time is whole - so there is one bar to read, not two
-      let dh = UI._dashHoldEl;
-      if (!dh || !dh.isConnected) { dh = UI._dashHoldEl = document.createElement('div'); dh.id = 'dash-hold'; dh.innerHTML = '<b></b>'; db.parentNode.appendChild(dh); }
       const hold = CL.DASH.hold, left = Math.max(0, (ds.dashHold || 0) - G.game.time), run = !P.dead && g > 0 && !ds.dashUp && left > 0 && left < hold - 0.05;
-      if (run) sStyle(dh.firstChild, 'width', (Math.min(1, left / hold) * 100).toFixed(1) + '%');
-      sClass(dh, 'on', run); sClass(dh, 'ads', G.weapons.adsT > 0.5); sClass(dh, 'low', run && left < 1);
-    } else if (db) { sClass(db, 'on', false); if (UI._dashVeil) sClass(UI._dashVeil, 'on', false); if (UI._dashHoldEl) sClass(UI._dashHoldEl, 'on', false); }
+      G.Sights.thin(db, run ? left / hold : 0, true);
+    } else if (db) { sClass(db, 'on', false); if (UI._dashVeil) sClass(UI._dashVeil, 'on', false); }
   };
   const sStyle = (el, k, v) => { const c = el._s || (el._s = {}); if (c[k] !== v) { c[k] = v; el.style[k] = v; } };
   const sClass = (el, k, on) => { on = !!on; const c = el._c || (el._c = {}); if (c[k] !== on) { c[k] = on; el.classList.toggle(k, on); } };
@@ -720,8 +712,14 @@
     if (lowk > 0 && !P.dead) { UI._hb = (UI._hb || 0) - dt; if (UI._hb <= 0) { UI._hb = 0.5 + hpk * 1.6; G.sfx.heartbeat(lowk); UI.beatAt = G.game.time; } }
     // ammo
     const w = P.weapon, ws = G.weapons.curStats;
-    UI.heatHud(w, !P.meleeMode && !!w && !!ws && !!ws.heat && !G.weapons.rapidLeft()); // (無尽: its heat in place of the rounds)
-    if (P.meleeMode || !w) {
+    const ride = !!(G.EngRobot && G.EngRobot.riding());
+    UI.heatHud(w, !ride && !P.meleeMode && !!w && !!ws && !!ws.heat && !G.weapons.rapidLeft()); // (無尽: its heat in place of the rounds)
+    if (ride) { // (the gun of the machine: no rounds to count)
+      sText(e.ammoMag, '∞'); sText(e.ammoMax, ''); sClass(e.ammo, 'low', false); sClass(e.ammo, 'own', false); sStyle(e.reloadBar, 'opacity', 0);
+      const ch = e.crosshair.children, g = Math.round((6 + Math.tan(G.EngRobot.spread) / Math.tan(THREE.MathUtils.degToRad(G.camera.fov) / 2) * window.innerHeight / 2) * 2) / 2;
+      sStyle(ch[0], 'top', (-g - 9) + 'px'); sStyle(ch[1], 'top', g + 'px'); sStyle(ch[2], 'left', (-g - 9) + 'px'); sStyle(ch[3], 'left', g + 'px');
+      sStyle(e.crosshair, 'opacity', 1); for (const k of ['ads', 'ring', 'nodot']) sClass(e.crosshair, k, false);
+    } else if (P.meleeMode || !w) {
       sText(e.ammoMag, '⚔'); sText(e.ammoMax, '近接');
       sClass(e.ammo, 'low', false); sClass(e.ammo, 'own', false); sStyle(e.reloadBar, 'opacity', 0);
       const ch = e.crosshair.children;

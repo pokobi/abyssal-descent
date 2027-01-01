@@ -240,7 +240,7 @@
     }
     if (I.wheel && SC.wheels()) { s.rot = around(s.rot - Math.sign(I.wheel) * Math.PI / 12); G.sfx.mech('click', 0, 0.35); }
     if (s.kind === 'charge' && s.T.track) {
-      s.a = s.p = s.T.track(s, dt); arc(Math.max(0.001, s.p), 0);
+      s.a = s.p = s.T.track(s, dt); if (!s.T.noArc) arc(Math.max(0.001, s.p), 0);
       if (s.T.spot) show(s.T.spot(s.sk, s), s);
     } else if (s.kind === 'charge') {
       // (p: how far to the third step, 0..1; q: from there to the fourth, where it has one; a: to the last it has)
@@ -372,6 +372,7 @@
   function under(t) {
     if (!arcEl) { arcMake(); if (!arcEl) return; }
     if (!arcOn) { arcOn = true; arcEl.classList.add('on', 'txt'); }
+    arcEl.classList.toggle('warn', !!(S && S.T.warn));
     if (t !== arcS) { arcS = t; arcT.textContent = t; }
   }
   SC.arc = arc;   // (of: the step of the one watched - js/coop/watch.js)

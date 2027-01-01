@@ -102,8 +102,8 @@
   function tipOn(e) {
     const el = e.target.closest && e.target.closest('#ability-row .ab'); if (!el || !G.input.free) return; const i = UI.abEls.indexOf(el), sk = P().skills[i], d = sk && sk.def;
     const nm = d ? d.name : el === UI.pileEl ? 'パイルドライバー' : el === UI.grEl ? 'グラップル' : el === UI.dsEl ? '急加速' : '空き枠'; let ds = d ? d.desc : '';
-    if (d && G.InvUI.skillText) ds = G.InvUI.skillText(sk);
-    htm(E.tip, `<div class="tp-h"><b>${esc(nm)}</b>${d ? `<small>Lv${(sk.lv || 0) + 1}</small><em>クールタイム ${Math.round(sk.maxCd)}秒</em>` : ''}</div>${ds ? `<p>${U.hpText(ds)}</p>` : ''}`);
+    let live = ''; if (d) { try { live = G.StatusUI.skillFacts(sk).desc; } catch (e) { live = ''; } } // (its numbers as they stand now: level, boons, stats)
+    htm(E.tip, `<div class="tp-h"><b>${esc(nm)}</b>${d ? `<small>Lv${(sk.lv || 0) + 1}</small><em>クールタイム ${Math.round(sk.maxCd)}秒</em>` : ''}</div>${live || ds ? `<p>${live || U.hpText(ds)}</p>` : ''}`);
     const r = el.getBoundingClientRect(); E.tip.style.left = r.left + r.width / 2 + 'px'; cls(E.tip, 'on', true);
   }
   function tipOff(e) { if (E.tip && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('#ability-row .ab'))) cls(E.tip, 'on', false); }
@@ -142,7 +142,12 @@
     silQ = silQ.filter((q) => !q.off); if (got) UI.refreshWeapon();
   }
   UI.refreshWeapon = function () {
-    const p = P(), e = UI.el, w = p.weapon, m = p.melee, md = m && m.def; if (!w && !(p.meleeMode && md)) return;
+    const p = P(), e = UI.el, w = p.weapon, m = p.melee, md = m && m.def;
+    if (G.EngRobot && G.EngRobot.riding()) { // (作業用ロボット: its own gun, and its other arm where the rest of the weapons stand)
+      UI.put(e.wName, `<b class="nh-nm">${G.EngRobot.gunName()}</b>`); if (E) UI.put(E.sil, G.EngRobot.gunArt());
+      UI.put(e.wSlots, '<div class="wslot rb-sl"><b>右クリック</b><span class="nh-none">叩きつけ</span></div>'); return;
+    }
+    if (!w && !(p.meleeMode && md)) return;
     const cur = p.meleeMode && md ? m : w, d = cur.def, inHand = p.meleeMode && md;
     UI.put(e.wName, `<b class="nh-nm" style="--rc:${RAR(d.rarity)}">${esc(d.name)}</b>${G.Elem.badge(cur, 'in')}`);
     htm(e.wAtts, ''); if (E) UI.put(E.sil, sil(cur, inHand));
@@ -163,7 +168,7 @@
   // Cut short, the line is gone at once; done, the figure is lit a moment
   let rlW = null, rlM = 0, rlD = 0;
   function rounds() {
-    const p = P(), w = p.weapon, ml = !!p.meleeMode || !w, on = !ml && !!w.reloading && w.reloadDur > 0;
+    const p = P(), w = p.weapon, ride = !!(G.EngRobot && G.EngRobot.riding()), ml = (!!p.meleeMode || !w) && !ride, on = !ml && !ride && !!w.reloading && w.reloadDur > 0;
     cls(E.hud, 'nh-melee', ml); cls(E.rl, 'on', on);
     if (on) {
       if (rlW !== w || rlD !== w.reloadDur) { rlW = w; rlD = w.reloadDur; const n = w.reloadPer > 0 && w.reloadMiss > 1 ? w.reloadMiss : 0; sty(E.rl, '--sw', n ? (w.reloadPer * n / w.reloadDur * 100).toFixed(2) + '%' : '0'); if (n) sty(E.rl, '--st', (100 / n).toFixed(3) + '%'); }

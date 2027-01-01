@@ -1,0 +1,35 @@
+/* the thin arcs round the sights (js/sights.js): PC and phone. --a: one unit of their drawing */
+.sga { position: absolute; left: 50%; top: 50%; width: 0; height: 0; margin: 0; pointer-events: none; --a: var(--u, .83px); --c: #EBCF9E; opacity: 1; transition: opacity .25s linear; }
+html.m .sga { position: fixed; --a: .56px; }
+.sga:not(.on) { display: none !important; }
+.sga svg { position: absolute; left: calc(-120*var(--a)); top: calc(-120*var(--a)); width: calc(240*var(--a)); height: calc(240*var(--a)); overflow: visible; }
+.sga path { fill: none; stroke-width: 5; }
+.sga .sa-edge { stroke: rgba(12,11,10,.7); stroke-width: 9; } .sga .sa-bed { stroke: rgba(244,239,228,.24); } .sga .sa-fill { stroke: var(--c); }
+.sga .sa-mark { stroke: rgba(244,239,228,.95); stroke-width: 12; } .sga .sa-thin { stroke: #F4EFE4; stroke-width: 2.5; opacity: .8; }
+.sga > b { position: absolute; top: 0; right: calc(114*var(--a)); transform: translateY(-50%); font: 700 max(13px, calc(26*var(--a)))/1 var(--nu, var(--num, inherit)); color: #FFB08A; text-shadow: 0 0 2px #000, 0 1px 3px #000; white-space: nowrap; }
+.sga.under > b { top: calc(128*var(--a)); right: auto; left: 0; transform: translate(-50%, -50%); color: #F4EFE4; } .sga.under.full > b { color: #F0B65C; }
+/* faint: nothing is being done with it, it only comes back */
+.sga.dim { opacity: .34; }
+.sga.full { --c: #F0B65C; } .sga.full .sa-fill { filter: drop-shadow(0 0 4px rgba(240,182,92,.8)); }
+.sga.low { --c: #FF7A42; } .sga.empty .sa-bed { stroke: rgba(255,86,104,.6); }
+.sga.hit .sa-fill { stroke: #FFFFFF; stroke-width: 10; }
+/* (down the sights: in the lower part of the lens, clear of what is aimed at) */
+.sga.ads { top: calc(50% + 25vh - calc(100*var(--a))); opacity: .85; }
+#guard-gauge { --c: #F4EFE4; } #guard-gauge.low { --c: #FF7A42; }
+#shield-gauge { --c: #8CC4F0; } #shield-gauge.broken .sa-bed { stroke: rgba(255,86,104,.6); }
+#dash-bar { --c: #FF8A66; } #dash-bar.full { --c: #F0B65C; } #dash-bar.up .sa-fill { filter: brightness(1.25); }
+#dash-bar.kick .sa-fill { animation: saKick .42s ease-out; } @keyframes saKick { 0% { stroke: #fff; stroke-width: 12; } 100% { stroke-width: 5; } }
+#heat-arc.in { --a: calc(.84*var(--u, .83px)); } html.m #heat-arc.in { --a: .47px; }
+#heat-arc.over .sa-fill { stroke: #FFF0DC; animation: pulse .3s infinite alternate; }
+/* 誘導ミサイル held (js/para.js PA.lockUi): the ring, the brackets on the foes, the count under it */
+#lockon { position: absolute; inset: 0; pointer-events: none; color: #F4EFE4; z-index: 5; } html.m #lockon { position: fixed; }
+#lockon:not(.on), #lockon .hide { display: none !important; }
+#lockon .lk-ring { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); overflow: visible; animation: lkIn .16s ease-out; } @keyframes lkIn { 0% { opacity: 0; transform: translate(-50%, -50%) scale(1.25); } }
+#lockon .lk-ring * { fill: none; vector-effect: non-scaling-stroke; } #lockon .lk-e { stroke: rgba(12,11,10,.6); stroke-width: 5; } #lockon .lk-c { stroke: rgba(244,239,228,.8); stroke-width: 2; } #lockon .lk-t { stroke: #F4EFE4; stroke-width: 3; }
+#lockon.got .lk-c { stroke: rgba(255,122,82,.85); } #lockon.got .lk-t { stroke: #FF7A52; }
+#lockon .lk-w { position: absolute; left: 50%; margin-top: -14px; transform: translate(-50%, -100%); display: flex; align-items: baseline; gap: 10px; white-space: nowrap; font: 700 calc(24*var(--u, .83px))/1.2 var(--jp, var(--sans, sans-serif)); text-shadow: 0 0 2px #000, 0 1px 3px #000; }
+#lockon .lk-w b { font: 700 calc(42*var(--u, .83px))/1 var(--nu, var(--num, inherit)); font-variant-numeric: tabular-nums; } #lockon .lk-w small { font-size: calc(21*var(--u, .83px)); font-weight: 600; color: #DAD4C8; } #lockon.got .lk-w b { color: #FF7A52; }
+html.m #lockon .lk-w { margin-top: -6px; gap: 6px; font-size: 12px; } html.m #lockon .lk-w b { font-size: 17px; } html.m #lockon .lk-w small { font-size: 11px; }
+#lockon .lk-o { position: absolute; left: 0; top: 0; width: 0; height: 0; } #lockon .lk-o > svg { position: absolute; width: var(--s); height: var(--s); left: calc(var(--s) / -2); top: calc(var(--s) / -2); overflow: visible; opacity: .5; }
+#lockon .lk-o path { fill: none; vector-effect: non-scaling-stroke; } #lockon .lk-se { stroke: rgba(12,11,10,.7); stroke-width: 5; } #lockon .lk-sq { stroke: #F4EFE4; stroke-width: 2; } #lockon .near > svg { opacity: 1; }
+#lockon .lk-o.got > svg { opacity: 1; } #lockon .lk-o.got .lk-sq { stroke: #FF7A52; stroke-width: 3; } #lockon .lk-o > b { position: absolute; left: calc(var(--s) / 2 + 6px); top: 0; transform: translateY(-50%); font: 700 20px/1 var(--nu, var(--num, inherit)); color: #FF7A52; text-shadow: 0 0 2px #000, 0 1px 3px #000; }

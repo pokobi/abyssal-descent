@@ -128,12 +128,13 @@
   function buttonsTick(now) {
     const P = G.player, W = G.weapons, w = P.weapon, ws = W.curStats, st = P.stats || {}, hand = !!(now && now.on), gr = !!(G.GrenHold && G.GrenHold.active()), ride = !!(G.EngRobot && G.EngRobot.riding()), melee = (!!P.meleeMode || !w) && !ride;
     // the trigger: the rounds left and what the magazine holds; no rounds to count (a blade, a throwable), its sign
-    { const b = B.fire, rd = gr ? null : MH.ready(), rp = G.weapons.rapidLeft(), heat = !melee && !gr && ws && ws.heat && !rp, inf = st.infAmmo > 0, count = !melee && !ride && !gr && !rd && !!ws, rl = count && !!w.reloading;
+    { const b = B.fire, rd = gr ? null : MH.ready(), rp = G.weapons.rapidLeft(), heat = !ride && !melee && !gr && ws && ws.heat && !rp, inf = st.infAmmo > 0, count = ride || (!melee && !gr && !rd && !!ws), rl = count && !ride && !!w.reloading;
       sign(b, melee && !gr && !rd ? 'blade' : 'fire'); sign(B.fireL, melee && !gr && !rd ? 'blade' : 'fire');
       cls(b.el, 'num', count); cls(b.el, 'own', count && !!rp); cls(b.el, 'rl', rl); cls(b.el, 'thr', gr || !!rd);
       if (gr) { const it = G.ITEM_BY_ID[P.grenadeSel]; pic(b.pc, it ? it.icon : ''); } else if (rd) pic(b.pc, rd.def.icon);
       if (count) {
-        if (heat) { const over = w.overheat > 0; txt(b.n, over ? '過熱' : Math.round(U.clamp(w.heat || 0, 0, 1) * 100)); txt(b.sm, over ? '' : '%'); cls(b.el, 'low', over || w.heat > 0.8); cls(b.el, 'jp', over); }
+        if (ride) { txt(b.n, '∞'); txt(b.sm, ''); cls(b.el, 'low', false); cls(b.el, 'jp', false); }
+        else if (heat) { const over = w.overheat > 0; txt(b.n, over ? '過熱' : Math.round(U.clamp(w.heat || 0, 0, 1) * 100)); txt(b.sm, over ? '' : '%'); cls(b.el, 'low', over || w.heat > 0.8); cls(b.el, 'jp', over); }
         else { txt(b.n, rp ? rp.n : inf ? '∞' : w.mag); txt(b.sm, rp ? rp.max : ws.mag); cls(b.el, 'low', !rp && !inf && w.mag <= (ws.mag > 1 ? Math.max(1, ws.mag * 0.25) : 0)); cls(b.el, 'jp', false); }
       } else cls(b.el, 'low', false);
       if (rl) att(b.pr, 'stroke-dasharray', (U.clamp(1 - w.reloadT / w.reloadDur, 0, 1) * 100).toFixed(0) + ' 200'); }
@@ -158,6 +159,7 @@
   // ---------------- the weapon in hand, and what a tap takes up ----------------
   const gun = MH.gun, gu = gun.querySelector('u'), gs = gun.querySelector('s'), gi = gun.querySelector('.g'), gn = gun.querySelector('span'), gd = gun.querySelector('.dur-line');
   function gunTick() {
+    if (G.EngRobot && G.EngRobot.riding()) { cls(gs, 'no', true); cls(gu, 'no', true); pic(gi, G.EngRobot.gunIcon); txt(gn, G.EngRobot.gunName()); cls(gd, 'no', true); gd._k = ''; return; }
     const W = G.weapons, L = W.orderList(), cur = W.curTok(), at = L.indexOf(cur); if (!cur) return;
     const info = W.tokInfo(cur);
     const other = (el, t) => { cls(el, 'no', !t || t === cur); if (!t || t === cur) return; pic(el.children[0], W.tokInfo(t).icon); txt(el.children[1], t === 'm' ? '' : (G.player.stats || {}).infAmmo > 0 ? '∞' : t.mag); };

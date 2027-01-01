@@ -91,7 +91,17 @@ try {
     a.hit = false; blow(3); const d1 = m.max - m.hp; blow(3); check(near(d1, 40 * 0.6 * (C.ENEMY_DMG || 1), 0.1) && m.max - m.hp === d1 && !a.hit && !pl && !thrown, `a guardian's blow over the 銃座: ${d1.toFixed(0)}, once, none of it yours`);
     check(P.pos.distanceTo(at) < 0.001 && P.vel.distanceTo(v0) < 0.001 && !G.EngBlow.on && b.hurtPlayer(1) === undefined && pl === 1, 'and you are as you were'); m.hp = m.max; G.game.time += 1; const a2 = a; a2.hit = false;
     const o = {}; o.hit = false; const late = () => b.area(() => { if (!o.hit && hd(c) < 3) { b.hurtPlayer(40, 'aoe', c); o.hit = true; } }, o, 0, { hit: false }); late(); G.game.time += 1; late(); check(near(m.max - m.hp, d1, 0.1), 'one that marks it after the blow: once too');
-    m.hp = m.max; G.game.time += 1; b.area(() => { if (hd(c) > 1 && hd(c) < 3) b.hurtPlayer(40); }); check(m.hp === m.max, 'beside its shape: none'); clear(); }
+    m.hp = m.max; G.game.time += 1; b.area(() => { if (hd(c) > 1 && hd(c) < 3) b.hurtPlayer(40); }); check(m.hp === m.max, 'beside its shape: none');
+    b.hu = { s: 0 }; G.game.time += 1; const g1 = {}; g1.hit = false; b.area(() => { if (!g1.hit && hd(c) < 3) { g1.hit = true; b.hurtPlayer(40, 'aoe', c); } }, g1, 0, { hit: false }); check(near(m.max - m.hp, d1, 0.1), 'a great foe\'s shock: as a guardian\'s');
+    m.hp = m.max; G.game.time += 1; const H = G.Hunt; if (H) { H.swapT = { ally: { m } }; b.area(() => { if (hd(c) < 3) b.hurtPlayer(40); }); H.swapT = null; check(m.hp === m.max, 'the one it goes for: not twice over'); }
+    clear(); }
+  // ---- a foe's blow on a piece of ground (engblow.js): those in it, once a blow ----
+  { clear(); away(); const m = set('gun', 0, -6), e = { alive: true, pos: m.pos.clone() }, you = { pos: P.pos, isPlayer: true }, c = m.pos.clone(), E = G.enemies, MV = G.FoeMoves, A = {}; let yours = 0;
+    const fn = (t) => { if (!E.had(A, t) && Math.hypot(t.pos.x - c.x, t.pos.z - c.z) < 3) { E.got(A, t); if (t.ally) t.ally.hurt(50); else yours++; } };
+    E.all(e, you, fn, { A }); check(near(m.max - m.hp, 30, 0.1) && !A.hit && !yours, `a foe's slam beside you: ${m.max - m.hp} of 50 on the 銃座, and you may still be struck`);
+    G.game.time += 1; E.all(e, you, fn, { A }); check(near(m.max - m.hp, 30, 0.1), 'once a blow'); E.all(e, { pos: m.pos, isPlayer: false, ally: { m, hurt() {} } }, () => {}, {}); m.hp = m.max; G.game.time += 1;
+    const B = {}; G.EngBlow.cur = e; for (let i = 0; i < 40; i++) { G.game.time += 0.05; MV.each(you, (t) => { if (Math.hypot(t.pos.x - c.x, t.pos.z - c.z) < 3 && MV.once(B, t)) t.ally ? t.ally.hurt(50) : yours++; }); } G.EngBlow.cur = null;
+    check(near(m.max - m.hp, 30, 0.1) && !yours, 'a wave that lasts two seconds: once too'); clear(); }
   // ---- 大型レンチ ----
   { away(); const m = set('supply', 0, -2), o = new V3(at.x, at.y + 1.6, at.z), f = new V3(0, 0, -1); m.hp = 50; check(EN.wrench(o, f, 2.6, false) === 1 && near(m.hp, 72.5) && EN.wrench(o, f, 2.6, true) === 1 && near(m.hp, 125) && EN.wrench(o, new V3(0, 0, 1), 2.6, false) === 0, 'レンチ: 15%, 35%, and only what is before it'); clear(); }
   // ---- 合体 ----

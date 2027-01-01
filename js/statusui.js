@@ -128,9 +128,19 @@
   SU.skillParts = function (id) { SU._parts = null; SU.previewSkill(id, Object.assign({}, G.PLAYER_BASE)); return SU._parts; };
   // (its key held, or pressed again: js/skillcast.js)
   const wayRow = (id) => { const w = G.SkillCast && G.SkillCast.way(id); return w ? `<div class="sc-w"><label>${w[0]}</label>${esc(w[1])}</div>` : ''; };
+  // What a skill's own boons (skillaug.js x_*) add to a number its text names, where the skill itself adds it as it is cast (abilities.js, ultimates.js).
+  // PAR: on a parameter ([flag, parameter, '+' or '*' or '=', how much]). SAY: on a number written in the text alone ([flag, the number, which of its like, the same])
+  const PAR = { chain: [['x_jumps', 'n', '+', 3]], chain2: [['x_jumps', 'n', '+', 3]], mines: [['x_more', 'n', '+', 3]], sk_rift: [['x_long', 'len', '*', 1.5], ['x_linger', 'dur', '+', 3]], sk_shadow: [['x_long', 'dur', '+', 5], ['x_three', 'n', '+', 1]], sk_scale: [['x_long', 'dur', '+', 3], ['x_wide', 'r', '+', 6]],
+    sk_rapid: [['x_more', 'n', '+', 2]], summon: [['x_more', 'n', '+', 3]], ult_meteor: [['x_more', 'n', '+', 5]], ult_legion: [['x_more', 'n', '+', 5]], ult_godfall: [['x_long', 'dur', '+', 5]], ult_mark: [['x_more', 'n', '+', 4]], ult_bandolier: [['x_more', 'n', '+', 4]], anchorstorm: [['x_more', 'n', '+', 4]],
+    sk_acid: [['x_wide', 'r', '+', 2]], sk_pile: [['x_linger', 't', '+', 4]], rewind: [['x_time', 't', '+', 2]], healaura: [['x_potent', 'hps', '*', 1.6]], holynova: [['x_heal', 'heal', '*', 2]], whirlpool: [['x_wide', 'r', '*', 1.3]], ult_robot: [['x_arm', 'r', '*', 1.4]], ult_bombrun: [['x_wide', 'r', '*', 1.4], ['x_more', 'n', '=', 18]], sk_missile: [['x_many', 'n', '=', 9], ['x_far', 'range', '+', 20]] };
+  const SAY = { frostnova: [['x_zone', '3秒', 0, '=', 8]], drain: [['x_heal', '7.5%', 0, '+', 5], ['x_heal', '5%', 0, '=', 8]], sk_missile: [['x_many', '6', 0, '=', 9], ['x_all', '2', 0, '=', 6]], blades: [['x_more', '6本', 0, '+', 3]], harvest: [['x_thresh', '30%', 0, '+', 15], ['x_heal', '1.5', 0, '+', 2]], lunge: [['x_vamp', '5%', 0, '+', 2.5], ['x_vamp', '5%', 1, '=', 8]],
+    warcry: [['x_long', '3秒', 0, '+', 2]], quake: [['x_long', '2秒', 0, '+', 1.5]], groundpound: [['x_stun', '0.8秒', 0, '+', 1.2], ['x_pile', '2秒', 0, '=', 5]], sk_pile: [['x_deep', '35%', 0, '+', 25]], sk_acid: [['x_thick', '25%', 0, '+', 25]], ult_phoenix: [['x_rebirth', '50%', 0, '=', 100]], ult_bloodstorm: [['x_ls', '5%', 0, '+', 3], ['x_ls', '5%', 1, '=', 8]],
+    ult_execution: [['x_dmg', '25%', 0, '+', 10], ['x_dmg', '6%', 0, '+', 2.4], ['x_thresh', '20%', 0, '+', 10]], ult_judgement: [['x_stun', '1.5秒', 0, '+', 1.5]] };
+  const more = (v, op, n) => (op === '+' ? v + n : op === '*' ? v * n : n);
   function skillCard(sk, key) {
     const A = G.abilities, st = P.stats, d = sk.def, ult = !!d.ult;
-    const p0 = d.p, p = A.scaleP(sk), pMid = A.scaleP(sk, true);
+    const p0 = d.p || {}, p = A.scaleP(sk), pMid = A.scaleP(sk, true), own = A.skm(sk.id), healBy = { heal: 1, hps: 1 }, said = {};
+    for (const [f, k, op, n] of PAR[sk.id] || []) if (own[f]) { if (healBy[k]) healBy[k] = more(1, op, n); else if (p[k] !== undefined) p[k] = more(p[k], op, n); }
     const baseCd = ult ? d.cd : d.cd * A.SKILL_CD_MUL, cd = A.cdOf(sk), cdMid = A.cdOf(sk, true);
     const powBase = ult ? 1 : A.SKILL_POW_MUL, powMid = ult ? A.ultPower(sk, true) : A.power(sk, true);
     const pow = (ult ? A.ultPower(sk) : A.power(sk)) * (1 + st.dmg + st.skillDmg + (ult ? st.ultDmg || 0 : 0)); // 与ダメージ and スキルダメージ add up, as in C.damageEnemy
@@ -149,7 +159,8 @@
     // the description: numbers that come from the skill's own parameters are recomputed; every number is bold
     const used = new Set();
     const desc = esc(d.desc).replace(/(\d+(?:\.\d+)?)(秒|m|体|個|本|%|倍)?/g, (all, n, u, at, str) => {
-      const v = +n;
+      const v = +n, tok = n + (u || ''), nth = (said[tok] = (said[tok] === undefined ? -1 : said[tok]) + 1);
+      { const q = (SAY[sk.id] || []).find((x) => x[1] === tok && x[2] === nth), grow = sk.id === 'harvest' && tok === '1.5' ? ek : 1; if (q && (own[q[0]] || grow !== 1)) return dv((own[q[0]] ? more(v, q[3], q[4]) : v) * grow, v, { mid: v * (grow === 1 ? 1 : ekMid), unit: u || '' }); }
       let k = null;
       if (u === '秒') k = ['dur', 't'].find((x) => p0[x] === v && !used.has(x));
       else if (u === 'm') k = AREA_K.find((x) => p0[x] === v && !used.has(x));
@@ -157,10 +168,10 @@
       else if (u === '体' || u === '個' || u === '本') k = ['n'].find((x) => p0[x] === v && !used.has(x));
       if (!k && u === 'm') { const z = eff.find((q) => q.e[3] === 'm' && q.e[1] === v); if (z) return effDv(z); }
       if (!k && u === '秒' && held && held.t > 1 && /^スタン/.test(str.slice(at + all.length))) return dv(v, v, { unit: '秒', hi: v * held.t });
-      if (!k) { const z = eff.find((q) => !q.used && (u === '%' || u === '倍' || !u) && ((u === '倍' || !u) ? Math.abs(q.e[1] - v) < 1e-6 && q.e[3] === '倍' : q.e[3] === '%' && (Math.round(q.e[1]) === v || Math.abs(q.e[1] - v) < 1e-6))); if (z) { z.used = true; return effDv(z) + (u === '倍' ? '倍' : ''); } }
+      if (!k) { const z = eff.find((q) => !q.used && (u === '%' || u === '倍' || !u) && ((u === '倍' || !u) ? Math.abs(q.e[1] - v) < 1e-6 && (q.e[3] === '倍' || (!u && !q.e[3])) : q.e[3] === '%' && (Math.round(q.e[1]) === v || Math.abs(q.e[1] - v) < 1e-6))); if (z) { z.used = true; return effDv(z) + (u === '倍' ? '倍' : ''); } }
       if (!k) return `<b class="sv">${n}${u || ''}</b>`;
       used.add(k);
-      const cur = AREA_K.includes(k) || k === 'dur' ? p[k] : (k === 'heal' || k === 'hps') ? p0[k] * ek : POW_K.includes(k) ? p0[k] * pow : p[k]; // the real number: base x level x the skill power constant x bonuses
+      const cur = AREA_K.includes(k) || k === 'dur' ? p[k] : (k === 'heal' || k === 'hps') ? p0[k] * ek * healBy[k] : POW_K.includes(k) ? p0[k] * pow : p[k]; // the real number: base x level x the skill power constant x bonuses
       const mid = AREA_K.includes(k) || k === 'dur' ? pMid[k] : (k === 'heal' || k === 'hps') ? p0[k] * ekMid : POW_K.includes(k) ? p0[k] * powMid : pMid[k];
       return dv(cur, (k === 'heal' || k === 'hps') ? v : POW_K.includes(k) ? v * powBase : v, { mid, hi: hi(k, cur), unit: u || '', dec: POW_K.includes(k) && cur >= 100 ? 0 : hi(k, cur) == null && Number.isInteger(v) && Math.abs(cur - Math.round(cur)) < 0.05 ? 0 : 1 });
     });

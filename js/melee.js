@@ -109,17 +109,18 @@
   // (W.guardSeen: { show, g, on, flash } of the one watched, drawn in place of your own - js/coop/watch.js)
   function guardUI() {
     const g = P.melee && P.melee.def.guard, gd = W.guardSeen || W.gd;
-    if (!gEl) { gEl = document.createElement('div'); gEl.id = 'guard-gauge'; gEl.innerHTML = '<i></i><u></u><span>🛡️</span>'; G.ui.el.hud.appendChild(gEl); }
+    if (!gEl) { gEl = G.Sights.make('guard-gauge', 'left', { mark: GUARD_MIN }); }
     const show = W.guardSeen ? gd.show : !!g && P.meleeMode && (gd.on || gd.g < 0.999);
     // (every frame: the DOM is written only when something changed)
-    const h = (gd.g * 100).toFixed(1) + '%', key = (show ? 1 : 0) + (gd.on ? 2 : 0) + (gd.g <= 0 ? 4 : 0) + (gd.g < GUARD_MIN ? 8 : 0) + (gd.flash > 0.5 ? 16 : 0) + h;
+    const h = (gd.g * 100).toFixed(1) + '%', key = (show ? 1 : 0) + (gd.on ? 2 : 0) + (gd.g <= 0 ? 4 : 0) + (gd.g < GUARD_MIN ? 8 : 0) + (gd.flash > 0.5 ? 16 : gd.flash > 0.05 ? 32 : 0) + h;
     if (gEl._key === key) return; gEl._key = key;
     gEl.classList.toggle('on', show);
     gEl.classList.toggle('active', gd.on);
+    gEl.classList.toggle('dim', !gd.on && !(gd.flash > 0.05));
     gEl.classList.toggle('empty', gd.g <= 0);
     gEl.classList.toggle('low', gd.g < GUARD_MIN);
     gEl.classList.toggle('hit', gd.flash > 0.5);
-    gEl.firstChild.style.height = h;
+    G.Sights.set(gEl, gd.g);
   }
   W.guardUI = guardUI; W.guardSeen = null;
   W.guardRefill = () => { gd.g = 1; gd.lock = false; gd.flash = 1; }; // (残心)

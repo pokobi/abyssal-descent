@@ -154,26 +154,55 @@
   PA.glideK = () => GLIDE;
 
   // ---------------- 誘導ミサイル ----------------
-  const MS = (PA.MS = { pick: 0.24, cone: Math.cos(0.11), far: 20, v: 30, seek: 8.5, gap: 0.075, wall: 1.5, wallK: 0.5, burnT: 3, burnR: 2, burnK: 0.2, clus: 3, clusK: 0.5, late: 2, lateK: 1, fuel: 10, cut: 1, cutMax: 5 });
+  const MS = (PA.MS = { pick: 0.12, ring: 0.25, far: 20, v: 30, seek: 8.5, gap: 0.075, wall: 1.5, wallK: 0.5, burnT: 3, burnR: 2, burnK: 0.2, clus: 3, clusK: 0.5, late: 2, lateK: 1, fuel: 10, cut: 1, cutMax: 5 });
   PA.missiles = (sk) => { const p = A.scaleP(sk), m = A.skm(sk.id), n = p.n + (m.x_many ? 3 : 0); return { n, max: n, per: m.x_all ? 6 : 2, range: p.range + (m.x_far ? MS.far : 0), pick: MS.pick * (m.x_far ? 0.5 : 1) }; };
   const seen = (e, eye) => G.world.los(eye, e.centerPos()) || G.world.los(eye, V(e.pos.x, e.pos.y + (e.height || 1.6) * 0.9, e.pos.z));
   const fit = (e) => e.alive && !e.ally && !e.dying && !e.burrowed && !e.untargetable && !e.unseen;
+  // (every foe inside the ring of PA.lockUi is taken, one after another, the nearest the sights first; what was begun on one is kept while another is in the way)
   function lockTrack(s, dt) {
-    const q = PA.missiles(s.sk), L = (s.picks = (s.picks || []).filter((e) => e.alive && !e.dying)), max = q.max;
-    if (L.length < max) {
-      const eye = G.camera.getWorldPosition(V()), f = P().forward(); let best = null, bk = MS.cone;
-      for (const e of G.enemies.inRadius(eye, q.range)) {
-        if (!fit(e) || L.includes(e)) continue;
-        const c = e.centerPos().sub(eye), l = c.length(), k = c.dot(f) / (l || 1), wide = Math.cos(Math.min(0.6, Math.atan2((e.radius || 0.5) * 0.9, l) + 0.07));
-        if (k > Math.min(bk, wide) && (!best || k > bk) && seen(e, eye)) { best = e; bk = Math.max(k, bk); }
-      }
-      if (best !== s.look) { s.look = best; s.lookT = 0; } else if (best && (s.lookT += dt) >= q.pick * G.SkillCast.quick()) { L.push(best); s.look = null; if (G.sfx.markLock) G.sfx.markLock(L.length - 1); P().addShake(0.02); }
+    const q = PA.missiles(s.sk), L = (s.picks = (s.picks || []).filter((e) => e.alive && !e.dying)), max = q.max, eye = G.camera.getWorldPosition(V()), f = P().look ? P().look() : P().forward();
+    const prog = s.prog || (s.prog = new Map()), cand = (s.cand = []); let best = null, ba = 9;
+    if (L.length < max) for (const e of G.enemies.inRadius(eye, q.range)) {
+      if (!fit(e) || L.includes(e)) continue;
+      const c = e.centerPos().sub(eye), l = c.length() || 1, a = Math.acos(Math.max(-1, Math.min(1, c.dot(f) / l))) - Math.atan2((e.radius || 0.5) * 0.8, l);
+      if (a > 1 || !seen(e, eye)) continue;
+      cand.push(e); if (a > MS.ring) continue;
+      const w = a - (e === s.look ? 0.05 : 0); if (w < ba) { best = e; ba = w; }
     }
-    s.max = max; if (G.vfx.markNums) G.vfx.markNums(L);
+    s.look = best;
+    if (best) { const t = (prog.get(best) || 0) + dt, need = (s.need = q.pick * G.SkillCast.quick()); prog.set(best, t); if (t >= need) { L.push(best); s.look = null; if (G.sfx.markLock) G.sfx.markLock(L.length - 1); P().addShake(0.02); } }
+    s.max = max; s.n = q.n; s.per = q.per;
     return L.length / Math.max(1, max);
   }
-  const lockSpot = (sk, s) => ({ ok: true, loops: [], marks: (s.picks || []).map((e) => [e.pos.x, e.pos.z, Math.max(0.7, (e.radius || 0.5) * 1.5), e.pos.y]) });
-  if (G.SkillCast) G.SkillCast.set({ [SK]: { k: 'charge', dmg: false, track: lockTrack, count: (s) => `${(s.picks || []).length}/${s.max || 0}`, spot: lockSpot, say: '照準を合わせた敵を順に捕捉' } });
+  if (G.SkillCast) G.SkillCast.set({ [SK]: { k: 'charge', dmg: false, noArc: true, track: lockTrack, spot: () => ({ ok: true, loops: [], marks: [] }), say: '円に入れた敵をロックオン' } });
+  // ---- the sign of it, from the moment the key goes down: a ring as wide as what it takes, brackets closing on each foe, and how many it has ----
+  let lk = null, lkWas = null;
+  const SQ = 'M-1 -.5 V-1 H-.5 M.5 -1 H1 V-.5 M1 .5 V1 H.5 M-.5 1 H-1 V.5';
+  PA.lockUi = function () {
+    const c = G.SkillCast && G.SkillCast.now(), p = P(), id = c && ((c.sk && c.sk.id) || (p && p.skills[c.slot] && p.skills[c.slot].id)), s = id === SK && p && !p.dead ? c : null;
+    if (!s) { if (lkWas) { lkWas = null; if (lk) cls(lk, 'on', false); } return; }
+    const hud = document.getElementById('hud'); if (!hud) return;
+    if (!lk || !lk.isConnected) {
+      lk = document.createElement('div'); lk.id = 'lockon';
+      lk.innerHTML = '<svg class="lk-ring" viewBox="-100 -100 200 200"><circle class="lk-e" r="96"/><circle class="lk-c" r="96"/><path class="lk-t" d="M0 -100V-86M0 100V86M-100 0H-86M100 0H86"/></svg><div class="lk-w"><span>ロックオン</span><b></b><small></small></div><div class="lk-f"></div>';
+      hud.appendChild(lk); const q = (k) => lk.querySelector(k); lk._r = q('.lk-ring'); lk._w = q('.lk-w'); lk._b = q('.lk-w b'); lk._s = q('.lk-w small'); lk._f = q('.lk-f'); lk._pool = [];
+    }
+    lkWas = s; cls(lk, 'on', true);
+    const W = innerWidth, H = innerHeight, cam = G.camera, m5 = cam.projectionMatrix.elements[5], R = Math.round(Math.tan(MS.ring) * m5 * H / 2), box = hud.getBoundingClientRect(), zk = box.width / (hud.offsetWidth || box.width || 1) || 1;
+    if (lk._R !== R || lk._z !== zk) { lk._R = R; lk._z = zk; lk._r.style.width = lk._r.style.height = (2 * R / zk).toFixed(0) + 'px'; lk._w.style.top = `calc(50% - ${(R / zk).toFixed(0)}px)`; }
+    const L = s.picks || [], max = s.max || PA.missiles(s.sk || p.skills[c.slot]).max; cls(lk, 'got', L.length > 0); txt(lk._b, `${L.length} / ${max}`);
+    txt(lk._s, L.length ? '離すと発射' : '敵を円に入れる');
+    const share = new Map(); if (L.length && s.n) for (const e of PA.share(L, s.n, s.per)) share.set(e, (share.get(e) || 0) + 1);
+    let n = 0; const eye = cam.getWorldPosition(V());
+    for (const e of L.concat(s.cand || [])) {
+      if (n >= 24) break; const at = e.centerPos(), d = at.distanceTo(eye), v = at.project(cam); if (v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05) continue;
+      let o = lk._pool[n]; if (!o) { o = lk._pool[n] = document.createElement('div'); o.innerHTML = `<svg viewBox="-1.1 -1.1 2.2 2.2"><path class="lk-se" d="${SQ}"/><path class="lk-sq" d="${SQ}"/></svg><b></b>`; o._t2 = o.querySelector('b'); lk._f.appendChild(o); } n++;
+      const got = L.includes(e), k = got ? 1 : Math.min(1, ((s.prog && s.prog.get(e)) || 0) / (s.need || 1)), h = U.clamp((e.height || 1.8) * 0.62 * m5 * H / 2 / Math.max(1, d), 15, 150) * (got ? 1 : 1.7 - 0.7 * k);
+      cls(o, 'lk-o', true); cls(o, 'got', got); cls(o, 'near', !got && e === s.look); cls(o, 'hide', false); txt(o._t2, got ? '×' + (share.get(e) || 0) : '');
+      o.style.transform = `translate(${(((v.x + 1) / 2 * W - box.left) / zk).toFixed(1)}px, ${(((1 - v.y) / 2 * H - box.top) / zk).toFixed(1)}px)`; const sz = (2 * h / zk).toFixed(0) + 'px'; if (o._sz !== sz) { o._sz = sz; o.style.setProperty('--s', sz); }
+    }
+    for (let i = n; i < lk._pool.length; i++) cls(lk._pool[i], 'hide', true);
+  };
   // who gets how many: one each in the order they were taken, round and round, no more than per each
   PA.share = function (L, n, per) { const o = []; for (let r = 0; r < per && o.length < n; r++) for (const e of L) if (o.length < n) o.push(e); return o; };
   const footOf = (q) => { const f = G.world.floorBelow(q.x, q.y + 0.4, q.z); return f > -50 && q.y - f < 4 ? V(q.x, f, q.z) : null; };
@@ -342,7 +371,7 @@
     } else if (!B) p.jet = 0;
     if (p.dead) { p.jet = 0; J.burst = null; J.glide = false; }
     if (FX()) FX().tick(dt);
-    PA.hud(dt); PA.rack();
+    PA.hud(dt); PA.rack(); PA.lockUi();
   };
   PA.onKill = function () { if (PA.airborne()) PA.gain(FUEL.kill, true); };
   PA.reset = function () { B = null; Object.assign(J, { rest: 9, h: 9, need: 0.05, base: null, burst: null, burstT: -9, glide: false, dry: false, told: false, tap: false, got: 0 }); upAge = 9; const p = P(); if (p) { p.jet = 0; if (p.temps) p.temps.delete(UL); } };
@@ -382,36 +411,31 @@
     if (upAge < 1.2) seenT = Math.max(seenT, 0.1);
     // (爆撃 has its own sign there, and burns none of it)
     const show = seenT > 0 && !p.dead && !B; cls(eg, 'on', show); if (!show) return;
-    cls(eg, 'low', low); cls(eg, 'wait', !work && J.rest < FUEL.wait && f < mx - 0.01); txt(eg._n, String(Math.floor(f + 1e-6)));
+    cls(eg, 'dim', !work && upAge > 1.2); cls(eg, 'low', low); cls(eg, 'wait', !work && J.rest < FUEL.wait && f < mx - 0.01); txt(eg._n, String(Math.floor(f + 1e-6)));
     const h = (f / mx * 100).toFixed(1) + ' 200'; if (eg._h !== h) { eg._h = h; eg._f.style.strokeDasharray = h; }
   };
 
   // 急加速 as the row of keys tells it (ui.js, mobilehud.js): null for who has none, else the s left of cd, and whether the fuel is short of it
   PA.dash = () => (PA.is() && has('para_2a') ? { left: PA.dashLeft(), cd: BURST.cd, poor: PA.fuel() < FUEL.burst * PA.useK() && !free() } : null);
 
-  // ---------------- 爆撃's own sign: the rockets left stand one by one in a curve left of the sights, the time left is a thin arc on the right ----------------
-  // (noses to the sights, the uppermost goes next: it leaves towards them and its place stays as a shade. The pieces are made once for a rack of that many)
-  const ARC = 'M140.6 105.9 A176 176 0 0 0 140.6 -105.9', arc = (k) => `<path class="bk-arc ${k}" d="${ARC}" pathLength="100"/>`;
-  const ROCKET = 'M18 0 C14.5 -2.9 10.5 -4 6 -4 H-8 V4 H6 C10.5 4 14.5 2.9 18 0 Z M-10.5 -4 H-16 V4 H-10.5 Z';
-  const rockets = (n) => Array.from({ length: n }, (q, i) => { const a = (36 - 72 * (n > 1 ? i / (n - 1) : 0.5)) * Math.PI / 180, k = Math.min(1, 13.5 / n); return `<g transform="translate(${(-184 * Math.cos(a)).toFixed(1)} ${(184 * Math.sin(a)).toFixed(1)}) rotate(${(-a * 180 / Math.PI).toFixed(1)}) scale(${(0.5 + k * 0.5).toFixed(2)} ${k.toFixed(2)})"><path class="bk-gone" d="${ROCKET}"/><g class="bk-r"><path d="${ROCKET}"/></g></g>`; }).join('');
+  // ---------------- 爆撃's own sign, well under the sights so that they stand free: the rockets left in a row, one by one, and under them the time left as a thin line ----------------
+  const ROCKET = 'M0 -17 C2.7 -13.5 3.7 -10 3.7 -6 V8 H-3.7 V-6 C-3.7 -10 -2.7 -13.5 0 -17 Z M-3.7 10.5 H3.7 V16 H-3.7 Z';
+  const rockets = (n) => { const w = Math.min(22, 290 / n); return Array.from({ length: n }, (q, i) => `<path transform="translate(${((i - (n - 1) / 2) * w).toFixed(1)} 0)" d="${ROCKET}"/>`).join(''); };
   let rk = null;
   PA.rack = function () {
     const b = PA.bombing() ? B : null; if (!b) { if (rk) { cls(rk, 'on', false); rk._b = null; } return; }
     const hud = document.getElementById('hud'); if (!hud) return;
     if (!rk || !rk.isConnected) {
       rk = document.createElement('div'); rk.id = 'bombrack';
-      rk.innerHTML = `<svg viewBox="-210 -130 420 260" class="bk-svg"><g class="bk-row"></g>${arc('bk-edge') + arc('bk-bed') + arc('bk-time')}</svg><div class="bk-l"><b class="bk-n"></b><span class="bk-w">ロケット</span></div><div class="bk-rt"><span class="bk-sec"><b class="bk-s1"></b><small>秒</small></span><span class="bk-w">残り時間</span></div>`;
-      hud.appendChild(rk); const q = (c) => rk.querySelector(c); rk._n = q('.bk-n'); rk._s1 = q('.bk-s1'); rk._row = q('.bk-row'); rk._time = q('.bk-time');
+      rk.innerHTML = '<svg viewBox="-150 -20 300 40" class="bk-row"></svg><b class="bk-n"></b><div class="bk-bar"><i class="bk-time"></i></div><b class="bk-sec"></b>';
+      hud.appendChild(rk); const q = (c) => rk.querySelector(c); rk._n = q('.bk-n'); rk._s1 = q('.bk-sec'); rk._row = q('.bk-row'); rk._time = q('.bk-time');
     }
     const max = Math.max(b.max, b.n); if (rk._max !== max) { rk._max = max; rk._row.innerHTML = rockets(max); rk._at = null; }
     if (rk._b !== b || rk._at !== b.n) {
-      const shot = rk._b === b && rk._at !== null && b.n < rk._at, G1 = rk._row.children;
-      for (let i = 0; i < G1.length; i++) { const e = G1[i], out = i >= b.n; cls(e, 'out', out); cls(e, 'fly', out && shot && i < rk._at); cls(e, 'next', i === b.n - 1); }
-      if (shot) { const a = !rk._alt; rk._alt = a; cls(rk, 'sha', a); cls(rk, 'shb', !a); } else { cls(rk, 'sha', false); cls(rk, 'shb', false); }
-      rk._b = b; rk._at = b.n; txt(rk._n, String(b.n)); cls(rk, 'low', b.n <= 3); cls(rk, 'none', b.n === 0);
+      const L = rk._row.children; for (let i = 0; i < L.length; i++) cls(L[i], 'bk-gone', i >= b.n);
+      rk._b = b; rk._at = b.n; txt(rk._n, String(b.n)); cls(rk, 'low', b.n <= 3);
     }
-    const t = (U.clamp(b.t / b.T, 0, 1) * 100).toFixed(1) + ' 200'; if (rk._t0 !== t) { rk._t0 = t; rk._time.style.strokeDasharray = t; }
-    txt(rk._s1, Math.max(0, b.t).toFixed(1)); cls(rk, 'late', b.t <= 2.5); cls(rk, 'on', true);
+    wid(rk._time, U.clamp(b.t / b.T, 0, 1) * 100); txt(rk._s1, Math.max(0, b.t).toFixed(1)); cls(rk, 'late', b.t <= 2.5); cls(rk, 'on', true);
   };
 
   // ---------------- its drawings (parafx.js) on the class's own things ----------------

@@ -2,7 +2,9 @@
 // What a guardian's blow does to the machines of a 技師 (js/engineer.js) that stand in its way. It does not go for them: a swing, a rush or
 // a blow on a piece of ground (bosses.js Boss.each, Boss.area) is looked at once more by its own shape, as if "the player" stood where the
 // machine does, and the first blow that lands there is the machine's. Nothing of it after that blow is run - no throw, no grip, no sound.
-// The machine has EB.PART of the damage, as one who stands beside whom the guardian goes for. A great foe (b.hu) goes for machines of itself.
+// The machine has EB.PART of the damage, as one who stands beside whom the guardian goes for. So with a great foe (b.hu: on the floor its move is
+// on, huntup.js), but for the machine it goes for, which has the whole blow already; and with the foes' blows that take a piece of ground
+// (enemies.js E.all, foemoves.js MV.each), below.
 (function () {
   const BS = G.bosses, EN = G.Engineer, C = G.combat, V = G.U.V;
   if (!BS || !EN) return;
@@ -20,13 +22,14 @@
     const k = m.len / 2 - 0.4, n = Math.max(1, Math.round(k / 1.2)), r = []; for (let i = -n; i <= n; i++) r.push((k * i) / n); return r;
   };
   EB.look = function (b, area, fn, o, n, own, o2, own2) {
-    if (!EN.list.length || b.dead || b.hu || EB.on || !EN.host() || !fn) return;
+    if (!EN.list.length || b.dead || EB.on || !EN.host() || !fn) return;
+    const H = b.hu && G.Hunt, aim = H && H.swapT && H.swapT.ally && H.swapT.ally.m;
     const p = P(), y = area ? b.floorOf(99) : 0, st = { s: b._stood, x: b._sx, z: b._sz, a: b.aside };
     for (const m of EN.list.slice()) {
-      if (m.foe || m.gone) continue;
+      if (m.foe || m.gone || m === aim) continue;
       const c = Math.cos(m.yaw), s = Math.sin(m.yaw);
       for (const [i, q] of points(m).entries()) {
-        const hit = one(b, p, V(m.pos.x + c * q, m.pos.y + 0.02, m.pos.z - s * q), area, y, fn, o && own ? [[o, own, n || 0], ...(o2 && own2 ? [[o2, own2, 0]] : [])] : [], m.id + ':' + i);
+        const at = () => one(b, p, V(m.pos.x + c * q, m.pos.y + 0.02, m.pos.z - s * q), area, y, fn, o && own ? [[o, own, n || 0], ...(o2 && own2 ? [[o2, own2, 0]] : [])] : [], m.id + ':' + i), miss = b.hu && b.hu.miss, hit = H && H.really ? H.really(at) : at(); if (b.hu) b.hu.miss = miss;
         b._stood = st.s; b._sx = st.x; b._sz = st.z; b.aside = st.a;
         if (hit === null) continue;
         // (struck: the blow is over for all of it, and an ill-kept book does not strike it each frame)
@@ -43,8 +46,8 @@
     const mine = books.map(([o, own, n]) => { const s = marks(o, n, own, key); for (const k in own) o[k] = s[k]; return s; });
     const sh = Object.prototype.hasOwnProperty.call(p, 'addShake'), sh0 = p.addShake, g = p.grounded, cr = p.crouching, hp = Object.prototype.hasOwnProperty.call(b, 'hurtPlayer') ? b.hurtPlayer : null, back = C.standIn(at, null);
     let dmg = null; EB.on = true; b._sx = NaN; p.grounded = true; p.crouching = false; p.addShake = () => {}; if (area) b.aside = { y };
-    b.hurtPlayer = (d) => { dmg = d * b.dmgScale * (C.ENEMY_DMG || 1); throw HIT; };
-    try { fn(); } catch (e) { if (e !== HIT) throw e; } finally {
+    const H = b.hu && G.Hunt; b.hurtPlayer = (d) => { if (H && p.pos.y < -H.LEV - 0.1) return; dmg = d * b.dmgScale * (C.ENEMY_DMG || 1); throw HIT; };
+    try { if (H && H.within) H.within(fn); else fn(); } catch (e) { if (e !== HIT) throw e; } finally {
       if (hp) b.hurtPlayer = hp; else delete b.hurtPlayer;
       EB.on = false; p.grounded = g; p.crouching = cr; if (sh) p.addShake = sh0; else delete p.addShake; back();
       books.forEach(([o, own], i) => {
@@ -55,4 +58,39 @@
     }
     return dmg;
   }
+
+  // ---- the foes: everyone who stands in the blow, and every machine, once a blow ----
+  const E = G.enemies, MV = G.FoeMoves, WHO = new WeakMap(), GOT = new WeakMap(), SOON = 0.5; let deep = 0;
+  // (the machine as one a foe strikes at: one and the same for that foe as long as both are, so that a blow knows whom it has had)
+  const whoOf = (e, m) => { let w = WHO.get(e); if (!w) WHO.set(e, (w = new Map())); let a = w.get(m.id); if (!a) w.set(m.id, (a = { m, v: 0, t: -9, hurt(v) { a.v = v; throw HIT; }, boss(v) { a.hurt(v); }, lay() {}, get dead() { return !!m.gone; } })); return a; };
+  const store = (o, t) => { let g = GOT.get(o); if (!g) GOT.set(o, (g = new Map())); let s = g.get(t.ally); if (!s) g.set(t.ally, (s = {})); return s; };
+  function foes(e, tgt, fn, o) {
+    if (!EN.list.length || EB.on || !EN.host() || !e || e.ally || e.rival || e.boss) return;
+    const k = (o && o.k) || 'hit';
+    for (const m of EN.list.slice()) {
+      if (m.foe || m.gone || (tgt.ally && tgt.ally.m === m)) continue;
+      const a = whoOf(e, m), now = G.game.time; if (now >= a.t && now - a.t < SOON) continue;
+      const c = Math.cos(m.yaw), s = Math.sin(m.yaw), up = Math.min(1.2, EN.BY[m.k].h * 0.6);
+      for (const q of points(m)) {
+        const pos = V(m.pos.x + c * q, m.pos.y, m.pos.z - s * q), t = { pos, eye: V(pos.x, pos.y + up, pos.z), vel: V(), invisible: false, isPlayer: false, ally: a, eng: true };
+        if (o && o.A && E.had(o.A, t, k)) break;
+        let hit = false; EB.on = true;
+        try { fn(t); } catch (x) { if (x !== HIT) throw x; hit = true; } finally { EB.on = false; }
+        if (hit) { a.t = now; if (o && o.A) store(o.A, t)[k] = true; EN.hurt(m, a.v * EB.PART); break; }
+      }
+    }
+  }
+  // (put over what is there: once here, and once more by a shared game's host over its own - the innermost then says nothing)
+  EB.wrap = function () {
+    const all = E.all, per = E.per, got = E.got;
+    E.per = (o, t) => (t.eng ? store(o, t) : per(o, t)); E.got = (A, t, k) => (t.eng ? void (store(A, t)[k || 'hit'] = true) : got(A, t, k));
+    E.all = function (e, tgt, fn, o) { deep++; try { all.apply(this, arguments); } finally { deep--; } if (!deep) foes(e, tgt, fn, o); };
+  };
+  // (whose blow a move's is: the foe whose turn it is, foemoves.js)
+  EB.wrapMoves = function () {
+    if (!MV) return; const each = MV.each;
+    MV.each = function (tgt, fn) { deep++; try { each.apply(this, arguments); } finally { deep--; } if (!deep && EB.cur) foes(EB.cur, tgt, fn); };
+  };
+  { const EP = E.Enemy.prototype, up = EP.update; EP.update = function () { const was = EB.cur; EB.cur = this; try { return up.apply(this, arguments); } finally { EB.cur = was; } }; }
+  EB.wrap(); EB.wrapMoves();
 })();

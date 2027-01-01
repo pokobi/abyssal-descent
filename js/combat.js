@@ -237,7 +237,7 @@
         p.m.position.addScaledVector(dir, sp * dt);
       } else if (p.b) G.ItemPhys.bitStep(p, dt);
       else {
-        p.v.y -= 20 * dt;
+        p.v.y -= 20 * G.gravK() * dt;
         p.m.position.addScaledVector(p.v, dt);
         if (p.m.position.y < p.floor + 0.1) { p.m.position.y = p.floor + 0.1; p.v.y = Math.abs(p.v.y) * 0.4; p.v.x *= 0.6; p.v.z *= 0.6; }
       }
@@ -276,7 +276,7 @@
       p.hs = 0;
       if (p.b && !p.rest) { G.ItemPhys.bitStep(p, dt); if (!p.b.awake) { p.rest = true; p.floor = p.b.y - p.b.hy; } }
       else if (!p.rest) {
-        p.v.y -= 20 * dt; pm.addScaledVector(p.v, dt);
+        p.v.y -= 20 * G.gravK() * dt; pm.addScaledVector(p.v, dt);
         if (pm.y < p.floor + 0.25) { pm.y = p.floor + 0.25; p.v.y = Math.abs(p.v.y) * 0.4; p.v.x *= 0.6; p.v.z *= 0.6; if (p.v.y < 0.6) p.rest = true; }
       } else pm.y += (p.floor + 0.3 + Math.sin(p.t * 2.4) * 0.05 - pm.y) * Math.min(1, dt * 6);
     }
@@ -1262,6 +1262,7 @@
     if (o.owner === 'enemy') G.Blame.mark(o, o.attacker || G.Blame.actor);
     const p = Object.assign({ grav: 0, life: 6, radius: 0.15, pierce: 0, hit: new Set(), t: 0 }, o);
     p.pos = o.pos.clone(); p.vel = o.vel.clone();
+    if (p.grav && (p.owner === 'player' || p.owner === 'remote')) p.grav *= G.gravK(); // (what players throw and shoot; what the foes throw is thrown to land where it is told to)
     // 誘導弾 (擲弾兵): a throwable or a launcher's round (not the little ones a blast scatters) turns a little towards a foe near it
     if (p.owner === 'player' && !p.curve && p.info && !p.info.isCluster && !p.info.small && (p.info.grenade || (p.weapon && p.weapon.def && p.weapon.def.arch === 'gl')) && G.Classes) p.curve = G.Classes.throwCurve();
     if (C.curSk && p.owner === 'player') {

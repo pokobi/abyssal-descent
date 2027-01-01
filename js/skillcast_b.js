@@ -209,9 +209,9 @@
   const MINE_G = 18, MINE_UP = 4, MINE_V = [7, 10], _a = new THREE.Vector3(), _b = new THREE.Vector3();
   // (its flight up to what it meets: { p, up: it lies on a floor }, null over an edge)
   function lob(o, v) {
-    const dt = 1 / 30; _a.copy(o);
-    for (let i = 0, vy = v.y; i < 60; i++, vy -= MINE_G * dt) {
-      _b.set(v.x * dt, vy * dt - MINE_G * dt * dt / 2, v.z * dt); const l = _b.length(), h = G.world.raycast(_a, _b.divideScalar(l), l + 0.05);
+    const dt = 1 / 30, g = MINE_G * G.gravK(); _a.copy(o);
+    for (let i = 0, vy = v.y; i < (G.gravK() < 1 ? 120 : 60); i++, vy -= g * dt) {
+      _b.set(v.x * dt, vy * dt - g * dt * dt / 2, v.z * dt); const l = _b.length(), h = G.world.raycast(_a, _b.divideScalar(l), l + 0.05);
       if (h) return { p: h.point.clone(), up: h.normal.y > 0.5 };
       _a.addScaledVector(_b, l); if (_a.y < G.world.killY) return null;
     }
@@ -220,7 +220,7 @@
   const mineSpot = (sk, s) => {
     const p = pOf(sk), m = A.skm(sk.id), fan = A.mineFan(sk, p), f = level(), o = P().handPos(), q = SC.aimAt(14), R = 4 * (1 + m.area + (P().stats.skillRad || 0)) * (1 + (P().stats.explosionRadius || 0));
     if (!s.jit || s.jit.length !== fan.length) s.jit = fan.map(() => U.rand(-0.8, 0.8));
-    const T = (MINE_UP + Math.sqrt(MINE_UP * MINE_UP + 2 * MINE_G * Math.max(0, o.y - P().pos.y))) / MINE_G, v0 = U.clamp(Math.hypot(q.p.x - o.x, q.p.z - o.z) / T, MINE_V[0], MINE_V[1]);
+    const mg = MINE_G * G.gravK(), T = (MINE_UP + Math.sqrt(MINE_UP * MINE_UP + 2 * mg * Math.max(0, o.y - P().pos.y))) / mg, v0 = U.clamp(Math.hypot(q.p.x - o.x, q.p.z - o.z) / T, MINE_V[0], MINE_V[1]);
     const way = fan.map((a, i) => { const d = f.clone().applyAxisAngle(V(0, 1, 0), a).multiplyScalar(U.clamp(v0 + s.jit[i], MINE_V[0], MINE_V[1])); d.y = MINE_UP; return d; });
     const hit = way.map((v) => lob(o, v)), on = hit.filter(Boolean), y = P().pos.y;
     return { ok: true, at: P().pos, way, land: hit.map((h) => (h && h.up ? h.p : null)), marks: on.map((h) => [h.p.x, h.p.z, 0.24, h.p.y]), loops: union(on.map((h) => [h.p.x, h.p.z, R]), on.length ? on[on.length >> 1].p.y : y, { fade: 0.9 }) };
@@ -376,14 +376,14 @@
   const LEAD = 1 / 288, SIM = 1 / 60, _v = new THREE.Vector3(), _vm = new THREE.Vector3(), _pp = new THREE.Vector3();
   const downNow = (k) => (G.input.down(k) ? 1 : 0);
   SC.leapLand = function (sk) {
-    const p = P(), w = G.world, st = p.stats, g = 22 * (st.lowGrav > 0 ? 0.55 : 1), lf = 0.5 - LEAD / SIM, still = !!(p.holdsStill && p.holdsStill());
+    const p = P(), w = G.world, st = p.stats, g = 22 * (st.lowGrav > 0 ? 0.55 : 1) * G.gravK(), lf = 0.5 - LEAD / SIM, still = !!(p.holdsStill && p.holdsStill());
     const fw = still ? 0 : downNow('forward') - downNow('back'), rt = still ? 0 : downNow('right') - downNow('left'), sn = Math.sin(p.yaw), cs = Math.cos(p.yaw);
     let wx = -sn * fw + cs * rt, wz = -cs * fw - sn * rt; const wl = Math.hypot(wx, wz); if (wl > 0) { wx /= wl; wz /= wl; }
     const ac = G.MOVE_BASE.air, top = p.walkSpeed(), free = wl === 0 && !p.has('m_bunny'), drag = Math.exp(-0.6 * SIM), pos = _pp.copy(p.pos), v = _v.copy(A.leapVel(sk)), pp0 = w.pp;
     let coy = p.coyote, out = null, on = false;
     w.pp = true;
     try {
-      for (let i = 1; i <= 210; i++) {
+      for (let i = 1; i <= (G.gravK() < 1 ? 420 : 210); i++) {
         coy -= SIM;
         const x0 = v.x, z0 = v.z, cur = Math.hypot(x0, z0);
         if (on) {

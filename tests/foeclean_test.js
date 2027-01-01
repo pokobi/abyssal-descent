@@ -189,7 +189,7 @@ function halls() {
     fb_frozen: (b) => { b.chestP.hp = 0; }, fb_grave: (b) => { b.lantern.hp = 0; },
     fb_shaft: (b) => { if (!b.airborne()) return false; b.crashCd = 0; b.wingAcc = b.maxHp; }, fb_foundry: (b) => { b.hp = b.maxHp * 0.6; },
     fb_plant: (b) => { b.insulBroken(0); }, fb_sanctum: (b) => { b.hp = b.maxHp * 0.58; }, fb_pillars: (b) => { b.flinch(); },
-    fb_flooded: (b) => { b.slump(); }, fb_halls: (b) => { const u = b.act.uses || (b.act.sub && b.act.sub.uses); if (!u) return false; b.sever(b.arms.find((a) => a.key === u[0])); },
+    fb_station: (b) => { b.radBroken(0); }, fb_flooded: (b) => { b.slump(); }, fb_halls: (b) => { const u = b.act.uses || (b.act.sub && b.act.sub.uses); if (!u) return false; b.sever(b.arms.find((a) => a.key === u[0])); },
   };
   const far = (b) => { P.vel.set(0, 0, 0); const w = G.world, c = w.arenaCenter; const d = V(c.x - b.pos.x, 0, c.z - b.pos.z); if (d.length() < 2) d.set(0, 0, 1); d.normalize(); P.pos.set(b.pos.x + d.x * 8.5, 0.05, b.pos.z + d.z * 8.5); };
   const force = (b, i) => { if (b.attackList && b.forceAttack) b.forceAttack(i); else { b.state = 'fight'; b.act = Object.assign({ t: 0, step: 0 }, b.S.attacks[i]); b.pose = b.S.build ? b.pose : { n: null, k: 0 }; } };

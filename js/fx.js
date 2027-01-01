@@ -124,7 +124,7 @@
       this.life[i] = life; this.ml[i] = life; this.s0[i] = s0; this.s1[i] = s1;
       this.c[i4] = r; this.c[i4 + 1] = gg; this.c[i4 + 2] = b; this.c[i4 + 3] = a;
       this.c1[i3] = r1 ?? r; this.c1[i3 + 1] = g1 ?? gg; this.c1[i3 + 2] = b1 ?? b;
-      this.grav[i] = grav || 0; this.drag[i] = drag || 0;
+      this.grav[i] = grav > 0 ? grav * G.gravK() : grav || 0; this.drag[i] = drag || 0;
       if (this.tilt || this.atlas > 1) { this.rot[i * 2] = this.tilt ? (Math.random() * 2 - 1) * this.tilt : 0; this.rot[i * 2 + 1] = this.atlas > 1 ? Math.floor(Math.random() * 4) : 0; this.spn[i] = this.spin ? (Math.random() * 2 - 1) * this.spin : 0; }
     }
     update(dt) {
@@ -218,7 +218,7 @@
       const i3 = i * 3;
       this.p[i3] = x; this.p[i3 + 1] = y; this.p[i3 + 2] = z; this.v[i3] = vx; this.v[i3 + 1] = vy; this.v[i3 + 2] = vz;
       this.c[i3] = r; this.c[i3 + 1] = g; this.c[i3 + 2] = b;
-      this.life[i] = life; this.ml[i] = life; this.w[i] = w; this.grav[i] = grav || 0; this.drag[i] = drag || 0; this.len[i] = len || 0.04;
+      this.life[i] = life; this.ml[i] = life; this.w[i] = w; this.grav[i] = grav > 0 ? grav * G.gravK() : grav || 0; this.drag[i] = drag || 0; this.len[i] = len || 0.04;
     }
     update(dt) {
       const P = this.p, Vv = this.v, C = this.c, ha = this.head.array, ta = this.tail.array, ca = this.col.array;
@@ -1327,7 +1327,7 @@
     }
     for (let i = 0, A = pools.debris; i < A.length; i++) { const d = A[i]; if (!(d.t > 0)) continue;
       d.t -= dt;
-      d.v.y -= 18 * dt;
+      d.v.y -= 18 * G.gravK() * dt;
       d.m.position.addScaledVector(d.v, dt);
       d.m.rotation.x += d.av.x * dt; d.m.rotation.y += d.av.y * dt; d.m.rotation.z += d.av.z * dt;
       if (d.m.position.y < d.floor + d.m.scale.y * 0.5) { d.m.position.y = d.floor + d.m.scale.y * 0.5; d.v.y *= -0.3; d.v.x *= 0.6; d.v.z *= 0.6; d.av.multiplyScalar(0.6); }

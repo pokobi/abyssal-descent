@@ -5,7 +5,7 @@
 // happening is said, with what threw on the way that does not throw for a 兵士.
 //   node tests/priestrun_check.js [-n 8] [-s 1] [field,field]     -n: how many areas (some ten seconds each)  -s: the first seed     (exit code 0 = all fine)
 const { execFile } = require('child_process');
-const FIELDS = ['grave', 'gate', 'halls', 'sanctum', 'battlefield', 'plant', 'shaft', 'mine', 'pillars', 'catacombs', 'castle', 'backroom', 'mall', 'hamlet', 'dusk', 'flooded', 'foundry', 'frozen'];
+const FIELDS = ['grave', 'gate', 'halls', 'sanctum', 'battlefield', 'plant', 'shaft', 'mine', 'pillars', 'catacombs', 'castle', 'backroom', 'mall', 'hamlet', 'dusk', 'flooded', 'foundry', 'frozen', 'station'];
 const KINDS = ['combat', 'elite', 'combat', 'cursed', 'boss', 'defense'];
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf(k); return i < 0 ? d : +argv.splice(i, 2)[1]; };
 if (argv[0] !== '--part') {

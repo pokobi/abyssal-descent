@@ -960,6 +960,36 @@
     M(q) { const w = this.arm; for (const t of [0, 2]) this.low(q.sub(0, 0, t, 4), 0.5, 2.75, -w, w); this.run(q, -0.5, 0.5, -w - 0.06, w + 0.06, [[-0.5, 0.5, 2.1]], { whole: 1, ends: ['p', 'p'] }); },
   });
 
+  // ---------------- the station: bulkheads in white panels on a dark foot, an orange edge along the tops one can stand on; racks, a padded
+  // column, crates (field_station.js: its own surfaces, all of them square to the room)
+  const S_W = [0.93, 0.94, 0.95], S_G = [0.55, 0.57, 0.6], S_D = [0.3, 0.31, 0.33], S_O = [0.8, 0.25, 0.03], S_L = [0.5, 0.95, 1.5];
+  field('station', {
+    st: { mk: 'stPanel', tr: 'stPlain' }, arm: 0.36, edge: 0.6,
+    // one stretch of it: foot, body in panels a metre or so wide, cap; a strip of light let into both faces
+    leaf(q, a0, a1, b0, b1, h, k) {
+      const o = (t, c) => ({ tint: q.t(k + t, 0.96, c), n: 0, chip: 0, uv: 2.4 }), n = Math.max(1, Math.round((a1 - a0) / 1.1)), top = h - 0.1; q.box('stDark', a0, -0.01, b0, a1, 0.2, b1, 0.012, o(1, S_G));
+      for (let i = 0; i < n; i++) { const x = lerp(a0, a1, i / n), y = lerp(a0, a1, (i + 1) / n); q.box('stPlain', x + 0.006, 0.2, b0, y - 0.006, top, b1, 0.03, o(i + 2, S_W)); if (h > 1.3) for (const f of [-1, 1]) q.box('stDark', x + 0.12, 0.42, f > 0 ? b1 : b0 - 0.012, y - 0.12, 0.78, f > 0 ? b1 + 0.012 : b0, 0, o(i + 20, S_G)); }
+      if (h > 1.7) for (const f of [-1, 1]) q.box('stLamp', a0 + 0.1, 1.36, f > 0 ? b1 : b0 - 0.006, a1 - 0.1, 1.4, f > 0 ? b1 + 0.006 : b0, 0, { tint: S_L, n: 0, chip: 0 });
+      q.box('stDark', a0, top, b0, a1, h, b1, 0.015, o(3, S_G)); for (const f of [-1, 1]) q.box('stPlain', a0, h - 0.07, f > 0 ? b1 - 0.002 : b0 - 0.012, a1, h - 0.02, f > 0 ? b1 + 0.012 : b0 + 0.002, 0, o(4, S_O)); q.hit(a0, 0, b0, a1, h, b1, 'metal');
+    },
+    run(q, a0, a1, b0, b1, S) { S.forEach((s, i) => { const x = Math.max(a0, s[0]), y = Math.min(a1, s[1]); if (y - x > 0.05) this.leaf(q, x, y, b0, b1, s[2], i * 7 + 30); }); },
+    low(q, a0, a1, b0, b1) { this.leaf(q, a0, a1, b0, b1, LOW, 11); },
+    // (a column: padded faces between steel corners, a ring of light about it)
+    P(q) { const o = (t, c) => ({ tint: q.t(t, 0.96, c), n: 0, chip: 0, uv: 1.2 }); q.box('stDark', -0.7, -0.01, -0.7, 0.7, 0.34, 0.7, 0.03, o(1, S_G)); q.box('stPad', -0.6, 0.34, -0.6, 0.6, 3.5, 0.6, 0.05, o(2, S_W)); for (const a of [-1, 1]) for (const b of [-1, 1]) q.box('stSteel', a > 0 ? 0.52 : -0.62, 0.34, b > 0 ? 0.52 : -0.62, a > 0 ? 0.62 : -0.52, 3.5, b > 0 ? 0.62 : -0.52, 0.01, o(3, S_G)); q.box('stLamp', -0.61, 2.3, -0.61, 0.61, 2.36, 0.61, 0, { tint: S_L, n: 0, chip: 0 }); q.box('stDark', -0.7, 3.5, -0.7, 0.7, 3.76, 0.7, 0.03, o(4, S_G)); q.hits([[-0.69, 0, -0.69, 0.69, 0.33, 0.69], [-0.61, 0.33, -0.61, 0.61, 3.5, 0.61], [-0.69, 3.5, -0.69, 0.69, 3.75, 0.69]], 'metal'); },
+    // (racks back to back, their screens and the lights of what runs in them)
+    W(q) {
+      const o = (t, c) => ({ tint: q.t(t, 0.96, c), n: 0, chip: 0, uv: 2 }), n = 5, w = 4.4 / n, H = 2.7; q.box('stDark', -2.2, -0.01, -0.44, 2.2, 0.14, 0.44, 0.01, o(1, S_D)); q.box('stDark', -2.2, H, -0.44, 2.2, H + 0.16, 0.44, 0.02, o(2, S_G));
+      for (let i = 0; i < n; i++) { const a = -2.2 + i * w; q.box('stPlain', a + 0.005, 0.14, -0.42, a + w - 0.005, H, 0.42, 0.02, o(i + 3, S_W)); for (const f of [-1, 1]) { const b = f * 0.42, z = (d) => [Math.min(b, b + f * d), Math.max(b, b + f * d)], e = z(0.012), g = z(0.02); q.box('stBlack', a + 0.07, 0.26, e[0], a + w - 0.07, H - 0.12, e[1], 0, o(9, S_D)); for (let j = 0; j < 7; j++) { const y = 0.36 + j * 0.31, l = q.h(i * 9 + j + f * 40 + 60); q.box('stDark', a + 0.1, y, g[0], a + w - 0.1, y + 0.25, g[1], 0, o(j + 12, S_G)); const m = z(0.024); q.box('stLamp', a + 0.14, y + 0.1, m[0], a + 0.14 + 0.05 + 0.3 * l, y + 0.13, m[1], 0, { tint: l < 0.18 ? [1.5, 0.4, 0.1] : S_L, n: 0, chip: 0 }); } } }
+      q.hits([[-2.2, 0, -0.435, 2.2, H + 0.16, 0.435]], 'metal');
+    },
+    B(q) { this.run(q, -2.6, 2.6, -0.4, 0.4, fall(q, -2.6, 2.6, 2.6)); },
+    L(q) { this.low(q, -1.75, 1.75, -0.4, 0.4); },
+    // (two crates and one on top of them)
+    U(q) { const box = (a0, y, b0, a1, h, b1, k) => { const o = (t, c) => ({ tint: q.t(k + t, 0.96, c), n: 0, chip: 0, uv: 1.4 }); q.box('stPlain', a0, y, b0, a1, y + h, b1, 0.05, o(1, k % 2 ? [0.85, 0.42, 0.14] : S_W)); for (const x of [a0 + 0.12, a1 - 0.24]) q.box('stDark', x, y, b0 - 0.012, x + 0.12, y + h + 0.008, b1 + 0.012, 0.01, o(2, S_D)); for (const f of [-1, 1]) q.box('stSteel', (a0 + a1) / 2 - 0.14, y + h * 0.55, f > 0 ? b1 : b0 - 0.02, (a0 + a1) / 2 + 0.14, y + h * 0.63, f > 0 ? b1 + 0.02 : b0, 0, o(3, S_G)); q.hit(a0, y, b0, a1, y + h, b1, 'metal'); }; const v = q.h(70) < 0.5 ? 1 : -1; box(-1.1, 0, -0.62, -0.02, 0.72, 0.62, 2); box(0.02, 0, -0.62, 1.1, 0.72, 0.62, 3); box(v > 0 ? -0.95 : -0.15, 0.72, -0.5, v > 0 ? 0.15 : 0.95, 0.5, 0.5, 4); },
+    C(q) { this.P(q.sub(0, 0, 0, 5), 1); for (const t of [0, 2]) { const h = q.sub(0, 0, t, 9), w = this.arm; this.run(h, -3.65, -this.edge, -w, w, [[-3.65, -2.95, 1.75], [-2.95, -2.05, 2.5], [-2.05, -this.edge, 2.85]]); this.low(h.sub(-3.65 + w, w + (2.85 - w) / 2, 1, 3), -(2.85 - w) / 2, (2.85 - w) / 2, -w, w); } },
+    M(q) { const w = this.arm; for (const t of [0, 2]) this.low(q.sub(0, 0, t, 4), 0.5, 2.75, -w, w); this.leaf(q, -0.5, 0.5, -w, w, 2.1, 40); },
+  });
+
   // ---------------- the shopping mall: the white partitions it closes a shop with, set in steel, on a dark foot; a clad column; counters;
   // a stand of shelves, its goods on it (field_mall.js has their make: ML.T)
   const MW = [0.96, 0.95, 0.93], panel = (q, a0, a1, b0, b1, h, i) => {

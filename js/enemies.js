@@ -1796,7 +1796,7 @@
       // vertical / ground
       // (a leap kept low under a roof falls slower until it is down, or until something else throws it: leapUp)
       if (this.arcT > 0) { this.arcT -= dt; if (this.grounded || deepQ || this.vel.y > this.arcV + 0.01) this.arcT = 0; }
-      const grav = this.arcT > 0 ? this.arcG : 22;
+      const grav = this.arcT > 0 ? this.arcG : 22 * G.gravK();
       this.vel.y -= grav * dt; this.arcV = this.vel.y;
       if (deepQ && deepQ.open && this.vel.y < -E.SINK_OPEN) this.vel.y = -E.SINK_OPEN; // (water with no bed, the frozen lake: a body sinks through it, it does not fall)
       // (in the air out of the water it rises and falls as it did on a 144 Hz screen, at any rate: by the speed after this frame's gravity,
@@ -1900,6 +1900,7 @@
       const h = w && w.arcRoom ? w.arcRoom(this.pos, b, h0, this.height, this.radius * 0.5) : h0;
       q.y = vy; this.arcT = 0; this.grounded = false;
       if (h < h0) { const h1 = Math.max(h, 0.04); q.y = (b.y - this.pos.y + 4 * h1) / T; this.arcG = 8 * h1 / (T * T); this.arcT = T + 0.05; this.arcV = q.y; }
+      else if (G.gravK() !== 1) { this.arcG = 22; this.arcT = T + 0.05; this.arcV = q.y; } // (where things weigh less: down at the moment its ring says)
     }
     ceilAbove(yTo) {
       const w = G.world, r = this.radius * 0.6, y0 = this.pos.y + 0.2, out = E._ceilQ || (E._ceilQ = []); // (from just over the feet: a slab it has begun to rise or dive into is a ceiling too, never a wall to be shoved sideways out of)
@@ -2415,7 +2416,7 @@
     const a = w.query(ent.pos.x - r, ent.pos.y + 0.6, ent.pos.z - r, ent.pos.x + r, ent.pos.y + 1.8, ent.pos.z + r);
     for (const c of a) { const cx = U.clamp(ent.pos.x, c.x0, c.x1), cz = U.clamp(ent.pos.z, c.z0, c.z1); const ox = ent.pos.x - cx, oz = ent.pos.z - cz; const d = Math.hypot(ox, oz); if (d < r && d > 1e-4) { ent.pos.x += ox / d * (r - d); ent.pos.z += oz / d * (r - d); } }
     const f = w.groundAt(V(ent.pos.x, ent.pos.y + 0.8, ent.pos.z), 0.2, 3);
-    if (f > -Infinity) ent.pos.y = f;
+    if (f > -Infinity && !(ent.falls && ent.pos.y - f > 0.9 && G.gravK() !== 1)) ent.pos.y = f; // (ent.falls: a mercenary falls by itself, slowly where things weigh less)
   };
 
   // the ways to a decoy, for those it has drawn (the player's own lead to the player): its own field, as a beacon's (arena2.js). air: where

@@ -9,7 +9,7 @@
 // 石壁 set down on somebody by a wall leaves nobody in it (abilities.js).
 //   node tests/fieldgen_check.js [-n 2] [field,field]     -n: how many more of each field     (exit code 0 = all fine)
 const { spawnSync } = require('child_process');
-const FIELDS = ['grave', 'gate', 'halls', 'sanctum', 'battlefield', 'plant', 'shaft', 'mine', 'pillars', 'catacombs', 'castle', 'backroom', 'mall', 'hamlet', 'dusk', 'flooded', 'foundry', 'frozen'];
+const FIELDS = ['grave', 'gate', 'halls', 'sanctum', 'battlefield', 'plant', 'shaft', 'mine', 'pillars', 'catacombs', 'castle', 'backroom', 'mall', 'hamlet', 'dusk', 'flooded', 'foundry', 'frozen', 'station'];
 const KNOWN = [ // (each fell short of one of these before: 2026-12-26)
   ['combat', 'halls', 10, 623017234], ['elite', 'plant', 12, 242698642], ['combat', 'shaft', 10, 1353790670], ['elite', 'hamlet', 3, 1973822454],
   ['combat', 'flooded', 8, 1358493883], ['feast', 'flooded', 19, 1358420157], ['combat', 'foundry', 2, 1541759135], ['combat', 'foundry', 8, 1541868075], ['elite', 'mine', 19, 1113142804],

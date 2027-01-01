@@ -229,7 +229,7 @@
     const struckBy = (who, o, d, maxT, seen, pad) => (K.boutOn() ? K.boutHits(who, o, d, maxT, seen, pad) : G.enemies.raycastAll(o, d, maxT, seen, pad));
     const nthFoe = (o, n, who) => {
       const sp = o.vel.length(); if (!(sp > 0) || !G.enemies.raycastAll || !(n >= 1)) return null;
-      const g = o.grav || 0, at = (t, out) => out.copy(o.pos).addScaledVector(o.vel, t).setY(o.pos.y + o.vel.y * t - 0.5 * g * t * t);
+      const g = (o.grav || 0) * G.gravK(), at = (t, out) => out.copy(o.pos).addScaledVector(o.vel, t).setY(o.pos.y + o.vel.y * t - 0.5 * g * t * t);
       const step = Math.min(0.1, Math.max(1 / 60, 3 / sp)), seen = new Set();
       for (let t = 0; t < o.life; t += step) {
         const t1 = Math.min(o.life, t + step);

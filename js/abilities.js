@@ -502,7 +502,7 @@
     return [at, best || at.clone()];
   };
   // (thrown up at 4 m/s and falling at 18: the speed that brings it from a down onto b)
-  A.lobOnto = function (a, b) { const T = (4 + Math.sqrt(Math.max(0, 16 + 36 * (a.y - b.y)))) / 18; return V((b.x - a.x) / T, 4, (b.z - a.z) / T); };
+  A.lobOnto = function (a, b) { const g = 18 * G.gravK(), T = (4 + Math.sqrt(Math.max(0, 16 + 2 * g * (a.y - b.y)))) / g; return V((b.x - a.x) / T, 4, (b.z - a.z) / T); };
   function castSkill(sk, place) {
     if (A.MOVE_SK.has(sk.id)) P.endMantle();
     const p = A.scaleP(sk), m = A.skm(sk.id), ch = A.chgOf(sk.id), ult = A.isUlt(sk);

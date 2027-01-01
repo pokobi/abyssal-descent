@@ -34,7 +34,7 @@
     const b = {
       hx, hy, hz, r: hypot(hx, hy, hz), x: 0, y: 0, z: 0, qx: 0, qy: 0, qz: 0, qw: 1, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0,
       ix: o.ball ? 0 : 3 / (ky * ky + kz * kz), iy: o.ball ? 0 : 3 / (kx * kx + kz * kz), iz: o.ball ? 0 : 3 / (kx * kx + ky * ky),
-      mass: o.mass || 1, m: MAT[o.mat] || MAT.metal, mat: MAT[o.mat] ? o.mat : 'metal', float: !!o.float, g: o.grav || GRAV, ball: !!o.ball, light: !!o.light, quiet: !!o.quiet,
+      mass: o.mass || 1, m: MAT[o.mat] || MAT.metal, mat: MAT[o.mat] ? o.mat : 'metal', float: !!o.float, g: (o.grav || GRAV) * G.gravK(), ball: !!o.ball, light: !!o.light, quiet: !!o.quiet,
       px: 0, py: 0, pz: 0, pa: 0, pb: 0, pc: 0, pd: 1, ex: hx, ey: hy, ez: hz,
       awake: true, acc: 0, n: 0, t: 0, tc: 0, still: 0, near: null, nextG: 0, gx: 0, gy: 0, gz: 0, grids: null, sup: null, inner: false,
       lvl: NaN, wd: 0, wet: false, adrift: false, hit: 0, backs: 0, tips: 0, tries: 0, home: o.home || null, rev: 0, fin: null, guest: false, alone: false, lost: 0, gr: null, belt: false, lift: null, pts: null,

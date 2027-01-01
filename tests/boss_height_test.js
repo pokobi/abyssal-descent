@@ -6,13 +6,13 @@
 // up there too; and from the highest ledge something still reaches you.
 //   node tests/boss_height_test.js [guardian ...]     (mine gate ...; all twelve: some 35 minutes, one: two to four)
 const path = require('path');
-const ALL = ['backroom', 'battlefield', 'castle', 'catacombs', 'dusk', 'foundry', 'frozen', 'gate', 'grave', 'hamlet', 'mine', 'plant', 'shaft', 'mall'];
+const ALL = ['backroom', 'battlefield', 'castle', 'catacombs', 'dusk', 'foundry', 'frozen', 'gate', 'grave', 'hamlet', 'mine', 'plant', 'shaft', 'station', 'mall'];
 
 // in the page. step(dt, you, vy): one step of the game, you held there; rest(): a breath for the page between two moves
 async function probe(G, step, field, rest) {
   // the moves to jump; ring: only what runs out from where it lands (it lands on you, and is left by walking: here it comes down 6 m short)
-  const JUMP = { backroom: ['swipe', 'slam', 'wires', 'lurk'], battlefield: ['sweep'], castle: ['sweep'], catacombs: ['lash'], dusk: ['drop'], foundry: ['swipe', 'wave'], frozen: ['sweep', 'pulse'], gate: ['sweep'], grave: ['slam', 'whirl'], hamlet: ['furrow'], mine: ['burrow', 'dive'], plant: ['swipe', 'hook', 'stomp', 'overload'], shaft: ['rings'], mall: ['swipe', 'slam', 'leap'] }[field];
-  const RING = { backroom: ['lurk'], dusk: ['drop'], plant: ['hook'], mine: ['burrow', 'dive'], mall: ['leap'] }[field] || [], FAR = ['slam', 'furrow', 'wave', 'rings', 'overload', 'pulse'];
+  const JUMP = { backroom: ['swipe', 'slam', 'wires', 'lurk'], battlefield: ['sweep'], castle: ['sweep'], catacombs: ['lash'], dusk: ['drop'], foundry: ['swipe', 'wave'], frozen: ['sweep', 'pulse'], gate: ['sweep'], grave: ['slam', 'whirl'], hamlet: ['furrow'], mine: ['burrow', 'dive'], plant: ['swipe', 'hook', 'stomp', 'overload'], shaft: ['rings'], station: ['swipe', 'wire', 'drop', 'cross'], mall: ['swipe', 'slam', 'leap'] }[field];
+  const RING = { backroom: ['lurk'], dusk: ['drop'], plant: ['hook'], mine: ['burrow', 'dive'], station: ['drop'], mall: ['leap'] }[field] || [], FAR = ['slam', 'furrow', 'wave', 'rings', 'overload', 'pulse'];
   // what hurts by what it leaves or calls up, or not at all: not counted as a blow here
   const SOFT = ['horn', 'summon', 'eggs', 'dispatch', 'pits', 'river', 'cable'];
   // a foundry's heap keeps its list by itself: from which stage each of its moves comes

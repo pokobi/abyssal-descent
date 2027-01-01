@@ -729,7 +729,7 @@
       },
       update(dt) {
         // stay on the floor: fall when standing on nothing (after a teleport / a ledge / a lowered floor), also while idle or downed
-        { const gy = G.world.groundAt(_tv.set(ent.pos.x, ent.pos.y + 0.8, ent.pos.z), 0.2, 10); if (gy > -Infinity) ent.pos.y = ent.pos.y > gy + 0.05 ? Math.max(gy, ent.pos.y - 24 * dt) : gy; }
+        { const gy = G.world.groundAt(_tv.set(ent.pos.x, ent.pos.y + 0.8, ent.pos.z), 0.2, 10); const K = G.gravK(); ent.falls = true; const up = gy > -Infinity && ent.pos.y > gy + 0.05; this.fallV = up && K !== 1 ? Math.min(24, (this.fallV || 0) + 22 * K * dt) : 0; if (gy > -Infinity) ent.pos.y = up ? Math.max(gy, ent.pos.y - (K !== 1 ? this.fallV : 24) * dt) : gy; }
         // downed: lies still for a fixed 10 s and gets back up with half of the (locked-down) maximum; the 4th down lasts the whole area
         if (this.down > 0) {
           this.down -= dt;

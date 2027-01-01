@@ -542,7 +542,7 @@
       if (this.inWater) targetSpeed *= 0.9;
       targetSpeed *= this.fieldSpeed || 1;
 
-      const g = 22 * (st.lowGrav > 0 ? 0.55 : 1);
+      const g = 22 * (st.lowGrav > 0 ? 0.55 : 1) * G.gravK();
       // What this frame's steady pushes (the legs, the fall, a slide's drag, the rope) change the speed by is laid along the way (see LEAD):
       // the frame moves at the end speed less corr (physics). A speed set outright (a launch, a ladder, the water's hold) has none of it
       const corr = this._corr || (this._corr = V()); corr.set(0, 0, 0);
@@ -678,10 +678,10 @@
       return l ? { x: nx / l, z: nz / l, s } : null;
     }
     // falling, and on the floor before a jump just pressed runs out
-    floorSoon() { const t = this.jumpBuf, v = -this.vel.y; return v > 0 && G.world.groundAt(this.pos, this.hw, v * t + 11 * t * t) > -Infinity; }
+    floorSoon() { const t = this.jumpBuf, v = -this.vel.y; return v > 0 && G.world.groundAt(this.pos, this.hw, v * t + 11 * G.gravK() * t * t) > -Infinity; }
     // the top of what is ahead is within a climb's reach, or will be before this rise is over (tryMantle)
     ledgeSoon(fx, fz) {
-      const w = G.world, p = this.pos, s = this.size, hw = this.hw, x = p.x + fx * 0.55 * s, z = p.z + fz * 0.55 * s, v = Math.max(0, this.vel.y), up = 1.7 + v * v / 44 + (v ? 0.1 : 0); // (0.1: this frame's fall is already off v)
+      const w = G.world, p = this.pos, s = this.size, hw = this.hw, x = p.x + fx * 0.55 * s, z = p.z + fz * 0.55 * s, v = Math.max(0, this.vel.y), up = 1.7 + v * v / (44 * G.gravK()) + (v ? 0.1 : 0); // (0.1: this frame's fall is already off v)
       const a = w.query(x - 0.2, p.y + 0.45, z - 0.2, x + 0.2, p.y + up + 0.05, z + 0.2); if (!a.length) return false;
       let top = -Infinity; for (const c of a) top = Math.max(top, c.y1);
       const tx = p.x + fx * 0.75 * s, tz = p.z + fz * 0.75 * s;

@@ -3500,7 +3500,7 @@
     GM._ambT = (GM._ambT || 0) - dt;
     if (GM._ambT <= 0) {
       GM._ambT = U.rand(0.6, 2.2);
-      if (Math.random() < 0.5 && !w.mats.biome.outdoor && !w.indoor && !w.hum) G.sfx.drip(V(cp.x + U.rand(-15, 15), 2, cp.z + U.rand(-15, 15)));
+      if (Math.random() < 0.5 && !w.mats.biome.outdoor && !w.indoor && !w.hum && !w.dry) G.sfx.drip(V(cp.x + U.rand(-15, 15), 2, cp.z + U.rand(-15, 15)));
       if (w.mats.biome.outdoor && !w.indoor && Math.random() < 0.5) G.sfx.wind && G.sfx.wind(w.mats.biome.outdoor === 'sky' ? 1 : 0.6);
       let near = null, nd = 1e9; for (const s of w.lightSources) if (s.flame > 0.8) { const d = (s.fp || s.pos).distanceToSquared(cp); if (d < nd) { nd = d; near = s; } }   // (a fire is heard from where it burns, not from where its light is set)
       if (near && nd < 64) G.sfx.crackle(near.fp || near.pos);

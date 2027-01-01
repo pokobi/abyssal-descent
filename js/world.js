@@ -2617,6 +2617,9 @@
   }
   World.SKY_Y = 500; // the top of a skyCap: high over anything a hook or a jump reaches
   G.World = World;
+  // how hard things fall where you are: 1 everywhere but a place of its own weight (w.gravK, the station: field_station.js). What is thrown,
+  // what drops, the bodies of players and foes all fall by it; a foe's own aimed leap (enemies.js leapUp) keeps its time to land
+  G.gravK = () => (G.world && G.world.gravK) || 1;
 
   // ---------------- dynamic torch lights (constant light count) ----------------
   const LightPool = (G.LightPool = {

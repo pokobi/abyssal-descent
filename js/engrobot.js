@@ -205,7 +205,7 @@
       }
       if (b.st >= 0) { b.st += dt; if (!b.hit && b.st >= N.slam.hit) { b.hit = true; slam(b.pos.clone(), f, b.r, eye.clone().setY(b.pos.y + 1.2)); snd('slam', b.pos.clone()); } if (b.st >= N.slam.free) b.st = -1; }
     } else if (b.st >= 0) { b.st += dt; if (b.st >= N.slam.free) b.st = -1; }
-    const fl = w.floorBelow(b.pos.x, b.pos.y + 0.5, b.pos.z); b.vy = fl < b.pos.y - 0.02 ? (b.vy || 0) - 22 * dt : 0; b.pos.y = fl > -50 ? Math.max(fl, Math.min(b.pos.y + b.vy * dt, fl > b.pos.y ? b.pos.y + 4 * dt : 1e9)) : b.pos.y;
+    const fl = w.floorBelow(b.pos.x, b.pos.y + 0.5, b.pos.z); b.vy = fl < b.pos.y - 0.02 ? (b.vy || 0) - 22 * G.gravK() * dt : 0; b.pos.y = fl > -50 ? Math.max(fl, Math.min(b.pos.y + b.vy * dt, fl > b.pos.y ? b.pos.y + 4 * dt : 1e9)) : b.pos.y;
     b.sp = U.damp(b.sp, sp, 9, dt); b.r.pos.copy(b.pos);
     own(() => pods(b.r, eye, b.yaw, dt));
   }

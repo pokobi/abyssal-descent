@@ -390,7 +390,7 @@
         // drawn, and it is drawn after where it was last told to be, K.FOLLOW of the way a second: just turned about, it goes on the old way still)
         lead(c, t) {
           const q = K.players.get(this.rid); if (!q) return c; const k = K.FOLLOW, E = 1 - Math.exp(-k * t), on = (a) => (q.to[a] - this.pos[a]) * E + this._v[a] * (t - E / k);
-          c.x += on('x'); c.z += on('z'); if (!q.gnd) c.y += on('y') - 11 * t * t; return c;
+          c.x += on('x'); c.z += on('z'); if (!q.gnd) c.y += on('y') - 11 * G.gravK() * t * t; return c;
         },
         // its overshield is its shield here: how much of it there is comes with its health ('vsp'), a blow takes of it at once and the next word
         // sets it right (a word on its way as the blow fell knows nothing of it: for a moment only what was gained since is added)

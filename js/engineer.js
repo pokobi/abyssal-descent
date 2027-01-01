@@ -319,7 +319,7 @@
     const e = m.tg; let on = false; const dir = V();
     if (e) {
       const o = eye(m), sp = s.proj ? G.weapons.projSpeed(m.w, s) : 0, at = s.proj ? C.aimAt(e, o, sp).clone() : e.centerPos().clone();
-      if (s.proj && s.proj.grav) { const t = at.distanceTo(o) / Math.max(1, sp); at.y += 0.5 * s.proj.grav * t * t; }
+      if (s.proj && s.proj.grav) { const t = at.distanceTo(o) / Math.max(1, sp); at.y += 0.5 * s.proj.grav * G.gravK() * t * t; }
       dir.copy(at).sub(o).normalize();
       const y = Math.atan2(-dir.x, -dir.z), p = Math.asin(U.clamp(dir.y, -1, 1)), k = Math.min(1, dt * EN.GUN.turn), dy = U.wrapAngle(y - m.ay); m.ay += dy * k; m.ap += (p - m.ap) * k;
       on = Math.abs(dy) < 0.09 && Math.abs(p - m.ap) < 0.12;
@@ -434,7 +434,7 @@
     let any = null; for (const q of w.query(m.pos.x - 0.1, m.pos.y - 0.25, m.pos.z - 0.1, m.pos.x + 0.1, m.pos.y + 0.05, m.pos.z + 0.1)) if (Math.abs(q.y1 - m.pos.y) < 0.12) { if (!isPlate(q)) { on(q); return; } any = q; }
     if (any) { on(any); return; }
     const f = w.floorBelow(m.pos.x, m.pos.y + 0.5, m.pos.z), melt = w.melt && f < w.melt.y + 0.5; if (!melt && f > -50 && m.pos.y - f < 0.35 && !(m.fv > 0)) return;
-    m.fv = (m.fv || 0) + 22 * dt; if (m.f0 === undefined || m.fv <= 22 * dt + 1e-6) m.f0 = m.pos.y; if (m.f0 - m.pos.y < 14) m.pos.y -= m.fv * dt;
+    const gv = 22 * G.gravK() * dt; m.fv = (m.fv || 0) + gv; if (m.f0 === undefined || m.fv <= gv + 1e-6) m.f0 = m.pos.y; if (m.f0 - m.pos.y < 14) m.pos.y -= m.fv * dt;
     if (!melt && f > -50 && m.pos.y <= f) { m.pos.y = f; m.fv = 0; if (FX().stepDown) FX().stepDown(m); snd('land', m.pos); return; }
     if (m.own && (melt ? m.pos.y < w.melt.y + 0.1 : m.f0 - m.pos.y > 8)) { const v = EN.recover(m, true); G.ui.toastSmall(`⚙️ ${EN.nameOf(m)}を回収　スクラップ+${v}`); }
   }

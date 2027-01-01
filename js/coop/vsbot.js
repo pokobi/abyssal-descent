@@ -326,7 +326,7 @@
         const v = b.vel, h = Math.min(left, Math.hypot(v.x, v.z) > 14 ? 1 / 120 : 1 / 60); left -= h;
         if (b.gnd) { const dx = tx - v.x, dz = tz - v.z, dl = Math.hypot(dx, dz), s = Math.min(dl, (spd > 0 && wl > 0 ? 70 : 45) * h); if (dl > 0) { v.x += dx / dl * s; v.z += dz / dl * s; } }
         else if (spd > 0 && wl > 0) { const cur = Math.hypot(v.x, v.z); v.x += tx / spd * 22 * h; v.z += tz / spd * 22 * h; const nl = Math.hypot(v.x, v.z), cap = Math.max(cur, spd); if (nl > cap) { v.x *= cap / nl; v.z *= cap / nl; } }
-        const stood = b.gnd && v.y <= 0; v.y -= 22 * h;
+        const stood = b.gnd && v.y <= 0; v.y -= 22 * G.gravK() * h;
         const r = w.moveBox(b.pos, v, h, HW, tall, { canStep: true, stepH: 0.5 });
         b.gnd = r.landed;
         if (!r.landed && stood && v.y <= 0) { const g = w.groundAt(b.pos, HW, 0.55); if (g > -Infinity) { b.pos.y = g; v.y = 0; b.gnd = true; } }
@@ -352,7 +352,7 @@
     if (b.gnd && (b.cutT -= dt) <= 0) { b.cutT = 0.14; for (let j = Math.min(b.pi + 9, L.length - 1); j > b.pi; j--) if (straight(w, b.pos, L[j])) { b.pi = j; break; } }
     const q = L[b.pi]; b.wx = q.x - b.pos.x; b.wz = q.z - b.pos.z;
     // (a step too high to walk up: out of deep water, off a low wall it was thrown behind)
-    if (b.gnd && q.y - b.pos.y > 0.55 && q.y - b.pos.y < 2.4 && flat(b.pos, q) < 1.6 && b.spd > 0) { b.vel.y = Math.sqrt(2 * 22 * (q.y - b.pos.y + 0.35)); b.gnd = false; }
+    if (b.gnd && q.y - b.pos.y > 0.55 && q.y - b.pos.y < 2.4 && flat(b.pos, q) < 1.6 && b.spd > 0) { b.vel.y = Math.sqrt(2 * 22 * G.gravK() * (q.y - b.pos.y + 0.35)); b.gnd = false; }
     if (!(b.spd > 0)) { b.stT = 0; b.stAt.copy(b.pos); return; }
     b.stT += dt;
     if (b.stT > 0.5) {
@@ -463,7 +463,7 @@
     if ((b.headT -= dt) <= 0) { b.headT = U.rand(0.6, 1.2); b.head = Math.random() < lv.head; }
     const pj = !b.mm && s.proj, low = pj && pj.explode && f.gnd && b.vis === 1;
     const to = low ? V(f.pos.x, f.pos.y + 0.25, f.pos.z) : (b.head || b.vis === 2 ? f.eye.clone() : f.chest.clone()), d = e.distanceTo(to);
-    if (pj) { const t = Math.min(1.2, d / pj.speed); to.x += f.vel.x * t * (lv.err > 3 ? 0.4 : 0.85); to.z += f.vel.z * t * (lv.err > 3 ? 0.4 : 0.85); to.y += 0.5 * (pj.grav || 0) * t * t; }
+    if (pj) { const t = Math.min(1.2, d / pj.speed); to.x += f.vel.x * t * (lv.err > 3 ? 0.4 : 0.85); to.z += f.vel.z * t * (lv.err > 3 ? 0.4 : 0.85); to.y += 0.5 * (pj.grav || 0) * G.gravK() * t * t; }
     // (it moves with you, and is behind for a moment each time you change how you move; its own steps it allows for)
     const ks = Math.min(1, dt / lv.lag), g = 26 / lv.turn; b.sv.lerp(f.vel, ks);
     if (!pj) for (const q of ['x', 'y', 'z']) to[q] += (b.sv[q] - f.vel[q]) * lv.lag * 0.6 + (b.sv[q] - b.vel[q]) * g * (q === 'y' ? 0.5 : 1);

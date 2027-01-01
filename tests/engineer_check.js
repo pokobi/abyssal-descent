@@ -148,8 +148,8 @@ try {
       const step = (right, wheel) => { G.game.frameN = (G.game.frameN | 0) + 1; I.mpressed[2] = right; I.wheel = wheel; G.abilities.update(1 / 60); I.mpressed[2] = false; I.wheel = 0; };
       if (s && s.on) {
         for (let i = 0; i < 8; i++) { step(true, 0); const q = SC.now(); if (q) seen.add(Math.round(q.rot * 180 / Math.PI) % 360); }
-        check(seen.size === 8, `the button: eight ways (${[...seen].join(' ')})`);
-        const r0 = SC.now() ? SC.now().rot : 9; step(false, -1); check(SC.now() && near(SC.now().rot, r0 + Math.PI / 12), 'the wheel: 15 degrees'); step(false, 1); step(false, 1); check(SC.now() && near(SC.now().rot, r0 - Math.PI / 12), 'and back'); check(SC.wheels(), 'the wheel is its own while it is in hand');
+        check(seen.size === 4, `the button: four ways (${[...seen].join(' ')})`);
+        const r0 = SC.now() ? SC.now().rot : 9; step(false, -1); check(SC.now() && near(SC.now().rot, (r0 + Math.PI / 2) % (2 * Math.PI)), 'the wheel: a quarter'); step(false, 1); step(false, 1); check(SC.now() && near(SC.now().rot, (r0 + Math.PI * 1.5) % (2 * Math.PI)), 'and back'); check(SC.wheels(), 'the wheel is its own while it is in hand');
         const y = P.yaw + SC.now().rot, n0 = EN.list.length; SC.loose(); tick(0.3); const m = EN.list[EN.list.length - 1]; check(EN.list.length > n0 && m.k === 'wall' && near(m.yaw, y), 'set down as it was shown'); check(!SC.wheels(), 'and the wheel is the weapons\' again');
       }
       SC.aimAt = aim0; P.handsBlocked = h0;

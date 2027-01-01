@@ -650,6 +650,8 @@
   class Cloth extends THREE.SkinnedMesh {
     constructor(g, m, sk) { super(g, m); this.bindMode = 'detached'; this.bind(sk, ID4); this.boundingSphere = g.boundingSphere; this.boundingBox = g.boundingBox; this.raycast = () => {}; this.userData.cloth = true; }
     computeBoundingSphere() { if (!this.boundingSphere) this.boundingSphere = this.geometry.boundingSphere; }
+    // (a figure copied as it stands, AV.shade: the cloth as it was cut, on no bones, as AV.shadeOf has a team-mate's)
+    clone(deep) { return new THREE.Mesh(this.geometry, this.material).copy(this, deep !== false); }
     computeBoundingBox() { if (!this.boundingBox) { this.geometry.computeBoundingBox(); this.boundingBox = this.geometry.boundingBox; } }
     // (shut in ice, AV.ice: the rime takes the shape the cloth has, and the cloth is held in it until the rime is gone)
     add(o) {

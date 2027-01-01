@@ -43,7 +43,7 @@
   PR.now = () => ({ '信仰の最大': String(PR.max()), '撃破': '+' + PR.killGain(), '祈り': '毎秒+' + PR.rate() });
   PR.killGain = () => (P().has('pr_beads') ? 8 : PR.KILL);
   PR.oil = () => (PR.is() ? Math.min(0.3, Math.floor(PR.faith() / 10 + 1e-6) * 0.03) : 0);
-  PR.add = function (v) { if (!PR.is()) return; const f = PR.faith(), t = U.clamp(f + v, 0, PR.max()); S().faith = t; if (v > 0 && t >= PR.LOW) S().faithTold = false; };
+  PR.add = function (v) { if (!PR.is()) return; const f = PR.faith(), t = U.clamp(f + v, 0, PR.max()); S().faith = t; if (v > 0 && t >= Math.max(PR.LOW, PR.cost(PR.cur().id))) S().faithTold = false; }; // (enough for the rite chosen: told of its want once more. Short of that it is the same want, however much came in)
   // (what comes in at one stroke - a foe felled, 奇跡 - is shown beside the gauge; several within a second as one number)
   let upN = 0, upFrom = 0, upAge = 9, upSeq = 0;
   PR.gain = function (v) { const f = PR.faith(); PR.add(v); const g = PR.faith() - f; if (!(g > 0.01)) return; if (upAge > 0.9) { upN = 0; upFrom = f; } upN += g; upAge = 0; upSeq++; };
@@ -537,7 +537,7 @@
     if (!on) { if (tag) { tag.remove(); tag = null; } if (el) cls(el, 'on', false); if (nt) cls(nt, 'on', false); return; }
     if (!build()) return;
     const p = P(), f = PR.faith(), mx = PR.max(), c = PR.cost(PR.cur().id), low = f < c, pray = !!p.praying, wk = PR.waitK();
-    if (low && !p.dead && G.game.state === 'playing') note(false);
+    if (low && !pray && !p.dead && G.game.state === 'playing') note(false);
     cls(el, 'on', true); cls(el, 'low', low); cls(el, 'pray', pray); cls(el, 'full', f >= mx);
     txt(el._n, String(Math.floor(f + 1e-6))); txt(el._mx, '/ ' + mx); wid(el._fill, f / mx * 100);
     const h = f >= mx ? '' : pray ? '祈り中' : how(); if (el._how._h !== h) { el._how._h = h; el._how.innerHTML = h; }

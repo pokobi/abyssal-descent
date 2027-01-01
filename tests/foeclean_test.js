@@ -188,7 +188,7 @@ function halls() {
   };
   // what is done to each to cut its move short, as the fight does it
   const CUT = {
-    fb_backroom: (b) => { b.lamp.hp = 0; }, fb_jukai: (b) => { b.hp = b.maxHp * 0.6; }, fb_mall: (b) => { b.bunch.hp = 0; },
+    fb_backroom: (b) => { b.lamp.hp = 0; }, fb_jukai: (b) => { b.hp = b.maxHp * 0.6; }, fb_mall: (b) => { b.bunch.hp = 0; }, fb_fightpit: (b) => { b.caught(); },
     fb_library: (b) => { b.book.hp = 0; },
     fb_frozen: (b) => { b.chestP.hp = 0; }, fb_grave: (b) => { b.lantern.hp = 0; },
     fb_shaft: (b) => { if (!b.airborne()) return false; b.crashCd = 0; b.wingAcc = b.maxHp; }, fb_foundry: (b) => { b.hp = b.maxHp * 0.6; },
@@ -196,10 +196,12 @@ function halls() {
     fb_station: (b) => { b.radBroken(0); }, fb_flooded: (b) => { b.slump(); }, fb_halls: (b) => { const u = b.act.uses || (b.act.sub && b.act.sub.uses); if (!u) return false; b.sever(b.arms.find((a) => a.key === u[0])); },
   };
   const far = (b) => { P.vel.set(0, 0, 0); const w = G.world, c = w.arenaCenter; const d = V(c.x - b.pos.x, 0, c.z - b.pos.z); if (d.length() < 2) d.set(0, 0, 1); d.normalize(); P.pos.set(b.pos.x + d.x * 8.5, 0.05, b.pos.z + d.z * 8.5); };
-  const force = (b, i) => { if (b.attackList && b.forceAttack) b.forceAttack(i); else { b.state = 'fight'; b.act = Object.assign({ t: 0, step: 0 }, b.S.attacks[i]); b.pose = b.S.build ? b.pose : { n: null, k: 0 }; } };
+  const force = (b, i) => { if (b.attackList && b.forceAttack) b.forceAttack(i); else if (b.def.id === 'fb_fightpit') { b.state = 'fight'; b.startAct(Object.assign({ hi: false }, b.S.attacks[i])); } else { b.state = 'fight'; b.act = Object.assign({ t: 0, step: 0 }, b.S.attacks[i]); b.pose = b.S.build ? b.pose : { n: null, k: 0 }; } };
   const rest = (b) => { C.projectiles.length = 0; G.fx.clearTelegraphs(); b.act = null; if (b.putAway) b.putAway(); };
   T.hall = (i, when) => {
     const b = me(), id = b.def.id, r = { move: T.moves()[i] };
+    // (the pair: the moves of the one left alone come last, one of them felled for those)
+    if (id === 'fb_fightpit') { const so = !!b.S.attacks[i].solo; if (so && !b.solo) { b.hp = b.maxHp * 0.45; T.step(900, 1 / 30, () => { b.cd = 99; return b.solo && b.state === 'fight' && !b.act; }); } if (so !== !!b.solo) { r.none = true; return r; } }
     T.step(400, 1 / 30, () => { b.cd = 99; return b.state === 'fight' && !b.act; }); ready(b); b.cd = 99; far(b); T.step(3); far(b);
     force(b, i); const A = b.act;
     // cut as its first warning has been out a moment, or as the last of its blows is under way
@@ -339,7 +341,7 @@ function hunt() {
         await p.eval("(() => { const w = G.world, P = G.player; P.pos.set(w.arenaCenter.x, 0.1, w.ledgeZ ? w.ledgeZ - 4 : w.arenaD - 6); P.vel.set(0, 0, 0); return 1; })()");
         await p.eval(`(() => { FC.step(900, 1 / 30, () => G.bosses.all().length === ${n} && G.bosses.all().every((b) => !b._intro && b.state !== "intro")); return 1; })()`);
       };
-      for (const f of ['frozen', 'grave', 'shaft', 'foundry', 'plant', 'sanctum', 'pillars', 'flooded', 'halls', 'jukai'].filter((k) => want(k) || want('fb_' + k))) {
+      for (const f of ['frozen', 'grave', 'shaft', 'foundry', 'plant', 'sanctum', 'pillars', 'flooded', 'halls', 'fightpit', 'jukai'].filter((k) => want(k) || want('fb_' + k))) {
         await area(7, f, 'boss', null, 'G.bosses.all().length === 1 && !G.bosses.all().some((b) => b._intro || b.state === "intro")');
         await enter(1); if (first) { await p.eval(`(${halls})()`); first = false; }
         const L = await J('FC.moves()'); let n = 0; const row = [];

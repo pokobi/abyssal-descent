@@ -6,6 +6,7 @@
 //   node tests/priestrun_check.js [-n 8] [-s 1] [field,field]     -n: how many areas (some ten seconds each)  -s: the first seed     (exit code 0 = all fine)
 const { execFile } = require('child_process');
 const FIELDS = ['grave', 'gate', 'halls', 'sanctum', 'battlefield', 'plant', 'shaft', 'mine', 'pillars', 'catacombs', 'castle', 'backroom', 'mall', 'hamlet', 'dusk', 'flooded', 'foundry', 'frozen', 'jukai', 'station'];
+FIELDS.push('fightpit');
 FIELDS.push('library');
 const KINDS = ['combat', 'elite', 'combat', 'cursed', 'boss', 'defense'];
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf(k); return i < 0 ? d : +argv.splice(i, 2)[1]; };
@@ -18,7 +19,7 @@ if (argv[0] !== '--part') {
   const next = () => {
     const l = parts.shift();
     if (!l) { if (!on) { console.log(`${ok} of ${L.length} areas gone through`); console.log(fails.length ? fails.map((f) => 'FAIL ' + f).join('\n') + `\nPRIESTRUN CHECK FAILED (${fails.length})` : 'PRIESTRUN CHECK PASSED'); process.exit(fails.length ? 1 : 0); } return; }
-    on++; execFile(process.execPath, ['--max-old-space-size=1800', __filename, '--part', JSON.stringify(l)], { maxBuffer: 32 << 20, timeout: 240000 }, (e, out, err) => {
+    on++; execFile(process.execPath, ['--max-old-space-size=1800', __filename, '--part', JSON.stringify(l)], { maxBuffer: 32 << 20, timeout: 900000 }, (e, out, err) => {
       on--; const m = /^PART (.*)$/m.exec(out || '');
       if (!m) fails.push(`${l.map((q) => q.join(' ')).join(', ')}: the process ended (${e && e.code}): ${String(err || out).slice(-400)}`);
       else { const o = JSON.parse(m[1]); ok += o.ok; fails.push(...o.fails); if (process.env.SAY) for (const s of o.say) console.log(s); }

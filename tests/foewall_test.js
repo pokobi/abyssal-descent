@@ -28,6 +28,7 @@ const LIST = [
   ['ff_pikeman', 'lancecharge', 6, { h: 1 }], ['ff_pikeman', 'thrusts', 2.6], ['ff_prisoner', 'sweep', 2], ['ff_prisoner', 'ball', 6, { at: 'spot' }], ['ff_orebeetle', 'oreroll', 7],
   ['ff_orebeetle', 'oreshed', 2.8, { at: 'spot' }], ['ff_icewarden', 'fists', 2.2, { h: 0.2 }], ['ff_knight', 'shieldpush', 2.6], ['ff_knight', 'wheel', 2.6, { turned: true }], ['ff_rockwarden', 'rollrock', 9], ['ff_jailer', 'shove', 1.35],
   ['ff_lost', 'clutch', 1.6], ['ff_lost', 'topple', 4], ['ff_wiring', 'floorarc', 6], ['ff_wiring', 'lash', 2],
+  ['ff_netman', 'net', 7], ['ff_netman', 'thrust', 2.6], ['ff_netman', 'sweep', 2.1], ['ff_lion', 'pounce', 6, { at: 'spot' }], ['ff_lion', 'claw', 1.9],
   ['ff_treant', 'bough', 1.6], ['ff_treant', 'fell', 1.8], ['ff_treant', 'limb', 7], ['ff_orbspider', 'fang', 1.3], ['ff_orbspider', 'venom', 6],
   ['ff_bookswarm', 'ram', 6], ['ff_bookswarm', 'pages', 6], ['ff_bookswarm', 'rain', 5, { over: true }], ['ff_scribe', 'inkthrow', 6], ['ff_scribe', 'penlash', 1.8], ['ff_scribe', 'inkline', 6],
   ['ff_spacesuit', 'tool', 7], ['ff_spacesuit', 'ring', 8], ['ff_spacesuit', 'gas', 2.5], ['ff_parasite', 'leap', 5], ['ff_parasite', 'slam', 1.4], ['ff_parasite', 'spines', 6],

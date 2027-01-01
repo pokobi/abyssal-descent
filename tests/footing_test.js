@@ -129,6 +129,7 @@ const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.COOP_PORT || 993
       check(r.stood > 5 && r.off === 0, `${f}: a wall gone, a foe may walk where it stood (${JSON.stringify(r)})`);
     }
     for (const [f, n, seed] of [['halls', 5, 4195], ['plant', 5, 4195], ['castle', 5, 4195], ['foundry', 4, 4098],
+      ['fightpit', 8, 7003],
       ['library', 8, 1010762300]]) {
       const r = await J(`
         const w = __gen('${f}', ${n}, ${seed}), was = G.world, s = w.navIdx(w.spawn.x, w.spawn.z, w.spawn.y), D = w.destructibles.filter((d) => d.alive && d.col), nb = w.nb.slice(), M = w.reachMask.slice(); let opened = 0, no = 0, more = 0; const at = [];

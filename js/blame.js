@@ -63,6 +63,7 @@
     ff_jailer: { shove: '体当たり', cage: '檻', callprisoner: '囚人呼び' },
     ff_lost: { clutch: '掴みかかり', topple: '倒れ込み' },
     ff_wiring: { floorarc: '床を走る電気', lash: '電線の足払い' },
+    ff_netman: { net: '投網', thrust: '三叉の槍', sweep: '三叉の槍の薙ぎ払い' }, ff_lion: { pounce: '跳びかかり', claw: '爪' },
     ff_treant: { wake: '枯れ木のふり', bough: '枝の薙ぎ払い', fell: '両枝の叩きつけ', limb: '枝投げ' }, ff_orbspider: { fang: '毒牙', venom: '毒液', drop: '糸からの急降下' },
     ff_spacesuit: { tool: '工具投げ', ring: '工具の連投', gas: 'ガス噴射' },
     ff_parasite: { leap: '跳びつき', slam: '腕の叩きつけ', spines: '棘飛ばし' },
@@ -166,6 +167,7 @@
   const ZONE = { fire: '炎', acid: '酸', poison: '毒の霧', shock: '感電', arrowrain: '矢の雨', gravity: '重力場', whirl: '渦', grasp: '亡者の手', ink: '墨', fbmelt: '溶鉄' };
   B.zone = (kind) => ZONE[kind];
   const BARREL = { plant: '爆発したドラム缶', mall: '破裂したヘリウムボンベ', backroom: '爆発した洗剤缶', station: '爆発したガスボンベ' };
+  BARREL.fightpit = '爆発した油樽';
   BARREL.library = '爆発したランプ油';
   B.barrel = (d) => (G.Run && G.game.run && BARREL[G.Run.field(G.game.area)]) || '爆発した樽';
   // yours, or a friend's: what a throwable, a launcher's round or a skill is called (runlog.js keys it)

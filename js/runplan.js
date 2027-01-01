@@ -49,6 +49,7 @@
   R.blueForce = null;
   // (the fields that keep their own colour however deep they are met: world.js asks as it makes the world)
   R.NO_BLUE = new Set(['backroom']);
+  R.NO_BLUE.add('fightpit'); // (its light is the day through the dome)
   R.NO_BLUE.add('jukai');
   R.NO_BLUE.add('library'); // (its green shades and white globes are its own in every run)
   R.blue = (n) => (R.blueForce != null ? !!R.blueForce : R.segBase(n) === 'ruin');

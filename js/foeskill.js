@@ -79,6 +79,7 @@
     ff_turnkey: ['groundpound', 'spear'], ff_stoker: ['fireball', 'firestorm'],
     ff_robber: ['fireball', 'firestorm'], ff_dog: ['dash', 'lunge'], ff_jailer: ['grasp', 'sk_shieldrush'], ff_prisoner: ['groundpound', 'spikes'],
     ff_lost: ['dash', 'lunge'], ff_wiring: ['chain'],
+    ff_netman: ['spear'], ff_lion: ['dash'],
     ff_treant: ['groundpound', 'spikes'], ff_orbspider: ['toxic', 'leap'],
     ff_spacesuit: ['shockwave', 'gravity'], ff_parasite: ['leap', 'toxic'],
     ff_mannequin: ['dash', 'lunge'], ff_guard: ['chain'],

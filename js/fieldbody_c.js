@@ -24,11 +24,14 @@
   const GEO = {};
   const gk = (k, f) => GEO[k] || (GEO[k] = f());
   const hsh = (i, j, k) => { let h = (Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(k, 1440662683)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const mxh = (h) => { h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) * 2.3283064365386963e-10; };
   const vn = (x, y, z) => {
     const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), u = sm(x - i), v = sm(y - j), w = sm(z - k);
-    const a = lerp(lerp(hsh(i, j, k), hsh(i + 1, j, k), u), lerp(hsh(i, j + 1, k), hsh(i + 1, j + 1, k), u), v);
-    const b = lerp(lerp(hsh(i, j, k + 1), hsh(i + 1, j, k + 1), u), lerp(hsh(i, j + 1, k + 1), hsh(i + 1, j + 1, k + 1), u), v);
-    return lerp(a, b, w);
+    // (hsh at the eight corners, their sums carried over: asked half a million times while a guardian is made)
+    const h = (Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(k, 1440662683)) | 0, hj = (h + 668265263) | 0, hk = (h + 1440662683) | 0, hl = (hj + 1440662683) | 0;
+    const a = mxh(h), b = mxh((h + 374761393) | 0), c = mxh(hj), d = mxh((hj + 374761393) | 0), e = mxh(hk), f = mxh((hk + 374761393) | 0), p = mxh(hl), q = mxh((hl + 374761393) | 0);
+    const ab = a + (b - a) * u, cd = c + (d - c) * u, ef = e + (f - e) * u, pq = p + (q - p) * u, l = ab + (cd - ab) * v, m = ef + (pq - ef) * v;
+    return l + (m - l) * w;
   };
   const CELLK = 1.6, lin = (v) => Math.pow(Math.max(0, v), 2.2);
   const fbm = (x, y, z) => vn(x, y, z) * 0.55 + vn(x * 2.1 + 7.3, y * 2.1, z * 2.1) * 0.3 + vn(x * 4.3, y * 4.3 + 3.1, z * 4.3) * 0.15;

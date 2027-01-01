@@ -1302,7 +1302,7 @@
   // the shapes that have a point (gfx.js shotGeo, and the rods of projMesh), all with it to -z: the number is how much of the drawn
   // shape lies ahead of its middle less how deep its point goes in when it sticks in a wall (the middle is where it met the wall: the
   // drawing is drawn back by this along its own length, so that only the point is in; a nail goes in nearly to its head)
-  const NOSE_FWD = { rocket: 0, pa_missile: 0, pa_rocket: 0, pa_bomb: 0, minirocket: 0, grenade: 0, icespear: 0, web: 0, spit: 0, acid: 0, bolt: 0.31, arrow: 0.31, nail: -0.035, harpoon: 0.42, spear: 1.0 };
+  const NOSE_FWD = { rocket: 0, pa_missile: 0, pa_rocket: 0, pa_bomb: 0, minirocket: 0, grenade: 0, icespear: 0, web: 0, spit: 0, acid: 0, bolt: 0.31, arrow: 0.31, nail: -0.035, fpknife: 0.24, harpoon: 0.42, spear: 1.0 };
   // the drawn way of a shot off the hand (spawnProjectile): from the hand, onto its own way, smoothly (at its own speed from the first)
   const VIS_K = { spear: [1.6, 1], harpoon: [1.25, 1], icespear: [1.5, 0.75], fireball: [1.15, 0.3], waterorb: [1.0, 0.45], darkorb: [1.0, 0.45], mine: [1.5, 0.45], def: [0.9, 1] };
   function visStep(p) {
@@ -1477,7 +1477,7 @@
         if (p.sticky) { p.stuck = true; p.stuckTo = e; p.stuckOff = hp.clone().sub(e.centerPos()); p.pos.copy(hp); G.sfx.bounce(hp, 4); return false; }
         if (p.explode) { p.pos.copy(hp); p.struck = e; detonate(p); done = true; }
         else {
-          const info = Object.assign({ src: 'bullet', head: enemyHit.part === 'head', headMul: p.headMul || 2, dir: tmpD.clone(), pos: hp, part: enemyHit.part, weapon: p.weapon }, p.info || {});
+          const info = Object.assign({ src: 'bullet', head: enemyHit.part === 'head', headMul: p.headMul || 2, dir: tmpD.clone(), pos: hp, part: enemyHit.part, weapon: p.weapon, pj: p.hit }, p.info || {}); // (pj: which flight it is, for one guardian in two bodies)
           if (p.preHitEnemy) p.preHitEnemy(e, info); // (the shooter's say before the blow lands: a sure crit)
           C.damageEnemy(e, p.dmg, info);
           if (p.onHitEnemy) p.onHitEnemy(e, hp, info);

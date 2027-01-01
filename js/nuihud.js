@@ -408,9 +408,10 @@
   // the line of its name: the element it uses at the left, the name, what is on it at the right
   UI.bossNameHTML = function (o, bA) {
     const EL = G.Elem, p0 = bA && bA.parts && bA.parts[0], el = (id, c, t) => !EL.BY[id] ? '' : `<span class="${c}" style="--ec:${EL.BY[id].col}" title="${t}">${N.icon(EL.BY[id].icon, 'm')}</span>`;
-    const au = p0 && EL ? EL.auraOf(p0) : null; let st = au ? el(au, 'boss-au', '付いている属性') : '';
+    // (onLine: a guardian in two bodies, what is on either)
+    const on = bA && bA.onLine ? bA.onLine() : p0 ? [p0] : []; let st = EL ? [...new Set(on.map((p) => EL.auraOf(p)).filter(Boolean))].map((au) => el(au, 'boss-au', '付いている属性')).join('') : '';
     if (p0 && G.combat.defDownOf && G.combat.defDownOf(p0) > 0 && G.enemies.DD_ICON) st += `<span class="boss-dd" title="防御ダウン">${G.enemies.DD_ICON}</span>`;
-    if (p0 && p0.st && p0.st.bane > 0) st += `<span class="boss-bane" title="強酸：被ダメージ+40%">${N.icon('🥀', 'm')}</span>`;
+    if (on.some((p) => p.st && p.st.bane > 0)) st += `<span class="boss-bane" title="強酸：被ダメージ+40%">${N.icon('🥀', 'm')}</span>`;
     return `${bA && bA.elAtk && EL ? el(bA.elAtk, 'boss-el', '扱う属性') : ''}<span class="boss-nm">${esc(o.name)}</span>${st ? `<span class="nh-bst">${st}</span>` : ''}`;
   };
   const wd = (el, k) => sty(el, 'width', (Math.max(0, Math.min(1, k)) * 100).toFixed(1) + '%');

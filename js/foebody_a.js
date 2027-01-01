@@ -1618,6 +1618,8 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   X.PLANCOL.bruteA = { skin: '#89836f', sec: '#4a382a', rough: 1, blood: 0x4a0a08, tex: 'skin' };
   X.PLANCOL.shamanA = { skin: '#84757f', sec: '#d6c6ab', rough: 1, blood: 0x3a0a14, tex: 'skin' };
   X.PLANCOL.drownedA = { skin: '#c0c7bd', sec: '#9c9c8b', rough: 0.5, blood: 0x2a4a40, tex: 'skin' };
+  // (the same clay and bones for a field's own foes: nffoes_*.js. CUT, EYES: a kind of theirs is put in beside these)
+  X.FLESH = { Flesh, carve, plain, skinAt, ao, lay, kit, side, way, Rig, Hide, where, aim, bend, two, goat, goatAt, twoAt, toes, hangOn, ear, rag, mix3, cross, unit, mad, lin, hung, hang, hitBy, dress, CUT, EYES, MADE };
   const bm0 = E.buildModel;
   E.buildModel = function (def, opts) {
     const look = def && !def.look && (!def.fieldFoe || def.plan === 'drowned') && SS() ? FA[def.plan] : null; // (a field's own foe of a plan above has a body of its own: fieldbody_*.js)

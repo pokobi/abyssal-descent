@@ -10,6 +10,7 @@
 //   node tests/fieldgen_check.js [-n 2] [field,field]     -n: how many more of each field     (exit code 0 = all fine)
 const { spawnSync } = require('child_process');
 const FIELDS = ['grave', 'gate', 'halls', 'sanctum', 'battlefield', 'plant', 'shaft', 'mine', 'pillars', 'catacombs', 'castle', 'backroom', 'mall', 'hamlet', 'dusk', 'flooded', 'foundry', 'frozen', 'jukai', 'station'];
+FIELDS.push('fightpit');
 FIELDS.push('library');
 const KNOWN = [ // (each fell short of one of these before: 2026-12-26)
   ['combat', 'halls', 10, 623017234], ['elite', 'plant', 12, 242698642], ['combat', 'shaft', 10, 1353790670], ['elite', 'hamlet', 3, 1973822454],

@@ -741,11 +741,11 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   };
   S.box = (x, y, z, cx, cy, cz, hx, hy, hz, r) => {
     const qx = Math.abs(x - cx) - hx + r, qy = Math.abs(y - cy) - hy + r, qz = Math.abs(z - cz) - hz + r;
-    return H3(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - r;
+    const q = qx > qy ? (qx > qz ? qx : qz) : qy > qz ? qy : qz; return q <= 0 ? q - r : H3(qx > 0 ? qx : 0, qy > 0 ? qy : 0, qz > 0 ? qz : 0) - r;
   };
   S.tor = (x, y, z, cx, cy, cz, nx, ny, nz, R, r) => { const px = x - cx, py = y - cy, pz = z - cz, h = px * nx + py * ny + pz * nz, q = H3(px - nx * h, py - ny * h, pz - nz * h) - R; return H2(q, h) - r; };
-  S.smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
-  S.smax = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + h * h * k * 0.25; };
+  S.smin = (a, b, k) => { const m = a < b ? a : b, e = a < b ? b - a : a - b; if (e >= k) return m; const h = (k - e) / k; return m - h * h * k * 0.25; };
+  S.smax = (a, b, k) => { const m = a > b ? a : b, e = a > b ? a - b : b - a; if (e >= k) return m; const h = (k - e) / k; return m + h * h * k * 0.25; };
   S.cut = (a, b, k) => S.smax(a, -b, k);
   // a chain of tapering capsules through the points (a finger, a limb), its joints a little swollen
   S.chain = (x, y, z, pts, r0, r1, k, knob) => {

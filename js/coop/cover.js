@@ -989,6 +989,13 @@
     M(q) { const w = this.arm; for (const t of [0, 2]) this.low(q.sub(0, 0, t, 4), 0.5, 2.75, -w, w); this.run(q, -0.5, 0.5, -w - 0.06, w + 0.06, [[-0.5, 0.5, 2.1]], { whole: 1, ends: ['p', 'p'] }); },
   });
 
+  // ---------------- the fighting pit: thin brick under a course of travertine, a drum of a column still up, heaps of sand against them
+  field('fightpit', {
+    st: { mk: 'fpBrick', tr: 'fpStone', ch: 0.42, L: [0.6, 1.1], v: 1 },
+    P(q, mid) { pier(q, { s: 1.2, h: 3.4 + 0.3 * q.h(3), mk: 'fpBrick', v: 1, ch: 0.42, out: 0, cap: mid }); for (const y of [1.15, 2.4]) q.sq('fpStone', 0, 0, 0.625, y, 0.625, y + 0.16, 0.01, { tint: q.t(y * 10 | 0, 1), chip: 0 }); if (!mid) litter(q, -1.1, 1.1, -1.1, 1.1, 5, { mk: 'fpBrick' }); },
+    W(q) { const th = 0.22, top = this.run(q, -2.2, 2.2, -0.42, 0.42, [[-2.2, 2.2, H3 - th]]); void top; capping(q, -2.2, 2.2, H3 - th, -0.42, 0.42, th, { mk: 'fpStone', over: 0.06 }); },
+    B(q) { this.run(q, -2.6, 2.6, -0.44, 0.44, fall(q, -2.6, 2.6, 2.6)); litter(q, 0.2, 2.9, -0.95, 0.95, 12, { mk: 'fpBrick', s: 1.1 }); },
+  });
   // ---------------- the wood in the mist: trunks set close in a row, beams hewn square and laid on each other, a broken tree, a stump. Drawn
   // with the field's own hand (field_jukai.js, G.Jukai.T): its light lies in the colours of what is drawn
   function jukai(q) {

@@ -1301,7 +1301,7 @@
     const e = easeInOut(varioK); if (model && model.varioRing) G.Optics.turnRing(model, e); W.pipMaterial().uniforms.uVk.value = e;
   };
   const powerOf = (s) => (s.vario && s.near ? s.near * Math.pow(s.vario / s.near, easeInOut(varioK)) : s.zoom);
-  W.adsZoom = function () { const s = W.curStats; if (!s) return 1; return 1 + (powerOf(s) - 1) * W.adsT; };
+  W.adsZoom = function () { const s = W.curStats; if (!s) return 1; return 1 + ((W.stood && !P.meleeMode ? (W.stood.aim || { zoom: 1 }).zoom : powerOf(s)) - 1) * W.adsT; };
   // how much of the gun's visible kick and the view's shake is left while looking through a scope (a lens or the 8x): 1/power at full
   // aim (2x a half, 8x an eighth), eased in with the aim. Irons, dot sights and the hip: 1. The view's climb is not touched (W.recoilShot)
   W.scopeHold = function () { const s = W.curStats; if (!s || !model || !model.scopeOptic || !(s.zoom > 1)) return 1; return 1 - easeInOut(W.adsT) * (1 - 1 / powerOf(s)); };
@@ -1611,17 +1611,18 @@
     // ADS
     // (not while an item is in the hands or something is being searched: both hands are busy - nor while the gun is being loaded: the
     // sights come down as a reload begins, and up again by themselves at its end if the button is still held)
-    const wantAds = I.mouse[2] && !W.standGun() && !w.reloading && !G.GrenHold.active() && !(G.abilities.flareHeld && G.abilities.flareHeld()) && W.switchT <= 0 && anim.melee <= 0 && !P.mantle && !G.ItemAnim.busy() && !G.game.search;
+    const own = W.standGun(), aim = own && own.aim; // (an ability's own arm: aimed where it has sights, aim: { zoom, time })
+    const wantAds = I.mouse[2] && (!own || !!aim) && !w.reloading && !G.GrenHold.active() && !(G.abilities.flareHeld && G.abilities.flareHeld()) && W.switchT <= 0 && anim.melee <= 0 && !P.mantle && !G.ItemAnim.busy() && !G.game.search;
     // the sights come up: a small sound of the grip, not again within 0.25 s (aiming in and out quickly)
     if (wantAds && !W._wantAds && W.adsT < 0.5 && G.game.time - (W._adsSndT === undefined ? -9 : W._adsSndT) > 0.25) { W._adsSndT = G.game.time; G.sfx.mech('grab'); }
     W._wantAds = wantAds;
     if (wantAds && P.sprinting) P.sprintToggle = false;
-    const adsRate = 1 / Math.max(0.05, s.adsTime);
+    const adsRate = 1 / Math.max(0.05, aim ? aim.time : s.adsTime);
     W.adsT = U.clamp(W.adsT + (wantAds ? 1 : -1.4) * adsRate * dt, 0, 1);
     P.adsActive = W.adsT > 0.6;
     // bloom recovery
     w.bloom = Math.max(0, w.bloom - dt * 3.5);
-    W.warmTick(w, s, dt); W.varioTick(w, s, dt);
+    W.warmTick(w, s, dt); if (!own) W.varioTick(w, s, dt);
     // reload
     if (I.hit('reload') && !w.reloading && w.mag < s.mag && !s.flame || I.hit('reload') && s.flame && !w.reloading && w.mag < s.mag) W.startReload(w, s);
     if (w.reloading) {

@@ -2080,7 +2080,9 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       gpart('poly', rb(0.016, 0.013, 0.225, 0.005, 0, 0.114, 0.17)),
       gpart('steel', [side([[0.03, -0.022], [0.036, -0.022], [0.032, -0.04], [0.024, -0.052], [0.021, -0.051], [0.026, -0.039]], 0.006, 0.0012), tubeZ([[0.0005, 0.133], [0.009, 0.133], [0.009, 0.138], [0.0005, 0.138]], 0.077, -0.071)]
         .concat([-0.05, 0.05].flatMap((x) => [-0.01, 0.09].map((y) => tubeZ([[0.0005, 0.447], [0.004, 0.447], [0.0032, 0.451], [0.0005, 0.451]], y, x, 6))))),
-    ].concat(q.map(([x, y]) => gpart('brass', tubeZ([[0.0005, 0.42], [0.018, 0.42], [0.018, 0.455], [0.016, 0.48], [0.01, 0.502], [0.004, 0.512], [0.0005, 0.514]], y, x, 16), 'nose'))) };
+      // (its sights: a post in an open frame on the front plate, a plate with a hole on the handle)
+      gpart('metal', [rb(0.05, 0.012, 0.014, 0.002, 0, 0.102, 0.44)].concat(sPost(0.106, 0.18, 0.44, 0.0034), [rb(0.0034, 0.092, 0.007, 0.001, 0.0225, 0.153, 0.44), rb(0.0034, 0.092, 0.007, 0.001, -0.0225, 0.153, 0.44), rb(0.0484, 0.0034, 0.007, 0.001, 0, 0.2, 0.44), sPeep(0.118, 0.1945, 0.027, 0.18, 0.0108, 0.075)]), 'irons'),
+    ].concat(q.map(([x, y]) => gpart('brass', tubeZ([[0.0005, 0.42], [0.018, 0.42], [0.018, 0.455], [0.016, 0.48], [0.01, 0.502], [0.004, 0.512], [0.0005, 0.514]], y, x, 16), 'nose'))), aim: 0.18 };
   };
   // the grenade launcher: a short wide barrel, a cylinder of six chambers (it turns), a frame strapped over and under it, a fore grip
   GN.gl = () => {

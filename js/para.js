@@ -272,6 +272,8 @@
   const BR = (PA.BR = { gap: 0.3, v: 46, up: 4.5, burnT: 3, burnK: 0.12, side: 0.16, sideK: 0.45, ext: 0.5, extMax: 4, cut: 3, nukeR: 10, nukeK: 5, climb: 6.5, take: 0.4 });
   PA.bomb = () => B;
   PA.bombing = () => !!B && !!P() && !P().dead;
+  // (the launcher is carried while there are rockets, and until the last has kicked - or may still bring more back, 連鎖 - then the gun is taken up again, floating or not)
+  const armed = () => PA.bombing() && (B.n > 0 || B.cd > (B.m.x_long && B.ext < BR.extMax ? -1.1 : -0.1));
   A.newCast[UL] = function (sk, p, m, sc) {
     const me = P(), W = G.weapons; if (me.dead || me.liftLock || me.duelLock) return false;
     const i = me.weapons[me.wIdx] ? me.wIdx : me.weapons.findIndex((x) => x); if (me.meleeMode && i >= 0 && W.switchTo) W.switchTo(i);
@@ -333,10 +335,10 @@
   }
   // (what the gun in hand gives way to meanwhile: weapons.js W.standIn)
   // (its launcher: in the hands once the pack has been pulled. No arm of the shops or the codex: known by its id alone)
-  const LAUNCHER = (G.WEAPON_BY_ID.pa_pod = { id: 'pa_pod', name: '爆撃ロケット', arch: 'rocket', parts: 'pod', rarity: 'common', finish: 'olive', one: true, own: true });
+  const LAUNCHER = (G.WEAPON_BY_ID.pa_pod = { id: 'pa_pod', name: '爆撃ロケット', arch: 'rocket', parts: 'pod', rarity: 'common', finish: 'olive', one: true, own: true, aim: { zoom: 1.8, time: 0.25 } });
   const TUBES = [[-0.028, 0.028], [0.028, -0.028], [0.028, 0.028], [-0.028, -0.028]];
   const POD = '<svg class="nh-si" viewBox="0 0 264 104" fill="#F4EFE4"><path d="M8 20h150v14H8zM8 70h150v14H8zM22 38h122v28H22zM164 24h44l26 5-26 5h-44zM164 74h44l26 5-26 5h-44zM170 44h48c16 0 30 4 40 8-10 4-24 8-40 8h-48l-10-8z"/></svg>';
-  G.weapons.standIns.push({ id: 'bomb', on: () => PA.bombing(), name: () => '爆撃ロケット', icon: () => G.SKILL_BY_ID[UL].icon, art: () => POD, n: () => B.n, max: () => Math.max(B.max, B.n), gun: () => (B.el >= BR.take ? LAUNCHER : null) });
+  G.weapons.standIns.push({ id: 'bomb', on: armed, name: () => '爆撃ロケット', icon: () => G.SKILL_BY_ID[UL].icon, art: () => POD, n: () => B.n, max: () => Math.max(B.max, B.n), gun: () => (B.el >= BR.take ? LAUNCHER : null) });
   function bombTick(dt) {
     if (!B) return; const p = P(), b = B;
     if (p.dead || b.area !== G.game.area || !p.temps.has(UL)) { if (b.area !== G.game.area || p.dead) { p.temps.delete(UL); p.recalc(); B = null; return; } b.t = 0; }
@@ -351,8 +353,8 @@
   }
   // (the trigger of the gun in hand is the rockets' while there are any: as 連続射撃's is - weapons.js W.rapidLeft, W.rapidRun)
   { const W = G.weapons, l0 = W.rapidLeft, r0 = W.rapidRun, pod = { n: 0, max: 0, pod: true };
-    W.rapidLeft = function () { const p = P(); if (B && B.n > 0 && p && !p.dead && p.weapon && !p.meleeMode) { pod.n = B.n; pod.max = B.max; return pod; } return l0.apply(W, arguments); };
-    W.rapidRun = function (w, s, trig) { const q = W.rapidLeft(); if (!q || !q.pod) return r0.apply(W, arguments); if (!(trig || W.trigBuf > 0)) return; if (B.cd > 0) return; W.trigBuf = 0; W.cool = 0.12; fire(); }; }
+    W.rapidLeft = function () { const p = P(); if (p && armed() && p.weapon && !p.meleeMode) { pod.n = B.n; pod.max = B.max; return pod; } return l0.apply(W, arguments); };
+    W.rapidRun = function (w, s, trig) { const q = W.rapidLeft(); if (!q || !q.pod) return r0.apply(W, arguments); if (!(trig || W.trigBuf > 0)) return; if (B.cd > 0 || B.n <= 0) return; W.trigBuf = 0; W.cool = 0.12; fire(); }; }
 
   // ---------------- each frame (classes.js CL.tick), a foe felled, a kit dealt anew ----------------
   PA.tick = function (dt) {
@@ -432,7 +434,7 @@
     const max = Math.max(b.max, b.n); if (rk._max !== max) { rk._max = max; rk._row.innerHTML = rockets(max); rk._at = null; }
     if (rk._b !== b || rk._at !== b.n) {
       const L = rk._row.children; for (let i = 0; i < L.length; i++) cls(L[i], 'bk-gone', i >= b.n);
-      rk._b = b; rk._at = b.n; txt(rk._n, String(b.n)); cls(rk, 'low', b.n <= 3);
+      rk._b = b; rk._at = b.n; txt(rk._n, String(b.n)); cls(rk, 'low', b.n <= 3); cls(rk, 'out', b.n <= 0);
     }
     wid(rk._time, U.clamp(b.t / b.T, 0, 1) * 100); txt(rk._s1, Math.max(0, b.t).toFixed(1)); cls(rk, 'late', b.t <= 2.5); cls(rk, 'on', true);
   };

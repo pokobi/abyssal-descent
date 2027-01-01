@@ -653,9 +653,9 @@
     add5('en_stock', '朝の仕入れ', '🌅', 'epic', 'エリアに入った時、スクラップ+60。'); }
   // the 空挺兵's own (js/para.js reads them)
   { const pa = () => !!P && P.cls === 'para', add5 = (id, name, icon, r, d, o) => add(id, name, icon, r, 'skill', d, Object.assign({ need: pa }, o || { flag: true }));
-    add5('jp_light', '軽量化', '🪶', 'uncommon', 'ジェットパックの燃料の消費-20%。');
-    add5('jp_pump', '急速補給', '🔋', 'uncommon', '地上での燃料の回復速度+50%。');
-    add5('jp_tank', '予備燃料', '📦', 'rare', '燃料の最大+50。');
+    add5('jp_light', '軽量化', '🪶', 'rare', 'ジェットパックの燃料の消費-20%。');
+    add5('jp_pump', '急速補給', '🔋', 'rare', '地上での燃料の回復速度+50%。');
+    add5('jp_tank', '予備燃料', '📦', 'legendary', '燃料の最大+50。');
     add5('jp_shot', '空中射撃', '🎯', 'rare', '空中にいる間、銃の与ダメージ+20%。', { hooks: { preHit(c) { if (!c.proc && (c.src === 'bullet' || (c.src === 'explosion' && c.weapon)) && G.Para.airborne()) c.bonus += 0.2; } } });
     add5('jp_emerg', '緊急噴射', '🚨', 'epic', 'HPが30%を切ると燃料が全回復し、3秒間被ダメージ-40%（60秒に1回）。'); }
   // 砕きの祈り: offered only at a shrine (祈りの祠, areas.js sets G.Areas.shrineOffer while its choice is up); it lasts through the next

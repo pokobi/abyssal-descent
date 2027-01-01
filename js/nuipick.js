@@ -54,6 +54,8 @@
   const ownOf = (b) => { const s = skillOf(b); return s ? s.name : b.cat === 'pile' ? 'パイルドライバー' : ''; };
   // (and which of the two it is: a name alone does not tell)
   const typeOf = (b) => { const s = skillOf(b); return s ? (s.ult ? 'アルティメット' : 'スキル') : ''; };
+  // (and which key it is on, where it is carried: '' on a phone, whose buttons have none)
+  const keyOf = (b) => { const s = skillOf(b), P = G.player, i = s && P && P.skills ? P.skills.findIndex((q) => q && q.id === s.id) : -1; return i >= 0 && N.key('x') ? G.input.tagName('skill' + (i + 1)) : ''; };
   const FIG = /^[^。、（）+\-＋−\d]{1,14}[+\-＋−]\d/, TOLD = /[にはがへをで]|敵/;
   const whose = (o, d) => {
     if (d.includes(o)) return d;
@@ -69,7 +71,7 @@
   const bad = (b) => b.cat === 'trade' || b.cat === 'curse';
   const elOf = (b) => { const L = G.Elem && G.Elem.BY[G.Elem.tagOf(b)]; return L ? `<span class="nu-el"><i class="nu-ei">${N.icon(L.icon)}</i>${L.name}</span>` : ''; };
   const catOf = (b) => { const c = G.BUFF_CAT[b.cat]; return c ? `<span${bad(b) ? ' class="nu-red"' : ''}>${esc(c.name)}</span>` : ''; };
-  NP.kindOf = (b) => { const o = ownOf(b), curse = b.cat === 'curse'; return `<b>${N.rarName(b.rarity)}</b>${curse ? '' : o ? `${skillOf(b) ? `<span class="nu-sk">${typeOf(b)}</span>` : ''}<span class="nu-own">${esc(o)}専用</span>` : catOf(b)}${elOf(b)}`; };
+  NP.kindOf = (b) => { const o = ownOf(b), curse = b.cat === 'curse'; return `<b>${N.rarName(b.rarity)}</b>${curse ? '' : o ? `${skillOf(b) ? `<span class="nu-sk">${keyOf(b) ? N.key(keyOf(b)) : ''}${typeOf(b)}</span>` : ''}<span class="nu-own">${esc(o)}専用</span>` : catOf(b)}${elOf(b)}`; };
   // how many are held, and with this one
   const stackOf = (b, n) => {
     if (!(b.max > 1)) return '重ねられない';
@@ -79,7 +81,7 @@
   // the skill's own drawing stands large for a boon of a skill, the boon's own small in its corner
   const artOf = (b) => { const s = skillOf(b), v = s ? s.icon : NP.art(b); return N.emblem(v, { cls: 'nu-card-art', tone: toneOf(b.rarity, bad(b)), in: s && b.icon !== s.icon && G.Icons.keyOf(String(b.icon).replace(/\uFE0F/g, '')) ? `<i class="nu-sub">${N.icon(b.icon, 'l')}</i>` : '' }); };
   NP.boonCard = (b, n) => { const d = words(NP.descOf(b)); return { r: b.rarity, cls: b.cat === 'curse' ? 'np-curse' : '', dull: b.cat === 'curse', art: artOf(b), kind: NP.kindOf(b), name: esc(NP.nameOf(b)), desc: d, foot: stackOf(b, n), long: longOf(d), hi: tierOf(b.rarity) >= 4 }; };
-  NP.kindWord = (b) => (skillOf(b) ? `${typeOf(b)}「${ownOf(b)}」専用` : ownOf(b) ? ownOf(b) + '専用' : (G.BUFF_CAT[b.cat] || {}).name || '');
+  NP.kindWord = (b) => (skillOf(b) ? `${typeOf(b)}${keyOf(b) ? `（${keyOf(b)}）` : ''}「${ownOf(b)}」専用` : ownOf(b) ? ownOf(b) + '専用' : (G.BUFF_CAT[b.cat] || {}).name || '');
   const boonTip = (b, n) => N.tip(NP.nameOf(b), `${N.rarName(b.rarity)}・${esc(NP.kindWord(b))}${n > 1 ? `　×${n}` : ''}`, words(NP.descOf(b)), b.rarity);
   NP.boonTip = boonTip;
   const boonCells = () => [...G.player.buffs].map(([id, n]) => { const b = G.BUFF_BY_ID[id]; return b && { r: b.rarity, icon: NP.art(b), n: n > 1 ? '×' + n : '', tip: boonTip(b, n) }; }).filter(Boolean);

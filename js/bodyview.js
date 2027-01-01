@@ -219,7 +219,7 @@
   function* carve(cls) {
     if (HEADS[cls]) return HEADS[cls];
     const M = G.avatar.Men, P = manOf(cls), S = G.GFX && G.GFX.S; if (!S || !S.meshG) return (HEADS[cls] = { none: true });
-    const geos = yield* M.carve(cls, [P.long ? [[-0.064, -0.082, 0.034], [0.064, 0.16, 0.14], 0.0016] : [[-0.066, 0.02, 0.045], [0.066, 0.16, 0.136], 0.0013], [[-0.105, -0.15, -0.125], [0.105, 0.25, 0.114], P.sty ? 0.0024 : 0.0034]], shade);
+    const geos = yield* M.carve(cls, [P.long ? [[-0.064, -0.104, 0.034], [0.064, 0.16, 0.17], 0.0016] : [[-0.066, 0.02, 0.045], [0.066, 0.16, 0.136], 0.0013], [[-0.105, -0.15, -0.125], [0.105, 0.25, P.long ? 0.17 : 0.114], P.sty ? 0.0024 : 0.0034]], shade);
     return (HEADS[cls] = { geos, eyes: M.eyesGeo(P, 34, 40, [[0.6, 0.8], [0.16, 0.5], [0.36, 0.75]]) });
   }
 
@@ -229,7 +229,7 @@
   function dropFig() {
     const F = FIG; FIG = null; if (!F) return; if (F.root.parent) F.root.parent.remove(F.root); clear(F);
     const J = F.J; if (G.ArmorLook) G.ArmorLook.strip(J);
-    for (const set of [J.M, J.mc, J.alMats, { a: J.kaTC, b: J.kaSkin, c: J.cloth }]) for (const k in set || {}) if (set[k] && set[k].dispose) set[k].dispose();
+    for (const set of [J.M, J.mc, J.alMats, { a: J.kaTC, b: J.kaSkin }]) for (const k in set || {}) if (set[k] && set[k].dispose) set[k].dispose();
   }
   const clear = (F) => { for (const o of F.extra) if (o.parent) o.parent.remove(o); F.extra = []; if (F.open) { G.GFX.giveHand(F.open); F.open = null; } };
   // the head put on
@@ -240,7 +240,7 @@
     const M = G.avatar.Men, P = manOf(cls), g = new THREE.Group(); g.scale.set(P.gs[0] / M.HEAD[0], P.gs[1] / M.HEAD[1], P.gs[2] / M.HEAD[2]);
     if (!SKIN) { SKIN = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.8, envMapIntensity: 0.7 }); BALL = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.22, envMapIntensity: 0.5 }); }
     // (deep in a hood, where no lamp comes, the skin takes more of the light all round)
-    const deep = helm || cls === 'mage', dk = deep ? 1 : /soldier|grenadier|sniper/.test(cls) ? 2 : 0; for (const q of [...H.geos, H.eyes]) q.setAttribute('color', q.userData.sh[dk]); SKIN.envMapIntensity = !deep ? 0.6 : helm ? 0.8 : 2.2; if (deep) SKIN.color.setRGB(1.12, 0.95, 0.82); else SKIN.color.setRGB(1, 1, 1); BALL.envMapIntensity = !deep ? 0.5 : helm ? 0.8 : 1.6; SKIN.roughness = P.gloss; { const map = P.sty ? M.hairMap() : null; if (SKIN.map !== map) { SKIN.map = map; SKIN.needsUpdate = true; } }
+    const deep = helm || cls === 'mage', dk = deep ? 1 : /soldier|grenadier|sniper/.test(cls) ? 2 : 0; for (const q of [...H.geos, H.eyes]) q.setAttribute('color', q.userData.sh[dk]); SKIN.envMapIntensity = !deep ? 0.6 : helm ? 0.8 : 2.2; if (cls === 'mage' && !helm) SKIN.color.setRGB(0.9, 0.79, 0.7); else if (deep) SKIN.color.setRGB(1.12, 0.95, 0.82); else SKIN.color.setRGB(1, 1, 1); BALL.envMapIntensity = !deep ? 0.5 : helm ? 0.8 : 1.6; SKIN.roughness = P.gloss; { const map = P.sty ? M.hairMap() : null; if (SKIN.map !== map) { SKIN.map = map; SKIN.needsUpdate = true; } }
     for (const q of H.geos) g.add(new THREE.Mesh(helm ? G.avatar.hairDown(cls, q) : q, SKIN)); g.add(new THREE.Mesh(H.eyes, BALL));
     seen(g); J.head.add(g); F.face = g;
   }
@@ -250,13 +250,13 @@
     if (FIG && FIG.cls !== cls) dropFig();
     const H = yield* carve(cls); yield;
     if (!FIG) {
-      if (CUTS[cls]) { coatOf(cls); yield; } const F = AV.buildFigure(true); yield; F.J.near = NEAR; AV.dress(F.J, cls); FIG = Object.assign(F, { cls, code: '', extra: [], p0: F.J.arms.map((a) => a.sh.position.clone()) }); yield;
+      const F = AV.buildFigure(true); yield; F.J.near = NEAR; AV.dress(F.J, cls); FIG = Object.assign(F, { cls, code: '', extra: [], p0: F.J.arms.map((a) => a.sh.position.clone()) }); yield;
       if (F.J.orbs) F.J.orbs.visible = false;
     }
     const F = FIG;
     if (F.code !== kit.code && AL) {
       // (each piece cut by itself, a breath between: none are cut any more once the game has made them - AL.pieces)
-      for (const p of AL.decode(kit.code)) if (p) { AL.built(p.slot, p.mat, p.broken); yield; }
+      for (const p of AL.decode(kit.code)) if (p) { if (!AL.fitted || !AL.fitted(p.slot, p.mat, p.broken, cls)) AL.built(p.slot, p.mat, p.broken); yield; }
       AL.sync(F.J, kit.code); F.code = kit.code; seen(F.root); if (F.J.orbs) F.J.orbs.visible = false;
       // (the wool under the armour dark and without a grain of its own; what is below the knee is never seen)
       for (const k in F.J.alMats || {}) { const m = F.J.alMats[k]; if (/^under/.test(k) && !m.userData.bv) { m.userData.bv = 1; m.color.multiplyScalar(0.35); m.normalScale.setScalar(0.35); m.envMapIntensity = 0.3; } }
@@ -266,264 +266,15 @@
     faceOn(F, H); yield; return F;
   }
 
-  // ==== the tailor: the clothes of the class cut for the close view, when no armour is worn over them. A trunk and two sleeves of one
-  // cloth each, as sheets over the man under them, their folds drawn on the cloth laid flat; the sleeves are made anew for each way of
-  // holding a weapon (the crook of the elbow crowds the cloth). Metres, in the chest's own frame; plain arithmetic ====
+  // (small sums for cloth, leather and straps: a soft step, noise from a table of 32 x 32 x 32 numbers)
   const TL = (() => {
-    const TAU = Math.PI * 2, cl = (v, a, b) => Math.min(b, Math.max(a, v)), ks = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
-    const tab = (T, x, c) => { const n = T.length; if (x <= T[0][0]) return T[0][c]; if (x >= T[n - 1][0]) return T[n - 1][c]; let i = 1; while (x > T[i][0]) i++; const p0 = T[Math.max(0, i - 2)], a = T[i - 1], b = T[i], p3 = T[Math.min(n - 1, i + 1)], h = b[0] - a[0], t = (x - a[0]) / h, m0 = (b[c] - p0[c]) / ((b[0] - p0[0]) || 1) * h, m1 = (p3[c] - a[c]) / ((p3[0] - a[0]) || 1) * h, t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * a[c] + (t3 - 2 * t2 + t) * m0 + (3 * t2 - 2 * t3) * b[c] + (t3 - t2) * m1; };
-    // (noise from a table of 32 x 32 x 32 numbers)
+    const TAU = Math.PI * 2, mix = (a, b, k) => a + (b - a) * k, cl = (v, a, b) => Math.min(b, Math.max(a, v)), ks = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
     const LAT = new Float32Array(32768); { let s = 48271; for (let i = 0; i < 32768; i++) { s = (s * 16807) % 2147483647; LAT[i] = s / 2147483647 * 2 - 1; } }
     const nz = (x, y, z) => { const a = Math.floor(x), b = Math.floor(y), c = Math.floor(z), u = x - a, v = y - b, w = z - c, s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v), r = w * w * (3 - 2 * w), i0 = a & 31, i1 = (a + 1) & 31, j0 = (b & 31) << 5, j1 = ((b + 1) & 31) << 5, k0 = (c & 31) << 10, k1 = ((c + 1) & 31) << 10, q = (i, j, k) => LAT[i | j | k]; return mix(mix(mix(q(i0, j0, k0), q(i1, j0, k0), s), mix(q(i0, j1, k0), q(i1, j1, k0), s), t), mix(mix(q(i0, j0, k1), q(i1, j0, k1), s), mix(q(i0, j1, k1), q(i1, j1, k1), s), t), r); };
-    const rnd = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
-    const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = (a) => Math.hypot(a[0], a[1], a[2]), nrm = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], mx3 = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
-    // normals of a sheet, and how deep each point lies under the cloth round it (m; more: deeper in a fold)
-    function faceIt(G) {
-      const { P, nu, nv, open } = G, N = (G.N = new Float32Array(P.length)), D = (G.D = new Float32Array(nu * nv)), at = (i, j) => ((open ? cl(i, 0, nu - 1) : (i + nu * 4) % nu) + cl(j, 0, nv - 1) * nu) * 3, r = 3, near = [[r, 0], [-r, 0], [0, r], [0, -r], [r, r], [-r, -r], [r, -r], [-r, r]];
-      for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = at(i - 1, j), b = at(i + 1, j), c = at(i, j - 1), d = at(i, j + 1), ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], wx = P[d] - P[c], wy = P[d + 1] - P[c + 1], wz = P[d + 2] - P[c + 2], x = uy * wz - uz * wy, y = uz * wx - ux * wz, z = ux * wy - uy * wx, l = (Math.hypot(x, y, z) || 1) * (G.flip ? -1 : 1), k = (j * nu + i) * 3; N[k] = x / l; N[k + 1] = y / l; N[k + 2] = z / l; }
-      for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const k = j * nu + i, k3 = k * 3; let d = 0; for (const [a, b] of near) { const q = at(i + a, j + b); d += (P[q] - P[k3]) * N[k3] + (P[q + 1] - P[k3 + 1]) * N[k3 + 1] + (P[q + 2] - P[k3 + 2]) * N[k3 + 2]; } D[k] = d / 8; }
-      return G;
-    }
-    // ---- the folds: strokes on the cloth laid flat (u round it, v along it). { p: [[u, v], ...], w: how wide its crest, h: how high,
-    // b: which side falls steeper (-1..1), t: [how much of it is there at its start, at its end] }; beside a crest runs a valley
-    function folds(L, per) {
-      const F = [], BIN = 0.012, B = new Map();
-      for (const f of L) for (const o of [0, -per, per]) {
-        let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9, ln = 0; const q = f.p.map((p) => [p[0] + o, p[1]]), m = f.w * 3, S = [0]; for (let i = 0; i < q.length; i++) { u0 = Math.min(u0, q[i][0]); u1 = Math.max(u1, q[i][0]); v0 = Math.min(v0, q[i][1]); v1 = Math.max(v1, q[i][1]); if (i) { ln += Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]); S.push(ln); } }
-        if (u1 + m < -per / 2 - 0.02 || u0 - m > per / 2 + 0.02) continue; const g = { q, S, len: ln, w: f.w, h: f.h, b: f.b || 0, t0: f.t ? f.t[0] : 0, t1: f.t ? f.t[1] : 0, u0: u0 - m, u1: u1 + m }; F.push(g); for (let k = Math.floor((v0 - m) / BIN); k <= Math.floor((v1 + m) / BIN); k++) { if (!B.has(k)) B.set(k, []); B.get(k).push(g); }
-      }
-      return (u, v) => {
-        const l = B.get(Math.floor(v / BIN)); if (!l) return 0; let s = 0;
-        for (const f of l) {
-          if (u < f.u0 || u > f.u1) continue; const q = f.q; let bd = 1e9, bs = 0, sd = 1;
-          for (let i = 1; i < q.length; i++) { const ax = q[i - 1][0], ay = q[i - 1][1], dx = q[i][0] - ax, dy = q[i][1] - ay, t = cl(((u - ax) * dx + (v - ay) * dy) / (dx * dx + dy * dy), 0, 1), ex = u - ax - dx * t, ey = v - ay - dy * t, d = ex * ex + ey * ey; if (d < bd) { bd = d; bs = f.S[i - 1] + (f.S[i] - f.S[i - 1]) * t; sd = dx * ey - dy * ex > 0 ? 1 : -1; } }
-          const k = bs / f.len, w = f.w * (0.72 + 0.56 * Math.sin(Math.PI * (k * 0.8 + 0.1))) * (1 + sd * f.b * 0.55), x2 = bd / (w * w); if (x2 > 8) continue;
-          s += f.h * mix(f.t0, 1, ks(0, 0.35, k)) * mix(f.t1, 1, ks(1, 0.6, k)) * (1 - 0.75 * x2) * Math.exp(-x2 * 0.95);
-        }
-        return s;
-      };
-    }
-    // a sheet nu x nv: at(i, j) gives [the point, the way out, u, v]; its folds h pushed along the way out (clothS: a breath every few rows)
-    const whole = (g) => { let q; do q = g.next(); while (!q.done); return q.value; }, cloth = (...a) => whole(clothS(...a));
-    function* clothS(nu, nv, at, h, open, flip) {
-      const P = new Float32Array(nu * nv * 3), U = new Float32Array(nu * nv * 2);
-      for (let j = 0; j < nv; j++) { if (j % 8 === 7) yield; for (let i = 0; i < nu; i++) { const q = at(i, j), p = q[0], o = q[1], k = j * nu + i, d = h ? h(q[2], q[3]) : 0; P[k * 3] = p[0] + o[0] * d; P[k * 3 + 1] = p[1] + o[1] * d; P[k * 3 + 2] = p[2] + o[2] * d; U[k * 2] = q[2]; U[k * 2 + 1] = q[3]; } }
-      yield; return faceIt({ P, U, nu, nv, open, flip });
-    }
-    // cloth never lies quite still: the small creases between the folds
-    const small = (u, v, s) => 0.0009 * (1 - 2 * Math.abs(nz(u * 38 + 0.7 * nz(u * 21, v * 21, s), v * 58, s))) + 0.0004 * nz(u * 80, v * 95, s + 9);
-
-    // ---- the man under the clothes: slices of his trunk [y, half his width, front, back, the middle's z]
-    const MAN = [[-0.2, 0.172, 0.118, 0.122, 0.0], [-0.12, 0.17, 0.114, 0.12, 0], [-0.04, 0.155, 0.106, 0.104, 0.002], [0.02, 0.147, 0.104, 0.096, 0.004], [0.1, 0.15, 0.108, 0.094, 0.004], [0.2, 0.165, 0.117, 0.104, 0.002], [0.3, 0.183, 0.128, 0.116, 0], [0.37, 0.19, 0.13, 0.12, -0.002], [0.42, 0.188, 0.118, 0.118, -0.006], [0.46, 0.176, 0.097, 0.11, -0.012], [0.495, 0.142, 0.078, 0.096, -0.016], [0.525, 0.099, 0.066, 0.08, -0.014], [0.55, 0.069, 0.06, 0.064, -0.008], [0.6, 0.06, 0.056, 0.058, 0]];
-    const slice = (th, y, grow) => { const s = Math.sin(th), c = Math.cos(th), a = tab(MAN, y, 1) + grow, f = tab(MAN, y, c > 0 ? 2 : 3) + grow; return Math.pow(Math.pow(Math.abs(s) / a, 2.35) + Math.pow(Math.abs(c) / f, 2.35), -1 / 2.35); };
-    const RU = 0.17, RS = 0.055;
-    // where flat things lie on the cloth it is pressed: boxes [th0, th1, y0, y1, how much of the folds is left], alike on both sides
-    const calmOf = (L) => (th, y) => { let k = 1; const a = Math.abs(th); for (const [t0, t1, y0, y1, q] of L) k = Math.min(k, 1 - (1 - q) * ks(t0 - 0.12, t0 + 0.02, a) * ks(t1 + 0.12, t1 - 0.02, a) * ks(y0 - 0.016, y0, y) * ks(y1 + 0.016, y1, y)); return k; };
-    function trunk(o) {
-      const h = folds(o.F, TAU * RU), nu = o.nu || 184, nv = o.nv || 150, sd = o.seed || 2, calm = o.calm ? calmOf(o.calm) : () => 1, R = (th, y) => slice(th, y, o.grow(th, y));
-      const G = cloth(nu, nv, (i, j) => { const th = i / nu * TAU - Math.PI, y = mix(o.y0, o.y1, j / (nv - 1)), r = R(th, y), s = Math.sin(th), c = Math.cos(th); return [[s * r, y, c * r + tab(MAN, y, 4)], [s, 0, c], th * RU, y]; }, (u, v) => (h(u + 0.007 * nz(u * 14, v * 14, sd), v + 0.007 * nz(u * 14, v * 14, sd + 4)) + small(u, v, sd) + (o.over ? o.over(u, v) : 0)) * calm(u / RU, v), false, true);
-      G.ij = (u, v) => [(u / (TAU * RU) + 0.5) * nu, (v - o.y0) / (o.y1 - o.y0) * (nv - 1)];
-      // (what is sewn on or worn over it finds its place by this: how far a point is outside it)
-      G.out = (x, y, z) => { const w = z - tab(MAN, y, 4); return Math.hypot(x, w) - R(Math.atan2(x, w), y) - 0.002; }; return G;
-    }
-    // the line a sleeve hangs on: from C inside the trunk over the shoulder S, the elbow E, to the wrist W, its corners rounded
-    function armLine(C, S, E, W, n, rs, re) {
-      const pts = [], cor = (A, B, Q, r) => [add(B, nrm(sub(A, B)), r), B, add(B, nrm(sub(Q, B)), r)], bez = (q) => { for (let i = 0; i <= 12; i++) { const t = i / 12; pts.push(mx3(mx3(q[0], q[1], t), mx3(q[1], q[2], t), t)); } };
-      pts.push(C); bez(cor(C, S, E, rs)); bez(cor(S, E, W, re)); pts.push(W); const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + len(sub(pts[i], pts[i - 1]))); const T = L[L.length - 1], p = [];
-      for (let i = 0; i < n; i++) { const s = i / (n - 1) * T; let k = 1; while (k < L.length - 1 && L[k] < s) k++; p.push(mx3(pts[k - 1], pts[k], (s - L[k - 1]) / ((L[k] - L[k - 1]) || 1))); }
-      return { p, t: p.map((q, i) => nrm(sub(p[Math.min(n - 1, i + 1)], p[Math.max(0, i - 1)]))), len: T, sS: L[7], sE: L[20] };
-    }
-    // a sleeve: { side, C, S, E, W, R: [[k, radius]] (k: 0 the shoulder, 1 the elbow, 2 the wrist), F(A): its folds (u: the angle from the
-    // crook of the elbow times RS, v: along it), lift(a, v, A): what is sewn on it stands off, end: how much of it is there (k) }
-    function* sleeve(o) {
-      const nu = o.nu || 96, nv = o.nv || 168, A = armLine(o.C, o.S, o.E, o.W, nv, 0.05, 0.042), T = A.t, ds = A.len / (nv - 1), Ns = [], sd = o.seed || 3;
-      const inw = nrm(add(sub(mx3(o.S, o.W, 0.5), o.E), [0, 0, 0.03], 1)), on = (n, t) => nrm(add(n, t, -dot(n, t))); let N = on(inw, T[0]); for (let j = 0; j < nv; j++) { N = on(N, T[j]); Ns.push(N); }
-      const je = Math.round(A.sE / ds), want = on(inw, T[je]), tw = Math.atan2(dot(want, crs(T[je], Ns[je])), dot(want, Ns[je])), jm = Math.round((A.sS + A.sE) / 2 / ds), side = on([o.side, 0.15, 0.25], T[jm]);
-      A.bend = cl((1 - dot(nrm(sub(o.E, o.S)), nrm(sub(o.W, o.E)))) / 1.2, 0, 1); A.lat = Math.atan2(dot(side, crs(T[jm], Ns[jm])), dot(side, Ns[jm])) - tw; A.lat = Math.atan2(Math.sin(A.lat), Math.cos(A.lat));
-      const kOf = (A.kOf = (s) => (s < A.sE ? cl((s - A.sS) / (A.sE - A.sS), -1, 1) : 1 + (s - A.sE) / (A.len - A.sE))), h = folds(o.F(A), TAU * RS), sag = o.sag === undefined ? 0.006 : o.sag, last = o.end ? (o.end < 1 ? A.sS + (A.sE - A.sS) * o.end : A.sE + (A.len - A.sE) * (o.end - 1)) : A.len, js = last / (nv - 1), fr = (s, m) => { const f = cl(s / ds, 0, nv - 1.001), i = f | 0; return mx3(m[i], m[i + 1], f - i); };
-      let cj = -1, cp, ct, cn, cb, ck; const row = (j) => { if (j === cj) return; cj = j; const s = j * js; cp = fr(s, A.p); ct = nrm(fr(s, T)); cn = on(fr(s, Ns), ct); cb = crs(ct, cn); ck = kOf(s); };
-      const G = yield* clothS(nu, nv, (i, j) => { row(j); const a = i / nu * TAU - Math.PI, c = Math.cos(a + tw), d = Math.sin(a + tw), w = [cn[0] * c + cb[0] * d, cn[1] * c + cb[1] * d, cn[2] * c + cb[2] * d], lo = ks(0, 0.4, ck) * (1 - ks(1.65, 1.85, ck)), r = tab(o.R, ck, 1) * (1 + (o.oval ? o.oval(ck, a) : 0)) + sag * lo * Math.max(0, -w[1]) - 0.003 * lo * Math.max(0, w[1]); return [add(cp, w, r), w, a * RS, j * js]; },
-        (u, v) => { const k = kOf(v), q = ks(-0.1, 0.15, k) * (1 - ks(o.still || 1.78, (o.still || 1.78) + 0.08, k)); return (o.lift ? o.lift(u / RS, v, A) : 0) + (q ? q * (o.skin ? h(u, v) : h(u + 0.006 * nz(u * 17, v * 17, sd), v + 0.006 * nz(u * 17, v * 17, sd + 4)) + small(u, v, sd)) : 0); });
-      G.A = A; G.last = last; G.ij = (u, v) => [(u / (TAU * RS) + 0.5) * nu, v / js]; return G;
-    }
-    // a point of a sheet between its grid's points, and its way out
-    const spot = (G, u, v) => { let [i, j] = G.ij(u, v); if (!G.open) i = ((i % G.nu) + G.nu) % G.nu; j = cl(j, 0, G.nv - 1.001); const a = Math.floor(i), b = j | 0, s = i - a, t = j - b, id = (x, y) => (G.open ? cl(x, 0, G.nu - 1) : x % G.nu) + y * G.nu, k = [id(a, b), id(a + 1, b), id(a, b + 1), id(a + 1, b + 1)], w = [(1 - s) * (1 - t), s * (1 - t), (1 - s) * t, s * t], p = [0, 0, 0], n = [0, 0, 0]; for (let q = 0; q < 4; q++) for (let c = 0; c < 3; c++) { p[c] += G.P[k[q] * 3 + c] * w[q]; n[c] += G.N[k[q] * 3 + c] * w[q]; } return { p, n: nrm(n) }; };
-    // a seam sewn along a path (u, v) of a sheet: a raised welt, the shade of the stitched groove along its lower side
-    function welt(G, path, w, h, c) {
-      const pts = []; for (let i = 1; i < path.length; i++) { const a = path[i - 1], b = path[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.005)); for (let k = i > 1 ? 1 : 0; k <= n; k++) pts.push(spot(G, mix(a[0], b[0], k / n), mix(a[1], b[1], k / n))); }
-      const X = [[-1, -0.6, 0.8], [-0.75, 0.75, 1.12], [-0.1, 1, 1.12], [0.45, 0.8, 1], [0.62, 0.1, 0.4], [1.05, -0.35, 0.6]], nu = X.length, nv = pts.length, P = new Float32Array(nu * nv * 3), U = new Float32Array(nu * nv * 2), C = new Float32Array(nu * nv * 3); let v = 0;
-      for (let j = 0; j < nv; j++) { const q = pts[j], t = nrm(sub(pts[Math.min(nv - 1, j + 1)].p, pts[Math.max(0, j - 1)].p)), s = nrm(crs(q.n, t)); if (j) v += len(sub(q.p, pts[j - 1].p)); const st = 1 + 0.1 * Math.sin(v * 1900); X.forEach(([x, y, k], i) => { const p = add(add(q.p, s, x * w), q.n, y * h), m = j * nu + i; P.set(p, m * 3); U[m * 2] = x * w; U[m * 2 + 1] = v; for (let e = 0; e < 3; e++) C[m * 3 + e] = c[e] * k * (i === 2 ? st : 1); }); }
-      const W = faceIt({ P, U, nu, nv, open: true, flip: true }); W.C = C; return W;
-    }
-    // a button: a disc with a rim, four holes in shade
-    function button(q, r, c) { const nu = 14, nv = 6, X = [[1, -0.1, 0.7], [1, 0.35, 1.1], [0.86, 0.5, 1.35], [0.7, 0.32, 0.8], [0.3, 0.3, 0.55], [0, 0.32, 0.6]], a = nrm(crs(q.n, [0.1, 1, 0.05])), b = crs(q.n, a), W = cloth(nu, nv, (i, j) => { const t = i / nu * TAU; return [add(add(add(q.p, a, Math.cos(t) * r * X[j][0]), b, Math.sin(t) * r * X[j][0]), q.n, r * X[j][1]), q.n, 0, 0]; }); W.C = new Float32Array(nu * nv * 3); for (let k = 0; k < nu * nv; k++) for (let e = 0; e < 3; e++) W.C[k * 3 + e] = c[e] * X[(k / nu) | 0][2]; W.flip = dot([W.N[nu * 9], W.N[nu * 9 + 1], W.N[nu * 9 + 2]], q.n) < 0; if (W.flip) faceIt(W); return W; }
-    // the colour of a worn cloth: an uneven dye, paler on what stands out and where the sky falls, dark and dirty in the folds, soiled
-    // where hands and weapons rub (soil(u, v): 0..1)
-    const dye = (G, o) => whole(dyeS(G, o));
-    function* dyeS(G, o) {
-      const n = G.nu * G.nv, C = (G.C = new Float32Array(n * 3)), c0 = o.c, mud = o.mud || [0.034, 0.027, 0.018], sd = o.seed || 0;
-      for (let i = 0; i < n; i++) {
-        if (i % 1500 === 1499) yield;
-        const u = G.U[i * 2], v = G.U[i * 2 + 1], c = (o.tint && o.tint(u, v)) || c0, L = 0.3 * c[0] + 0.55 * c[1] + 0.15 * c[2], D = G.D[i], m = 1 + (o.mot || 0.2) * (0.6 * nz(u * 16, v * 16, sd) + 0.4 * nz(u * 55, v * 48, sd + 3)), hi = ks(0.0003, 0.0022, -D) * 0.55 + 0.3 * Math.max(0, G.N[i * 3 + 1]) ** 2, lo = 1 - 0.55 * ks(0.0002, 0.003, D), s = cl((o.soil ? o.soil(u, v) : 0) * (0.6 + 0.8 * nz(u * 30, v * 30, sd + 7)) + 0.35 * ks(0.1, 0.9, nz(u * 11 + 3, v * 11, sd + 11) + 0.35 * nz(u * 60, v * 60, sd + 12)), 0, 0.85), dark = 1 - 0.22 * ks(0.2, 0.9, nz(u * 24, v * 20, sd + 15) + 0.3 * nz(u * 90, v * 90, sd + 16));
-        for (let e = 0; e < 3; e++) { const b = mix(c[e], L * 1.02, hi * 0.45) * m * (1 + hi * 0.7) * lo * dark; C[i * 3 + e] = mix(b, mud[e] * lo, s * 0.6); }
-      }
-      return G;
-    }
-    // sheets put together: { P, N, C, U, I }
-    function sew(list) {   // (skip(i, j): cells left out)
-      let nP = 0, nI = 0; for (const G of list) { nP += G.nu * G.nv; nI += (G.nv - 1) * (G.open ? G.nu - 1 : G.nu) * 6; } const P = new Float32Array(nP * 3), N = new Float32Array(nP * 3), C = new Float32Array(nP * 3), U = new Float32Array(nP * 2), I = nP > 65535 ? new Uint32Array(nI) : new Uint16Array(nI); let o = 0, k = 0;
-      for (const G of list) { const { nu, nv } = G; P.set(G.P, o * 3); N.set(G.N, o * 3); C.set(G.C, o * 3); U.set(G.U, o * 2); for (let j = 0; j + 1 < nv; j++) for (let i = 0; i < (G.open ? nu - 1 : nu); i++) { if (G.skip && G.skip(i, j)) continue; const a = o + j * nu + i, b = o + j * nu + (i + 1) % nu; if (G.flip) { I[k++] = a; I[k++] = a + nu; I[k++] = b; I[k++] = b; I[k++] = a + nu; I[k++] = b + nu; } else { I[k++] = a; I[k++] = b; I[k++] = a + nu; I[k++] = b; I[k++] = b + nu; I[k++] = a + nu; } } o += nu * nv; }
-      return { P, N, C, U, I: k < nI ? I.slice(0, k) : I };
-    }
-
-    // ---- where cloth folds. A sleeve: crowded in the crook of the elbow and fanned out round it, long pulls from the armpit, pushed up
-    // over the cuff in broken rings
-    const crumple = (L, n, u0, u1, v0, v1, sd, h) => { for (let i = 0; i < n; i++) { const u = mix(u0, u1, rnd(i, sd)), v = mix(v0, v1, rnd(i, sd + 1)), a = rnd(i, sd + 2) * 6.283, l = 0.012 + 0.024 * rnd(i, sd + 3), k = (rnd(i, sd + 4) - 0.5) * 1.4; L.push({ p: [[u, v], [u + Math.cos(a) * l, v + Math.sin(a) * l], [u + Math.cos(a) * l + Math.cos(a + k) * l, v + Math.sin(a) * l + Math.sin(a + k) * l]], w: 0.0034 + 0.0022 * rnd(i, sd + 5), h: h * (0.5 + rnd(i, sd + 6)), b: 0.7 * (rnd(i, sd + 7) - 0.5) }); } };
-    const sleeveF = (o) => (A) => {
-      const L = [], e = A.sE, b = 0.5 + 0.5 * A.bend, S0 = A.sS, up = e - S0, dn = A.len - e, c = (a, v) => [a * RS, v], g = o.g || 1, sd = o.seed || 0;
-      [[-0.052, -0.105, 0.8], [-0.03, -0.062, 1], [-0.011, -0.022, 1.15], [0.01, 0.02, 1.1], [0.029, 0.058, 0.95], [0.05, 0.1, 0.7]].forEach(([v0, v1, h], i) => { for (const s of [-1, 1]) { const r = rnd(i, s + 3 + sd), q = 1.7 + 0.9 * r; L.push({ p: [c(s * 0.12, e + v0 * 0.7), c(s * 0.75, e + v0 * 1.05), c(s * 1.5, e + mix(v0, v1, 0.7)), c(s * (0.6 + q), e + v1 * (0.9 + 0.35 * r))], w: 0.0078 + 0.003 * r, h: 0.0095 * h * b * g, b: s * (v0 < 0 ? 0.5 : -0.5), t: [0.8, 0] }); } });
-      for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const r = rnd(i, 7 + s + sd); L.push({ p: [c(s * (0.5 + 0.35 * i), S0 + up * (0.1 + 0.05 * i)), c(s * (1.25 + 0.3 * i), S0 + up * (0.32 + 0.1 * r)), c(s * (2.1 + 0.3 * i), S0 + up * (0.6 + 0.12 * r)), c(s * (2.6 + 0.25 * i), S0 + up * 0.86)], w: 0.009 + 0.004 * r, h: (0.0068 - 0.001 * i) * g, b: s * 0.45, t: [0.3, 0] }); }
-      crumple(L, 46, -Math.PI * RS, Math.PI * RS, S0 + 0.02, o.fore === 0 ? S0 + up * 0.4 : A.len - 0.06, 80 + sd, 0.0021 * g);
-      if (o.fore === 0) return L;
-      for (let i = 0; i < 3; i++) { const a0 = -2.7 + i * 2.1 + rnd(i, 5 + sd) * 0.6; L.push({ p: [c(a0, e + dn * 0.2), c(a0 + 0.55, e + dn * 0.4), c(a0 + 1.25, e + dn * 0.62)], w: 0.0088, h: 0.0056 * g, b: 0.45 }); }
-      for (let i = 0; i < 5; i++) { const v = A.len - (o.cuff || 0.06) - i * 0.0165, a0 = -3 + rnd(i, 21 + sd) * 6.2, l = 1.6 + 1.7 * rnd(i, 23 + sd); L.push({ p: [c(a0, v + 0.007), c(a0 + l * 0.35, v - 0.002), c(a0 + l * 0.7, v + 0.004), c(a0 + l, v - 0.009)], w: 0.007 + 0.0015 * rnd(i, 25), h: (0.0074 - i * 0.0008) * g, b: -0.35 }, { p: [c(a0 + l + 0.4, v - 0.004), c(a0 + l + 1.3, v + 0.005), c(a0 + l + 2.1, v - 0.003)], w: 0.006, h: (0.0056 - i * 0.0006) * g, b: -0.35 }); }
-      return L;
-    };
-    // a coat drawn in by a belt at y = b: gathers over it, pulls from the armpits, slants at the sides, its fall under it
-    const coatF = (b, g) => {
-      const L = [], c = (a, y) => [a * RU, y];
-      for (let i = 0; i < 26; i++) { const a = -Math.PI + (i + 0.6 * rnd(i, 1)) / 26 * TAU, l = 0.035 + 0.075 * rnd(i, 2), k = (rnd(i, 3) - 0.5) * 0.24; L.push({ p: [c(a, b + 0.02), c(a + k * 0.4, b + 0.02 + l * 0.5), c(a + k, b + 0.02 + l)], w: 0.0065 + 0.004 * rnd(i, 4), h: 0.0045 + 0.0035 * rnd(i, 5), b: 0.5 * (rnd(i, 6) - 0.5), t: [0.75, 0] }); }
-      for (const s of [-1, 1]) {
-        for (const q of [[[1.42, 0.372], [1.05, 0.345], [0.62, 0.33], [0.24, 0.335], 0.0068, 0.009], [[1.45, 0.352], [1.12, 0.312], [0.75, 0.275], [0.42, 0.25], 0.0072, 0.01], [[1.5, 0.33], [1.25, 0.27], [1.02, 0.21], [0.8, 0.165], 0.007, 0.01], [[1.62, 0.32], [1.52, 0.25], [1.42, 0.18], [1.36, 0.12], 0.006, 0.011], [[1.72, 0.38], [2.05, 0.35], [2.4, 0.32], [2.7, 0.31], 0.006, 0.01], [[1.7, 0.34], [2.0, 0.27], [2.3, 0.21], [2.5, 0.17], 0.0065, 0.011]]) L.push({ p: q.slice(0, 4).map((x) => c(s * x[0], x[1])), h: q[4], w: q[5], b: s * 0.35, t: [0.9, 0] });
-        for (const q of [[[1.0, 0.15], [1.3, 0.128], [1.62, 0.135]], [[1.9, 0.165], [1.6, 0.15], [1.25, 0.172]], [[1.15, 0.108], [1.5, 0.094], [1.85, 0.108]], [[0.55, 0.13], [0.8, 0.105], [1.05, 0.092]], [[2.2, 0.13], [2.5, 0.11], [2.8, 0.125]]]) L.push({ p: q.map((x) => c(s * x[0], x[1])), h: 0.0062, w: 0.0095, b: -s * 0.4 });
-        // the shoulder's own: from the neck out over the bone, and down from the armhole
-        for (const q of [[[0.62, 0.505], [0.95, 0.462], [1.2, 0.425]], [[0.35, 0.478], [0.72, 0.44], [1.08, 0.405]], [[2.5, 0.5], [2.1, 0.46], [1.8, 0.42]]]) L.push({ p: q.map((x) => c(s * x[0], x[1])), h: 0.0036, w: 0.008, b: s * 0.3 });
-      }
-      for (let i = 0; i < 9; i++) { const a = -Math.PI + (i + 0.8 * rnd(i, 11)) / 9 * TAU, k = (rnd(i, 13) - 0.5) * 0.16; L.push({ p: [c(a, b - 0.022), c(a + k, b - 0.09), c(a + k * 1.4, b - 0.19)], w: 0.011 + 0.01 * rnd(i, 12), h: 0.004 + 0.005 * rnd(i, 14), b: 0.6 * (rnd(i, 15) - 0.5), t: [0.8, 0.9] }); }
-      crumple(L, 120, -Math.PI * RU, Math.PI * RU, b + 0.03, 0.5, 60, 0.0022); if (g) for (const f of L) f.h *= g; return L;
-    };
-    // (how far it stands off the man: close at the belt, blown out over it, wide under it)
-    const over = (b) => (th, y) => 0.01 + 0.02 * ks(b + 0.016, b + 0.045, y) * (1 - ks(b + 0.07, b + 0.2, y)) + 0.026 * ks(b - 0.016, b - 0.09, y) + 0.003 * nz(th * 2, y * 9, 4);
-    return { small, TAU, cl, ks, mix, tab, nz, rnd, add, sub, nrm, crs, dot, len, faceIt, folds, cloth, slice, MAN, trunk, sleeve, spot, welt, button, dye, dyeS, sew, sleeveF, coatF, over, RU, RS };
+    return { TAU, cl, ks, nz };
   })();
-  // ---- the cuts, by the class: the coat's trunk, its sleeves, its colour, the seams on it ----
-  const lin3 = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
-  // the box of a flat thing sewn on: how far it stands off at (a, v): half its size, and soft edges
-  const sewn = (a, v, a0, v0, w, h) => { const d = Math.atan2(Math.sin(a - a0), Math.cos(a - a0)) * TL.RS; return TL.ks(w + 0.002, w - 0.0025, Math.abs(d)) * TL.ks(h + 0.002, h - 0.0025, Math.abs(v - v0)); };
-  const frame = (u, v, w, h) => [[u - w, v - h], [u + w, v - h], [u + w, v + h], [u - w, v + h], [u - w, v - h]];
-  const COAT = [[-1, 0.05], [-0.25, 0.057], [0.05, 0.062], [0.3, 0.0605], [0.65, 0.056], [0.9, 0.0555], [1.05, 0.0565], [1.3, 0.052], [1.55, 0.0465], [1.72, 0.044], [1.8, 0.0395], [1.98, 0.0395], [2, 0.038]];
-  const sides = (G, s, c) => [TL.welt(G, [[s * 1.52 * TL.RU, 0.34], [s * 1.55 * TL.RU, 0.2], [s * 1.55 * TL.RU, 0.045]], 0.0042, 0.0016, c), TL.welt(G, [[s * 0.95 * TL.RU, 0.492], [s * 1.12 * TL.RU, 0.462], [s * 1.28 * TL.RU, 0.44]], 0.004, 0.0015, c)];
-  // a shirt's round neck, or a scarf's: rings round the throat [how far up, how wide, how thick], rumpled
-  const throat = (c, L, sd, amp) => L.map(([y, r, t, lean, k], q) => { const nu = 72, nv = 12, W = TL.cloth(nu, nv, (i, j) => { const th = i / nu * TL.TAU, a = j / (nv - 1) * TL.TAU, f = 1 + amp * TL.nz(th * 2.2 + q * 5, a * 0.8, sd), rr = r + t * f * Math.cos(a) + 0.12 * amp * t * Math.sin(th * 7 + a * 2 + q), s = Math.sin(th), e = Math.cos(th); return [[s * rr * 1.05, y + t * (k || 1) * f * Math.sin(a) - lean * e + 0.4 * amp * t * TL.nz(th * 1.6, 3, sd + q), e * rr - 0.008], [s * Math.cos(a), Math.sin(a), e * Math.cos(a)], th * 0.07, a * t]; }, (u, v) => amp * 0.0012 * TL.nz(u * 160, v * 260, sd + 2)); return TL.dye(W, { c, seed: sd + q, mot: 0.25 }); });
-  const RED = 0x5e2a22, VEST = 0x4e231d;
-  // the open front of the vest: half its breadth at a height, as an angle; the hole for the arm
-  const gap = (y) => Math.atan2(0.028 + 0.05 * TL.ks(0.31, 0.52, y), 0.13), HOLE = [1.56, 0.378, 0.72, 0.088], hole = (th, y) => ((Math.abs(th) - HOLE[0]) / HOLE[2]) ** 2 + ((y - HOLE[1]) / HOLE[3]) ** 2;
-  const vest = (G, c0) => {
-    const c = lin3(VEST), nu = 184, nv = 130, y0 = 0.522, y1 = 0.022, RU = TL.RU, h = TL.folds(TL.coatF(0, 0.55).concat([-1, 1].flatMap((s) => [{ p: [[s * 0.35 * RU, 0.3], [s * 0.7 * RU, 0.255], [s * 1.1 * RU, 0.235]], w: 0.012, h: 0.005, b: 0.4 }, { p: [[s * 0.3 * RU, 0.12], [s * 0.62 * RU, 0.15], [s * 0.95 * RU, 0.14]], w: 0.011, h: 0.0045, b: -0.4 }])), TL.TAU * RU);
-    const ov = TL.over(0), grow = (th, y) => ov(th, y) + 0.0085 + 0.004 * TL.ks(0.14, 0.05, y), V = TL.cloth(nu, nv, (i, j) => { const y = TL.mix(y0, y1, j / (nv - 1)), g = gap(y), th = g + i / (nu - 1) * (TL.TAU - 2 * g), t = th > Math.PI ? th - TL.TAU : th, r = TL.slice(t, y, grow(t, y)), s = Math.sin(th), e = Math.cos(th); return [[s * r, y, e * r + TL.tab(TL.MAN, y, 4)], [s, 0, e], t * RU, y]; }, (u, v) => (h(u + 0.007 * TL.nz(u * 14, v * 14, 31), v + 0.007 * TL.nz(u * 14, v * 14, 35)) + TL.small(u, v, 31)) * (1 - 0.7 * TL.ks(gap(v) + 0.14, gap(v), Math.abs(u / RU))), true, true);
-    V.ij = (u, v) => { const g = gap(v), th = u / RU; return [((th < 0 ? th + TL.TAU : th) - g) / (TL.TAU - 2 * g) * (nu - 1), (v - y0) / (y1 - y0) * (nv - 1)]; }; V.skip = (i, j) => hole(V.U[(j * nu + i) * 2] / RU, V.U[(j * nu + i) * 2 + 1]) < 1;
-    TL.dye(V, { c, seed: 33, mot: 0.3, soil: (u, v) => 0.55 * TL.ks(0.1, 0.02, v) + 0.4 * TL.ks(gap(v) + 0.2, gap(v), Math.abs(u / RU)) }); const L = [V], E = c.map((q) => q * 0.72);
-    for (const s of [-1, 1]) { const e = []; for (let y = 0.518; y > 0.024; y -= 0.02) e.push([s * (gap(y) + 0.028) * RU, y]); L.push(TL.welt(V, e, 0.0062, 0.0032, E), TL.welt(V, e.map(([u, y]) => [u + s * 0.013, y]), 0.0016, 0.0009, c)); const o = []; for (let k = 0; k <= 40; k++) { const a = k / 40 * TL.TAU; o.push([s * (HOLE[0] + HOLE[2] * 1.02 * Math.cos(a)) * RU, HOLE[1] + HOLE[3] * 1.03 * Math.sin(a)]); } L.push(TL.welt(V, o, 0.0066, 0.0034, E)); L.push(TL.welt(V, [[s * 1.3 * RU, 0.285], [s * 1.28 * RU, 0.15], [s * 1.3 * RU, 0.03]], 0.0036, 0.0014, c)); }
-    const b = []; for (let k = 0; k <= 60; k++) { const g = gap(0.03) + 0.02; let t = g + k / 60 * (TL.TAU - 2 * g); if (t > Math.PI) t -= TL.TAU; b.push([t * RU, 0.03]); } const lo = b.filter((q) => q[0] >= 0), hi = b.filter((q) => q[0] < 0); L.push(TL.welt(V, lo, 0.0062, 0.003, E), TL.welt(V, hi, 0.0062, 0.003, E)); return L;
-  };
-  // a padded coat's channels: sewn down it every so far, filled out between, puckered along the seams
-  const pad = (n, amp, sd) => (u, v, w) => { const x = u / w * n, f = x - Math.floor(x), d = Math.min(f, 1 - f), pk = TL.nz(Math.floor(x + 0.5) * 7.3, v * 85, sd) * 0.6 + TL.nz(x * 0.7, v * 38, sd + 4) * 0.4; return amp * (Math.pow(Math.sin(f * Math.PI), 0.55) - 0.72) + 0.0016 * pk * Math.exp(-((d / 0.17) ** 2)) + 0.0012 * TL.nz(x * 1.1, v * 16, sd + 8); };
-  const CUTS = {
-    soldier: {
-      c: 0x555b40, btn: 0x2c2c22, belt: 0.012, collar: {},
-      calm: [[0, 0.95, 0.14, 0.325, 0.25], [0.28, 0.72, 0.355, 0.462, 0.35], [0, 0.1, 0.0, 0.56, 0.4], [0.7, 1.35, 0.3, 0.6, 0.45], [0, 3.2, -0.014, 0.038, 0.15]],
-      seams: sides, more: () => throat(lin3(0x3a3a30), [[0.545, 0.057, 0.0042, 0.012, 2.4], [0.533, 0.063, 0.0075, 0.012, 2]], 41, 0.4), arm: { R: COAT, g: 1, pocket: 1, patch: 1, gaunt: 0x36281b },
-    },
-    // a shirt with its sleeves rolled over the elbow, a vest of heavy canvas open over it, a scarf wound at the throat; the arms bare
-    assault: {
-      c: 0x33322d, low: 0x3a362d, btn: 0x1a1a17, belt: 0, seed: 5,
-      calm: [[0, 0.1, 0.0, 0.5, 0.5], [0.35, 2.6, 0.0, 0.3, 0.4], [0, 3.2, -0.026, 0.024, 0.15]],
-      seams: (G, s, c) => [TL.welt(G, [[s * 0.95 * TL.RU, 0.492], [s * 1.12 * TL.RU, 0.462], [s * 1.28 * TL.RU, 0.44]], 0.004, 0.0015, c), TL.welt(G, [[s * 0.1 * TL.RU, 0.49], [s * 0.1 * TL.RU, 0.3], [s * 0.1 * TL.RU, 0.03]], 0.0028, 0.0013, c)],
-      more: (G, c) => [...vest(G, c), ...throat(lin3(0x3b3530), [[0.524, 0.083, 0.0195, 0.014, 0.9], [0.551, 0.074, 0.0175, 0.018, 1], [0.577, 0.064, 0.0125, 0.012, 1.1]], 51, 0.42)],
-      arm: { R: [[-1, 0.049], [-0.25, 0.055], [0.05, 0.059], [0.3, 0.0565], [0.44, 0.0555], [0.47, 0.0605], [0.51, 0.0645], [0.58, 0.0625], [0.6, 0.063], [0.63, 0.0655], [0.69, 0.0625], [0.72, 0.057]], end: 0.72, still: 0.38, g: 0.9, roll: [0.465, 0.585, 0.715], band: [0.2, 0.36], bandC: RED, bare: 1 },
-    },
-    // a padded coat, quilted in channels
-    grenadier: {
-      c: 0x5e5530, btn: 0x2c2017, belt: 0.03, seed: 9, g: 0.62, fat: 0.016, mot: 0.26, quilt: [24, 0.0068],
-      calm: [[0, 0.62, 0.12, 0.5, 0.55], [0, 3.2, 0, 0.064, 0.2]], collar: { tall: 1.25, stand: 1 },
-      seams: sides, arm: { R: COAT.map(([k, r]) => [k, r + (k < 1.75 ? 0.0085 : 0.004)]), g: 0.8, quilt: [9, 0.0062], cuff: 0.075, short: 0.075, band: [0.26, 0.46], bandC: 0x9a9240 },
-    },
-    // a close jacket of dark cloth, the cape and the hood over it
-    sniper: {
-      c: 0x2e3846, btn: 0x2a2018, belt: 0, seed: 13, collar: { tall: 0.9 },
-      calm: [[0, 0.16, 0.0, 0.5, 0.4], [0, 3.2, -0.022, 0.022, 0.15]], seams: sides,
-      arm: { R: COAT.map(([k, r]) => [k, r - (k < 1.7 ? 0.002 : 0)]), g: 1, patch: 1 },
-    },
-  };
-  // the trunk of a class's coat with its seams, collar and buttons: kept, one for each class
-  const COATS = new Map(), CLK = 4;
-  function coatOf(cls) {
-    let K = COATS.get(cls); if (K) return K; const o = CUTS[cls], c = lin3(o.c), ov = TL.over(o.belt), q = o.quilt && pad(o.quilt[0], o.quilt[1], 61);
-    const G = TL.trunk({ y0: 0.565, y1: -0.2, F: TL.coatF(o.belt, o.g), grow: (th, y) => ov(th, y) + (o.fat || 0) * (0.35 + 0.65 * TL.ks(o.belt + 0.01, o.belt + 0.06, y)) * TL.ks(0.55, 0.48, y), calm: o.calm, seed: o.seed || 2, over: q && ((u, v) => q(u, v, TL.TAU * TL.RU)) });
-    const lo = o.low && lin3(o.low); TL.dye(G, { c, tint: lo ? (u, v) => (v < o.belt ? lo : c) : null, seed: 3 + (o.seed || 0), mot: o.mot, soil: (u, v) => 0.5 * TL.ks(o.belt + 0.09, o.belt + 0.01, v) + 0.35 * TL.ks(o.belt + 0.02, o.belt - 0.1, v) + 0.3 * TL.ks(0.53, 0.57, v) + 0.25 * Math.exp(-(((Math.abs(u / TL.RU) - 1.35) / 0.3) ** 2) - (((v - 0.33) / 0.07) ** 2)) });
-    const L = [G]; if (o.seams) for (const s of [-1, 1]) L.push(...o.seams(G, s, c)); if (o.collar) L.push(collar(c, o.collar)); if (o.more) L.push(...o.more(G, c));
-    K = { G, S: TL.sew(L) }; COATS.set(cls, K); return K;
-  }
-  // a collar over its stand, open at the throat: up inside the neck, over, and down outside to its edge, two points in front (turned
-  // down), or standing up
-  function collar(c, o) {
-    const X = o.stand ? [[0, 0.0, 0.35], [0.001, 0.02, 0.4], [0.0025, 0.036, 0.6], [0.005, 0.0415, 1.15], [0.009, 0.041, 1.25], [0.0115, 0.036, 0.75], [0.0125, 0.03, 1.05], [0.0145, 0.018, 1], [0.0165, 0.006, 1], [0.019, -0.006, 0.9], [0.022, -0.014, 0.6]] : [[-0.004, 0.0, 0.35], [-0.003, 0.022, 0.4], [0, 0.04, 0.6], [0.004, 0.047, 1.05], [0.0095, 0.046, 1.15], [0.015, 0.036, 1], [0.02, 0.02, 1], [0.0245, 0.004, 1.05], [0.0265, -0.004, 1.25], [0.0255, -0.0065, 0.9], [0.021, -0.003, 0.4], [0.014, 0.012, 0.3]], nu = 96, nv = X.length, R = 0.064, tall = o.tall || 1;
-    const W = TL.cloth(nu, nv, (i, j) => { const f = i / (nu - 1), [dr, y] = X[j], fall = o.stand ? 0 : TL.ks(0.036, -0.004, y) * (j > 4 ? 1 : 0), g = 0.1 + 0.16 * fall + (j > 4 || o.stand ? 0 : 0.04), th = g + f * (TL.TAU - 2 * g), e = Math.min(f, 1 - f), pt = Math.exp(-((e / 0.045) ** 2)), wav = 0.0018 * Math.sin(th * 5 + 1) * (fall + (o.stand ? 0.6 : 0)) + 0.0012 * TL.nz(th * 4, y * 60, 3), r = R + dr + wav + 0.004 * pt * fall, s = Math.sin(th), q = Math.cos(th); return [[s * r * 1.06, 0.548 + y * tall - 0.016 * pt * fall - 0.014 * (0.5 + 0.5 * q) + 0.004 * (0.5 - 0.5 * q), q * r - 0.008 + 0.008 * pt * fall], [s, 0, q], th * 0.07, y]; }, null, true, true);
-    W.C = new Float32Array(nu * nv * 3); for (let k = 0; k < nu * nv; k++) { const q = X[(k / nu) | 0][2] * (1 + 0.2 * TL.nz(W.U[k * 2] * 60, W.U[k * 2 + 1] * 60, 5)); for (let e = 0; e < 3; e++) W.C[k * 3 + e] = c[e] * q; } return W;
-  }
-  // a sleeve of a class for an arm as it is held: the shoulder, the elbow, the wrist (in the chest's frame); bare: no armour's sleeve over it
-  function* armOf(cls, i, S, E, W, bare) {
-    const o = CUTS[cls], q = o.arm, s = i ? 1 : -1, c = lin3(q.c || o.c), { RS, ks } = TL, to = TL.nrm(TL.sub(E, W)), wr = TL.add(W, to, q.short || 0.03), S1 = [S[0] - s * Math.max(0, Math.abs(S[0]) - 0.192), S[1] - 0.022, S[2] - 0.004], C = [s * 0.1, 0.442, -0.012];
-    const pk = (A) => [A.lat, A.sS + 0.105], el = (A) => [Math.PI, A.sE + 0.012], quilt = q.quilt && pad(q.quilt[0], q.quilt[1], 71 + i), band = q.band && !i && q.band, inBand = (A, v) => { const k = A.kOf(v); return ks(band[0], band[0] + 0.012, k) * ks(band[1], band[1] - 0.012, k); };
-    const limb = q.bare ? yield* bareArm(cls, i, C, S1, E, TL.add(W, to, 0.012), bare) : null; if (q.end && !bare) return { limb }; yield;
-    const G = yield* TL.sleeve({ side: s, C, S: S1, E, W: wr, end: q.end, still: q.still, R: bare ? q.R : q.R.map(([k, r]) => [k, k < 1 ? Math.min(r, 0.05) : r]), F: TL.sleeveF({ g: q.g, seed: i * 7 + (o.seed || 0), cuff: q.cuff, fore: q.end ? 0 : 1 }), seed: 3 + i, lift: (a, v, A) => {
-      let h = 0; if (q.pocket) { const p = pk(A); h += 0.0035 * sewn(a, v, p[0], p[1], 0.032, 0.04) + 0.0028 * sewn(a, v, p[0], p[1] - 0.032, 0.034, 0.013); } if (q.patch) { const p = el(A); h += 0.0022 * sewn(a, v, p[0], p[1], 0.034, 0.05); }
-      if (quilt) h += quilt(a * RS, v, TL.TAU * RS) * ks(0, 0.12, A.kOf(v)) * ks(1.86, 1.78, A.kOf(v)); if (band) h += 0.0036 * inBand(A, v) * (1 + 0.5 * TL.nz(a * 3, v * 160, 8)); if (q.roll) h += 0.0022 * ks(0.45, 0.5, A.kOf(v)) * TL.nz(a * 2.6, v * 90, 5 + i); return h; } });
-    yield; const A = G.A, L = [G], cb = lin3(q.bandC || q.c || o.c), end = G.last; yield* TL.dyeS(G, { c, seed: 20 + i * 5 + (o.seed || 0), mot: o.mot, tint: band ? (u, v) => (inBand(A, v) > 0.5 ? cb : c) : null, soil: (u, v) => { const k = A.kOf(v); return 0.7 * ks(1.6, 1.95, k) + 0.6 * Math.exp(-(((k - 1.02) / 0.16) ** 2)) * ks(1.6, 2.6, Math.abs(u / RS)); } });
-    const w = (p, a, h, k) => L.push(TL.welt(G, p, a || 0.0034, h || 0.0014, k || c)), ring = (v, n) => { const l = []; for (let k = 0; k <= n; k++) l.push([(k / n - 0.5) * TL.TAU * RS, v]); return l; }, at = (k) => (k < 1 ? A.sS + (A.sE - A.sS) * k : A.sE + (A.len - A.sE) * (k - 1));
-    // the armhole, the seam down the inside of the arm, the edges of what is sewn on, the cuff's
-    yield; w(ring(A.sS - 0.012, 40), 0.005, 0.002); { const a = Math.atan2(Math.sin(A.lat + 2.7), Math.cos(A.lat + 2.7)); w(q.end ? [[a * RS, A.sS + 0.02], [a * RS, at(0.42)]] : [[a * RS, A.sS + 0.02], [(a + 0.12) * RS, A.sE], [a * RS, A.len - 0.045]]); }
-    if (q.pocket) { const p = pk(A); w(frame(p[0] * RS, p[1], 0.032, 0.04), 0.0026, 0.0012); w([[p[0] * RS - 0.034, p[1] - 0.02], [p[0] * RS, p[1] - 0.0165], [p[0] * RS + 0.034, p[1] - 0.02]], 0.003, 0.0018); L.push(TL.button(TL.spot(G, p[0] * RS, p[1] - 0.026), 0.0062, lin3(o.btn))); }
-    if (q.patch) { const p = el(A); w(frame(p[0] * RS, p[1], 0.034, 0.05), 0.0026, 0.0012); }
-    if (band) { for (const k of band) w(ring(at(k), 40), 0.003, 0.0016, cb.map((e) => e * 0.8)); const a = A.lat * RS + 0.012, v = at((band[0] + band[1]) / 2); for (const [d, e, t] of [[-0.012, 0.03, 0.0062], [0.004, 0.034, 0.0055]]) w([[a, v - 0.004], [a + d * 0.6, v + e * 0.5], [a + d, v + e]], t, 0.004, cb); w([[a - 0.007, v - 0.007], [a, v], [a + 0.007, v + 0.006]], 0.0085, 0.0068, cb); }
-    if (q.roll) for (const k of q.roll) w(ring(at(k), 40), 0.0034, 0.0018);
-    if (!q.end) { w(ring(end - 0.046, 40), 0.0032, 0.0016); w(ring(end - 0.006, 40), 0.003, 0.0014); const a = A.lat * RS + 0.02; w([[a, end - 0.075], [a, end - 0.004]], 0.003, 0.0016); L.push(TL.button(TL.spot(G, a - 0.011, end - 0.026), 0.0054, lin3(o.btn))); }
-    // the leather gauntlet of the glove over the cuff: flared, its edge rolled, creased at the wrist, a strap round it
-    yield; if (q.gaunt) {
-      const nu = 64, X = [[0.036, 0.0395, 0.25], [0.0415, 0.0462, 0.5], [0.0425, 0.0482, 1.2], [0.041, 0.0492, 1.35], [0.0385, 0.0482, 0.8], [0.034, 0.047, 1], [0.022, 0.0445, 1], [0.008, 0.041, 0.95], [-0.004, 0.0382, 0.9], [-0.012, 0.037, 0.8], [-0.02, 0.0368, 0.9], [-0.03, 0.0365, 0.75], [-0.04, 0.034, 0.5]], n = (X.length - 1) * 3 + 1, cg = lin3(q.gaunt), t = TL.nrm(TL.sub(wr, E)), a = TL.nrm(TL.crs(t, [0.3, 1, 0.2])), b = TL.crs(t, a), T = X.map((x, k) => [k, ...x]);
-      const V = TL.cloth(nu, n, (k, j) => { const e = j / 3, th = k / nu * TL.TAU, x = TL.tab(T, e, 1), r = TL.tab(T, e, 2), z = [a[0] * Math.cos(th) + b[0] * Math.sin(th), a[1] * Math.cos(th) + b[1] * Math.sin(th), a[2] * Math.cos(th) + b[2] * Math.sin(th)]; return [TL.add(TL.add(wr, t, 0.018 - x), z, r + (e > 5 ? 0.0016 * TL.nz(th * 3, x * 170, 90 + i) : 0) + (e > 3 ? 0.0012 * TL.nz(th * 1.5, x * 40, 95 + i) : 0)), z, th * 0.045, x]; });
-      V.C = new Float32Array(nu * n * 3); for (let k = 0; k < nu * n; k++) { const e = (k / nu | 0) / 3, m = TL.tab(T, e, 3) * (1 + 0.32 * TL.nz(V.U[k * 2] * 70, V.U[k * 2 + 1] * 70, 97) + 0.16 * TL.nz(V.U[k * 2] * 220, V.U[k * 2 + 1] * 220, 98)) * (1 - 0.5 * ks(0, 0.0016, V.D[k]) + 0.5 * ks(0.0002, 0.0014, -V.D[k])); for (let d = 0; d < 3; d++) V.C[k * 3 + d] = cg[d] * m; }
-      V.ij = (u, v) => [u / 0.045 / TL.TAU * nu, v * 3]; L.push(V); const lp = (v) => { const l = []; for (let k = 0; k <= 40; k++) l.push([k / 40 * TL.TAU * 0.045, v + 0.0001 * k / 40]); return l; }, ew = (p, w0, h0, k) => { const M = p.map(([u, v]) => [u, v]); const P2 = []; for (let k2 = 0; k2 < M.length; k2++) P2.push(M[k2]); L.push(TL.welt(Object.assign({}, V, { ij: (u, v) => [u / 0.045 / TL.TAU * nu, (v / 0.005) * 3] }), P2.map(([u, v]) => [u, v * 0.005]), w0, h0, cg.map((d) => d * k))); };
-      ew(lp(4.6), 0.0022, 0.001, 1); ew(lp(9.3), 0.0062, 0.003, 1.5);
-    }
-    // the dark inside of its open end
-    { const n = G.nu, j = (G.nv - 1) * n, P = G.P, m = [0, 0, 0]; for (let k = 0; k < n; k++) for (let e = 0; e < 3; e++) m[e] += P[(j + k) * 3 + e] / n; const p1 = TL.spot(G, 0, end).p, p0 = TL.spot(G, 0, end - 0.01).p, t = TL.nrm(TL.sub(p1, p0)), V = TL.cloth(n, 3, (k, r) => { const p = [P[(j + k) * 3], P[(j + k) * 3 + 1], P[(j + k) * 3 + 2]], f = [1, 0.93, 0.76][r]; return [TL.add([0, 1, 2].map((e) => m[e] + (p[e] - m[e]) * f), t, [0, 0.001, -0.014][r]), t, 0, r * 0.004]; }); V.C = new Float32Array(n * 9); for (let k = 0; k < n * 3; k++) for (let e = 0; e < 3; e++) V.C[k * 3 + e] = c[e] * [0.9, 0.5, 0.12][(k / n) | 0]; L.push(V); }
-    yield; return { S: TL.sew(L), limb };
-  }
-  // a bare arm: the upper arm, the point of the elbow, the forearm full under it and narrowing to a flat wrist; its muscles, cords and veins
-  // [k along the arm (1 the elbow, 2 the wrist), the angle from the crook]
-  const LIMB = [[-1, 0.04], [0, 0.047], [0.45, 0.046], [0.75, 0.043], [0.95, 0.0405], [1.08, 0.0415], [1.25, 0.0432], [1.45, 0.0385], [1.65, 0.032], [1.82, 0.0272], [1.94, 0.0255], [2, 0.0262]];
-  function* bareArm(cls, i, C, S, E, W, bare) {
-    const f = manOf(cls), sk = lin3(f.skin).map((v) => v * 0.3), { RS, ks, nz } = TL, m = i ? 1 : -1;
-    const G = yield* TL.sleeve({ side: m, C, S, E, W, nu: 88, nv: 150, sag: 0, skin: 1, still: 1.98, seed: 7 + i, R: bare ? LIMB : LIMB.map(([k, r]) => [k, k < 0.9 ? r * 0.8 : r]), oval: (k, a) => 0.17 * ks(1.45, 1.9, k) * Math.cos(2 * (a - Math.PI / 2)) - 0.05 * ks(0.8, 1, k) * ks(1.3, 1.1, k) * Math.cos(2 * a), F: (A) => {
-      const p = (k, a) => [a * m * RS, k < 1 ? A.sS + (A.sE - A.sS) * k : A.sE + (A.len - A.sE) * (k - 1)], L = [], add = (h, w, l, b) => L.push({ p: l.map((q) => p(q[0], q[1])), h, w, b: b || 0, t: [0.2, 0.1] });
-      // the long muscle from over the elbow to the thumb's side, those of the palm's side, the back of the forearm's; the biceps
-      add(0.0062, 0.013, [[0.78, 1.25], [1.0, 1.05], [1.25, 0.85], [1.55, 0.95], [1.72, 1.1]], 0.2); add(0.0045, 0.013, [[0.98, -0.9], [1.2, -0.75], [1.45, -0.6], [1.7, -0.35]]); add(0.0042, 0.0095, [[1.02, 2.1], [1.25, 2.0], [1.5, 1.9], [1.74, 1.85]]); add(0.0035, 0.008, [[1.05, -2.5], [1.3, -2.3], [1.6, -2.1]]); add(0.006, 0.019, [[0.3, 0.05], [0.55, 0], [0.82, 0]]);
-      // the point of the elbow, the knob of the wrist, the two cords on the palm's side
-      add(0.0068, 0.0095, [[0.985, 3.0], [1.03, 3.02]]); add(0.0038, 0.0062, [[1.93, -2.45], [1.965, -2.4]]); add(0.0017, 0.0026, [[1.7, -0.08], [1.96, -0.05]]); add(0.0015, 0.0022, [[1.72, 0.22], [1.96, 0.2]]);
-      // the crease in the crook; the veins
-      add(-0.0016, 0.0028, [[0.99, -0.75], [1.0, 0], [0.985, 0.75]]);
-      add(0.0012, 0.0021, [[0.86, 0.62], [1.02, 0.42], [1.2, 0.3], [1.34, 0.42], [1.5, 0.28], [1.66, 0.4]]); add(0.0011, 0.0019, [[1.2, 0.3], [1.3, 0.02], [1.44, -0.2], [1.62, -0.28]]); add(0.0012, 0.002, [[1.36, 1.5], [1.52, 1.62], [1.66, 1.45], [1.84, 1.6], [1.95, 1.5]]); add(0.001, 0.0018, [[1.52, 1.62], [1.64, 1.95], [1.82, 2.1]]);
-      return L;
-    } });
-    const A = G.A, n = G.nu * G.nv, K = (G.C = new Float32Array(n * 3)), dirt = lin3(0x3a2e24);
-    for (let j = 0; j < n; j++) {
-      const u = G.U[j * 2], v = G.U[j * 2 + 1], a = u / RS * m, k = A.kOf(v), D = G.D[j], b = 0.94 + 0.1 * nz(u * 40, v * 34, 3) + 0.08 * nz(u * 130, v * 110, 4) + 0.06 * nz(u * 340, v * 300, 5), rd = 0.7 * Math.exp(-(((k - 1.02) / 0.09) ** 2)) * ks(2, 2.8, Math.abs(a)) + 0.35 * ks(0.1, 0.8, nz(u * 24 + 3, v * 20, 6)), hair = ks(0.35, 0.8, nz(u * 420, v * 70, 8)) * ks(0.9, 1.6, Math.abs(a)) * ks(1.05, 1.3, k), d = TL.cl(0.3 * ks(0.1, 0.9, nz(u * 18, v * 22, 9) + 0.4 * nz(u * 70, v * 70, 10)) + 0.35 * ks(1.8, 2, k), 0, 0.6), lo = 1 - 0.42 * ks(0, 0.0022, D), pale = 0.08 * ks(1.3, 0.6, Math.abs(a));
-      const e = [sk[0] * b * (1 + 0.05 * rd + pale), sk[1] * b * (1 - 0.16 * rd + pale), sk[2] * b * (1 - 0.18 * rd + pale)]; for (let q = 0; q < 3; q++) K[j * 3 + q] = TL.mix(e[q] * (1 - 0.32 * hair), dirt[q], d) * lo;
-    }
-    return TL.sew([G]);
-  }
-  // ---- what avatar.js asks for when it dresses a figure to be seen from close by (J.near): the class's coat, and its small things
+
+  // ---- what avatar.js asks for when it dresses a figure to be seen from close by (J.near): its small things
   // with bevelled edges, bent to the body, straps in one piece ----
   const PLATES = new Map();
   // (kaT: a shade for each corner, taken up as the parts of a class are put together - avatar.js mergeA)
@@ -557,10 +308,8 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     // (the glass of goggles)
     glass: () => new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.16, metalness: 0.6 }),
     drum() { if (!PLATES.has('drum')) { const g = new THREE.LatheGeometry([[0, -0.5], [0.9, -0.5], [0.97, -0.47], [1, -0.42], [1, 0.42], [0.97, 0.47], [0.9, 0.5], [0, 0.5]].map((q) => new THREE.Vector2(q[0], q[1])), 26), c = g.attributes.position, T = new Float32Array(c.count); for (let i = 0; i < c.count; i++) { const y = Math.abs(c.getY(i)), r = Math.hypot(c.getX(i), c.getZ(i)); T[i] = y > 0.44 && r > 0.85 ? 1.25 : 1; } g.setAttribute('kaT', new THREE.BufferAttribute(T, 1)); PLATES.set('drum', g); } return PLATES.get('drum'); },
-    cut: (cls) => !!CUTS[cls],
+    cut: () => false,   // (no class has a coat of its own here: what it wears is what it wears everywhere, AV.DRESS)
     crimp: (u, v, sd) => TL.nz(u, v, sd),
-    // the folds a cape falls in from the shoulders (u round it, v down it): deep pipes from where the bone holds it up, less over the bone
-    fall: (u, v) => { const g = TL.ks(0.34, 1, v), w = u * 13 + 0.6 * TL.nz(u * 9, v * 1.6, 3), c = Math.abs(Math.sin(w * Math.PI)); return g * (0.04 * (Math.pow(c, 0.7) - 0.6) * (0.6 + 0.6 * TL.nz(u * 6 + 4, 1, 5))) + 0.004 * TL.nz(u * 20, v * 4, 7) * TL.ks(0.05, 0.4, v) + 0.001 * TL.nz(u * 50, v * 14, 9); },
     // a flat or boxy thing of its true size: soft (cloth: filled out a little, uneven) or hard, r: the round of the body it lies on
     slab(w, h, t, soft, r) {
       const key = [w, h, t].map((v) => v.toFixed(4)).join() + (soft ? 's' : 'h') + (r || 0); let g = PLATES.get(key); if (g) return g;
@@ -580,34 +329,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       for (let j = 0; j + 1 < L.length; j++) for (let i = 0; i + 1 < n; i++) { const a = j * n + i; I.push(a, a + 1, a + n + 1, a, a + n + 1, a + n); }
       return shapeOf(P, I, T);
     },
-    // the coat of a class put on the chest: gives the surface its small things find their places on (as kit's shell does)
-    coat(J, cls) {
-      const K = coatOf(cls), o = CUTS[cls]; if (!J.cloth) { const t = NEAR.weave(); J.cloth = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.96 }); if (t) Object.assign(J.cloth, { map: t.map, normalMap: t.normalMap, roughnessMap: t.orm }); }
-      const m = (J.coat = new THREE.Mesh(sewn3(K), J.cloth)); m.userData.al = 1; J.chest.add(m);
-      const face = (f) => { const surf = (c, d) => { let t = 0; while (t < 0.8 && f(c.x + d.x * t, c.y + d.y * t, c.z + d.z * t) < 0) t += 0.004; let lo = Math.max(0, t - 0.004), hi = t; for (let i = 0; i < 12; i++) { const q = (lo + hi) / 2; if (f(c.x + d.x * q, c.y + d.y * q, c.z + d.z * q) < 0) lo = q; else hi = q; } return c.clone().addScaledVector(d, hi); };
-      const nrm = (p) => { const h = 0.004; return V(f(p.x + h, p.y, p.z) - f(p.x - h, p.y, p.z), f(p.x, p.y + h, p.z) - f(p.x, p.y - h, p.z), f(p.x, p.y, p.z + h) - f(p.x, p.y, p.z - h)).normalize(); }, at = (c, d) => { const p = surf(c, d.clone().normalize()); return { p, n: nrm(p) }; };
-      return { fE: f, at, over: (o) => face((x, y, z) => f(x, y, z) - o), front: (x, y, s) => at(V(x, y, 0), V(0, 0, s || 1)), round: (th, y) => at(V(0, y, 0), V(Math.sin(th), 0, Math.cos(th))), loop: (c, u, w, ph) => at(c, w.clone().multiplyScalar(Math.cos(ph)).addScaledVector(u, Math.sin(ph))) }; };
-      return face(K.G.out);
-    },
   };
-  // (the threads of the weave: CLK of its pictures to the metre)
-  function sewn3(K) { if (K.g) return K.g; const S = K.S || K, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(S.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(S.N, 3)); g.setAttribute('color', new THREE.BufferAttribute(S.C, 3)); g.setAttribute('uv', new THREE.BufferAttribute(S.U.map((v) => v * CLK), 2)); g.setIndex(new THREE.BufferAttribute(S.I, 1)); K.g = g; return g; }
-  // the sleeves for the arms as they are held now
-  const ARMS = new Map();
-  function* sleeves(F, key) {
-    const J = F.J; if (!CUTS[F.cls] || !J.coat) return; const bare = F.code[1] === '-', hands = F.code[3] !== '-'; J.coat.visible = bare; if (!bare && hands) return;
-    F.root.updateMatrixWorld(true); const CI = J.chest.matrixWorld.clone().invert(), at = (o) => A3(o.getWorldPosition(V()).applyMatrix4(CI));
-    // (both arms measured now: a weapon may take the stage between two steps)
-    const M = J.arms.map((a) => [at(a.sh), at(a.el), at(a.hand)]);
-    for (const i of [0, 1]) {
-      const a = J.arms[i], k = [F.cls, i, bare ? 1 : 0, key].join('|'); let K = ARMS.get(k);
-      if (!K) { K = { S: yield* armOf(F.cls, i, ...M[i], bare) }; while (ARMS.size > 11) { const f = ARMS.keys().next().value, q = ARMS.get(f).S; for (const S of [q.S, q.limb]) if (S && S.g) S.g.dispose(); ARMS.delete(f); } ARMS.set(k, K); yield; }
-      for (const [S, m0] of [[K.S.S, J.cloth], [K.S.limb, J.kaSkin]]) if (S) { const m = new THREE.Mesh(sewn3(S), m0); m.userData.al = 1; seen(m); J.chest.add(m); F.extra.push(m); }
-      // (the wool of the common figure's arm, back where armour covers part of it, would stand through the cloth)
-      for (const b of bare ? [J.chest, J.body, a.sh, a.el] : [a.el]) for (const c of b.children) if (c.isMesh && !c.userData.al && (c.material === J.M.suit || (c.material.userData || {}).bv)) c.visible = false;
-    }
-  }
-
   // ---- how it stands: degrees; g: where the grip is (m, the figure's space), az el roll: the way the gun points ----
   const STAND = {
     // both hands on a gun held low across the body
@@ -750,7 +472,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     const w = kit.hand ? gunIn(F, kit.hand, P.gun.one) : kit.blade ? bladeIn(F, { id: kit.blade, wear: 0 }) : null; yield;
     if (w && w.up > 0.5) P.gun.roll = w.up > 0.8 ? -26 : -36;
     if (w) yield* hold(F, P, w, F.cls + '|' + kind + '|' + (kit.hand ? kit.hand.id + tag(kit.hand.atts) : kit.blade));
-    yield* sleeves(F, kind + '|' + (kit.shield || '') + (kit.hand ? kit.hand.id + tag(kit.hand.atts) : kit.blade || '')); F.yaw = P.yaw; return bodyView(F, kit, px);
+    F.yaw = P.yaw; return bodyView(F, kit, px);
   }
   // the whole view in design px (1.5 m of the figure's plane), so that eyes and belt come where the page has them (EYES, BELT)
   const SPAN = 1270;

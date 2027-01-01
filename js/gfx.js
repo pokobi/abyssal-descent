@@ -757,7 +757,9 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   // fn(x, y, z) -> distance; b0 / b1: the box to look in; cell: the size of one step. Returns a geometry (position, normal, uv)
   // (S.meshG: the same, a breath between the layers, for what is carved behind the game: groundlook.js)
   S.mesh = function (fn, b0, b1, cell) { const q = S.meshG(fn, b0, b1, cell); let r; do r = q.next(); while (!r.done); return r.value; };
-  S.meshG = function* (fn, b0, b1, cell) {
+  // (true: a field that is very nearly the distance itself, more of it is filled in unasked)
+  S.meshG = function* (fn, b0, b1, cell, near) {
+    const sk0 = near ? 0.88 : 0.6, sk1 = near ? 1.2 : 2;
     const nx = Math.ceil((b1[0] - b0[0]) / cell) + 1, ny = Math.ceil((b1[1] - b0[1]) / cell) + 1, nz = Math.ceil((b1[2] - b0[2]) / cell) + 1;
     const val = new Float32Array(nx * ny * nz);
     // (the field is asked only near the surface: far from it, some of the steps it says it is away are filled in unasked)
@@ -766,7 +768,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       const y = b0[1] + j * cell, z = b0[2] + k * cell;
       for (let i = 0; i < nx;) {
         const v = fn(b0[0] + i * cell, y, z); val[o + i] = v; i++;
-        for (let sk = Math.floor((Math.abs(v) * 0.6 - cell * 2) / cell); sk > 0 && i < nx; sk--, i++) val[o + i] = v;
+        for (let sk = Math.floor((Math.abs(v) * sk0 - cell * sk1) / cell); sk > 0 && i < nx; sk--, i++) val[o + i] = v;
       }
     }
     const cx = nx - 1, cy = ny - 1, cz = nz - 1, vid = new Int32Array(cx * cy * cz).fill(-1), pos = [], idx = [];
@@ -806,7 +808,10 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     for (let i = 0, u = 0; i < pos.length; i += 3, u += 2) {
       if (i % 900 === 0) yield;
       const x = pos[i], y = pos[i + 1], z = pos[i + 2];
-      let gx = fn(x + e, y, z) - fn(x - e, y, z), gy = fn(x, y + e, z) - fn(x, y - e, z), gz = fn(x, y, z + e) - fn(x, y, z - e);
+      let gx, gy, gz;
+      // (near: from the four corners of a small tetrahedron, as good there and a third less to ask)
+      if (near) { const h = e * 0.7, a = fn(x + h, y - h, z - h), b = fn(x - h, y - h, z + h), c3 = fn(x - h, y + h, z - h), d = fn(x + h, y + h, z + h); gx = a - b - c3 + d; gy = c3 - a - b + d; gz = b - a - c3 + d; }
+      else { gx = fn(x + e, y, z) - fn(x - e, y, z); gy = fn(x, y + e, z) - fn(x, y - e, z); gz = fn(x, y, z + e) - fn(x, y, z - e); }
       const l = H3(gx, gy, gz) || 1; gx /= l; gy /= l; gz /= l; nor[i] = gx; nor[i + 1] = gy; nor[i + 2] = gz;
       // (a plain wrap for the texture: laid on from the side the surface faces most)
       const ax = Math.abs(gx), ay = Math.abs(gy), az = Math.abs(gz);

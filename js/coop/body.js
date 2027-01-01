@@ -65,7 +65,7 @@
     B.freed = true; edgeOff(B); K.shadesOff(B);
     for (const s of [B.tag, B.badge]) if (s && s.material.map) s.material.map.dispose();
     for (const s of [B.tag, B.badge, B.glow, B.pool, B.hpBg, B.hpFg]) if (s) s.material.dispose();
-    if (B.J.drape) B.J.drape.sk.dispose(); // (its skirt's bones: a picture of its own)
+    if (B.J.sootUndo) { try { B.J.sootUndo(); } catch (e) { /* as it is */ } B.J.sootUndo = null; } else if (B.J.drape) B.J.drape.sk.dispose(); // (its clothes' bones: pictures of its own)
   };
 
   // (the parts of the gun in a hand, by what holdModel hangs there: not on the group itself, which 影分身 copies)

@@ -84,8 +84,8 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   float rv = 1. - smoothstep(.045, .075, length(vec2(qx, qy - .62)));
   h = .16 + .5 * t + .07 * ridge * t + .1 * bev + rv * .12;
   float n1 = fbm(uv, 5., 3.), n2 = vnoise(uv * 160., 160., 8.), pat = smoothstep(.5, .85, fbm(uv, 4., 5.));
-  vec3 c = vec3(.56, .66, .57) * (.8 + (idv - .5) * .32 + (n1 - .5) * .14);
-  c = mix(c, vec3(.24, .31, .25), pat * .45);
+  vec3 c = vec3(.62, .61, .54) * (.8 + (idv - .5) * .32 + (n1 - .5) * .14);
+  c = mix(c, vec3(.3, .28, .22), pat * .45);
   c *= .62 + .38 * bev; c += (1. - bev) * .14 * t;
   c = mix(c, vec3(.5, .5, .4), rv * .6);
   col = S(c); rough = .4 + (n2 - .5) * .16 + pat * .25 + (1. - t) * .12; metal = 1.;
@@ -859,7 +859,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     return g;
   }
   // the same parts worn out: grime and scorching in patches, rust on the metal, holes worn through cloth, leather and mail
-  const HOLED = { cloth: 1, quilt: 1, lea: 1, mail: 1, trim: 1, pad: 1, lin: 1 };
+  const HOLED = { cloth: 1, quilt: 1, lea: 1, mail: 1, trim: 1, pad: 1, lin: 1, hide: 1 }, NORUST = { pcloth: 1, pquilt: 1, limb: 1, shoe: 1 };
   function damage(g, role) {
     const P0 = g.attributes.position, C0 = g.attributes.color, n = P0.count, col = new Float32Array(n * 3), rust = COL.rust;
     for (let i = 0; i < n; i++) {
@@ -867,7 +867,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       let r = C0.getX(i), gg = C0.getY(i), bb = C0.getZ(i); const l = (r + gg + bb) / 3;
       r += (l - r) * 0.45; gg += (l - gg) * 0.45; bb += (l - bb) * 0.45;
       const k = 0.62 - d * 0.32 - s * 0.12; r *= k; gg *= k; bb *= k;
-      if (!HOLED[role] || role === 'mail') { const t = Math.min(0.6, d * 0.9); r += (rust.r * 0.7 - r) * t; gg += (rust.g * 0.7 - gg) * t; bb += (rust.b * 0.7 - bb) * t; }
+      if ((!HOLED[role] && !NORUST[role]) || role === 'mail') { const t = Math.min(0.6, d * 0.9); r += (rust.r * 0.7 - r) * t; gg += (rust.g * 0.7 - gg) * t; bb += (rust.b * 0.7 - bb) * t; }
       col[i * 3] = r; col[i * 3 + 1] = gg; col[i * 3 + 2] = bb;
     }
     const h = new THREE.BufferGeometry(); for (const k in g.attributes) if (k !== 'color') h.setAttribute(k, g.attributes[k]); h.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -894,6 +894,21 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     return (BUILT[k] = out);
   }
   AL.built = built;
+  // The piece as it is worn by who wears the clothes of classlook1.js (AL.P1, armorlook1.js): made for where his shoulders are, its
+  // parts by bone, surface and whether they bend with the joints
+  const FITTED = {};
+  function fitted(slot, mat, broken, cls) {
+    const AV = G.avatar, f = AL.P1 && AL.P1[slot] && AL.P1[slot][mat], at = AV.SHAPE[cls] && AV.SHAPE[cls].at; if (!f || !at) return null;
+    const k = slot + ':' + mat + (slot === 'chest' || slot === 'hands' ? ':' + at.join() : '') + (broken ? ':x' : ''); if (FITTED[k]) return FITTED[k];
+    if (broken) { const F0 = fitted(slot, mat, false, cls); return (FITTED[k] = { list: F0.list.map((q) => Object.assign({}, q, { g: damage(q.g, slot === 'feet' && q.role === 'hide' ? 'shoe' : q.role) })), tris: F0.tris }); }
+    const t0 = performance.now(), T = AV.K1.workshop(at), out = { list: [], tris: 0 }; f(T);
+    // (one shape for each surface on a limb, the stiff with what bends: what is stiff goes wholly with its own joint)
+    const ON = slot === 'legs' ? { Kl: 'Tl', Kr: 'Tr' } : slot === 'hands' ? { Nl: 'El', Nr: 'Er' } : {}, AT = { B: 0, C: 1, Sl: 3, Sr: 4, El: 5, Er: 6, Nl: 7, Nr: 8, Tl: 9, Tr: 10, Kl: 11, Kr: 12 }, by = new Map();
+    for (const [kk, list] of T.parts) { const [b0, role, b] = kk.split('|'), bone = ON[b0] || b0, k2 = bone + '|' + role; let q = by.get(k2); if (!q) by.set(k2, (q = { bone, role, bend: false, l: [] })); if (b === '1' || bone !== b0) q.bend = true; for (const p of list) q.l.push({ g: p.g, w: p.w || (() => [[AT[b0], 1]]) }); }
+    for (const q of by.values()) { const g = AV.K1.together(q.l, T.org(q.bone), q.bend); out.list.push({ bone: q.bone, role: q.role, bend: q.bend, g }); out.tris += g.index.count / 3; }
+    (AL.stats.fit || (AL.stats.fit = {}))[k] = [Math.round(out.tris), Math.round(performance.now() - t0)]; return (FITTED[k] = out);
+  }
+  AL.fitted = fitted;
 
   // ---- the materials of a figure: one per role, rarity and state (each figure its own: your own body's glow, pstatus.js) ----
   const ROLE = {
@@ -902,6 +917,9 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     mail: { tex: 'al_mail', ns: 1, r: 1, m: 1, mm: 1, t: 0.34 }, scale: { tex: 'al_scale', ns: 1, r: 1, m: 1, t: 0.32 },
     steel: { tex: 'steel', ns: 0.14, r: 0.6, m: 0.8, noMap: 1, t: 0.38 }, fit: { r: 0.48, m: 0.8, t: 0.22 },
     trim: { tex: 'weave', ns: 0.6, r: 0.95, m: 0, dye: 1 }, pad: { tex: 'weave', ns: 0.8, r: 1, m: 0, pad: 1 }, lin: { tex: 'weave', ns: 0.8, r: 1, m: 0, t: 0.16 },
+    // (AL.P1's own: iron, leather, and the clothes under them in the class's colour)
+    iron: { tex: 'k1_iron', ns: 0.7, r: 0.6, m: 0.92, t: 0.36 }, hide: { tex: 'leather', ns: 0.9, r: 0.8, m: 0, t: 0.26 },
+    pcloth: { tex: 'k1_cloth', ns: 0.9, r: 1, m: 0, pad: 1 }, limb: { tex: 'k1_limb', ns: 1, r: 1, m: 0, pad: 1 }, pquilt: { tex: 'al_quilt', ns: 0.9, r: 1, m: 0, pad: 1 },
   };
   const BROKE = new THREE.Color(0.62, 0.57, 0.52), DYE0 = new THREE.Color(0.55, 0.5, 0.44);
   AL.tintOf = (role, rar, broken, cls) => {
@@ -913,8 +931,8 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     if (rc) c.lerp(rc, R.t);
     return c;
   };
-  function matOf(J, role, rar, broken, base) {
-    const key = role + '|' + rar + '|' + (broken ? 1 : 0) + (base ? '|b' + base.getHexString() : '') + '|' + (J.dressCls || '');
+  function matOf(J, role, rar, broken, base, how) {
+    const key = (how || '') + role + '|' + rar + '|' + (broken ? 1 : 0) + (base ? '|b' + base.getHexString() : '') + '|' + (J.dressCls || '');
     const mc = J.alMats || (J.alMats = {}); if (mc[key]) return mc[key];
     const R = ROLE[role] || ROLE.fit, m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: R.r, metalness: R.m, vertexColors: !base });
     m.color.copy(AL.tintOf(role, rar, broken, J.dressCls)); if (base) m.color.multiply(base);
@@ -972,6 +990,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     M.set(kk, g);
     return g;
   }
+  AL.cutGeo = cutGeo;
   // every mesh hanging on a bone (not those of the bones below it, nor the armour), its place in the bone's frame, whether the class
   // put it on
   function walkBone(bone, stop, dressed, fn) {
@@ -991,27 +1010,33 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   // haori is raised off it, a jacket is drawn in under it (by so much)
   const MANTLE = { cloth: 1, chain: 1, plate: 1 }, LIFT = { sniper: 0.02, blade: 0.02, mage: 0.02, grenadier: -0.016, priest: 0.02, para: -0.016, engineer: -0.012 };
   const overMantle = (up) => (p) => { const k = up * ksm(0.12, 0.26, p.y), y = p.y - 0.18, l = Math.hypot(p.x, y, p.z) || 1; p.x += p.x / l * k; p.y += y / l * k; p.z += p.z / l * k; };
-  function cutRules(spec) {
-    const on = (sl) => !!spec[SLOTS.indexOf(sl)], R = {};
+  // (AV.DRESS: a coat's skirts or a robe hang out from under the armour on the breast; at the hips, where its own skirt and its tassets
+  // lie, they and the legs of the trousers are drawn in under it. ox, oy: the bone's own place from the pelvis)
+  const underTassets = (ox, oy) => (p) => { const y = p.y + oy, x = p.x + ox, k = 1 - ksm(-0.2, -0.42, y); if (k <= 0) return; const w = 0.138 + 0.018 * ksm(0.02, -0.1, y) + 0.05 * ksm(-0.1, -0.3, y), r = Math.hypot(x / w, p.z / (w * 0.8)); if (r <= 1) return; const f = 1 - k + k * (0.82 + 0.18 * r) / r; p.x = x * f - ox; p.z *= f; };
+  function cutRules(spec, own) {
+    // (fitted pieces of cloth are worn over the class's clothes: they cut nothing)
+    const on = (sl) => { const p = spec[SLOTS.indexOf(sl)]; return !!p && !(own && AL.P1 && sl !== 'head' && p.mat === 'cloth'); }, R = {};
     const and = (k, part, fn) => { const r = R[k] || (R[k] = {}); const prev = r[part]; r[part] = prev === NONE || fn === NONE ? NONE : prev ? ((x, y, z) => prev(x, y, z) && fn(x, y, z)) : fn; };
     if (on('head')) { and('H', 'dress', NONE); and('H', 'base', NONE); and('C', 'dress', (x, y, z) => { const r = Math.hypot(x, z); return !(r < 0.17 && y > 0.46 + 0.05 * ksm(0.11, 0.17, r)); }); }
-    if (on('chest')) { and('C', 'dress', NONE); and('S', 'dress', NONE); and('B', 'dress', (x, y) => y < -0.26); }
+    if (on('chest')) { and('C', 'dress', NONE); and('S', 'dress', NONE); and('B', 'dress', own ? (on('legs') ? NONE : (x, y) => y < -0.03) : (x, y) => y < -0.26); }
     if (on('legs')) { and('T', 'dress', NONE); and('B', 'dress', (x, y) => y > -0.06); and('K', 'dress', (x, y) => y < -0.36); }
-    if (on('hands')) { and('E', 'dress', NONE); and('N', 'dress', NONE); }
+    if (on('hands')) { and('E', 'dress', NONE); and('N', 'dress', NONE); if (own && AL.P1) and('S', 'dress', (x, y) => y > -0.35); }
     if (on('feet')) and('K', 'dress', (x, y) => y > -0.22);
     return R;
   }
   function cutClothes(J, spec, S) {
-    const R = cutRules(spec), BN = bonesOf(J), up = spec[0] && MANTLE[spec[0].mat] && !spec[SLOTS.indexOf('chest')] ? LIFT[J.dressCls] || 0 : 0, all = new Set(), dressed = new Set(J.dressed || []), base = new Set(J.M ? Object.values(J.M) : []);
+    const own = !!J.cutNew, fit = own && !!AL.P1, hard = (i) => !!spec[i] && !(fit && spec[i].mat === 'cloth'), under = own && hard(SLOTS.indexOf('chest')), R = cutRules(spec, own), BN = bonesOf(J), up = spec[0] && MANTLE[spec[0].mat] && !hard(SLOTS.indexOf('chest')) ? LIFT[J.dressCls] || 0 : 0, all = new Set(), dressed = new Set(J.dressed || []), base = new Set(J.M ? Object.values(J.M) : []);
     for (const k in BN) for (const b of BN[k]) all.add(b);
+    if (under && !R.T) R.T = { dress: () => true };
     for (const k in R) for (const bone of BN[k]) {
+      const ox = k === 'T' ? (bone === BN.T[0] ? -0.1 : 0.1) : 0, in1 = under && (k === 'B' || (k === 'T' && !hard(SLOTS.indexOf('legs')))) ? underTassets(ox, ox ? -0.06 : 0) : null;
       const stop = new Set(all); stop.delete(bone);
       walkBone(bone, stop, dressed, (o, m4, d) => {
         const keep = d ? R[k].dress : R[k].base;
         // (what the class hid under its own pieces is back where ours cover the bone, the head aside)
-        if (!d && k !== 'H' && !o.visible && base.has(o.material)) { S.vis.push([o, o.visible]); o.visible = true; }
+        if (!d && !fit && k !== 'H' && !o.visible && base.has(o.material) && !(own && o.material === J.M.boot && !spec[SLOTS.indexOf('feet')])) { S.vis.push([o, o.visible]); o.visible = true; }
         if (!keep || !o.geometry || !o.geometry.attributes.position) return;
-        const g = cutGeo(o.geometry, m4, keep, k + (d ? 'd' : 'b') + ':' + spec.map((p) => (p ? 1 : 0)).join('') + (up ? 'm' + up : ''), up && d && k === 'C' ? overMantle(up) : null);
+        const g = cutGeo(o.geometry, m4, keep, k + (d ? 'd' : 'b') + ':' + spec.map((p) => (p ? (p.mat === 'cloth' ? 2 : 1) : 0)).join('') + (up ? 'm' + up : '') + (in1 ? 'u' + ox : ''), up && d && k === 'C' ? overMantle(up) : d ? in1 : null);
         if (g !== o.geometry) { S.trim.push([o, o.geometry]); o.geometry = g; }
       });
     }
@@ -1051,6 +1076,23 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     const g = new THREE.Group(); g.userData.al = 1; if (mirror) g.scale.x = -1; bone.add(g); S.groups.push(g);
     return (S.hold[k] = g);
   }
+  // (the mail or the cloth that hangs from a helm goes in under the pieces on the shoulders)
+  const IDM = new THREE.Matrix4(), ALL = () => true, tucked = (p) => { const x = Math.abs(p.x), e = 0.115; if (x > e) p.x = Math.sign(p.x) * (e + (x - e) * 0.2); };
+  const WIDE = { mage: 1, priest: 1 };
+  // (the joints' matrices are kept as long as the clothes are: KC.undo runs when they come off)
+  function fit(J, F, p, S) {
+    const KC = kc(), B = { B: J.body, C: J.chest, Sl: J.arms[0].sh, Sr: J.arms[1].sh, El: J.arms[0].el, Er: J.arms[1].el, Nl: J.arms[0].hand, Nr: J.arms[1].hand, Tl: J.legs[0].hip, Tr: J.legs[1].hip, Kl: J.legs[0].kn, Kr: J.legs[1].kn };
+    if (!J.alSk) { J.alSk = {}; KC.undo(J, () => { J.alSk = null; }); }
+    // (cloth goes over the class's own clothes, where those let it: not under a robe's skirts, in its wide sleeves, under its cape)
+    const wide = p.mat === 'cloth' && { legs: J.drape ? 'TKB' : '', hands: WIDE[J.dressCls] ? 'E' : '', chest: WIDE[J.dressCls] ? 'S' : '' }[p.slot] || '';
+    for (const q of F.list) {
+      if (wide.includes(q.bone[0]) && !(p.slot === 'chest' && S.hardChest)) continue;
+      if (p.slot === 'legs' && q.bone === 'B' && S.hardChest) continue;   // (their belt, under what hangs from the breast's)
+      const m = matOf(J, q.role, p.rar, p.broken, null, q.bend ? 'bent' : 'fit'), o = q.bend ? KC.bent(q.g, m, J.alSk[q.bone] || (J.alSk[q.bone] = KC.bend(J, B[q.bone]))) : new THREE.Mesh(q.g, m);
+      o.castShadow = true; o.frustumCulled = false; o.userData.al = 1; o.userData.alFit = 1; o.userData.alSlot = p.slot; o.userData.alRole = q.role;
+      const k = 'fit' + q.bone; if (!S.hold[k]) { const g = (S.hold[k] = new THREE.Group()); g.userData.al = 1; B[q.bone].add(g); S.groups.push(g); } S.hold[k].add(o);
+    }
+  }
   function wear(J, code) {
     const spec = AL.decode(code);
     if (!spec.some(Boolean)) { J.alOn = null; return; }
@@ -1059,9 +1101,12 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     const BN = bonesOf(J);
     for (const p of spec) {
       if (!p) continue;
+      const F0 = J.cutNew && AL.P1, hc = F0 && spec[1] && spec[1].mat !== 'cloth'; S.hardChest = hc; const F = F0 ? fitted(p.slot, p.mat, p.broken, J.dressCls) : null;
+      if (F) { fit(J, F, p, S); if (p.slot === 'hands' && p.mat !== 'cloth') wearBase(J, p, S); continue; }
       const B = built(p.slot, p.mat, p.broken);
       for (const it of B.list) BN[it.bone].forEach((bone, i) => {
-        const m = new THREE.Mesh(it.g, matOf(J, it.role, p.rar, p.broken));
+        const tuck = it.bone === 'C' && p.slot === 'head' && hc && spec[1].mat !== 'chain';
+        const m = new THREE.Mesh(tuck ? cutGeo(it.g, IDM, ALL, 'tuck', tucked) : it.g, matOf(J, it.role, p.rar, p.broken));
         m.castShadow = true; m.frustumCulled = false; m.userData.al = 1; m.userData.alSlot = p.slot; m.userData.alRole = it.role;
         holder(S, bone, BN[it.bone].length === 2 && i === 0).add(m);
       });
@@ -1151,6 +1196,8 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     for (const s of SLOTS) for (const m of MATS) l.push({ k: 'armour ' + s + ' ' + m, ms: s === 'head' || s === 'chest' ? 80 : 25, run: () => built(s, m, false) });
     // (a face only for who may wear a helm: W.later.want)
     for (const c in G.avatar.Men.WHO) l.push({ k: 'face ' + c, ms: 130, of: [], run: () => G.avatar.Men.game(c) });
+    const cls = () => (G.avatar._J && G.avatar._J.dressCls) || '';
+    if (AL.P1) for (const s in AL.P1) for (const m of MATS) l.push({ k: 'fitted ' + s + ' ' + m, ms: s === 'chest' ? 60 : 30, run: () => fitted(s, m, false, cls()) });
     for (const s of SLOTS) for (const m of MATS) l.push({ k: 'broken ' + s + ' ' + m, ms: 15, run: () => built(s, m, true) });
     return l;
   };

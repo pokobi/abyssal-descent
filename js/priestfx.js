@@ -4,10 +4,12 @@
 //   PF.cast(id, pos, r, caster)   heal / bless / ban, at the feet of the caster (ban: at the spot aimed at), as wide as it reaches
 //   PF.sun(o, caster)            サンバースト on its way: o is its own record (priest.js: pos, t, T, f the floor under it, top the roof over it)
 //   PF.sunBurst(p, r, floor, R)  and the end of it (R: how large it was)
+//   PF.cross(o, caster)          ホーリークロス: o is its own record (priest.js: pos its foot, h how tall, top the roof over it, t, fall, T)
+//   PF.dim(e, on)                 the mark of one whose blows are weakened in its light
 //   PF.ban(e, on)                 the brand on a foe while アーマーブレイク is on it (its chain bursts as it is put on)
 //   PF.miracle(pos, r, caster)    奇跡: the light stands for MIR_T s over the one who prays, then falls and goes out to r
 //   PF.pray(pos, k, on, caster)   asked every frame of a prayer: the light at the knees (k: how full 信仰 is, 0..1)
-//   PF.snd(name, pos)             heal bless ban sun sunEnd miracle prayStart prayTick prayFull low deny
+//   PF.snd(name, pos)             heal bless ban sun sunEnd cross crossHit crossEnd miracle prayStart prayTick prayFull low deny
 //   PF.motion(id, fn)             the arms' motion of a rite; fn run as the hand is in place (PF.HIT s), or at once where no motion can be played
 //   PF.act(who, id)               the same motion on a body seen from outside (cast and miracle ask it themselves)
 //   PF.pose(J, who, dt)           lays the prayer / the rite on a figure (avatar.js, coop/body.js)
@@ -41,7 +43,7 @@
   const mk = (vs, fs, u, o) => new THREE.ShaderMaterial(Object.assign({ uniforms: Object.assign({ uT: TIME, uFogD: FOG.d, uFogC: FOG.c }, u), vertexShader: vs, fragmentShader: fs, transparent: true, depthWrite: false }, o || {}));
   const PRE = { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
   // what lies on the floor. uK: 0 the mending light going out, 1 the ground a small sun goes over, 2 the sentence, 3 the light a prayer kneels in,
-  // 4 the light of the wonder. uF: where its front is (m), uR: how far it reaches; light is added, matter (the sentence's burnt ground)
+  // 4 the light of the wonder, 5 the floor about a cross of light. uF: where its front is (m), uR: how far it reaches; light is added, matter (the sentence's burnt ground)
   // hides what is under it
   const GR_VS = `uniform float uS; varying vec2 vP; varying float vD; void main() { vP = position.xz * uS; vec4 mv = modelViewMatrix * vec4(position, 1.0); vD = -mv.z; gl_Position = projectionMatrix * mv; }`;
   const GR_FS = `uniform float uT; uniform float uK; uniform float uF; uniform float uR; uniform float uA; uniform float uW; uniform float uSeed; uniform vec2 uO; uniform vec3 uC; uniform float uFogD; uniform vec3 uFogC;
@@ -84,6 +86,18 @@
         float ang = atan(vP.x, -vP.y) / 6.28318 + 0.5;
         light = x * x * (0.32 + 0.5 * f) * (0.55 + 0.45 * uW);
         light += line(d - uR * 0.8, 0.022) * (0.1 + 0.4 * step(ang, uW)) * (0.75 + 0.4 * f);
+      } else if (k == 5) {
+        // (uO: the way its head lies. The figure of the cross in light over the floor, lines round it; the floor broken about its foot, the
+        // light coming up through the cracks; a thin bright rim where it ends)
+        vec2 c = vec2(vP.x * uO.y - vP.y * uO.x, -(vP.x * uO.x + vP.y * uO.y)); float q = uR * 0.9, hw = uR * 0.085;
+        float bm = max(abs(c.x) - hw, max(c.y - q, -c.y - q)), br = max(abs(c.y - uR * 0.3) - hw, abs(c.x) - uR * 0.58), cd = min(bm, br);
+        float w = fbm(vP * 1.3 - n * uT * 0.35 + uSeed * 9.0), v = fbm(vP * 2.2 + uSeed * 3.0);
+        light = (1.0 - smoothstep(-hw, 0.05, cd)) * (0.3 + 0.35 * w) + line(cd, 0.045) * 0.6 + line(cd - 0.16, 0.03) * 0.3;
+        light += exp(-max(cd, 0.0) * 2.4) * 0.14 + sat(1.0 - d / uR) * (0.06 + 0.2 * w * w);
+        float ck = pow(1.0 - abs(2.0 * vn(vP * 1.05 + v * 1.5 + uSeed * 5.0) - 1.0), 22.0) + 0.6 * pow(1.0 - abs(2.0 * vn(vP * 2.3 + v + uSeed * 8.0) - 1.0), 18.0) * smoothstep(0.5 * uR, 0.1 * uR, d);
+        float cr = ck * smoothstep(uR * 0.85, uR * 0.15, d); mat = sat(cr * 1.2) * 0.3 * ins; light += cr * uW * 1.25;
+        light = light * ins + line(d - uR + 0.06, 0.05) * smoothstep(0.86, 1.0, uF / uR) * 0.75 + line(behind - 0.12, 0.2) * 0.9 * (1.0 - smoothstep(uR * 0.75, uR, uF));
+        col = mix(uC, vec3(1.0, 0.9, 0.66), sat(cr * uW + line(cd, 0.05) * 0.5 + w * 0.3));
       } else {
         float a = pow(vn(n * 7.0 + uSeed * 4.0 + uT * 0.12), 2.2), w = fbm(vP * 0.8 - n * uT * 1.1);
         light = line(behind - 0.25, 0.3 + uW * 0.3) * (0.8 + 0.4 * w) + ins * exp(-behind * 0.24) * (0.12 + a * 0.75 + w * w * 0.4);
@@ -404,6 +418,142 @@
     }, () => { drop(sh); drop(core); drop(g); drop(w); });
   };
 
+  // ================================================================ ホーリークロス
+  // a cross of light, as tall as three men: white gold down its middle, dark old gold at its edges, light running up in it. It comes down
+  // foot first with a long tail over it and stands in the floor; the floor about it cracks and the light comes through, and lies over it
+  // as far as it reaches in the figure of a cross. It breathes slowly while it stands, and comes apart upward into motes as it ends.
+  // Under a low roof it is a smaller one, and comes out of the roof itself (uHi: nothing of it is drawn above that)
+  const CX = { arm: 0.285, beam: 0.715, hw: 0.047, dp: 0.036 }; // (of its height: half the crossbeam, where it lies, half the width of its timbers, half their depth)
+  const CX_D = `
+    float bx(vec2 p, vec2 c, vec2 h) { vec2 q = abs(p - c) - h; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); }
+    float crossD(vec2 p, float kx) { return min(bx(p, vec2(0.0, 0.5), vec2(${CX.hw}, 0.5)), bx(p, vec2(0.0, ${CX.beam}), vec2(max(${CX.hw}, ${CX.arm} * kx), ${CX.hw}))); }`;
+  const CR_VS = `varying vec3 vO; varying vec3 vN; varying vec3 vV; varying float vD; varying float vY; void main() { vO = position; vec4 w = modelMatrix * vec4(position, 1.0); vY = w.y; vec4 mv = viewMatrix * w; vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vD = -mv.z; gl_Position = projectionMatrix * mv; }`;
+  const CR_FS = `uniform float uT; uniform float uA; uniform float uW; uniform float uOut; uniform float uSeed; uniform float uHi; uniform float uLo; uniform float uFogD;
+    varying vec3 vO; varying vec3 vN; varying vec3 vV; varying float vD; varying float vY;
+    ${NOISE}
+    ${CX_D}
+    void main() {
+      if (vY > uHi || vY < uLo - 0.05) discard;
+      float in0 = clamp(-crossD(vO.xy, 1.0) / ${CX.hw}, 0.0, 1.0), mu = clamp(abs(dot(normalize(vN), normalize(vV))), 0.0001, 1.0);
+      // (light going up in it, slow and uneven, finer threads over it)
+      float w = fbm(vec2(vO.x * 15.0 + uSeed * 7.0, vO.y * 5.0 - uT * 0.55)), th = pow(1.0 - abs(2.0 * vn(vec2(vO.x * 30.0 + w * 1.6 + vO.z * 20.0, vO.y * 7.0 - uT * 0.9 + uSeed * 3.0)) - 1.0), 4.0);
+      float heart = smoothstep(0.1, 0.95, in0);
+      vec3 c = mix(vec3(0.62, 0.3, 0.045), vec3(1.0, 0.68, 0.26), smoothstep(0.05, 0.5, in0));
+      c = mix(c, vec3(1.22, 1.08, 0.8), heart * (0.62 + 0.38 * w)) + vec3(0.3, 0.2, 0.08) * th * in0;
+      // (its edge: a line of deep gold that holds its shape against the light round it)
+      c = mix(c, vec3(0.42, 0.17, 0.02), (1.0 - smoothstep(0.0, 0.16, in0)) * 0.75);
+      c *= 0.78 + 0.3 * mu; c = mix(c, vec3(1.5, 1.4, 1.15), uW);
+      // (coming apart: from its foot and its ends, in flakes, each lit as it goes)
+      float g = 0.62 * vn(vO.xy * 26.0 + uSeed * 9.0) + 0.38 * vn(vO.xy * 60.0), cut = uOut * 1.5 - 0.35 * (1.0 - vO.y) * uOut, left = g - cut + 0.02;
+      if (left < 0.0) discard; c += vec3(1.0, 0.72, 0.3) * (1.0 - smoothstep(0.0, 0.14, left)) * step(0.001, uOut);
+      float a = uA * (0.72 + 0.2 * in0); c += vec3(1.0, 0.8, 0.45) * smoothstep(0.35, 0.0, uHi - vY) * 0.8;
+      gl_FragColor = vec4(c * a * mix(0.7, 1.0, ${FOGF}), a);
+    }`;
+  // (the glow round it, on an upright square turned to the eye: uX how much of its breadth is seen from there; uTail the light left over it as it falls)
+  const CG_VS = `varying vec2 vP; varying float vY; varying float vD; void main() { vP = vec2(position.x * 1.7, position.y * 2.6 + 1.0); vec4 w = modelMatrix * vec4(position, 1.0); vY = w.y; vec4 mv = viewMatrix * w; vD = -mv.z; gl_Position = projectionMatrix * mv; }`;
+  const CG_FS = `uniform float uT; uniform float uA; uniform float uX; uniform float uTail; uniform float uSeed; uniform float uLo; uniform float uHi; uniform float uFogD;
+    varying vec2 vP; varying float vY; varying float vD;
+    ${NOISE}
+    ${CX_D}
+    void main() {
+      float d = max(0.0, crossD(vP, uX)), r = vn(vec2(atan(vP.x, vP.y - ${CX.beam}) * 5.0 + uSeed * 9.0, uT * 0.35));
+      float a = exp(-d * 30.0) * 0.5 + exp(-d * 9.0) * (0.13 + 0.09 * r);
+      // (its tail: threads drawn out straight over it)
+      float u = clamp(vP.y - 0.9, 0.0, 1.5) / 1.5, th = vn(vec2(vP.x * 46.0 + uSeed * 5.0, vP.y * 1.5 + uT * 9.0));
+      a += uTail * step(0.9, vP.y) * pow(1.0 - u, 2.0) * exp(-vP.x * vP.x * (160.0 + 500.0 * u)) * (0.35 + 1.3 * th * th);
+      a *= uA * smoothstep(0.85, 0.5, abs(vP.x)) * smoothstep(-0.3, 0.0, vP.y) * smoothstep(2.3, 1.6, vP.y) * smoothstep(uLo, uLo + 0.5, vY) * smoothstep(uHi, uHi - 0.25, vY) * smoothstep(0.35, 1.6, vD) * ${FOGF};
+      if (!(a > 0.004)) discard;
+      gl_FragColor = vec4(mix(vec3(1.0, 0.56, 0.16), vec3(1.0, 0.9, 0.66), clamp(exp(-d * 24.0), 0.0, 1.0)) * a, 0.0);
+    }`;
+  const crMat = () => mk(CR_VS, CR_FS, { uA: { value: 1 }, uW: { value: 0 }, uOut: { value: 0 }, uSeed: { value: Math.random() }, uHi: { value: 1e3 }, uLo: { value: -1e3 } }, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation, depthWrite: true });
+  const cgMat = () => mk(CG_VS, CG_FS, { uA: { value: 0 }, uX: { value: 1 }, uTail: { value: 0 }, uSeed: { value: Math.random() }, uLo: { value: -1e3 }, uHi: { value: 1e3 } }, LIGHT);
+  // (one metre tall, its foot at 0, drawn to a point there; its edges taken off)
+  function crossGeo() {
+    if (GEO.cross) return GEO.cross;
+    const { arm: a, beam: b, hw: h, dp } = CX, e = 0.007, s = new THREE.Shape(), P = [[0, -0.03], [h * 0.55, 0.025], [h * 0.92, 0.12], [h, 0.3], [h, b - h], [a, b - h], [a, b + h], [h, b + h], [h, 1], [-h, 1], [-h, b + h], [-a, b + h], [-a, b - h], [-h, b - h], [-h, 0.3], [-h * 0.92, 0.12], [-h * 0.55, 0.025]];
+    P.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y))); s.closePath();
+    GEO.cross = new THREE.ExtrudeGeometry(s, { depth: (dp - e) * 2, bevelEnabled: true, bevelThickness: e, bevelSize: e, bevelOffset: -e, bevelSegments: 2, curveSegments: 2 }); GEO.cross.translate(0, 0, -(dp - e)); return GEO.cross;
+  }
+  // the floor about p as far as r, a sheet of it that lies on its steps and slopes; where it falls away the sheet has a hole. Level floor: the plane as ever
+  function floorSheet(p, r, mat) {
+    const w = G.world, at = (x, z) => { const f = w.floorBelow(x, p.y + 1.3, z); return f > -50 && Math.abs(f - p.y) < 1.9 ? f - p.y : NaN; };
+    let flat = true; for (let i = 0; i < 12 && flat; i++) { const a = i / 12 * 6.283, q = r * (i % 2 ? 0.95 : 0.5), f = at(p.x + Math.cos(a) * q, p.z + Math.sin(a) * q); flat = Math.abs(f) < 0.04; }
+    const u = mat.uniforms; u.uR.value = r; let m;
+    if (flat) { m = put(geos().plane, mat, 3); m.scale.set(r + 0.3, 1, r + 0.3); u.uS.value = r + 0.3; }
+    else {
+      const N = 20, R = r + 0.3, P = new Float32Array((N + 1) * (N + 1) * 3), I = []; u.uS.value = 1;
+      for (let j = 0, k = 0; j <= N; j++) for (let i = 0; i <= N; i++, k += 3) { const x = (i / N * 2 - 1) * R, z = (j / N * 2 - 1) * R; P[k] = x; P[k + 2] = z; P[k + 1] = x * x + z * z > (R + 0.9) * (R + 0.9) ? NaN : at(p.x + x, p.z + z); }
+      const y = (a) => P[a * 3 + 1], tri = (a, b, c) => { const A = y(a), B = y(b), C = y(c); if (Math.max(A, B, C) - Math.min(A, B, C) < 0.75) I.push(a, b, c); };
+      for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + 1, c = a + N + 1, d = c + 1; if (!Number.isNaN(y(a) + y(b) + y(c))) tri(a, c, b); if (!Number.isNaN(y(b) + y(c) + y(d))) tri(b, c, d); }
+      for (let k = 1; k < P.length; k += 3) if (Number.isNaN(P[k])) P[k] = 0;
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(I); m = put(g, mat, 3); m.userData.own = g;
+    }
+    m.position.set(p.x, p.y + 0.06, p.z); return m;
+  }
+  let crossN = 0;
+  PF.cross = function (o, who) {
+    if (!G.scene || !o) return; PF.act(who, 'cross');
+    const p = o.pos, r = o.r, H = o.h, w = G.world, body = put(crossGeo(), crMat(), 6), gl = put(geos().quad, cgMat(), 8), g = floorSheet(p, r, grMat(5, GOLD)), wv = wall(p, 0, GOLD), rim = wall(p, 0, GOLD);
+    const B = body.material.uniforms, Q = gl.material.uniforms, G0 = g.material.uniforms, from = who && who.pos ? who.pos : G.camera.position, yaw = Math.atan2(from.x - p.x, from.z - p.z), UPF = Math.min(24, o.top - p.y - 0.3 - H);
+    // (its face to the one who called it; the figure on the floor lies the same way, its head away from them)
+    body.rotation.y = yaw; G0.uO.value.set(Math.sin(yaw), Math.cos(yaw)); G0.uSeed.value = B.uSeed.value; B.uHi.value = Q.uHi.value = o.top; B.uLo.value = Q.uLo.value = p.y; Q.uLo.value = p.y - 0.2;
+    const lamp = w && w.lightSources ? { pos: V(p.x, p.y + H * 0.6, p.z), color: '#ffdf9a', intensity: 0, range: 15, flame: 0, emit: false, ph: 0, prio: 6, steady: true } : null; if (lamp) w.lightSources.push(lamp);
+    const drop0 = Math.max(H + 0.6, Math.min(24, UPF > 0 ? UPF + H : 0)), key = 'cross' + (crossN = (crossN + 1) % 1000); let hit = false, acc = 0, acb = 0, gone = 0, chk = 0, floor = true;
+    const spark = (n, k) => { for (let i = 0; i < n; i++) { const a = rnd(0, 6.283), c = Math.cos(a), s = Math.sin(a), v = rnd(2.5, 11) * k; G.fx.streak.spawn(p.x + c * 0.3, p.y + 0.15, p.z + s * 0.3, c * v, rnd(1.5, 9) * k, s * v, rnd(0.3, 0.7), rnd(0.01, 0.022), 1.5, 1.12, 0.58, 9, 1.6, 0.05); } };
+    run((t, dt) => {
+      if (o.off) { gone += dt; if (gone > 0.25) return false; }
+      const q = o.t - o.fall, left = o.fall + o.T - o.t, fade = o.off ? 1 - gone / 0.25 : 1;
+      // (falling: slow to be seen at first, then all its weight; the camera's side of it lit before it lands)
+      const k = c01(o.t / o.fall), y = q < 0 ? drop0 * (1 - Math.pow(k, 2.1)) : 0, out = sm(0, 0.75, 0.75 - left), pulse = 0.5 + 0.5 * Math.sin(Math.max(0, q) * 1.55 - 0.6), hot = q < 0 ? 0.35 * k : Math.exp(-q * 7);
+      const pop = q < 0 ? 1 : 1 + 0.05 * Math.exp(-q * 9) * Math.cos(q * 42);
+      body.visible = out < 1; body.position.set(p.x, p.y + y, p.z); body.scale.set(H * (2 - pop), H * pop, H * (2 - pop)); B.uA.value = Math.min(1, o.t / 0.05) * fade; B.uW.value = 0.75 * hot; B.uOut.value = out;
+      // (its glow: an upright square, as broad as it looks from here)
+      const cx = G.camera.position.x - p.x, cz = G.camera.position.z - p.z, ca = Math.atan2(cx, cz), br = 0.82 + 0.3 * pulse; gl.rotation.y = ca; gl.scale.set(H * 1.7, H * 2.6, 1); gl.position.set(p.x, p.y + y + H, p.z);
+      Q.uX.value = Math.abs(Math.cos(ca - yaw)); Q.uTail.value = q < 0 ? 1.15 * sm(0, 0.25, k) : 1.15 * Math.exp(-q * 8); Q.uA.value = (q < 0 ? 0.9 : br + 0.9 * hot) * (1 - out) * fade;
+      if (q < 0) { for (acb += dt * 120; acb > 1; acb--) mote(p.x + rnd(-0.28, 0.28) * H * 0.5, Math.min(o.top - 0.2, p.y + y + rnd(0.2, 1.3) * H), p.z + rnd(-0.28, 0.28) * H * 0.2, rnd(-0.3, 0.3), rnd(-2, 1), rnd(-0.3, 0.3), rnd(0.25, 0.6), rnd(0.02, 0.045), GOLD, 1.3, 0, 1.2); G0.uA.value = 0.3 * k * k; G0.uF.value = r * 0.3 * k; G0.uW.value = 0; if (lamp) { lamp.pos.y = Math.min(o.top - 0.5, p.y + y + H * 0.5); lamp.intensity = 12 * k; } return true; }
+      if (!hit && !o.off) {
+        hit = true; flash(V(p.x, p.y + 1.6, p.z), 0xffe0a0, 46, 0.4, r * 2.4); spark(54, 1);
+        for (let i = 0; i < 80; i++) { const a = rnd(0, 6.283), d = Math.sqrt(Math.random()) * r, c = Math.cos(a), s = Math.sin(a); mote(p.x + c * d, p.y + 0.08, p.z + s * d, c * rnd(0, 1.2), rnd(1.2, 6.5) * (1 - 0.5 * d / r), s * rnd(0, 1.2), rnd(0.7, 1.7), rnd(0.022, 0.055), i % 3 ? GOLD : WARM, 1.35, 1.2, 1.2); }
+        for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283, c = Math.cos(a), s = Math.sin(a); G.fx.norm.spawn(p.x + c * 0.9, p.y + 0.14, p.z + s * 0.9, c * rnd(7, 12), rnd(0.3, 1.2), s * rnd(7, 12), rnd(0.8, 1.4), 0.5, rnd(1.3, 2.3), 0.34, 0.3, 0.24, 0.2, -0.12, 3); }
+        for (let i = 0; i < 16; i++) { const a = rnd(0, 6.283), c = Math.cos(a), s = Math.sin(a), v = rnd(1, 4.5); G.fx.norm.spawn(p.x + c * 0.4, p.y + 0.1, p.z + s * 0.4, c * v, rnd(2.5, 6.5), s * v, rnd(0.5, 1), rnd(0.05, 0.11), 0.05, 0.16, 0.14, 0.12, 0.95, 14, 0.3); }
+      }
+      if ((chk -= dt) < 0) { chk = 0.3; const f = w.floorBelow(p.x, p.y + 0.5, p.z); floor = f > -50 && Math.abs(f - p.y) < 0.6; } // (the floor fallen away: the cross stays where it stands, its light finds nothing to lie on)
+      if (G.sfx && G.sfx.loopFrom && !o.off && left > 0.1) G.sfx.loopFrom(key, 'choir', V(p.x, p.y + 1.5, p.z), sm(0.1, 0.9, q) * sm(0, 0.8, left) * (0.82 + 0.18 * pulse));
+      const u = out3(q / 0.3); g.visible = rim.visible = floor; G0.uF.value = Math.max(0.3, r * u); G0.uA.value = (0.52 + 0.12 * pulse + 0.75 * Math.exp(-q * 4)) * sm(0, 0.9, left) * fade; G0.uW.value = 0.55 + 0.25 * pulse + 0.7 * Math.exp(-q * 2.2);
+      setWall(wv, p, r * u, 2.3 - 1.3 * u, (1 - sm(0.55, 1, u)) * 0.85 * fade); if (floor) setWall(rim, p, r, 0.5 + 0.1 * pulse, sm(0.2, 0.7, q) * sm(0, 0.8, left) * 0.3 * fade);
+      if (lamp) { lamp.pos.y = p.y + H * 0.6; lamp.intensity = (19 + 5 * pulse + 30 * hot) * sm(0, 0.7, left) * fade; }
+      // (motes up out of the floor in its light; off the cross itself as it comes apart)
+      acc += dt * (q < 0.6 ? 90 : 46) * (floor ? 1 : 0.3); for (; acc > 1; acc--) { const a = rnd(0, 6.283), d = Math.sqrt(Math.random()) * r; mote(p.x + Math.cos(a) * d, p.y + 0.06, p.z + Math.sin(a) * d, 0, rnd(0.5, 1.5), 0, rnd(0.9, 1.9), rnd(0.014, 0.036), Math.random() < 0.6 ? GOLD : WARM, 1.1, -0.1, 0.3); }
+      if (out > 0 && out < 1) for (acb += dt * 230; acb > 1; acb--) { const bar = Math.random() < 0.36, x = bar ? rnd(-CX.arm, CX.arm) : rnd(-CX.hw, CX.hw), h = bar ? CX.beam + rnd(-CX.hw, CX.hw) : Math.random(), yy = p.y + h * H; if (yy < o.top) mote(p.x + Math.cos(yaw) * x * H, yy, p.z - Math.sin(yaw) * x * H, rnd(-0.5, 0.5), rnd(0.7, 2.6), rnd(-0.5, 0.5), rnd(0.6, 1.4), rnd(0.02, 0.05), Math.random() < 0.5 ? GOLD : WARM, 1.35, -0.3, 0.7); }
+      return !o.done;
+    }, () => { if (g.userData.own) g.userData.own.dispose(); drop(body); drop(gl); drop(g); drop(wv); drop(rim); if (lamp) { const i = w.lightSources.indexOf(lamp); if (i >= 0) w.lightSources.splice(i, 1); } });
+  };
+  // the mark of one whose blows are weakened (與ダメージ-25%): a sword let down, its point to the floor, in a thin ring; small, low on the
+  // body, where アーマーブレイク's brand is not
+  let dimT = null;
+  function dimTex() {
+    if (dimT) return dimT;
+    const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.lineJoin = 'round';
+    const sword = (o) => { g.beginPath(); for (const [x, y] of [[56 - o, 50], [72 + o, 50], [71 + o, 92], [64, 106 + o * 1.6], [57 - o, 92]]) g.lineTo(x, y); g.closePath(); g.fill(); g.fillRect(44 - o, 42 - o, 40 + 2 * o, 9 + 2 * o); g.fillRect(60 - o, 26 - o, 8 + 2 * o, 18 + 2 * o); g.beginPath(); g.arc(64, 23, 6 + o, 0, 7); g.fill(); };
+    g.strokeStyle = 'rgba(30,16,2,0.8)'; g.lineWidth = 12; g.beginPath(); g.arc(64, 64, 54, 0, 7); g.stroke(); g.strokeStyle = '#e8b04a'; g.lineWidth = 5; g.beginPath(); g.arc(64, 64, 54, 0, 7); g.stroke();
+    g.fillStyle = 'rgba(30,16,2,0.85)'; sword(4.5); g.fillStyle = '#ffe2a0'; sword(0); g.fillStyle = '#c08428'; g.fillRect(63, 52, 2.4, 42);
+    dimT = new THREE.CanvasTexture(c); dimT.colorSpace = THREE.SRGBColorSpace; return dimT;
+  }
+  const dimMat = () => new THREE.SpriteMaterial({ map: dimTex(), transparent: true, depthWrite: false, opacity: 0, fog: true });
+  const dimmed = new Map();
+  PF.dim = function (e, on) {
+    if (!e) return; const was = dimmed.get(e);
+    if (!on) { if (was) was.off = true; return; }
+    if (was) { was.off = false; return; } if (!G.scene) return;
+    const s = new THREE.Sprite(dimMat()), H = e.height || 1.8, R = e.radius || 0.5, sz = Math.min(1.1, Math.max(0.3, H * 0.19)), rec = { off: false, k: 0 }; s.renderOrder = 6; G.scene.add(s); dimmed.set(e, rec);
+    run((t, dt) => {
+      const gone = rec.off || !e.alive; rec.k = c01(rec.k + (gone ? -dt / 0.2 : dt / 0.14)); if (gone && rec.k <= 0) return false;
+      if (e.centerPos) _a.copy(e.centerPos()); else _a.set(e.pos.x, e.pos.y + H * 0.5, e.pos.z); _b.subVectors(G.camera.position, _a); _b.y *= 0.4; const L = _b.length() || 1;
+      s.position.copy(_a).addScaledVector(_b, Math.min(L * 0.5, R + 0.18) / L); s.position.y -= H * 0.2 + 0.12 * (1 - rec.k); s.scale.setScalar(sz * (1 + 0.5 * (1 - rec.k))); s.material.opacity = rec.k * 0.9;
+      return true;
+    }, () => { if (dimmed.get(e) === rec) dimmed.delete(e); if (s.parent) s.parent.remove(s); s.material.dispose(); });
+  };
+
   // ================================================================ the brand on one shut out
   let brandT = null;
   function brandTex() {
@@ -509,7 +659,7 @@
     for (let i = live.length - 1; i >= 0; i--) { const o = live[i]; let ok = false; try { o.t += dt; ok = o.step(o.t, dt); } catch (e) { console.error(e); } if (!ok) { live.splice(i, 1); try { if (o.end) o.end(); } catch (e) { console.error(e); } } }
     stepBits(dt);
   };
-  PF.clear = function () { while (live.length) { const o = live.pop(); try { if (o.end) o.end(); } catch (e) { console.error(e); } } bits.link.length = bits.plate.length = 0; stepBits(0); marked.clear(); PRAY.clear(); };
+  PF.clear = function () { while (live.length) { const o = live.pop(); try { if (o.end) o.end(); } catch (e) { console.error(e); } } bits.link.length = bits.plate.length = 0; stepBits(0); marked.clear(); dimmed.clear(); PRAY.clear(); };
   PF.count = () => live.length;
   { const up = VX.update, cl = VX.clear; VX.update = function (dt) { up.call(VX, dt); if (G.scene) PF.step(dt); }; VX.clear = function () { cl.call(VX); PF.clear(); }; }
   // every shader of it made behind the loading screen, and kept: one of each stands by, never let go
@@ -520,7 +670,7 @@
       if (!warmG && G.scene) {
         const B = bitMesh(), q = geos(), one = (g, m) => { const i = new THREE.InstancedMesh(g, m, 1); i.setMatrixAt(0, new THREE.Matrix4()); return i; };
         const th = one(q.quad, threadMat()); th.setColorAt(0, new THREE.Color(1, 1, 1));
-        warmG = new THREE.Group(); warmG.add(new THREE.Mesh(q.plane, grMat(0, WARM)), new THREE.Mesh(q.wall, wlMat(0, WARM)), th, new THREE.Mesh(ball(), snMat(0)), new THREE.Mesh(ball(), snMat(1)), new THREE.Mesh(q.quad, coMat()), one(B.link.geometry, B.mat), one(B.plate.geometry, B.pmat), new THREE.Sprite(brandMat()));
+        warmG = new THREE.Group(); warmG.add(new THREE.Mesh(q.plane, grMat(0, WARM)), new THREE.Mesh(q.wall, wlMat(0, WARM)), th, new THREE.Mesh(ball(), snMat(0)), new THREE.Mesh(ball(), snMat(1)), new THREE.Mesh(q.quad, coMat()), one(B.link.geometry, B.mat), one(B.plate.geometry, B.pmat), new THREE.Sprite(brandMat()), new THREE.Mesh(crossGeo(), crMat()), new THREE.Mesh(q.quad, cgMat()), new THREE.Sprite(dimMat()));
         warmG.traverse((o) => { o.frustumCulled = false; });
       }
       if (warmG && G.scene) { warmG.position.set(0, -500, 0); warmG.visible = true; G.scene.add(warmG); }
@@ -594,6 +744,19 @@
     GE(1.18)],
     body: [{ t: 0 }, { t: 0.14, d: 0.01, p: -0.008 }, { t: 0.25, d: 0.022, f: -0.025, y: 0.014, p: 0.006 }, { t: 0.37, f: 0.062, y: -0.01, p: -0.012, d: 0.01 }, { t: 0.76, f: 0.034, y: -0.004 }, { t: 1.18 }],
     jolt: [[0.34, 0.1]], snd: [[0, 'cl', 1], [0.1, 'sw', 0.08, 0.16], [0.26, 'sw', 0.34, 0.18], [0.86, 'cl', 0.7]] }));
+  // ホーリークロス: the open hand thrown up to the sky, something heavy taken hold of there, and the whole arm hauled down with it as it strikes the floor
+  CA.move('pr_cross', () => ({ dur: 1.16, hit: 0.12, release: true, prop: glow('cross', [1, 0.84, 0.5], [0.0, -0.06, -0.05], 0.085), main: [
+    ...OFF(0.03, [0.13, -0.36, -0.42]),
+    { t: 0.12, p: [0.205, -0.085, -0.56], q: [0.95, -0.25, 2.8], f: GIVE, e: 'o', on: true, el: [0.42, -0.56, -0.12] },
+    { t: 0.24, p: [0.208, -0.06, -0.56], q: [0.98, -0.26, 2.82], f: 'splay', e: 's', s: 0.001, el: [0.42, -0.55, -0.12] },
+    { t: 0.33, p: [0.2, -0.05, -0.55], q: [1.0, -0.2, 2.6], f: 'grip', e: 's', el: [0.42, -0.55, -0.12] },
+    { t: 0.5, p: [0.105, -0.285, -0.53], q: [0.3, 0.05, -1.25], f: 'grip', e: 'i', el: [0.34, -0.5, -0.02] },
+    { t: 0.56, p: [0.107, -0.27, -0.52], e: 'b', s: 0.003 },
+    { t: 0.8, p: [0.11, -0.275, -0.515], q: [0.34, 0.05, -1.25], e: 's', s: 0.0012 },
+    { t: 0.94, p: [0.14, -0.33, -0.45], q: [0.4, 0.05, -1.3], f: 'relax', e: 's' },
+    GE(1.16)],
+    body: [{ t: 0 }, { t: 0.13, p: 0.03, d: -0.008 }, { t: 0.33, p: 0.042, d: -0.014 }, { t: 0.5, p: -0.04, d: 0.03, f: 0.03 }, { t: 0.8, p: -0.016, d: 0.014, f: 0.014 }, { t: 1.16 }],
+    jolt: [[0.5, 0.14]], snd: [[0, 'cl', 1], [0.05, 'sw', 0.1, 0.1], [0.34, 'sw', 0.36, 0.2], [0.52, 'cl', 0.9], [0.94, 'cl', 0.6]] }));
   // アーマーブレイク: the finger thrust out at the one named, held on him, then the whole arm flung out to the side, the hand open: put out
   CA.move('pr_ban', () => ({ dur: 0.92, hit: 0.12, release: true, prop: glow('ban', [1, 0.09, 0.2], [-0.018, -0.006, -0.175], 0.03), main: [
     ...OFF(0.035),
@@ -679,7 +842,8 @@
   CA.table({
     pr_heal: { m: 'pr_heal', release: true, tick: lit(0.12, 0.62) },
     pr_bless: { m: 'pr_bless', release: true, tick: lit(0.12, 0.84) },
-    pr_sun: { m: 'pr_sun', release: true, tick: lit(0.1, 0.42) },
+    pr_cross: { m: 'pr_cross', release: true, tick: lit(0.1, 0.5) },
+    sk_sunburst: { m: 'pr_sun', release: false, tick: lit(0.1, 0.42) },
     pr_ban: { m: 'pr_ban', release: true, tick: lit(0.1, 0.5) },
     ult_miracle: { m: 'pr_miracle' },
     pr_pray: { m: 'pr_pray', tick: own }, pr_pray_on: { m: 'pr_pray_on', tick: own },
@@ -711,6 +875,7 @@
     bless: [[0, -0.8, 0.2, -1.3, null, 0, 0, 0, 0], [0.12, -2.05, 0.35, -1.15, null, 0, 0, 0, 0], [0.32, -1.25, 0.3, -1.1, null, 0, 0, 0.08, 0.12], [0.42, -1.6, -0.12, -0.95, null, 0, 0, 0.05, 0.05], [0.57, -1.6, 0.62, -0.95, null, 0, 0, 0.05, 0.05], [0.7, -1.6, 0.12, -0.25, null, 0, 0, 0.1, 0], [1.02, -1.2, 0.3, -0.7, null, 0, 0, 0, 0]],
 sun: [[0, -0.6, 0.1, -1.2, null, 0, 0, 0.05, 0.05], [0.13, -1.0, 0.2, -1.3, null, 0, 0, 0.08, 0.15], [0.24, -0.35, 0.05, -1.75, null, 0, 0, -0.06, 0.05], [0.36, -1.62, 0.1, -0.06, null, 0, 0, 0.2, -0.05], [0.76, -1.56, 0.1, -0.14, null, 0, 0, 0.14, 0], [1.18, -1.2, 0.3, -0.7, null, 0, 0, 0, 0]],
     ban: [[0, -0.7, 0, -1.4, null, 0, 0, 0, 0], [0.12, -1.62, 0.08, -0.05, null, 0, 0, 0.12, 0.05], [0.34, -1.6, 0.08, -0.06, null, 0, 0, 0.12, 0.05], [0.41, -1.45, 0.6, -0.7, null, 0, 0, 0.1, 0], [0.54, -1.35, -1.15, -0.1, null, 0, 0, 0.02, 0], [0.66, -0.9, -1.0, -0.2, null, 0, 0, 0, 0], [0.92, -1.2, 0.3, -0.7, null, 0, 0, 0, 0]],
+    cross: [[0, -0.7, 0.05, -1.3, null, 0, 0, 0, -0.1], [0.12, -2.75, -0.2, -0.35, null, 0, 0, -0.1, -0.35], [0.33, -2.85, -0.2, -0.3, null, 0, 0, -0.14, -0.4], [0.5, -0.75, 0.12, -0.75, null, 0, 0, 0.3, 0.1], [0.8, -0.8, 0.12, -0.8, null, 0, 0, 0.2, 0.05], [1.16, -1.2, 0.3, -0.7, null, 0, 0, 0, 0]],
     miracle: [[0, -0.7, 0.1, -1.4, -0.7, 0.1, -1.4, 0.15, 0.2], [0.14, -1.1, 0.05, -1.2, -1.1, 0.05, -1.2, 0.12, 0.15], [MIR_T, -2.55, -0.5, -0.3, -2.55, -0.5, -0.3, -0.2, -0.45], [0.92, -2.65, -0.55, -0.25, -2.65, -0.55, -0.25, -0.22, -0.5], [1.3, -0.95, 0.5, -1.65, -0.95, 0.5, -1.65, 0.12, 0.4], [1.62, -0.95, 0.5, -1.68, -0.95, 0.5, -1.68, 0.14, 0.42], [2.0, -1.2, 0.2, -0.7, -1.2, 0.1, -0.7, 0, 0]],
   };
   PF.act = function (who, id) {

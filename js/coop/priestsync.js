@@ -1,7 +1,8 @@
 'use strict';
 // Co-op: the priest's rites (js/priest.js). What one does to a player is worked out on that player's own page, and a foe under アーマーブレイク is marked
 // on every page alike (by its number), so that everyone's blows on it count: one message a rite. 奇跡 gets those down near it up as well
-// (the word a revive is told by, with its own share of health: team.js). In a bout nobody is helped: only サンバースト is told, for the other to see it come.
+// (the word a revive is told by, with its own share of health: team.js). In a bout nobody is helped: only サンバースト and
+// ホーリークロス are told, for the other to see them come (and to strike weaker in the light of the cross).
 (function () {
   const K = G.Coop, PR = G.Priest, V = G.U.V;
   if (!K || !PR) return;
@@ -24,7 +25,7 @@
       return r1;
     };
     PR.tell = function (d) {
-      if (!(K.live || K.hall) || (K.boutOn && K.boutOn() && d.k !== 'sun')) return;
+      if (!(K.live || K.hall) || (K.boutOn && K.boutOn() && d.k !== 'sun' && d.k !== 'cross')) return;
       const m = { t: 'prr', i: K.id, a: G.game.area, d };
       if (d.k === 'ban') m.n = PR.struck.filter((e) => e.alive && e._nid !== undefined).map((e) => e._nid);
       K.send(m);
@@ -35,6 +36,7 @@
       if (K.role === 'host') { m.i = from; K.relay(m, from); }
       if (by === K.id || !Array.isArray(d.p) || !d.p.every(Number.isFinite) || !(d.r > 0 && d.r < NEAR) || !(d.v >= 0 && d.v < 10)) return;
       if (d.k === 'sun' && !(Array.isArray(d.q) && d.q.length === 3 && d.q.every(Number.isFinite))) return;
+      if (d.k === 'cross' && !(d.r <= 12 && d.t > 0 && d.t <= 12)) return;
       if (!K.hall && m.a !== G.game.area) return;
       const rp = K.players.get(by), at = V(d.p[0], d.p[1], d.p[2]); if (!rp || (K.samePlace && !K.samePlace(rp))) return;
       PR.show(d, rp);

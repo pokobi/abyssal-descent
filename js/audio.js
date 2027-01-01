@@ -2049,9 +2049,24 @@
     for (let c = 0; c < 2; c++) { const X = b.getChannelData(c); for (let i = 0; i < n; i++) { const v = X[i] * sc, a = Math.abs(v); X[i] = a > 0.6 ? Math.sign(v) * (0.6 + 0.35 * ftanh((a - 0.6) / 0.35)) : v; } }
     return (fireB = b);
   }
+  // ホーリークロス as it stands: a low hum as of many voices far off, on one open chord (A2 E3 A3 C#4). Each note is three strings a hair apart,
+  // each with its own slow waver, all of them through the three hollows of a throat saying 'oh' - and a breath of air over it
+  function choirLoop(to) {
+    const t = ctx.currentTime, g = ctx.createGain(), mix = ctx.createGain(), S = [], all = [mix]; g.gain.value = 0.0001; mix.gain.value = 1;
+    for (const [f, q, k] of [[400, 5, 1], [780, 7, 0.5], [2350, 9, 0.11]]) { const b = ctx.createBiquadFilter(), v = ctx.createGain(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; v.gain.value = k; mix.connect(b); b.connect(v); v.connect(g); all.push(b, v); }
+    { const b = ctx.createBiquadFilter(), v = ctx.createGain(); b.type = 'lowpass'; b.frequency.value = 260; v.gain.value = 0.3; mix.connect(b); b.connect(v); v.connect(g); all.push(b, v); }
+    for (const [f, k] of [[110, 0.34], [164.8, 0.26], [220, 0.24], [277.2, 0.13]]) for (let i = 0; i < 3; i++) {
+      const o = ctx.createOscillator(), v = ctx.createGain(), l = ctx.createOscillator(), lg = ctx.createGain(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = (i - 1) * 9 + Math.random() * 4 - 2; l.frequency.value = 3.6 + Math.random() * 1.6; lg.gain.value = 7 + Math.random() * 5;
+      v.gain.value = k / 3; l.connect(lg); lg.connect(o.detune); o.connect(v); v.connect(mix); o.start(t); l.start(t); S.push(o, l); all.push(v, lg);
+    }
+    { const n = ctx.createBufferSource(), b = ctx.createBiquadFilter(), v = ctx.createGain(); n.buffer = pink; n.loop = true; b.type = 'bandpass'; b.frequency.value = 1500; b.Q.value = 0.8; v.gain.value = 0.06; n.connect(b); b.connect(v); v.connect(g); n.start(t); S.push(n); all.push(b, v); }
+    g.connect(to || dest(null, 0.6)); g.gain.setTargetAtTime(0.42, t, 0.25);
+    return { set(v) { g.gain.setTargetAtTime(Math.max(0.0001, 0.42 * v), ctx.currentTime, 0.08); }, stop() { g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.12); setTimeout(() => { for (const s of S) try { s.stop(); } catch (e) { /* stopped */ } for (const x of all.concat(g)) x.disconnect(); }, 900); } };
+  }
   A.firePrep = () => { if (ctx) fireLoop(); };
   A.loop = function (kind, to) {   // (to: where it goes out by, for one heard from a place: A.loopFrom)
     if (!ctx) return { stop() {}, set() {} };
+    if (kind === 'choir') return choirLoop(to);
     if (kind === 'sunfire') {
       const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = fireLoop(); s.loop = true; s.playbackRate.value = vr(1, 0.05); g.gain.value = 0.0001; s.connect(g); g.connect(to || dest(null, 0.3)); s.start(0, Math.random() * s.buffer.duration); g.gain.setTargetAtTime(0.95, ctx.currentTime, 0.12);
       return { set(v) { g.gain.setTargetAtTime(Math.max(0.0001, 0.95 * v), ctx.currentTime, 0.05); }, stop() { g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.06); setTimeout(() => { try { s.stop(); } catch (e) { /* stopped */ } }, 400); } };
@@ -5367,7 +5382,7 @@
   };
 
   // ---------- 神官 (priestfx.js) ----------
-  // No voice and no choir in any of it: small bronze and glass, cloth, air, iron. heal: a warm low swell and three soft glass notes going
+  // No voice in any of it but the far hum of ホーリークロス as it stands ('choir', choirLoop): small bronze and glass, cloth, air, iron. heal: a warm low swell and three soft glass notes going
   // up; bless: a small bell struck and light drawn in to it; ban: iron struck, a chain torn,
   // a low stroke; miracle: a great bell far up, the air drawn in and the weight of the light coming down; prayStart: cloth settling, beads
   // taken up; prayTick: one bead told; prayFull: two quiet strokes, a fifth apart; low: a dull bead, twice; deny: wood knocked, dead
@@ -5409,6 +5424,31 @@
       for (let i = 0; i < 22; i++) nz({ t: t + 0.15 + Math.random() * 1.5, f: [['bandpass', vr(2300, 0.4), 2.5]], g: 0.04 + Math.random() * 0.09, a: 0.001, d: 0.02, to: out });
       // (the fire it leaves: flap after flap of it, fainter and farther apart)
       for (let i = 0, q = 0.16; i < 11; i++) { const k = 1 - i / 11; nz({ t: t + q, buf: 'pink', f: [['bandpass', vr(620, 0.3), 0.7, vr(300, 0.2), 0.12]], g: 0.5 * k * vr(1, 0.3), a: 0.02, d: 0.11, to: out }); q += vr(0.085 + 0.007 * i, 0.35); }
+      return;
+    }
+    // (cross: the air torn from high up, falling in pitch and growing till it lands 0.38 s on, a thin bright edge over it; crossHit: one
+    // heavy stroke into stone, grit thrown, and a great bell over it that rings on for seconds; crossEnd: glass and breath going up)
+    if (kind === 'cross') {
+      if (!voice(1)) return;
+      const out = dest(at, 0.5); out.gain.value *= 0.8;
+      nz({ t, buf: 'pink', f: [['bandpass', 2600, 0.9, 620, 0.38]], g: 0.62, a: 0.33, d: 0.06, to: out }); nz({ t, buf: 'brown', f: [['lowpass', 300, 0.8, 900, 0.38]], g: 0.7, a: 0.34, d: 0.05, to: out });
+      tn({ t, f0: 1320, f1: 440, fd: 0.38, d: 0.05, a: 0.33, g: 0.05, to: out, type: 'triangle', lp: 2400 }); ping(t + 0.02, out, 1175, GLASS, 1.2, 0.2, 0.02, 5000);
+      return;
+    }
+    if (kind === 'crossHit') {
+      if (!voice(4, '', true)) return;
+      const out = dest(at, 0.95), f = 110; out.gain.value *= 0.9;
+      tn({ t, f0: 88, f1: 31, d: 0.75, g: 0.95, to: out, type: 'sine' }); nz({ t, buf: 'brown', f: [['lowpass', 1100, 0.7, 140, 0.4]], g: 1.05, a: 0.002, d: 0.55, to: out });
+      nz({ t, f: [['bandpass', 3100, 0.7, 900, 0.16]], g: 0.5, a: 0.001, d: 0.13, to: out }); nz({ t: t + 0.03, buf: 'pink', f: [['lowpass', 1500, 0.6, 300, 1.0]], g: 0.3, a: 0.06, d: 1.1, to: out });
+      strike(t + 0.006, out, [[f, 0.4, 4.6], [f * 2, 0.36, 3.6], [f * 2.38, 0.2, 2.8], [f * 3, 0.15, 2.3], [f * 4, 0.2, 1.9], [f * 5.04, 0.08, 1.3], [f * 6.02, 0.055, 0.9], [f * 8.36, 0.03, 0.6]], { g: 0.07, hp: 1500, d: 0.006 });
+      for (let i = 0; i < 16; i++) nz({ t: t + 0.07 + Math.pow(Math.random(), 1.5) * 0.9, f: [['bandpass', vr(1700, 0.45), 2.2]], g: 0.05 + Math.random() * 0.11, a: 0.001, d: 0.02, to: out });
+      [880, 1319, 1760].forEach((q, i) => ping(t + 0.1 + i * 0.09, out, q, GLASS, 2.4, 0.16, 0.02, 5200));
+      return;
+    }
+    if (kind === 'crossEnd') {
+      if (!voice(1.8)) return;
+      const out = dest(at, 0.8); out.gain.value *= 0.5;
+      nz({ t, buf: 'pink', f: [['bandpass', 900, 0.8, 4200, 0.9]], g: 0.2, a: 0.25, d: 0.7, to: out }); [880, 1175, 1480, 1760, 2349].forEach((q, i) => ping(t + i * 0.085, out, q, GLASS, 1.9, 0.26 - i * 0.03, 0.02, 5200));
       return;
     }
     if (kind === 'ban') {

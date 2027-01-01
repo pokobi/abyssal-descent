@@ -1339,6 +1339,15 @@
       L('M154 322C188 366 250 384 306 368C286 392 214 392 178 362C164 350 156 336 154 322Z', '#c8641c', { o: 0.7 }),
     ];
   })();
+  // ホーリークロス: a cross of light stood in broken ground, gold at its edges and white at its heart, the shaft of light it came down by over it
+  II['pr:cross'] = [
+    L('M196 20L316 20L348 430L164 430Z', '#7a5a20', { o: 0.75 }), L('M226 20L286 20L306 430L206 430Z', '#b88a34', { o: 0.7, i: 1 }),
+    L('M60 440a196 50 0 1 0 392 0a196 50 0 1 0 -392 0Z', '#8a6424'), L('M108 436a148 34 0 1 0 296 0a148 34 0 1 0 -296 0Z', '#e0a63c', { i: 1 }), L('M168 434a88 20 0 1 0 176 0a88 20 0 1 0 -176 0Z', '#fff0b8', { i: 1 }),
+    L('M222 62L290 62L290 148L398 148L398 216L290 216L290 356L256 446L222 356L222 216L114 216L114 148L222 148Z', '#c8862a'),
+    L('M236 78L276 78L276 162L384 162L384 200L276 200L276 352L256 408L236 352L236 200L128 200L128 162L236 162Z', '#ffd468', { i: 1 }),
+    L('M247 92L265 92L265 172L366 172L366 190L265 190L265 344L256 372L247 344L247 190L146 190L146 172L247 172Z', '#fffbe6', { i: 1 }),
+    L('M96 404L134 372L168 400L150 428L104 430ZM416 404L378 372L344 400L362 428L408 430Z', '#6a5a48'), L('M112 404L134 386L150 400L140 414ZM400 404L378 386L362 400L372 414Z', '#9a8a70', { o: 0.8 }),
+  ];
   // アーマーブレイク: a shield split down through its cross, the chain across it broken
   II['pr:ban'] = [
     L('M236 62L84 92C78 240 104 372 226 458L208 372L240 308L204 232L246 166Z', '#5e5460'), L('M212 88L106 110C102 224 118 316 176 384C146 296 138 206 144 134L216 118Z', '#867a86', { o: 0.7 }),
@@ -1478,10 +1487,11 @@
       else if (x && PATHS[x[0]]) { IC.def('item:' + it.id, [big(x[0], x[1])]); it.icon = IC.ch('item:' + it.id, it.icon); }
     }
     for (const k in CHEST) IC.def('chest:' + k, CHEST[k], '📦');
-    for (const [k, fb] of Object.entries({ heal: '💚', bless: '🗡', ban: '⛓', sun: '☀️', belfry: '🔔', devote: '🕯', baptism: '💧', sermon: '📖', charge: '📜', candle: '🕯', beads: '📿', oil: '🧴', pull: '🌀', wide: '☀️', long: '☀️', ember: '🔥', dusk: '🌅' })) IC.def('pr:' + k, II['pr:' + k], fb);
+    for (const [k, fb] of Object.entries({ heal: '💚', bless: '🗡', ban: '⛓', sun: '☀️', cross: '✝️', belfry: '🔔', devote: '🕯', baptism: '💧', sermon: '📖', charge: '📜', candle: '🕯', beads: '📿', oil: '🧴', pull: '🌀', wide: '☀️', long: '☀️', ember: '🔥', dusk: '🌅' })) IC.def('pr:' + k, II['pr:' + k], fb);
     // (the ultimates are read later than this file: 奇跡 takes its icon in priestfx.js)
     IC.def('item:sk_sacrament', II.sk_sacrament, '📿'); IC.def('item:ult_miracle', II.ult_miracle, '👼');
     { const it = (G.SKILLS || []).find((x) => x.id === 'sk_sacrament'); if (it) it.icon = IC.ch('item:sk_sacrament', it.icon); }
+    IC.def('item:sk_sunburst', II['pr:sun'], '☀️'); { const it = (G.SKILLS || []).find((x) => x.id === 'sk_sunburst'); if (it) it.icon = IC.ch('item:sk_sunburst', it.icon); }
     IC.def('item:sk_build', II.sk_build, '🔧'); for (const [k, fb] of Object.entries({ gun: '🔫', fence: '⚡', supply: '🔋', jump: '🦘', wall: '🛡️', magnet: '🧲' })) IC.def('en:' + k, II['en:' + k], fb);
     { const it = (G.SKILLS || []).find((x) => x.id === 'sk_build'); if (it) it.icon = IC.ch('item:sk_build', it.icon); }
     IC.def('item:flask', II.flask, '🧪');

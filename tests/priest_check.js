@@ -21,7 +21,7 @@ try {
   set(100, 'heal'); P.hp = 50; P.st = { burn: 3 }; A.key(sk, 1); A.update(0); tick(0.5);
   check(near(P.hp, 60) && !P.st.burn && PR.faith() === 75 && sk.cd === 0, `治癒: ${P.hp} HP, 信仰 ${PR.faith()}, no cooldown`);
   set(100, 'bless'); PR.perform(sk); tick(0.5); check(near(P.stats.dmg, 0.15) && near(P.stats.moveSpeed, 0.1) && near(P.stats.fireRate, 0.1) && near(P.stats.reloadSpeed, 0.1) && PR.faith() === 65, `祝福: +${P.stats.dmg}, 10% faster each`);
-  S().rite = 'cheer'; check(PR.cur().id === 'heal' && PR.RITES.map((r) => r.id).join() === 'heal,bless,ban,sun', 'four rites; one kept from before that is no more: the first');
+  S().rite = 'cheer'; check(PR.cur().id === 'heal' && PR.RITES.map((r) => r.id).join() === 'heal,bless,ban,cross', 'four rites; one kept from before that is no more: the first'); S().rite = 'sun'; check(PR.cur().id === 'cross', 'サンバースト kept from before: ホーリークロス in its place');
   set(20, 'heal'); check(!A.ready(sk) && PR.perform(sk) === false && PR.faith() === 20, 'not enough 信仰: nothing spent');
   set(50); CL.onKill({}, {}); check(PR.faith() === 55, 'a kill gives 5'); set(98); CL.onKill({}, {}); check(PR.faith() === 100, 'never past the most');
   // ---- its three boons ----
@@ -50,8 +50,9 @@ try {
   P.os -= 5; P.tShields[0].left -= 5; P.tShields[0].t = 2; PR.perform(sk); tick(0.5); check(near(P.os, 15) && P.tShields.length === 1 && P.tShields[0].t === 8, 'again: whole again, not twice as much'); P.os = 40; P.tShields = []; PR.perform(sk); tick(0.5); check(near(P.os, 55), 'over what there is'); P.os = 0; P.tShields = [];
   P.perks = [];
   const mod = (o) => { P._skm = { sk_sacrament: new Proxy(o, { get: (t, k) => t[k] || 0 }) }; };
-  mod({ x_devote: 1 }); check(PR.cost('heal') === 20 && PR.cost('bless') === 28 && PR.cost('sun') === 48, '献身: 20% less'); mod({ x_bell: 1 }); check(near(PR.nums(sk).r, 21), '大聖堂: 21 m'); mod({ x_sermon: 1 }); check(PR.nums(sk).t === 14, '長い祝福: 14 s'); P._skm = null;
-  for (const k of ['x_bell', 'x_devote', 'x_baptism', 'x_sermon', 'x_charge', 'x_pull', 'x_wide', 'x_long', 'x_ember', 'x_dusk']) check(!!G.BUFF_BY_ID['sk_sk_sacrament_' + k], 'boon ' + k);
+  mod({ x_devote: 1 }); check(PR.cost('heal') === 20 && PR.cost('bless') === 28 && PR.cost('cross') === 48, '献身: 20% less'); mod({ x_bell: 1 }); check(near(PR.nums(sk).r, 21), '大聖堂: 21 m'); mod({ x_sermon: 1 }); check(PR.nums(sk).t === 14, '長い祝福: 14 s'); P._skm = null;
+  for (const k of ['x_bell', 'x_devote', 'x_baptism', 'x_sermon', 'x_charge']) check(!!G.BUFF_BY_ID['sk_sk_sacrament_' + k], 'boon ' + k);
+  for (const k of ['x_pull', 'x_wide', 'x_long', 'x_ember', 'x_dusk']) check(!G.BUFF_BY_ID['sk_sk_sacrament_' + k] && !!G.BUFF_BY_ID['sk_sk_sunburst_' + k], 'boon ' + k + ': サンバースト\'s now');
   check(!G.BUFF_BY_ID.sk_sk_sacrament_cd && !G.BUFF_BY_ID.sk_sk_sacrament_area, 'none for a cooldown it has not');
   { const hm = () => { const h = e.hp; C.damageEnemy(e, 100, { src: 'melee', armorPierce: true, noCrit: true }); return h - e.hp; }, m0 = P.melee, fill = () => { e.hp = e.maxHp = 1e6; };
     P.melee = W.makeMelee('m_mace'); P.recalc(); fill(); set(100); hm(); const a = hm(); P.buffs.set('pr_oil', 1); P.recalc(); const b = hm(); set(45); const c = hm(); set(5); const d = hm(); P.melee = W.makeMelee('m_basic'); set(0); const k0 = hm(); set(100); const k1 = hm();

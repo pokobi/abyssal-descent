@@ -120,7 +120,7 @@
     }
     // enemies (regular ones; allies & boss parts are excluded)
     S.enemies = G.enemies.list.filter((e) => e.alive && !e.custom && !e.ally && !e.stalker && e.def && G.ENEMY_BY_ID[e.def.id]).map((e) => ({
-      id: e.def.id, lv: e.level, pos: vec(e.pos), yaw: r2(e.yaw), hp: e.hp, maxHp: e.maxHp, shield: e.shield, maxShield: e.maxShield, dmg: e.dmg, speed: e.speed,
+      id: e.def.id, lv: e.level, pos: vec(e.pos), yaw: r2(e.yaw), hp: e.hp, maxHp: e.maxHp, shield: e.shield, maxShield: e.maxShield, dmg: e._raw_dmg === undefined ? e.dmg : e._raw_dmg, speed: e.speed,
       elite: !!e.elite, em: e.eliteMod && e.eliteMod.id, em2: e.eliteMod2 && e.eliteMod2.id, champ: !!e.champion, cursed: !!e.cursed, marked: !!e.marked,
       mut: e.mut ? Object.keys(e.mut) : null, mutRev: !!e.mutRevived, pileRes: e.pileRes || 0, wf: !!e.waveFoe, wn: e.waveNo || 0,
       noReward: !!e.noReward, revived: !!e.revived, split: !!e.split, sc: G.enemies.sizeOf(e), mimic: e.def.id === 'mimic_gold', esc: e.escapeT, gs: !!e.graveSpawn,

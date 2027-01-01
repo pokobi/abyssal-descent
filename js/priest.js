@@ -7,13 +7,20 @@
 //  - the rites: a tap of the skill's key performs the one chosen, a hold opens the wheel. No cooldown. Each lands as the hand comes to it
 //    (PR.BEAT); what it does to a player is worked out on that player's own page (PR.land), so a shared game only says that it was done
 //    (PR.tell, filled by js/coop/priestsync.js). A foe under アーマーブレイク is marked on every page alike.
+//  - サンバースト was its fourth rite once; it is a skill anyone may find now (sk_sunburst), and still told by PR.show / PR.tell.
 (function () {
   const PR = (G.Priest = {}), A = G.abilities, U = G.U, V = U.V;
   const CL = () => G.Classes, C = () => G.combat, P = () => G.player, now = () => G.game.time;
   const SK = (PR.SK = 'sk_sacrament');
   PR.KILL = 5; PR.GRACE = 60; PR.RATE = 3; PR.WAIT = 1; PR.R = 15; PR.BAN_R = 6; PR.BAN_T = 8; PR.REACH = 45; PR.IMMUNE = 5; PR.LOW = 25;
-  // サンバースト: how far it goes and for how long, how far about it burns, how far it bursts, what each does; 守護: the overshield a 治癒 leaves, and for how long
-  PR.SUN = { len: 25, t: 4, r: 5, r2: 8, dps: 160, end: 400, iv: 0.25 }; PR.OS = 0.15; PR.OS_T = 8;
+  // 守護: the overshield a 治癒 leaves, and for how long
+  PR.OS = 0.15; PR.OS_T = 8;
+  // ホーリークロス: how far off it may be set, its fall (s), how long it stands, how far about it its light reaches, how tall it is, its first blow,
+  // what the light does a second, how much weaker those in it strike, how much more the undead take
+  const CR = (PR.CROSS = { reach: 25, fall: 0.38, t: 6, r: 6, h: 7, hit: 300, dps: 80, dim: 0.25, undead: 2, iv: 0.25 });
+  // サンバースト (sk_sunburst; its numbers at Lv1 are the skill's own, data_items.js): how wide it bursts for each m it burns about it
+  const SUN = (PR.SUN_SK = 'sk_sunburst');
+  PR.SUN = { len: 25, t: 4, r: 5, r2: 8, dps: 160, end: 400, iv: 0.25 };
   PR.EMBER = { n: 60, t: 4, r: 2, gap: 1.5 }; // (残り火: a second, how long a spot burns, how far about it, a spot every so many m)
   PR.PULL = { r: 8, v: 9, rival: 6, stop: 1.2 }; // (引力: how far about it, m a second, a rival, and how near under it)
   const IC = (k, e) => (G.Icons && G.Icons.ch ? G.Icons.ch(k, e) : e);
@@ -21,11 +28,11 @@
     { id: 'heal', name: '治癒', icon: IC('pr:heal', '💗'), cost: 25, col: '#9be3a8' },
     { id: 'bless', name: '祝福', icon: IC('pr:bless', '🗡'), cost: 35, col: '#ffd77a' },
     { id: 'ban', name: 'アーマーブレイク', icon: IC('pr:ban', '🚫'), cost: 25, col: '#e0708a' },
-    { id: 'sun', name: 'サンバースト', icon: IC('pr:sun', '☀️'), cost: 60, col: '#ffb45a' },
+    { id: 'cross', name: 'ホーリークロス', icon: IC('pr:cross', '✝️'), cost: 60, col: '#ffe6a0' },
   ];
   PR.BY = Object.fromEntries(PR.RITES.map((r) => [r.id, r]));
   // when each one's hand comes to it (s after the key)
-  PR.BEAT = { heal: 0.12, bless: 0.12, ban: 0.12, sun: 0.34 }; // (the motions' own: priestfx.js)
+  PR.BEAT = { heal: 0.12, bless: 0.12, ban: 0.12, cross: 0.12 }; // (the motions' own: priestfx.js)
   const S = () => CL().state(), has = (id) => CL().has(id), m = () => A.skm(SK), slotOf = () => (P().skills || []).find((s) => s && s.id === SK);
   PR.is = () => !!P() && P().cls === 'priest';
   PR.max = () => (has('priest_2a') ? 150 : 100);
@@ -40,7 +47,7 @@
   // (what comes in at one stroke - a foe felled, 奇跡 - is shown beside the gauge; several within a second as one number)
   let upN = 0, upFrom = 0, upAge = 9, upSeq = 0;
   PR.gain = function (v) { const f = PR.faith(); PR.add(v); const g = PR.faith() - f; if (!(g > 0.01)) return; if (upAge > 0.9) { upN = 0; upFrom = f; } upN += g; upAge = 0; upSeq++; };
-  PR.cur = () => PR.BY[S().rite] || PR.RITES[0];
+  PR.cur = () => PR.BY[S().rite === 'sun' ? 'cross' : S().rite] || PR.RITES[0]; // (sun: kept from before ホーリークロス took its place)
   PR.choose = (id) => { if (PR.BY[id]) S().rite = id; };
   // (nothing is spent where nothing waits: the hall's クールタイムなし, the developer's)
   PR.free = () => !!((G.Lobby && G.Lobby.active && G.Lobby.range().nocd) || (G.game.dev && G.game.dev.noCd));
@@ -48,17 +55,17 @@
   PR.price = (id) => Math.round((PR.BY[id] || PR.cur()).cost * (m().x_devote ? 0.8 : 1));
 
   // ---- the numbers of each (sk: its level) ----
-  const ek = (sk) => (sk ? A.effK(sk) : 1);
+  const ek = (sk) => (sk ? A.effK(sk) : 1), pw = (PR.pw = (sk) => (sk ? A.power(sk) / A.SKILL_POW_MUL : 1)); // (pw: a blow grows as any skill's does)
   PR.nums = function (sk) {
     const k = ek(sk), a = m(), r = PR.R * (a.x_bell ? 1.4 : 1), t = a.x_sermon ? 14 : 10;
-    return { r, t, heal: (has('priest_1a') ? 0.15 : 0.1) * k, dmg: 0.15 * k, spd: 0.1 * k, os: has('priest_2b') ? PR.OS : 0, dps: PR.SUN.dps * k, end: (a.x_dusk ? 700 : PR.SUN.end) * k, sr: a.x_wide ? 7 : PR.SUN.r, st: a.x_long ? 6 : PR.SUN.t, em: a.x_ember ? PR.EMBER.n * k : 0, ban: (has('priest_1b') ? 0.35 : 0.2) * k, banR: has('priest_1b') ? 9 : PR.BAN_R, banT: PR.BAN_T };
+    return { r, t, heal: (has('priest_1a') ? 0.15 : 0.1) * k, dmg: 0.15 * k, spd: 0.1 * k, os: has('priest_2b') ? PR.OS : 0, hit: CR.hit * pw(sk), dps: CR.dps * pw(sk), ban: (has('priest_1b') ? 0.35 : 0.2) * k, banR: has('priest_1b') ? 9 : PR.BAN_R, banT: PR.BAN_T };
   };
   const pc = (v) => Math.round(v * 1000) / 10 + '%', md = (v) => Math.round(v * 10) / 10 + 'm';
   PR.desc = function (id) {
     const n = PR.nums(slotOf());
     if (id === 'heal') return `自分と周囲${md(n.r)}の味方を最大HPの${pc(n.heal)}回復。状態異常も解除。${n.os ? `${PR.OS_T}秒間、最大HPの${pc(n.os)}のオーバーシールド。` : ''}`;
     if (id === 'bless') return `自分と周囲${md(n.r)}の味方が${n.t}秒間、与ダメージ+${pc(n.dmg)}。移動・攻撃・リロードの速度+${pc(n.spd)}。`;
-    if (id === 'sun') return `${n.st}秒かけて壁に沿って前へ${PR.SUN.len}m進む光球が周囲${n.sr}mの敵に毎秒${Math.round(n.dps)}の炎属性ダメージ。最後は爆発して半径${PR.SUN.r2}mに${Math.round(n.end)}の炎属性ダメージ。`;
+    if (id === 'cross') return `照準先に光の十字架を落とし半径${CR.r}mの敵に${Math.round(n.hit)}ダメージ。${CR.t}秒間立ち続け、光の中の敵に毎秒${Math.round(n.dps)}ダメージ・与ダメージ-${CR.dim * 100}%。アンデッドへのダメージ+${(CR.undead - 1) * 100}%。`;
     return `照準先の半径${md(n.banR)}の敵が${n.banT}秒間、正面装甲とシールドを失い被ダメージ+${pc(n.ban)}。ボスと強敵には被ダメージだけ。`;
   };
 
@@ -74,12 +81,12 @@
     if (q) { const add = Math.min(Math.max(0, v - q.left), Math.max(0, c.osMax() - p.os)); p.os += add; q.left += add; q.t = PR.OS_T; return; }
     const n = (p.tShields || []).length; c.timedShield(v, PR.OS_T, p.os + v); if (p.tShields && p.tShields.length > n) p.tShields[p.tShields.length - 1].pr = 1;
   }
-  // d: { k the rite, p where, r how far, v how much, t how long, im: 洗礼, s: 祝福's speed, os: 守護; サンバースト's: q which way }
+  // d: { k the rite, p where, r how far, v how much, t how long, im: 洗礼, s: 祝福's speed, os: 守護; サンバースト's: q which way; ホーリークロス's: e its first blow, n what its light does a second }
   PR.land = function (d) {
     const p = P(), c = C(); if (!p) return;
     const at = V(d.p[0], d.p[1], d.p[2]);
     if (d.k === 'ban') return banAt(at, d);
-    if (d.k === 'sun') return; // (its harm is done as it goes: sunTick)
+    if (d.k === 'sun' || d.k === 'cross') return; // (their harm is done as they go: sunTick, crossTick)
     const near = !p.dead && p.pos.distanceTo(at) <= d.r + 0.6, L = beside(at, d.r);
     if (d.k === 'heal') {
       if (near) { c.heal(p.stats.maxHp * d.v, false, 1); cleanse(p); if (d.im) { p._immT = now() + PR.IMMUNE; c.temp('pr_immune', PR.IMMUNE, {}, '💧', '洗礼'); } if (d.os > 0) guard(p, Math.min(0.5, d.os)); }
@@ -178,7 +185,7 @@
   }
   function launch(d, who) {
     const s = PR.SUN, at = V(d.p[0], d.p[1], d.p[2]), dir = V(d.q[0], d.q[1], d.q[2]); if (!(dir.lengthSq() > 0.01)) return null;
-    const pts = sunWay(at, dir, s.len);
+    const pts = sunWay(at, dir, +d.l > 0 ? Math.min(60, +d.l) : s.len);
     const o = { pts, w: CLR, T: Math.min(12, Math.max(1, +d.t || s.t)), t: 0, nx: s.iv, own: who === P(), d, area: G.game.area, pos: at.clone(), f: null, top: at.y + 3, off: false, done: false };
     sunAt(o); suns.push(o); const f = FXS(); if (f && f.sun) f.sun(o, who); return o;
   }
@@ -190,7 +197,7 @@
     const w = G.world, dmg = o.d.n * PR.SUN.iv;
     for (const e of G.enemies.inRadius(o.pos, o.d.r)) {
       if (!e.alive || e.ally || (G.Shrine && G.Shrine.cut(o.pos, e.pos)) || !w.los(o.pos, e.centerPos())) continue;
-      C().damageEnemy(e, dmg, { src: 'skill', sk: SK, el: 'fire', icd: 1, icdKey: 'sun', proc: true, noMarker: true }); // (fire; a reaction on the same foe once a second)
+      C().damageEnemy(e, dmg, { src: 'skill', sk: SUN, el: 'fire', icd: 1, icdKey: 'sun', proc: true, noMarker: true }); // (fire; a reaction on the same foe once a second)
     }
   }
   // (引力: those about it are drawn in under it, quicker than it goes itself. Every page draws in the foes it shows; a rival, moved by its own
@@ -222,7 +229,7 @@
       for (const e of G.enemies.inRadius(m.pos, E.r + 1.5)) {
         if (!e.alive || e.ally || hit.has(e) || Math.hypot(e.pos.x - m.pos.x, e.pos.z - m.pos.z) > E.r + (e.radius || 0.5) || Math.abs(e.pos.y - m.pos.y) > 1.5 || (G.Shrine && G.Shrine.cut(m.pos, e.pos)) || !w.los(c, e.centerPos())) continue;
         if (suns.some((o) => o.own && !o.off && o.pos.distanceTo(e.pos) < o.d.r)) continue;
-        hit.add(e); C().damageEnemy(e, m.n * PR.SUN.iv, { src: 'skill', sk: SK, el: 'fire', icd: 1, icdKey: 'sun', proc: true, noMarker: true });
+        hit.add(e); C().damageEnemy(e, m.n * PR.SUN.iv, { src: 'skill', sk: SUN, el: 'fire', icd: 1, icdKey: 'sun', proc: true, noMarker: true });
         if (!embers.length) return; // (its own blow ended the fight)
       }
     }
@@ -235,19 +242,133 @@
       while (o.own && !o.off && o.nx <= Math.min(o.t, o.T) + 1e-6) { o.nx += PR.SUN.iv; if (o.d.g) sunPull(o, 0, true); sunBurn(o); }
       if (o.off) { suns.splice(i, 1); continue; } // (its own blow ended the fight)
       if (o.t < o.T) continue;
-      o.done = true; suns.splice(i, 1); if (f && f.sunBurst) f.sunBurst(o.pos.clone(), PR.SUN.r2, o.f, o.R); snd('sunEnd', o.pos.clone());
-      if (o.own) C().explode(o.pos.clone(), PR.SUN.r2, o.d.e, { src: 'skill', sk: SK, el: 'fire', noFx: true, flat: true, los: true, knock: 8 });
+      const r2 = +o.d.w > 0 ? Math.min(40, +o.d.w) : PR.SUN.r2;
+      o.done = true; suns.splice(i, 1); if (f && f.sunBurst) f.sunBurst(o.pos.clone(), r2, o.f, o.R); snd('sunEnd', o.pos.clone());
+      if (o.own) C().explode(o.pos.clone(), r2, o.d.e, { src: 'skill', sk: SUN, el: 'fire', noFx: true, flat: true, los: true, knock: 8 });
     }
   }
-  const sunsOff = () => { for (const o of suns) o.off = true; suns.length = 0; embers.length = 0; };
+  const sunsOff = () => { for (const o of suns) o.off = true; suns.length = 0; embers.length = 0; hand.length = 0; };
   PR.suns = suns;
+  // (the skill itself, abilities.js castSkill: it leaves the hand as the arm is out, SUN_BEAT after the key, the way one looks then; from before
+  // the breast, on this side of a wall one stands against)
+  const SUN_BEAT = (PR.SUN_BEAT = 0.34), hand = [];
+  A.newCast = A.newCast || {};
+  A.newCast[SUN] = function (sk, p, a, sc) { hand.push({ t: SUN_BEAT, sk, p, a, pw: sc(1), area: G.game.area }); return true; };
+  function handTick(dt) {
+    for (let i = hand.length - 1; i >= 0; i--) { const h = hand[i]; h.t -= dt; if (h.area !== G.game.area) hand.splice(i, 1); else if (P().dead) { hand.splice(i, 1); h.sk.cd = 0; } else if (h.t <= 0) { hand.splice(i, 1); letGo(h); } }
+  }
+  function letGo({ p, a, pw: k1 }) {
+    const me = P(), sc = (v) => v * k1, q = me.forward(), h = V(q.x, 0, q.z), k = p.r / PR.SUN.r; if (h.lengthSq() < 1e-4) h.set(-Math.sin(me.yaw), 0, -Math.cos(me.yaw)); h.normalize();
+    const o = me.pos.clone().setY(me.pos.y + (me.eyeH || 1.62) - 0.3), w = G.world.raycast(o, h, 2.1, { bars: true }); o.addScaledVector(h, w ? Math.max(0, w.t - 0.6) : 1.5);
+    const d = { k: 'sun', v: 0, p: arr(o), q: [q.x, q.y, q.z].map((x) => Math.round(x * 1000) / 1000), r: p.r + (a.x_wide ? 2 : 0), t: p.dur + (a.x_long ? 2 : 0), l: p.len, w: PR.SUN.r2 * k, n: sc(p.dps), e: sc(p.dmg) * (a.x_dusk ? 1.75 : 1) };
+    if (a.x_ember) d.b = PR.EMBER.n * sc(1) / A.SKILL_POW_MUL; if (a.x_pull) d.g = 1;
+    PR.show(d, me); if (PR.tell) PR.tell(d);
+  }
+
+  // ---- ホーリークロス: a cross of light let fall on the spot; its foot strikes all about it, and it stands there a while in its own light ----
+  // Every page has it standing (the same place, the same times); only the page of the one who called it does the harm. Those in its light strike
+  // weaker on every page: whoever works out a foe's blow works it out so.
+  const crosses = PR.crosses = [];
+  // (the place for it: its floor, the roof over it. Under a low one it is a smaller cross, and comes out of the roof itself)
+  PR.crossRoom = function (at) {
+    const w = G.world, f = w.floorBelow(at.x, at.y + 0.4, at.z), y = f > -50 && at.y - f < 2 ? f : at.y, up = w.raycast(V(at.x, y + 0.3, at.z), UP, 16, {}), top = up ? up.point.y : y + 99;
+    return { y, top, h: U.clamp(top - y - 0.25, 2.2, CR.h) };
+  };
+  function raise(d, who) {
+    const at = V(d.p[0], d.p[1], d.p[2]), m = PR.crossRoom(at); at.y = m.y;
+    const o = { pos: at, top: m.top, h: m.h, r: d.r, fall: CR.fall, T: Math.min(12, Math.max(1, +d.t || CR.t)), t: 0, k: 0, hit: false, own: who === P(), d, who, area: G.game.area, off: false, done: false };
+    crosses.push(o); const f = FXS(); if (f && f.cross) f.cross(o, who); return o;
+  }
+  // whether the light of o falls on e: within its reach over the floor, as high as the cross is, and nothing in between - seen from its foot
+  // (at a man's height) or from the shaft beside it
+  const _c1 = V(), _c2 = V(), _c3 = V();
+  function inLight(o, e) {
+    if (!e.alive || e.ally || (G.Shrine && G.Shrine.cut(o.pos, e.pos))) return false;
+    const w = G.world, y0 = o.pos.y, y1 = y0 + o.h, hw = e.multiPart && e.hitW;
+    // (and over a low wall from higher up the shaft to the head)
+    const seen = (c) => { _c1.set(o.pos.x, Math.min(y1 - 0.3, y0 + 1.2), o.pos.z); _c2.set(o.pos.x, U.clamp(c.y, y0 + 0.5, y1 - 0.3), o.pos.z); if (w.los(_c1, c) || w.los(_c2, c)) return true; if (hw) return false; _c1.y = Math.min(y1 - 0.3, y0 + 2.4); _c3.set(c.x, Math.max(c.y, e.pos.y + (e.height || 1.6) * 0.9), c.z); return w.los(_c1, _c3); };
+    if (hw) return hw.some((h) => Math.hypot(h.w.x - o.pos.x, h.w.z - o.pos.z) < o.r + h.r && h.w.y + h.r > y0 - 1 && h.w.y - h.r < y1 + 0.5) && seen(e.centerPos());
+    if (Math.hypot(e.pos.x - o.pos.x, e.pos.z - o.pos.z) > o.r + (e.radius || 0.5)) return false;
+    if (e.pos.y > y1 + 0.5 || e.pos.y + (e.height || 1.6) < y0 - 1) return false;
+    return seen(e.centerPos());
+  }
+  // (one blow a foe, of however many parts it is)
+  PR.lit = function (o) {
+    const L = [], had = new Set();
+    for (const e of G.enemies.inRadius(_c1.set(o.pos.x, o.pos.y + o.h / 2, o.pos.z).clone(), o.r + o.h / 2 + 2.5)) {
+      const b = (e.multiPart && G.bosses && G.bosses.ownerOf && G.bosses.ownerOf(e)) || e; if (had.has(b) || !inLight(o, e)) continue;
+      had.add(b); L.push(e);
+    }
+    return L;
+  };
+  const dead = (e) => { const b = e.multiPart && G.bosses && G.bosses.ownerOf && G.bosses.ownerOf(e); return !!((e.def && e.def.undead) || (b && b.def && b.def.undead)); };
+  function crossHarm(o, L, v, first) {
+    for (const e of L) {
+      if (o.off) return; if (!e.alive) continue;
+      const i = { src: 'skill', sk: SK, noMarker: true }; if (first) { const q = e.pos.clone().sub(o.pos).setY(0); if (q.lengthSq() < 1e-4) q.set(0, 0, 1); i.dir = q.normalize().setY(0.45).normalize(); i.knock = 6; } else i.proc = true;
+      C().damageEnemy(e, v * (dead(e) ? CR.undead : 1), i);
+    }
+  }
+  function crossLand(o) {
+    o.hit = true; const c = C(), p = o.pos, r = o.r, v = +o.d.e || 0, L = PR.lit(o);
+    for (const e of L) dim(e);
+    const me = P(), l = me.pos.distanceTo(p); if (me.addShake) me.addShake(Math.max(0, 0.5 * (1 - l / (r * 4))), p);
+    snd('crossHit', p.clone());
+    if (G.ItemPhys) G.ItemPhys.blast(p, r);
+    if (!o.own) return;
+    crossHarm(o, L, v, true); if (o.off) return;
+    for (const q of G.world.destructibles || []) if (q.alive && q.pos.distanceTo(p) < r + 0.5) c.damageDestructible(q, v, p);
+    if (G.Strata && G.Strata.doors.length) for (const q of G.Strata.doorsNear(p, r + 0.5)) G.Strata.hitDoor(q, v, 'explosion');
+    if (G.Gim && G.Gim.list.length) G.Gim.blast(p, r);
+    if (G.Water) G.Water.blast(p, r);
+    for (const b of G.bosses.all()) if (b.aoe) b.aoe(p, r, v, { src: 'skill', sk: SK });
+  }
+  function crossTick(dt) {
+    for (let i = crosses.length - 1; i >= 0; i--) {
+      const o = crosses[i]; if (!o) continue; if (o.area !== G.game.area) { o.off = true; crosses.splice(i, 1); continue; }
+      o.t += dt; if (o.t < o.fall) continue;
+      if (!o.hit) crossLand(o);
+      // (each quarter of a second of its light, the last as it goes out)
+      while (!o.off && o.k < Math.round(o.T / CR.iv) && o.fall + (o.k + 1) * CR.iv <= o.t + 1e-6) { o.k++; const L = PR.lit(o); for (const e of L) dim(e); if (o.own) crossHarm(o, L, (+o.d.n || 0) * CR.iv, false); else weakened(o); }
+      if (o.off) { const j = crosses.indexOf(o); if (j >= 0) crosses.splice(j, 1); continue; }
+      if (o.t >= o.fall + o.T) { o.done = true; crosses.splice(i, 1); snd('crossEnd', o.pos.clone()); }
+    }
+    for (const e of dims) if (!e.alive || !PR.dimmed(e)) undim(e);
+  }
+  // those in its light strike weaker: what they strike with (a foe's dmg, a guardian's dmgScale) reads less while it lasts, and is itself
+  // again within half a second of their leaving it. Two crosses take no more than one
+  const dims = new Set(), DIM_T = 0.5;
+  PR.dimmed = (e) => !!e && (e._dimT || 0) > now();
+  PR.dimK = (e) => (PR.dimmed(e) ? 1 - CR.dim : 1);
+  function weaken(x, key) {
+    if (x['_raw_' + key] !== undefined || typeof x[key] !== 'number') return;
+    let v = x[key]; const k = () => ((x._dimT || 0) > now() ? 1 - CR.dim : 1);
+    Object.defineProperty(x, '_raw_' + key, { get: () => v, configurable: true, enumerable: false });
+    Object.defineProperty(x, key, { get: () => v * k(), set: (n) => { v = n / k(); }, configurable: true, enumerable: true });
+  }
+  function dim(e) {
+    const b = (!e.rival && e.boss && G.bosses && G.bosses.ownerOf && G.bosses.ownerOf(e)) || null, t = now() + DIM_T;
+    if (b) { b._dimT = t; weaken(b, 'dmgScale'); } else if (!e.rival) weaken(e, 'dmg');
+    e._dimT = t; if (!dims.has(e)) { dims.add(e); const f = FXS(); if (f && f.dim) f.dim(e, true); }
+  }
+  // (in a bout, the other's cross over you: your own blows are the weaker where they land, and you are told)
+  function weakened(o) {
+    const p = P(); if (!G.game.bout || p.dead) return;
+    if (Math.hypot(p.pos.x - o.pos.x, p.pos.z - o.pos.z) > o.r + 0.4 || p.pos.y > o.pos.y + o.h + 0.5 || p.pos.y + 1.7 < o.pos.y - 1 || !G.world.los(_c1.set(o.pos.x, o.pos.y + 1.2, o.pos.z), p.chestPos())) return;
+    C().temp('pr_dim', DIM_T, {}, PR.BY.cross.icon, '与ダメージ-' + CR.dim * 100 + '%');
+  }
+  function undim(e) { dims.delete(e); const f = FXS(); if (f && f.dim) f.dim(e, false); }
+  // (one who fights you in a bout: their blows come from their own page, and are weakened as they reach you)
+  { const hurt0 = C().damagePlayer; C().damagePlayer = function (v, i) { const a = i && i.attacker; return hurt0.call(this, a && a.rival && !i.fixed && PR.dimmed(a) ? v * (1 - CR.dim) : v, i); }; }
+  function crossesOff() { for (const o of crosses) o.off = true; crosses.length = 0; for (const e of [...dims]) { e._dimT = 0; const b = e.boss && G.bosses && G.bosses.ownerOf && G.bosses.ownerOf(e); if (b) b._dimT = 0; undim(e); } }
 
   // ---- performing one ----
+  const PLACED = { ban: () => PR.REACH, cross: () => CR.reach }; // (set down where one aims, and how far off)
   const pend = []; // (c: the faith it took, given back if it is cut short before the hand opens)
   const arr = (v) => [v.x, v.y, v.z].map((x) => Math.round(x * 100) / 100);
   const canNow = () => { const p = P(); return p && !p.dead && !p.rewinding && !p.liftLock && !p.duelLock && G.game.state === 'playing'; };
   function deny(sk) { G.sfx.ui('deny'); G.ui.abilityDeny(sk); if (PR.is() && PR.faith() < PR.cost(PR.cur().id)) note(true); }
-  // (to: where アーマーブレイク was shown to land)
+  // (to: where アーマーブレイク or ホーリークロス was shown to land)
   PR.perform = function (sk, to) {
     const p = P(), r = PR.cur();
     if (!PR.is()) { G.sfx.ui('deny'); G.ui.abilityDeny(sk); G.ui.toastSmall('📿 神官だけが使える'); return false; }
@@ -256,9 +377,9 @@
     const n = PR.nums(sk);
     stopPray();
     let at = p.pos.clone();
-    if (r.id === 'ban') { const q = to || A.aim(PR.REACH).floorPt; if (q) at = q.clone(); }
-    const d = { k: r.id, p: arr(at), r: r.id === 'ban' ? n.banR : n.r, v: r.id === 'heal' ? n.heal : r.id === 'bless' ? n.dmg : r.id === 'sun' ? 0 : n.ban, t: r.id === 'ban' ? n.banT : n.t, im: r.id === 'heal' && m().x_baptism ? 1 : 0 };
-    if (r.id === 'heal' && n.os) d.os = n.os; if (r.id === 'bless') d.s = n.spd; if (r.id === 'sun') { d.r = n.sr; d.t = n.st; d.n = n.dps; d.e = n.end; if (n.em) d.b = n.em; if (m().x_pull) d.g = 1; }
+    if (PLACED[r.id]) { const q = to || A.aim(PLACED[r.id]()).floorPt; if (q) at = q.clone(); }
+    const d = { k: r.id, p: arr(at), r: r.id === 'ban' ? n.banR : r.id === 'cross' ? CR.r : n.r, v: r.id === 'heal' ? n.heal : r.id === 'bless' ? n.dmg : r.id === 'cross' ? 0 : n.ban, t: r.id === 'ban' ? n.banT : r.id === 'cross' ? CR.t : n.t, im: r.id === 'heal' && m().x_baptism ? 1 : 0 };
+    if (r.id === 'heal' && n.os) d.os = n.os; if (r.id === 'bless') d.s = n.spd; if (r.id === 'cross') { d.n = n.dps; d.e = n.hit; }
     const f0 = PR.faith(); A.consume(sk); const c = Math.max(0, f0 - PR.faith());
     if (p.cutReload) p.cutReload(); // (as any skill that goes off: a reload going on would take the arms' motion down at once - castanim.js)
     const CA = G.CastAnim, mv = 'pr_' + r.id;
@@ -270,19 +391,14 @@
   function go(d) {
     const p = P();
     // (what goes round you goes from where you stand as the hand opens)
-    if (d.k !== 'ban') d.p = arr(p.pos);
-    // (サンバースト: from before the breast, the way one looks; on this side of a wall one stands against)
-    if (d.k === 'sun') {
-      const q = p.forward(), h = V(q.x, 0, q.z); if (h.lengthSq() < 1e-4) h.set(-Math.sin(p.yaw), 0, -Math.cos(p.yaw)); h.normalize();
-      const o = p.pos.clone().setY(p.pos.y + (p.eyeH || 1.62) - 0.3), w = G.world.raycast(o, h, 2.1, { bars: true }); o.addScaledVector(h, w ? Math.max(0, w.t - 0.6) : 1.5);
-      d.p = arr(o); d.q = [q.x, q.y, q.z].map((x) => Math.round(x * 1000) / 1000);
-    }
+    if (!PLACED[d.k]) d.p = arr(p.pos);
     if (d.k === 'heal' || d.k === 'miracle') d.v *= C().healK(); // (回復力: the one's who gives it, for all it reaches)
     PR.land(d); PR.show(d, p); if (PR.tell) PR.tell(d); PR.struck = [];
   }
   // the picture and the sound of one, here or done by a team-mate (who: its figure)
   PR.show = function (d, who) {
     if (d.k === 'sun') { launch(d, who); snd('sun', who === P() ? null : V(d.p[0], d.p[1], d.p[2])); return; }
+    if (d.k === 'cross') { raise(d, who); snd('cross', V(d.p[0], d.p[1], d.p[2])); return; }
     const f = FXS(), at = V(d.p[0], d.p[1], d.p[2]); if (!f) return;
     if (d.k === 'miracle') f.miracle(at, d.r, who); else f.cast(d.k, at, d.r, who);
     snd(d.k, who === P() && d.k !== 'ban' ? null : at);
@@ -313,15 +429,15 @@
   };
   const cast0 = A.cast; A.cast = function (sk, o) { return sk && sk.id === SK ? PR.perform(sk, o && o.place && o.place.at) : cast0.apply(A, arguments); };
   const now0 = A.castNow; A.castNow = function (sk) { return sk && sk.id === SK ? PR.perform(sk) : now0.apply(A, arguments); };
-  // アーマーブレイク is set down as any skill of a place is (skillcast.js): its key takes it in hand and shows on the floor where it will be, fire sets
+  // アーマーブレイク and ホーリークロス are set down as any skill of a place is (skillcast.js): its key takes it in hand and shows on the floor where it will be, fire sets
   // it off there, the key again or the sights' button puts it away. Held, the key is the wheel's, so it is never held and let go instead;
   // a phone sets it off with the button again, or with the trigger
   const SC = () => G.SkillCast, mine = () => { const s = SC() && SC().now(); return !!s && s.sk.id === SK; };
-  const AIMED = { k: 'place', press: true, face: () => { const r = PR.BY.ban; return { icon: r.icon, name: r.name }; },
-    spot: (sk) => { const a = SC().aimAt(PR.REACH), o = SC().ringAt(a.p, PR.nums(sk).banR); o.ok = a.ok; return o; } };
+  const AIMED = { k: 'place', press: true, face: () => { const r = PR.cur(); return { icon: r.icon, name: r.name }; },
+    spot: (sk) => { const id = PR.cur().id, a = SC().aimAt((PLACED[id] || PLACED.ban)()), o = SC().ringAt(a.p, id === 'cross' ? CR.r : PR.nums(sk).banR); o.ok = a.ok; return o; } };
   function tapped(sk, slot) {
     if (mine()) return phone() ? SC().loose() : SC().putAway(true);
-    if (PR.cur().id !== 'ban' || !PR.is() || !SC()) return PR.perform(sk);
+    if (!PLACED[PR.cur().id] || !PR.is() || !SC()) return PR.perform(sk);
     if (!canNow() || pend.length || !A.ready(sk)) return deny(sk);
     SC().take(sk, slot, AIMED);
   }
@@ -331,7 +447,7 @@
   PR.letGo = function () { if (press && press.wheel) G.ui.itemWheelClose(); press = null; };
   G.on('lockchange', (on) => { if (!on) PR.letGo(); });
   const wheel0 = A.wheelOpen; A.wheelOpen = () => !!(press && press.wheel) || wheel0();
-  const SHORT = { heal: '味方と自分を回復', bless: '与ダメージと速度上昇', ban: '敵の守りを奪う', sun: '前方の敵を焼く' };
+  const SHORT = { heal: '味方と自分を回復', bless: '与ダメージと速度上昇', ban: '敵の守りを奪う', cross: '光の十字架で敵を焼く' };
   // (what one takes, as the cards say it: with 献身 less)
   const costs = () => { const k = P() && P().buffs && A.skm ? (m().x_devote ? 0.8 : 1) : 1, L = PR.RITES.map((r) => Math.round(r.cost * k)); return `信仰${Math.min(...L)}〜${Math.max(...L)}`; };
   Object.defineProperty(PR, 'COST', { get: costs });
@@ -437,10 +553,13 @@
   // (its tile: the rite chosen, and what it takes)
   PR.face = (sk) => (sk && sk.id === SK && PR.is() ? { icon: PR.cur().icon, n: PR.cost(PR.cur().id) } : null);
 
+  // (サンバースト's fire is written ahead once one has it, not as the first is let go)
+  let fireT = -1;
+  function ready(p) { if (fireT >= 0 || !G.sfx || !G.sfx.firePrep || !(p.skills || []).some((s) => s && s.id === SUN)) return; fireT = 0; setTimeout(() => G.sfx.firePrep(), 1500); }
   // ---- each frame (classes.js CL.tick) ----
   PR.tick = function (dt) {
     const p = P(); if (!p) return;
-    prayTick(dt); sunTick(dt);
+    prayTick(dt); handTick(dt); sunTick(dt); crossTick(dt); ready(p);
     for (let i = pend.length - 1; i >= 0; i--) { const q = pend[i]; q.t -= dt; if (p.dead || q.area !== G.game.area) { pend.splice(i, 1); PR.add(q.c); } else if (q.t <= 0) { pend.splice(i, 1); go(q.d); } }
     if (p._immT > now()) { p.st = {}; p.elLeak = 0; p.elBrittle = 0; }
     const f = FXS();
@@ -451,10 +570,9 @@
   // a kit dealt anew (classes.js CL.kit), a bout begun: the clock may have begun again, so nothing timed by the one before stays
   PR.reset = function () {
     const p = P(), f = FXS();
-    PR.letGo(); sunsOff(); pend.length = 0; still = 0; noteT = 0; upK = 0; upT = -1; upAge = 9; PR.struck = [];
+    PR.letGo(); sunsOff(); crossesOff(); pend.length = 0; still = 0; noteT = 0; upK = 0; upT = -1; upAge = 9; PR.struck = [];
     for (const e of banned) { e._ban = null; if (f && f.ban) f.ban(e, false); } banned.clear();
     if (p) { p._immT = 0; p.praying = false; }
-    if (p && p.cls === 'priest' && G.sfx && G.sfx.firePrep) setTimeout(() => G.sfx.firePrep(), 1500); // (its fire written ahead, not as the first is let go)
   };
   PR.onKill = () => PR.gain(PR.killGain());
   // (クリティカルブレイク: the caster's blows on a foe under アーマーブレイク)

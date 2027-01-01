@@ -125,12 +125,13 @@
     decoy: [['x_lure', '挑発', '📢', 'rare', { area: 0.4 }, '引きつける範囲+40%。'], ['x_twin', '双子の幻', '🎭', 'epic', { x_twin: 1 }, '囮を2体生み出す。敵は近い方を狙う。'], ['x_nova', '大爆発', '💥', 'rare', { x_nova: 1 }, '消滅時の爆発の範囲+60%・ダメージ+50%。'], ['x_cloak', '身代わり', '👻', 'epic', { x_cloak: 1 }, '使用時、2.5秒間透明になる。'], ['oh_stun', '幻惑', '💫', 'rare', { oh_stun: 1 }]],
     // (神聖魔法: js/priest.js)
     sk_sacrament: [['x_bell', '大聖堂', G.Icons && G.Icons.ch ? G.Icons.ch('pr:belfry', '🔔') : '🔔', 'rare', { x_bell: 1 }, '治癒・祝福の範囲が15mから21mになる。'], ['x_devote', '献身', G.Icons && G.Icons.ch ? G.Icons.ch('pr:devote', '🙏') : '🙏', 'epic', { x_devote: 1 }, '魔法の消費-20%。'], ['x_baptism', '洗礼', G.Icons && G.Icons.ch ? G.Icons.ch('pr:baptism', '💧') : '💧', 'epic', { x_baptism: 1 }, '治癒の後5秒間、状態異常が付かない。'],
-      ['x_sermon', '長い祝福', G.Icons && G.Icons.ch ? G.Icons.ch('pr:sermon', '📖') : '📖', 'rare', { x_sermon: 1 }, '祝福の効果時間が10秒から14秒になる。'], ['x_charge', 'クリティカルブレイク', G.Icons && G.Icons.ch ? G.Icons.ch('pr:charge', '📜') : '📜', 'rare', { x_charge: 1 }, 'アーマーブレイク中の敵への会心率+15%。'],
-      ['x_pull', '引力', G.Icons && G.Icons.ch ? G.Icons.ch('pr:pull', '🌀') : '🌀', 'legendary', { x_pull: 1 }, 'サンバーストが半径8mの敵を強く引き寄せ続ける。ボスと強敵には無効。'],
-      ['x_wide', '巨大な太陽', G.Icons && G.Icons.ch ? G.Icons.ch('pr:wide', '☀️') : '☀️', 'rare', { x_wide: 1 }, 'サンバーストの燃える範囲が5mから7mになる。'],
-      ['x_long', '沈まない太陽', G.Icons && G.Icons.ch ? G.Icons.ch('pr:long', '☀️') : '☀️', 'rare', { x_long: 1 }, 'サンバーストが続く時間が4秒から6秒になる。'],
-      ['x_ember', '残り火', G.Icons && G.Icons.ch ? G.Icons.ch('pr:ember', '🔥') : '🔥', 'epic', { x_ember: 1 }, 'サンバーストが通った床が4秒間燃え、毎秒60の炎属性ダメージ。'],
-      ['x_dusk', 'ラストバースト', G.Icons && G.Icons.ch ? G.Icons.ch('pr:dusk', '🌅') : '🌅', 'epic', { x_dusk: 1 }, 'サンバーストの最後の爆発のダメージが400から700になる。']],
+      ['x_sermon', '長い祝福', G.Icons && G.Icons.ch ? G.Icons.ch('pr:sermon', '📖') : '📖', 'rare', { x_sermon: 1 }, '祝福の効果時間が10秒から14秒になる。'], ['x_charge', 'クリティカルブレイク', G.Icons && G.Icons.ch ? G.Icons.ch('pr:charge', '📜') : '📜', 'rare', { x_charge: 1 }, 'アーマーブレイク中の敵への会心率+15%。']],
+    // (サンバースト: js/priest.js)
+    sk_sunburst: [['x_pull', '引力', G.Icons && G.Icons.ch ? G.Icons.ch('pr:pull', '🌀') : '🌀', 'legendary', { x_pull: 1 }, '半径8mの敵を強く引き寄せ続ける。ボスと強敵には無効。'],
+      ['x_wide', '巨大な太陽', G.Icons && G.Icons.ch ? G.Icons.ch('pr:wide', '☀️') : '☀️', 'rare', { x_wide: 1 }, '燃える範囲+2m。'],
+      ['x_long', '沈まない太陽', G.Icons && G.Icons.ch ? G.Icons.ch('pr:long', '☀️') : '☀️', 'rare', { x_long: 1 }, '効果時間+2秒。'],
+      ['x_ember', '残り火', G.Icons && G.Icons.ch ? G.Icons.ch('pr:ember', '🔥') : '🔥', 'epic', { x_ember: 1 }, '通った床が4秒間燃え、毎秒60の炎属性ダメージ。'],
+      ['x_dusk', 'ラストバースト', G.Icons && G.Icons.ch ? G.Icons.ch('pr:dusk', '🌅') : '🌅', 'epic', { x_dusk: 1 }, '最後の爆発のダメージ+75%。']],
     // (組み立て: js/engineer.js)
     sk_build: [['x_drum', '予備弾倉', '♻️', 'uncommon', { x_drum: 1 }, '銃座の装弾数+100%。'], ['x_volt', '高圧電流', '⚡', 'uncommon', { x_volt: 1 }, '電気柵のダメージ+50%。'], ['x_run', '助走台', '🦘', 'uncommon', { x_run: 1 }, 'ジャンプ台で跳んだ後5秒間、与ダメージ+15%。'],
       ['x_long', '延長ケーブル', '📏', 'rare', { x_long: 1 }, '電気柵の長さが8mから14mになる。'], ['x_over', '過剰供給', '⭕', 'rare', { x_over: 1 }, '補給機の範囲が6mから10mになる。'], ['x_rate', '連射機構', '⏩', 'rare', { x_rate: 1 }, '銃座の連射速度とリロード速度+30%。'],

@@ -1514,13 +1514,14 @@
       else if (x && PATHS[x[0]]) { IC.def('item:' + it.id, [big(x[0], x[1])]); it.icon = IC.ch('item:' + it.id, it.icon); }
     }
     for (const k in CHEST) IC.def('chest:' + k, CHEST[k], '📦');
-    for (const [k, fb] of Object.entries({ heal: '💚', bless: '🗡', ban: '⛓', sun: '☀️', cross: '✝️', belfry: '🔔', devote: '🕯', baptism: '💧', sermon: '📖', charge: '📜', candle: '🕯', beads: '📿', oil: '🧴', pull: '🌀', wide: '☀️', long: '☀️', ember: '🔥', dusk: '🌅' })) IC.def('pr:' + k, II['pr:' + k], fb);
+    for (const [k, fb] of Object.entries({ mercy: '💛', repent: '🗡️', triple: '✝️', heal: '💚', bless: '🗡', ban: '⛓', sun: '☀️', cross: '✝️', belfry: '🔔', devote: '🕯', baptism: '💧', sermon: '📖', charge: '📜', candle: '🕯', beads: '📿', oil: '🧴', pull: '🌀', wide: '☀️', long: '☀️', ember: '🔥', dusk: '🌅' })) IC.def('pr:' + k, II['pr:' + k], fb);
     // (the ultimates are read later than this file: 奇跡 takes its icon in priestfx.js)
     IC.def('item:sk_sacrament', II.sk_sacrament, '📿'); IC.def('item:ult_miracle', II.ult_miracle, '👼');
     { const it = (G.SKILLS || []).find((x) => x.id === 'sk_sacrament'); if (it) it.icon = IC.ch('item:sk_sacrament', it.icon); }
     IC.def('item:sk_sunburst', II['pr:sun'], '☀️'); { const it = (G.SKILLS || []).find((x) => x.id === 'sk_sunburst'); if (it) it.icon = IC.ch('item:sk_sunburst', it.icon); }
     IC.def('item:sk_build', II.sk_build, '🔧'); for (const [k, fb] of Object.entries({ gun: '🔫', fence: '⚡', supply: '🔋', jump: '🦘', wall: '🛡️', magnet: '🧲' })) IC.def('en:' + k, II['en:' + k], fb);
     { const it = (G.SKILLS || []).find((x) => x.id === 'sk_build'); if (it) it.icon = IC.ch('item:sk_build', it.icon); }
+    IC.def('rapid:all', II['rapid:all'], '🎇');
     IC.def('item:flask', II.flask, '🧪');
     IC.def('item:h_medkit', II.h_medkit, '🧰');
     if (G.ARMOR_SLOTS) for (const s of G.ARMOR_SLOTS) { const ly = ARMOR[s.id] && ARMOR[s.id].plate; if (ly) { IC.def('aslot:' + s.id, ly.map((l) => Object.assign({}, l, { c: mix('#2c261e', '#b8a684', lumOf(l.c)) }))); s.icon = IC.ch('aslot:' + s.id, s.icon); } }

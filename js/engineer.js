@@ -781,7 +781,7 @@
   const wheel0 = A.wheelOpen; A.wheelOpen = () => !!(press && press.wheel) || wheel0();
   const costs = () => { const L = P() && P().buffs ? EN.KINDS.map((k) => EN.price(k.id)) : EN.KINDS.map((k) => k.cost); return `スクラップ${Math.min(...L)}〜${Math.max(...L)}`; };
   Object.defineProperty(EN, 'COST', { get: costs });
-  EN.entry = (id) => { const k = EN.BY[id], c = EN.cost(id); return { icon: k.icon, name: k.name, sub: c, desc: phone() ? k.short : `スクラップ${c}　${EN.desc(id)}`, side: joins(id) }; };
+  EN.entry = (id) => { const k = EN.BY[id], c = EN.cost(id); return { icon: k.icon, name: k.name, sub: phone() ? c : `<small>${k.name}</small>${c}`, desc: phone() ? k.short : `スクラップ${c}　${EN.desc(id)}`, side: joins(id) }; };
   // (beside the wheel: what the one chosen can be joined with)
   const joins = (id) => (has('engineer_2b') && !phone() ? `<b>合体</b>${EN.pairsOf(id).map((q) => `<div><span>${q.k.icon}</span><em>${q.k.name}</em><p>${q.say}</p></div>`).join('')}` : '');
   function keyTick(dt) {

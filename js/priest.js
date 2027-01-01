@@ -335,7 +335,7 @@
   // (what one takes, as the cards say it: with 献身 less)
   const costs = () => { const k = P() && P().buffs && A.skm ? (m().x_devote ? 0.8 : 1) : 1, L = PR.RITES.map((r) => Math.round(r.cost * k)); return `信仰${Math.min(...L)}〜${Math.max(...L)}`; };
   Object.defineProperty(PR, 'COST', { get: costs });
-  PR.entry = (id) => { const r = PR.BY[id]; if (phone()) return { icon: r.icon, name: r.name, sub: PR.cost(id), desc: SHORT[id] }; return { icon: r.icon, name: r.name, sub: PR.cost(id), desc: `信仰${PR.cost(id)}　${PR.desc(id)}` }; };
+  PR.entry = (id) => { const r = PR.BY[id]; if (phone()) return { icon: r.icon, name: r.name, sub: PR.cost(id), desc: SHORT[id] }; return { icon: r.icon, name: r.name, sub: `<small>${r.name}</small>${PR.cost(id)}`, desc: `信仰${PR.cost(id)}　${PR.desc(id)}` }; };
   function keyTick(dt) {
     if (!press) return;
     // (an item's wheel come up over this one has the screen now: it is that one's to close)

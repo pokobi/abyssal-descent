@@ -367,6 +367,7 @@ html.nh:not(#_):not(#_):not(#_) #iwheel {
     > b { display: block; margin-bottom: 8px; font: 800 17px/22px var(--mi); } > div { display: grid; grid-template-columns: 30px 1fr; column-gap: 10px; align-items: center; margin-top: 10px; }
     span { grid-row: 1 / 3; width: 30px; height: 30px; font-size: 30px; line-height: 30px; } em { font: 700 15px/19px var(--jp); } p { margin: 0; font: 500 14px/19px var(--jp); color: var(--ash); } }
   .iw-it { width: 64px; height: 64px; margin: -32px 0 0 -32px; font-size: 34px; filter: none; transition: none; span { display: block; width: 38px; height: 38px; font-size: 38px; line-height: 38px; } .gx { display: block; width: 100%; height: 100%; margin: 0; } b { margin-top: 1px; font: 700 15px/18px var(--nu); color: var(--bone); } } .iw-it.sel { transform: none; filter: brightness(1.25); }
+  .iw-it b { text-align: center; } .iw-it b small { display: block; font: 700 12.5px/16px var(--jp); white-space: nowrap; }
   &.cw { .iw-it { width: 84px; margin-left: -42px; } .iw-it span { color: var(--bone); width: 30px; height: 30px; } .iw-it svg { width: 28px; height: 28px; } .iw-it b { margin-top: 4px; font: 700 12.5px/16px var(--jp); } .iw-center svg { width: 24px; height: 24px; } }
 }
 

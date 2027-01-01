@@ -282,8 +282,8 @@
         try { out(() => { if (!P.dead && !hostSafe()) one(0, () => on(look)); guests(() => on(look)); }); } finally { if (area) b.act = now; }
       });
     };
-    BS.Boss.prototype.each = function (o, n, own, fn, o2, own2) { return round(this, fn, o, n, own, o2, own2); };
-    BS.Boss.prototype.area = function (fn, o, n, own, low, o2, own2) { return round(this, fn, o, n || 0, own, o2, own2, true, low); };
+    BS.Boss.prototype.each = function (o, n, own, fn, o2, own2) { round(this, fn, o, n, own, o2, own2); if (G.EngBlow) G.EngBlow.look(this, false, fn, o, n, own, o2, own2); };
+    BS.Boss.prototype.area = function (fn, o, n, own, low, o2, own2) { round(this, fn, o, n || 0, own, o2, own2, true, low); if (G.EngBlow) G.EngBlow.look(this, true, fn, o, n, own, o2, own2); };
     // ---------------- foes go for whoever is nearest (a little stickiness so they do not flip between two) ----------------
     // (one in the lift chamber who has never stepped out of it is nobody's to go for: coop/arrival.js, arrival.js)
     const arrSafe = (rp) => !!(K.arrSafe && K.arrSafe(rp)), hostSafe = () => !!(G.Arrival && G.Arrival.mine());

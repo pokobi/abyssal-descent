@@ -131,11 +131,12 @@
     // remembers of them, own: those marks as they begin (struck already, where the blade was a step ago); n: which blow of the move it is, the
     // marks begin anew with the next (o2, own2: marks on a second one). What fn reads of the weapon is to be held outside it: it may be run
     // again as the step ends
-    each(o, n, own, fn) { fn(); }
+    // (the machines in the way of either, last: engblow.js)
+    each(o, n, own, fn, o2, own2) { fn(); if (G.EngBlow) G.EngBlow.look(this, false, fn, o, n, own, o2, own2); }
     // A blow that takes a piece of ground - a slam, a shock running out over it, something let fall, a mark on the floor. fn: whether they are in
     // it, by its own shape, and what it does to them. Where there are more in the hall, each of them is looked at in turn; those it does not go for
     // have a part of it. o, n, own: as in each, for what lasts longer than the one moment (a shock: each once); low: how high their feet clear it
-    area(fn, o, n, own, low, o2, own2) { fn(); }
+    area(fn, o, n, own, low, o2, own2) { fn(); if (G.EngBlow) G.EngBlow.look(this, true, fn, o, n, own, o2, own2); }
     playerDistH() { return Math.hypot(P.pos.x - this.pos.x, P.pos.z - this.pos.z); }
     // every summoned gimmick of one batch broken by the player (ward-eyes, egg sacs, shadow clones, abyss wedges, crystals...): the guardian itself
     // loses GIMMICK_PCT of its max health. It never finishes the guardian off (that stays with the player's own blows, so phase changes keep working).

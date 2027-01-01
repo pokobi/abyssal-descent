@@ -89,8 +89,16 @@
   const POWERS = [1, 7, 14, 21];
   const DUMMY_BASE = 100; // (the hp of an ordinary foe of the first area before the depth's growth: between a skeleton and a beetle)
   // inf: the range's 弾を減らさない (off by default: the hall's guns run dry and reload as in a run); nocd: its クールタイムなし (off by default:
-  // on, every wait after a use is HALL_CD at most; off, each is as long as in a run: rules() below). Like the rest, kept for this page only
-  const range = { kind: 'plain', power: 1, inf: false, nocd: false };
+  // on, every wait after a use is HALL_CD at most; off, each is as long as in a run: rules() below). All of it is as it was
+  // left the last time (RKEY)
+  const range = { kind: 'plain', power: 1, inf: false, nocd: false }, RKEY = 'abyss_range';
+  const rangeTo = (o) => {
+    if (o.kind && Object.prototype.hasOwnProperty.call(KIND, o.kind)) range.kind = o.kind;
+    if (o.power && POWERS.includes(o.power)) range.power = o.power;
+    if (o.inf !== undefined) range.inf = !!o.inf;
+    if (o.nocd !== undefined) range.nocd = !!o.nocd;
+  };
+  try { rangeTo(JSON.parse(localStorage.getItem(RKEY) || 'null') || {}); } catch (e) { /* no storage, or nothing that can be read: as it is above */ }
   // what a foe of area n of the chosen difficulty has (enemies.js: level growth, runplan.js hpMul, game.js setupObjective's toughness)
   L.dummyHp = function (n) {
     const R = G.Run, lv = R.enemyLv(n) - 1, f = (1 + 0.11 * lv) * Math.pow(1.015, lv), tough = Math.min(1.3, 1.14 + n * 0.006);
@@ -564,10 +572,7 @@
   L.dps = dps; // (what a target's board shows: per second over the last 5 s, and their sum)
   L.range = () => Object.assign({}, range);
   L.setRange = function (o) {
-    if (o.kind && KIND[o.kind]) range.kind = o.kind;
-    if (o.power && POWERS.includes(o.power)) range.power = o.power;
-    if (o.inf !== undefined) range.inf = !!o.inf;
-    if (o.nocd !== undefined) range.nocd = !!o.nocd;
+    rangeTo(o); if (Object.keys(o).length) { try { localStorage.setItem(RKEY, JSON.stringify(range)); } catch (e) { /* no storage: for this page only */ } }
     const w = G.world; if (!L.active) return;
     ammoRule();
     const lv = w.lobbyRefs.levers;

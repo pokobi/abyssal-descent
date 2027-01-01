@@ -23,6 +23,8 @@ const PORT = +process.env.COOP_PORT || 9716, SHOT = process.env.ENG_SHOT || '';
     for (const pg of [h, g]) await pg.running();
     await sleep(2500);
     const god = (v) => `G.game.dev = { god: ${v}, speed: 1 }; 1`; await h.eval(god(true)); await g.eval(god(true));
+    // (the area is never cleared: with its foes put away it would be, and the pick of a boon stops the game)
+    const open = 'G.game.objective = null; 1'; await h.eval(open); await g.eval(open);
     const as = `(() => { const P = G.player; P.cls = 'engineer'; G.game.run.cls = 'engineer'; P._cs = null; P.perks = []; G.Classes.kit(P); P.recalc(); P.hp = P.stats.maxHp; return 1; })()`;
     const waitJs = async (pg, js, ms) => { const t0 = Date.now(); while (Date.now() - t0 < (ms || 6000)) { if (await pg.eval(js)) return true; await sleep(100); } return false; };
     const spot = JSON.parse(await h.eval('JSON.stringify(G.player.pos.toArray())'));

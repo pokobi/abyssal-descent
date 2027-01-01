@@ -551,6 +551,9 @@ html:not(.m) #inv-ui .iv-stp .sg .gx { margin: 0 calc(4*var(--u)) 0 calc(2*var(-
 #inv-ui .ib-close .ib-ln { margin-bottom: 0; line-height: calc(21*var(--u)); }
 #inv-ui .ib-close .ib-sm { margin-bottom: 0; line-height: calc(20*var(--u)); }
 #inv-ui .ib-close .ib-fx .ib-ln { line-height: calc(19*var(--u)); }
+#inv-ui.ib-loot .ib-close .ib-fx .ib-ln > i:not(.gx) { width: calc(18*var(--u)); height: calc(18*var(--u)); margin-top: calc(1*var(--u)); }
+#inv-ui.ib-loot .ib-close .ib-fx .ib-ln .gx { margin-top: -3px; margin-bottom: -3px; }
+#inv-ui.ib-loot .ib-close .ib-fx .ib-ln.ib-say { display: none; }
 #inv-ui .ib-close .ib-desc { line-height: calc(24*var(--u)); }
 #inv-ui .ib-close .ib-sub { margin: calc(10*var(--u)) 0 calc(6*var(--u)); }
 #inv-ui .ib-close .ib-fit { margin-bottom: calc(8*var(--u)); }

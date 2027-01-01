@@ -32,7 +32,7 @@ const PORT = +process.env.COOP_PORT || 9941;
       const mk = (type, id, x) => Object.assign({ type, id }, type === 'item' ? { n: 1 } : {}, x), L = [];
       for (const d of G.WEAPONS) L.push(mk('gun', d.id));
       const by = {}; for (const a of G.ATTACHMENTS) (by[a.slot] = by[a.slot] || []).push(a.id);
-      G.WEAPONS.forEach((d, i) => { const atts = {}; for (const s in by) atts[s] = by[s][i % by[s].length]; if (i % 3 === 0) L.push(mk('gun', d.id, { gun: { rar: 'epic', atts } })); });
+      G.WEAPONS.forEach((d, i) => { const atts = {}; for (const s in by) { const can = by[s].filter((a) => G.attOk(G.ATT_BY_ID[a], { def: d, el: d.el })); if (can.length) atts[s] = can[i % can.length]; } if (i % 3 === 0) L.push(mk('gun', d.id, { gun: { rar: 'epic', atts } })); });
       for (const d of G.MELEE) L.push(mk('melee', d.id));
       for (const d of G.ATTACHMENTS) L.push(mk('att', d.id));
       for (const d of G.ITEMS) for (const n of [1, 2, 3, 9]) L.push(mk('item', d.id, { n }));

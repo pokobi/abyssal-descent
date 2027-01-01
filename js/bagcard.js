@@ -137,7 +137,7 @@
     const SU = G.StatusUI, d = m.def, F = SU.meleeFacts(m), V = o.vs ? SU.meleeFacts(o.vs) : null;
     // (its element has a line of its own already)
     const own = d.el && G.Elem.BY[d.el] ? `${G.Elem.BY[d.el].icon} ${G.Elem.BY[d.el].name}属性` : null;
-    const T = elLine(F.el) + F.fx.filter((x) => !F.el || x !== own).map((x) => line('', esc(String(x).replace(/^✦\s*/, '')))).join('') + (F.desc ? line('', esc(F.desc), 'ash') : '');
+    const T = elLine(F.el) + F.fx.filter((x) => !F.el || x !== own).map((x) => line('', esc(String(x).replace(/^✦\s*/, '')))).join('') + (F.desc ? line('', esc(F.desc), 'ash ib-say') : ''); // (ib-say: what goes first where there is no room)
     return title(d.name, kind(d.rarity, d.cat || '', o), o, d.cat || '') + (o.low ? '' : band(d.rarity, gunPic({ kind: 'melee', id: d.id, atts: m.atts || null, rar: d.rarity }, d.icon), 'gun'))
       + main(o, Math.round(F.dps), 'DPS', dpsD(o, F.dps, V && V.dps), note(o, m)) + numbers(o, F, V, ['dmg', 'swing', 'reach'], !!o.vs, [], T ? `<div class="ib-fx"><div class="ib-fxt">${T}</div></div>` : '') + btns(o);
   };

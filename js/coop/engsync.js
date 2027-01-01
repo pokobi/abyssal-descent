@@ -15,6 +15,7 @@
     FX.quiet = (fn) => { K._vxDepth = (K._vxDepth || 0) + 1; try { return fn(); } finally { K._vxDepth--; } };
     FX.mateIs = () => on() && [...K.players.values()].some((w) => w.id !== K.id && w.cls === 'engineer');
     EN.host = () => !K.live || K.role === 'host';
+    if (G.EngBlow) G.EngBlow.shared = () => K.live; // (who else stands in a guardian's blow is looked at by the host: host.js round)
     const say = (m, to) => { if (!on() || !K.net) return; m.t = 'eng'; m.i = K.id; m.a = G.game.area; K.send(m, to); };
     const row = (m) => ({ id: m.id, k: m.k, f: m.f || undefined, p: [r2(m.pos.x), r2(m.pos.y), r2(m.pos.z)], y: r2(m.yaw), l: m.len || undefined, up: m.up, c: 0, g: m.gun || undefined, h: Math.ceil(m.hp), m: m.max, n: m.n });
     EN.tell = function (k, m, x) {

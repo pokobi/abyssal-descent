@@ -1,5 +1,6 @@
 'use strict';
-// What a guardian's blow does to the machines of a 技師 (js/engineer.js) that stand in its way. It does not go for them: a swing, a rush or
+// What a guardian's blow does to the machines of a 技師 (js/engineer.js) that stand in its way, but for the 銃座 it goes for (BS.gunFor, at the
+// end), which has the whole blow as anyone it goes for: a swing, a rush or
 // a blow on a piece of ground (bosses.js Boss.each, Boss.area) is looked at once more by its own shape, as if "the player" stood where the
 // machine does, and the first blow that lands there is the machine's. Nothing of it after that blow is run - no throw, no grip, no sound.
 // The machine has EB.PART of the damage, as one who stands beside whom the guardian goes for. So with a great foe (b.hu: on the floor its move is
@@ -8,7 +9,7 @@
 (function () {
   const BS = G.bosses, EN = G.Engineer, C = G.combat, V = G.U.V;
   if (!BS || !EN) return;
-  const EB = (G.EngBlow = { PART: 0.6, GAP: 0.25 }), HIT = {}, P = () => G.player;
+  const EB = (G.EngBlow = { PART: 0.6, GAP: 0.25, shared: () => false }), HIT = {}, P = () => G.player;
   // (what a blow remembers of whom it looks at, kept for each machine apart: by its book o, the blow n of the move, and the point looked at)
   const BOOK = new WeakMap();
   const marks = (o, n, own, key) => {
@@ -22,8 +23,10 @@
     const k = m.len / 2 - 0.4, n = Math.max(1, Math.round(k / 1.2)), r = []; for (let i = -n; i <= n; i++) r.push((k * i) / n); return r;
   };
   EB.look = function (b, area, fn, o, n, own, o2, own2) {
-    if (!EN.list.length || b.dead || EB.on || !EN.host() || !fn) return;
-    const H = b.hu && G.Hunt, aim = H && H.swapT && H.swapT.ally && H.swapT.ally.m;
+    if (b.dead || EB.on || !EN.host() || !fn) return;
+    const gun = !b.hu && BS.swapMerc && BS.swapMerc.gun; if (gun) you(b, area, fn, o, n, own, o2, own2);
+    if (!EN.list.length) return;
+    const H = b.hu && G.Hunt, aim = gun || (H && H.swapT && H.swapT.ally && H.swapT.ally.m);
     const p = P(), y = area ? b.floorOf(99) : 0, st = { s: b._stood, x: b._sx, z: b._sz, a: b.aside };
     for (const m of EN.list.slice()) {
       if (m.foe || m.gone || m === aim) continue;
@@ -40,6 +43,18 @@
       }
     }
   };
+  // you, in the way of a blow that is meant for a 銃座: EB.PART of it, as anyone beside the one it goes for (a shared game has its own round
+  // for that, host.js)
+  function you(b, area, fn, o, n, own, o2, own2) {
+    if (EB.shared()) return;
+    const books = o && own ? [[o, own, n || 0], ...(o2 && own2 ? [[o2, own2, 0]] : [])] : [], mc = BS.swapMerc, y = area ? b.floorOf(99) : 0, ds = b.dmgScale, st = { s: b._stood, x: b._sx, z: b._sz, a: b.aside };
+    const was = books.map(([q, w]) => { const r = {}; for (const k in w) r[k] = q[k]; return r; }), mine = books.map(([q, w, i]) => { const s = marks(q, i, w, 'you'); for (const k in w) q[k] = s[k]; return s; });
+    EB.on = true; BS.swapMerc = null; b.dmgScale = ds * EB.PART; if (area) b.aside = { y };
+    try { C.asSelf(() => { b._sx = NaN; fn(); }); } finally {
+      EB.on = false; BS.swapMerc = mc; b.dmgScale = ds; b._stood = st.s; b._sx = st.x; b._sz = st.z; b.aside = st.a;
+      books.forEach(([q, w], i) => { for (const k in w) { mine[i][k] = q[k]; q[k] = was[i][k]; } });
+    }
+  }
   // the damage of the blow that lands at the spot, or null
   function one(b, p, at, area, y, fn, books, key) {
     const was = books.map(([o, own]) => { const w = {}; for (const k in own) w[k] = o[k]; return w; });
@@ -58,6 +73,25 @@
     }
     return dmg;
   }
+
+  // ---- the 銃座 a guardian goes for ----
+  // Between two attacks it is settled whom the next is for: a 銃座 within EB.FAR of it, one time in EB.NEAR of them where that stands nearer to
+  // it than you do, else EB.AWAY. It walks to it, picks the move by how far off it is and aims at it, as at the mercenary (bosses.js BS.update:
+  // "the player" stands there meanwhile). One that breaks leaves the move where it was aimed. 不屈の城塞 goes before it.
+  EB.NEAR = 0.6; EB.AWAY = 0.35; EB.FAR = 35;
+  BS.gunFor = function (b, has) {
+    if (b.hu || b.duelSt && G.Duel && G.Duel.cur) { b._gun = null; return null; }
+    if (!has) {
+      const far = (m) => Math.hypot(m.pos.x - b.pos.x, m.pos.z - b.pos.z);
+      if (b._hadAct) {
+        b._gun = null; let m = null, d = EB.FAR;
+        if (EN.host() && !E.tauntAny(b)) for (const q of EN.list) if (q.k === 'gun' && !q.foe && !q.gone && far(q) < d) { m = q; d = far(q); }
+        if (m && Math.random() < (d < Math.hypot(P().pos.x - b.pos.x, P().pos.z - b.pos.z) ? EB.NEAR : EB.AWAY)) b._gun = { gun: m, ent: { pos: m.pos.clone() }, hurt(v) { if (!m.gone) EN.hurt(m, v * (C.ENEMY_DMG || 1)); } };
+      } else if (b._gun && (b._gun.gun.gone || far(b._gun.gun) > EB.FAR + 8 || E.tauntAny(b))) b._gun = null;
+    }
+    if (b._gun && !b._gun.gun.gone) b._gun.ent.pos.copy(b._gun.gun.pos);
+    return b._gun || null;
+  };
 
   // ---- the foes: everyone who stands in the blow, and every machine, once a blow ----
   const E = G.enemies, MV = G.FoeMoves, WHO = new WeakMap(), GOT = new WeakMap(), SOON = 0.5; let deep = 0;

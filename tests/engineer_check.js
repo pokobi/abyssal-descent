@@ -95,6 +95,14 @@ try {
     b.hu = { s: 0 }; G.game.time += 1; const g1 = {}; g1.hit = false; b.area(() => { if (!g1.hit && hd(c) < 3) { g1.hit = true; b.hurtPlayer(40, 'aoe', c); } }, g1, 0, { hit: false }); check(near(m.max - m.hp, d1, 0.1), 'a great foe\'s shock: as a guardian\'s');
     m.hp = m.max; G.game.time += 1; const H = G.Hunt; if (H) { H.swapT = { ally: { m } }; b.area(() => { if (hd(c) < 3) b.hurtPlayer(40); }); H.swapT = null; check(m.hp === m.max, 'the one it goes for: not twice over'); }
     clear(); }
+  // ---- the 銃座 a guardian goes for (engblow.js BS.gunFor) ----
+  { clear(); away(); const m = set('gun', 0, -6), BS = G.bosses, r0 = Math.random, b = Object.assign(Object.create(BS.Boss.prototype), { dead: false, dmgScale: 1, act: null, pos: m.pos.clone().setX(m.pos.x + 2), parts: [{ pos: m.pos.clone() }], floorOf: () => 0 }); P.pos.copy(at);
+    const ask = (v, had) => { b._hadAct = had; Math.random = () => v; try { return BS.gunFor(b, false); } finally { Math.random = r0; } };
+    check(!ask(0.99, true) && !!ask(0, true) && !!ask(0.99, false) && !!BS.gunFor(b, true), 'a guardian goes for the 銃座, from one attack to the end of the next'); P.temps.set('ult_bastion', { t: 9 }); check(!ask(0, true), '不屈の城塞 goes before it'); P.temps.delete('ult_bastion');
+    const q = ask(0, true), d0 = C.damagePlayer, c = m.pos.clone(); let got = 0; C.damagePlayer = (v) => { got += v; }; P.pos.copy(c).setX(c.x + 2); const me = P.pos.clone(), g = { hit: false }, back = C.standIn(q.ent.pos, q); BS.swapMerc = q;
+    try { for (let i = 0; i < 3; i++) b.area(() => { if (!g.hit && Math.hypot(P.pos.x - c.x, P.pos.z - c.z) < 3) { g.hit = true; b.hurtPlayer(20, 'aoe', c); } }, g, 0, { hit: false }); } finally { BS.swapMerc = null; back(); C.damagePlayer = d0; }
+    check(near(m.max - m.hp, 20 * (C.ENEMY_DMG || 1), 0.1) && near(got, 12, 0.1) && P.pos.distanceTo(me) < 0.001, `its blow: ${(m.max - m.hp).toFixed(0)} on the 銃座, ${got.toFixed(0)} of 20 on you beside it, once`);
+    b.hu = { s: 0 }; check(!ask(0, true), 'a great foe has its own way'); P.pos.copy(at); clear(); }
   // ---- a foe's blow on a piece of ground (engblow.js): those in it, once a blow ----
   { clear(); away(); const m = set('gun', 0, -6), e = { alive: true, pos: m.pos.clone() }, you = { pos: P.pos, isPlayer: true }, c = m.pos.clone(), E = G.enemies, MV = G.FoeMoves, A = {}; let yours = 0;
     const fn = (t) => { if (!E.had(A, t) && Math.hypot(t.pos.x - c.x, t.pos.z - c.z) < 3) { E.got(A, t); if (t.ally) t.ally.hurt(50); else yours++; } };

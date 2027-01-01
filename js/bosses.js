@@ -1270,7 +1270,7 @@
   BS.SPLASH_R = 5;
   BS.MERC_P = 0.1;
   BS.mercOf = () => { const mc = G.Rooms2 && G.Rooms2.mercAlly; return mc && !mc.dead && mc.targetable && mc.targetable() ? mc : null; };
-  BS.hurtMerc = function (mc, v, elem) { const m = G.game.run && G.game.run.merc; const cap = m ? G.Rooms2.mercStats(m).cap : v; mc.hurt(Math.min(v, cap * 0.5), elem); };
+  BS.hurtMerc = function (mc, v, elem) { if (mc.gun) { mc.hurt(v); return; } const m = G.game.run && G.game.run.merc; const cap = m ? G.Rooms2.mercStats(m).cap : v; mc.hurt(Math.min(v, cap * 0.5), elem); };
   // a field's own guardian (fboss_*.js) falls the way the halls' old ones do, whatever its own fall shows: blasts about its body and the
   // ground shaking, then one great blast and the bell as it ends (ownBlast: its own fall has those blasts already). Run on every page.
   BS.fieldFall = function (b, dt) {
@@ -1305,11 +1305,11 @@
       return;
     }
     // the choice is made once per attack, when it begins
-    const has = !!b.act;
-    if (has && !b._hadAct) b.onMerc = !!BS.mercOf() && !G.enemies.taunted(b) && Math.random() < BS.MERC_P;
+    const has = !!b.act, gun = BS.gunFor ? BS.gunFor(b, has) : null; // (a 銃座 it goes for: engblow.js)
+    if (has && !b._hadAct) b.onMerc = !gun && !!BS.mercOf() && !G.enemies.taunted(b) && Math.random() < BS.MERC_P;
     if (!has) b.onMerc = false;
     b._hadAct = has;
-    const mc = b.onMerc && BS.mercOf();
+    const mc = gun || (b.onMerc && BS.mercOf());
     if (!mc) { BS.swapMerc = null; move(b, dt); lay(b, dt); return; }
     const back = G.combat.standIn(mc.ent.pos, mc); BS.swapMerc = mc;
     try { move(b, dt); lay(b, dt); } finally { BS.swapMerc = null; back(); }

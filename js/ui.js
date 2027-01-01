@@ -510,7 +510,7 @@
     if (Math.hypot(w.vx, w.vy) > 28) { let a = Math.atan2(w.vy, w.vx) + Math.PI / 2; if (a < 0) a += Math.PI * 2; w.sel = Math.round(a / (Math.PI * 2) * w.list.length) % w.list.length; }
     w.el.querySelectorAll('.iw-it, .iw-seg').forEach((e) => e.classList.toggle('sel', +e.dataset.i === w.sel));
     { const sg = w.el.querySelector(`.iw-seg[data-i="${w.sel}"]`), c = w.list[w.sel]; if (sg) { const t = w.ent ? null : (w.info ? G.weapons.tokInfo(c) : G.ITEM_BY_ID[c]); sg.style.setProperty('--rc', t ? R(t.rarity) : w.ent ? '#c9a46a' : '#f1d79b'); } }
-    if (w.ent) { const e = w.ent(w.list[w.sel]); w.el.querySelector('.iw-name').innerHTML = `<b style="color:#e8d2a4">${U.esc(e.name)}</b><div class="iw-desc">${U.esc(e.desc)}</div>`; return; }
+    if (w.ent) { const e = w.ent(w.list[w.sel]); w.el.querySelector('.iw-name').innerHTML = `<b style="color:#e8d2a4">${U.esc(e.name)}</b><div class="iw-desc">${U.esc(e.desc)}</div>${e.side ? `<div class="iw-side">${e.side}</div>` : ''}`; return; }
     if (w.info) { w.el.querySelector('.iw-name').innerHTML = w.info(w.list[w.sel]); return; }
     const it = G.ITEM_BY_ID[w.list[w.sel]]; w.el.querySelector('.iw-name').innerHTML = it ? `<b style="color:${R(it.rarity)}">${it.name}</b><div class="iw-desc">${U.esc(U.hpText(it.desc))}</div>` : '';
   };

@@ -18,7 +18,7 @@
   const FUEL = (PA.FUEL = { max: 100, rise: 40, hold: 20, burst: 15, back: 20, wait: 1.5, kill: 30 }); // (wait: s on the ground after the last of it was spent before any comes back)
   PA.HIGH = 30; PA.UP = 5.5; PA.UP2 = 11; PA.AIR = 0.2;
   // (急加速: off at v0 + out, dying away towards out with no step in it, over len m; the push holds the height for push s, then the fall comes back bit by bit)
-  const BURST = (PA.BURST = { len: 7, v0: 17, out: 8.5, fade: 0.16, push: 0.18, T: 0.5, turn: 2, cd: 3 });
+  const BURST = (PA.BURST = { len: 7, v0: 4, out: 13.5, fade: 0.18, push: 0.18, T: 0.5, turn: 2, cd: 3 });
   const EMERG = (PA.EMERG = { hp: 0.3, t: 3, red: 0.4, cd: 60 });
   const S = () => CL().state(), has = (id) => CL().has(id), boon = (id) => !!P() && P().has(id), FX = () => G.ParaFx;
   PA.phone = () => document.documentElement.classList.contains('m');
@@ -98,7 +98,7 @@
       if (!ok || p.grounded || b.t >= BURST.T || (b.v && hs < b.v * 0.5) || (b.t > BURST.push && wl > 0 && wx * b.d.x + wz * b.d.z < -0.3)) J.burst = null;
       else {
         if (wl > 0) { const a = U.clamp(Math.atan2(b.d.x * wz - b.d.z * wx, b.d.x * wx + b.d.z * wz), -BURST.turn * dt, BURST.turn * dt), c = Math.cos(a), n = Math.sin(a), x = b.d.x; b.d.x = x * c - b.d.z * n; b.d.z = x * n + b.d.z * c; }
-        const t1 = b.t + dt, v = BURST.out + BURST.v0 * BURST.fade / dt * (Math.exp(-b.t / BURST.fade) - Math.exp(-t1 / BURST.fade)); b.t = t1; b.v = v;
+        const t1 = b.t + dt, v1 = BURST.out + BURST.v0 * BURST.fade / dt * (Math.exp(-b.t / BURST.fade) - Math.exp(-t1 / BURST.fade)), v = Math.max(b.e, v1); b.t = t1; b.v = v;
         p.vel.x = b.d.x * v; p.vel.z = b.d.z * v; if (p._corr) p._corr.x = p._corr.z = 0;
         if (t1 < BURST.push) { p.vel.y = 0; if (p._corr) p._corr.y = 0; p._ay = 0; p.jet = 4; return; }
       }
@@ -127,7 +127,8 @@
     const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), d = V();
     // (the way one steers, or not at all: the way one faces. Always level: it does not lift)
     if (wl > 0) d.set(wx, 0, wz); if (d.lengthSq() < 1e-4) d.set(fx, 0, fz); d.normalize();
-    J.burst = { d, t: 0, v: 0 }; if (!p.grounded) p.vel.y = 0; J.burstT = now(); spend(FUEL.burst);
+    // (e: the speed one had that way already - it is never slower than that)
+    J.burst = { d, t: 0, v: 0, e: Math.max(0, p.vel.x * d.x + p.vel.z * d.z) }; if (!p.grounded) p.vel.y = 0; J.burstT = now(); spend(FUEL.burst);
     p.sprintToggle = true; p._spCancel = false; p.fovKick = Math.max(p.fovKick || 0, 9); if (p.sliding) p.endSlide();
     if (p.wj) p.wj = null; if (p.cutUse) p.cutUse();
     if (FX()) FX().burst(p.pos.clone(), d.clone());

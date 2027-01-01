@@ -242,7 +242,7 @@
   EF.tick = function (dt, list) {
     TIME.value = (TIME.value + dt) % 4096; const F = FX(), t = now(), cam = G.camera.position;
     for (const m of list) {
-      const o = m.fx; if (!o) continue; o.t += dt; stage(o, m); place(m);
+      const o = m.fx; if (!o) continue; o.t += dt; stage(o, m); place(m); { const v = !(m.veil !== undefined && t >= m.veil && t - m.veil < 0.08); if (o.g.visible !== v) o.g.visible = v; }
       const near = cam.distanceToSquared(m.pos) < 1600, low = m.hp < m.max * LOW, S = mats(), grow = c01(o.t / 0.32);
       // (it opens out of what the hands set down: fast, a little past its height, and still)
       if (grow < 1 || !o.done) { const k = 1 - Math.pow(1 - grow, 3), b = Math.sin(grow * Math.PI) * 0.07; if (m.k !== 'wall' && m.k !== 'fence') o.in.scale.set(0.55 + 0.45 * k + b * 0.5, 0.2 + 0.8 * k + b, 0.55 + 0.45 * k + b * 0.5); if (grow >= 1) { o.in.scale.set(1, 1, 1); o.done = true; } }
@@ -370,8 +370,9 @@
   // ================================================================ where one will stand
   const GG = {}, IDENT = { pos: V(), yaw: 0, up: 0, f: null, n: {}, foe: false };
   // (one of each, still, melted into one surface)
-  function still(id, len) {
-    const key = id; if (GG[key]) return GG[key]; const m = Object.assign({}, IDENT, { k: id, len, w: null, ay: 0, ap: 0 }), w = G.world, o = { g: new THREE.Group(), in: new THREE.Group() }; o.g.add(o.in);
+  // (f: as it is once joined with that one)
+  function still(id, len, f) {
+    const key = id + (f ? '+' + f : ''); if (GG[key]) return GG[key]; const m = Object.assign({}, IDENT, { k: id, len, f: f || null, w: null, ay: 0, ap: 0 }), w = G.world, o = { g: new THREE.Group(), in: new THREE.Group() }; o.g.add(o.in);
     if (id === 'fence') o.in.add(part('post')); else if (id === 'wall') o.in.add(part('wallSeg')); else { const f0 = w.floorBelow; MAKE[id](o, m); }
     if (id === 'gun') { o.fl.visible = false; o.u1.visible = o.u2.visible = false; o.slide.add(new THREE.Mesh(Ge.merge([rb(0.05, 0.1, 0.34, [0, 0.03, 0]), rod([0, 0.045, -0.15], [0, 0.045, -0.5], 0.016, 8), rb(0.04, 0.12, 0.05, [0, -0.05, -0.06])]), mats().dark)); } if (o.u1) o.u1.visible = o.u2.visible = false;
     o.g.updateMatrixWorld(true); const L = []; o.g.traverse((q) => { if (!q.isMesh) return; for (let p = q; p; p = p.parent) if (!p.visible) return; const g = q.geometry.index ? q.geometry.toNonIndexed() : q.geometry.clone(); g.applyMatrix4(q.matrixWorld); L.push(g); });
@@ -381,9 +382,22 @@
     const g = new THREE.Group(), A = SC().ghostMat(false); if (id === 'fence' || id === 'wall') { for (let i = 0; i < 9; i++) { const q = new THREE.Mesh(still(id), A); q.visible = false; g.add(q); } g.userData.bar = new THREE.Mesh(EF._bar || (EF._bar = Object.assign(new THREE.BoxGeometry(1, 1, 1), { userData: { shared: true } })), A); g.add(g.userData.bar); } else g.add(new THREE.Mesh(still(id), A));
     return g;
   };
+  // (laid over one it can be joined with: that one is taken out of sight, and what the two would be stands there)
   EF.ghostFit = function (g, id, s) {
+    const u = g.userData, q = s.fuse && EN().pairOf(id, s.fuse.k), key = q ? q.join('+') : '';
+    if (s.fuse) s.fuse.veil = now();
+    if (u.as !== key) {
+      u.as = key; if (u.one) { g.remove(u.one); u.one = null; }
+      if (q) { const A = SC().ghostMat(!s.ok), o = (u.one = new THREE.Group()); if (q[0] === 'wall') { const b = EF.ghost('wall'); o.add(b); if (q[1] === 'supply') o.add((b.userData.end = new THREE.Mesh(melted('wallTank'), A))); o.userData.band = b; } else o.add(new THREE.Mesh(still(q[0], 0, q[1]), A)); o.traverse((x) => { if (x.isMesh) x.material = A; }); g.add(o); }
+      for (const c of g.children) if (c !== u.one) c.visible = !q;
+    }
+    if (q) { const b = u.one.userData.band; if (b) { fit(b, 'wall', s); if (b.userData.end) b.userData.end.position.set(s.len / 2 - 0.28, 0, 0); } return; }
+    fit(g, id, s); if (u.bar) u.bar.visible = true;
+  };
+  const melted = (name) => GG[name] || (() => { const L = []; part(name).traverse((x) => { if (x.isMesh) L.push(x.geometry.index ? x.geometry.toNonIndexed() : x.geometry.clone()); }); const g = Ge.weld(Ge.merge(L)); g.userData.shared = true; return (GG[name] = g); })();
+  function fit(g, id, s) {
     const bar = g.userData.bar; if (!bar) return; const n = id === 'fence' ? Math.max(1, Math.round(s.len / 2)) : Math.max(1, Math.round(s.len)), N = id === 'fence' ? n + 1 : n, c = Math.cos(s.yaw), z = -Math.sin(s.yaw), m = { pos: s.at };
-    const Q = g.children.filter((q) => q !== bar); Q.forEach((q, i) => { q.visible = i < N; if (!q.visible) return; const x = id === 'fence' ? (i / n - 0.5) * s.len : ((i + 0.5) / n - 0.5) * s.len; q.position.set(x, fy(m, s.at.x + c * x, s.at.z + z * x), 0); q.scale.x = id === 'wall' ? s.len / n : 1; });
+    const Q = g.children.filter((q) => q !== bar && q !== g.userData.end && q !== g.userData.one); Q.forEach((q, i) => { q.visible = i < N; if (!q.visible) return; const x = id === 'fence' ? (i / n - 0.5) * s.len : ((i + 0.5) / n - 0.5) * s.len; q.position.set(x, fy(m, s.at.x + c * x, s.at.z + z * x), 0); q.scale.x = id === 'wall' ? s.len / n : 1; });
     if (id === 'fence') { bar.position.set(0, 0.78, 0); bar.scale.set(s.len, 0.7, 0.02); } else { bar.position.set(0, 1.5, 0); bar.scale.set(s.len, 1.12, 0.03); }
   };
 

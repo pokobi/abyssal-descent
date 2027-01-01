@@ -30,6 +30,8 @@
   const PAIR = { 'gun+fence': 'gun', 'gun+supply': 'gun', 'gun+wall': 'gun', 'magnet+fence': 'magnet', 'jump+fence': 'jump', 'wall+supply': 'wall' };
   EN.pairOf = (a, b) => (PAIR[a + '+' + b] ? [a, b] : PAIR[b + '+' + a] ? [b, a] : null);
   EN.FUSED = { 'gun+fence': '弾に雷属性', 'gun+supply': 'リロードなし', 'gun+wall': '正面からの弾を防ぐ', 'magnet+fence': '引き寄せた敵に電気柵2秒分のダメージ', 'jump+fence': '踏んだ敵に電気柵2秒分のダメージ', 'wall+supply': '後ろにいる間リロード速度+20%' };
+  // (the kinds id can be joined with, and what each of those pairs does)
+  EN.pairsOf = (id) => EN.KINDS.filter((k) => k.id !== id && EN.pairOf(id, k.id)).map((k) => ({ k, say: EN.FUSED[EN.pairOf(id, k.id).join('+')] }));
   const list = (EN.list = []);
 
   // ---- スクラップ ----
@@ -141,11 +143,17 @@
   }
   // the way out of the area: kept clear, by a band too
   const atExit = (m, r) => (G.world.exits || []).some((q) => distTo(m, V(q.x, 0, q.z)) < r || (q.gx0 !== undefined && distTo(m, V(q.gx0 + 0.8, 0, q.z)) < r) || (q.gx1 !== undefined && distTo(m, V(q.gx1 - 0.8, 0, q.z)) < r));
+  // whether the eye rests on m: the look goes through its body, within reach (the spot it meets the ground at lies behind it)
+  const looked = (m) => {
+    const ey = G.camera.position, f = P().forward(), l = Math.hypot(f.x, f.z); if (l < 0.05) return false;
+    const q = nearPt(m, ey), dx = q.x - ey.x, dz = q.z - ey.z, d = (dx * f.x + dz * f.z) / l, y = ey.y + (f.y / l) * d;
+    return d > 0 && d < EN.REACH && Math.abs(dx * f.z - dz * f.x) / l < (band(m) ? 0.45 : EN.BY[m.k].r + 0.15) && y > m.pos.y - 0.1 && y < m.pos.y + EN.BY[m.k].h + 0.1;
+  };
   // (rot: how far it is turned from the way you face, in radians) { ok, at, yaw, len, fuse: the machine it would become one with }
   EN.spot = function (id, rot, aim) {
     const p = P(), w = G.world, k = EN.BY[id], a = aim || G.SkillCast.aimAt(EN.REACH), c = a.p.clone(), yaw = p.yaw + (rot || 0);
     const o = { id, ok: !!a.ok && c.distanceTo(p.pos) < EN.REACH + 2.5, at: c, yaw, y0: yaw, len: 0, fuse: null };
-    if (has('engineer_2b')) for (const m of list) if (m.own && !m.f && m.k !== id && EN.pairOf(id, m.k) && distTo(m, c) < 1.1 && Math.abs(m.pos.y - c.y) < 1.5) {
+    if (has('engineer_2b')) for (const m of list) if (m.own && !m.f && m.k !== id && EN.pairOf(id, m.k) && (distTo(m, c) < 1.1 && Math.abs(m.pos.y - c.y) < 1.5 || !aim && looked(m))) {
       o.fuse = m; o.at = m.pos.clone(); o.ok = true; o.yaw = m.yaw; o.len = m.len;
       // (what comes of it may be wider than what stands there: a wall is laid out anew, the rest must have its room)
       const to = EN.pairOf(id, m.k)[0]; if (to === m.k) return o;
@@ -681,12 +689,16 @@
     const T = (TK[id] = { k: 'place', press: true, turn: 'free', pose: 'en_aim', face: () => ({ icon: EN.BY[id].icon, name: EN.BY[id].name }), say: '場所と向きを指定',
       // (how many of its sort stand, of how many may - the 銃座 is counted for itself; with no room left, which one is taken up for it too)
       warn: () => !!(T.last && T.last.out && T.last.out.length),
-      tally: () => { const gun = id === 'gun', q = T.last && T.last.out, n = list.filter((m) => m.own && (m.k === 'gun') === gun).length; return `${gun ? '銃座' : '設置数'} ${n}/${gun ? EN.guns() : EN.slots()}${q && q.length ? `　一番古い${EN.nameOf(q[0])}を回収` : ''}`; },
+      tally: () => {
+        const fu = T.last && T.last.fuse; if (fu) return `合体　${EN.nameOf(blend(id, fu))}`;
+        const gun = id === 'gun', q = T.last && T.last.out, n = list.filter((m) => m.own && (m.k === 'gun') === gun).length; return `${gun ? '銃座' : '設置数'} ${n}/${gun ? EN.guns() : EN.slots()}${q && q.length ? `　一番古い${EN.nameOf(q[0])}を回収` : T.near && T.near.length ? `　${[...new Set(T.near.map((m) => EN.BY[m.k].name))].join('・')}に重ねると合体` : ''}`; },
       spot: (sk, s) => {
         const o = EN.spot(id, s ? s.rot : 0), k = EN.BY[id], c = o.at;
         if (k.len && !o.fuse) { const q = { x: Math.cos(o.yaw), z: -Math.sin(o.yaw) }, h = o.len / 2; o.loops = [{ pts: [[c.x - q.x * h, c.z - q.z * h], [c.x, c.z], [c.x + q.x * h, c.z + q.z * h]], y: c.y, fade: 0, w: 0.12 }]; }
         else o.loops = [{ pts: SC().ringPts(c.x, c.z, k.r + (o.fuse ? 0.5 : 0.12), 24), y: c.y, closed: true, fade: 0.2 }];
         const R = id === 'supply' ? EN.supply(slotOf(), 0).r : id === 'magnet' ? EN.PULL.r : 0; if (R && o.ok) o.loops.push({ pts: SC().ringPts(c.x, c.z, R), y: c.y, closed: true, fade: 0.5, k: 0.5 });
+        // (合体: those it could be laid over, each in a ring of its own while none of them is aimed at)
+        T.near = has('engineer_2b') && !o.fuse ? list.filter((m) => m.own && !m.f && EN.pairOf(id, m.k) && m.pos.distanceTo(P().pos) < 14) : []; for (const m of T.near) o.loops.push({ pts: SC().ringPts(m.pos.x, m.pos.z, Math.max(0.6, EN.BY[m.k].r + 0.3), 24), y: m.pos.y, closed: true, fade: 0, w: 0.07 });
         o.r = k.r; o.noCross = true; o.ghost = c; T.last = o; return o;
       },
       ghost: () => (FX().ghost ? FX().ghost(id) : new THREE.Group()), fx: (s) => { if (s.gh && s.spot && FX().ghostFit) FX().ghostFit(s.gh, id, s.spot); } });
@@ -707,7 +719,9 @@
   const wheel0 = A.wheelOpen; A.wheelOpen = () => !!(press && press.wheel) || wheel0();
   const costs = () => { const L = P() && P().buffs ? EN.KINDS.map((k) => EN.price(k.id)) : EN.KINDS.map((k) => k.cost); return `スクラップ${Math.min(...L)}〜${Math.max(...L)}`; };
   Object.defineProperty(EN, 'COST', { get: costs });
-  EN.entry = (id) => { const k = EN.BY[id], c = EN.cost(id); return { icon: k.icon, name: k.name, sub: c, desc: phone() ? k.short : `スクラップ${c}　${EN.desc(id)}` }; };
+  EN.entry = (id) => { const k = EN.BY[id], c = EN.cost(id); return { icon: k.icon, name: k.name, sub: c, desc: phone() ? k.short : `スクラップ${c}　${EN.desc(id)}`, side: joins(id) }; };
+  // (beside the wheel: what the one chosen can be joined with)
+  const joins = (id) => (has('engineer_2b') && !phone() ? `<b>合体</b>${EN.pairsOf(id).map((q) => `<div><span>${q.k.icon}</span><em>${q.k.name}</em><p>${q.say}</p></div>`).join('')}` : '');
   function keyTick(dt) {
     if (!press) return;
     if (A.press && A.press.wheel) { press = null; return; }
@@ -727,11 +741,21 @@
 
   // ---- a machine looked at: made better, or (crouched, the key held) taken up ----
   let hold = null, seenT = -9; const cP = V();
+  const eyeLine = () => G.camera.position.clone().addScaledVector(P().forward(), 0.5); // (right before the eye: over whatever else is looked at)
   EN.consider = function (consider) {
     if (!EN.is() || P().dead) return;
     const ey = G.camera.position, tn = Math.tan(U.clamp(P().pitch, -1.3, 1.3));
-    for (const m of list) if (m.own) { nearPt(m, ey, cP); const k = EN.BY[m.k], d = Math.hypot(ey.x - cP.x, ey.z - cP.z); cP.y = U.clamp(ey.y + tn * d, m.pos.y + 0.1, m.pos.y + k.h); consider(cP, band(m) ? 0.5 : k.r + 0.25, { type: 'machine', m, prompt: EN.prompt }, 3.4); }
+    for (const m of list) if (m.own) { nearPt(m, ey, cP); const k = EN.BY[m.k], d = Math.hypot(ey.x - cP.x, ey.z - cP.z); cP.y = U.clamp(ey.y + tn * d, m.pos.y + 0.1, m.pos.y + k.h); consider(cP, band(m) ? 0.5 : k.r + 0.25, { type: 'machine', m, prompt: EN.prompt }, 3.4); if (aimedAt(m)) consider(eyeLine(), 1, { type: 'machine', m, prompt: EN.prompt }, 3.4); }
   };
+  // the machine that would come of laying id over m: as EN.land makes it, but not made
+  const blend = (id, m) => { const q = EN.pairOf(id, m.k), g = id === 'gun' ? gunNow() : m.gun; return { k: q[0], f: q[1], up: Math.max(m.up, skm().x_ready ? 1 : 0), len: q[0] === 'wall' ? (m.k === 'wall' ? m.len : EN.BY.wall.len) : m.len, w: q[0] !== 'gun' ? null : id === 'gun' ? g && copyGun(plainGun(g)) : m.w }; };
+  // what is shown of that before it is done: what it becomes, what that does, its numbers, and its health from what it has now
+  function foretell(id, m) {
+    const b = blend(id, m); if (b.k === 'gun' && !b.w) return false;
+    const hp = EN.hpOf(b.k, slotOf(), b.up) + EN.hpOf(b.f, slotOf(), b.up), h = Math.round(hp * (m.hp / m.max + 1) / 2), L = EN.rows(b).filter((r) => r[0] !== '最大HP').map((r) => [r[0], r[1], null]); L.push(['HP', `${Math.ceil(m.hp)}/${Math.round(m.max)}`, `${h}/${Math.round(hp)}`]);
+    G.ui.showInteract({ key: `enf${id}${m.id}:${L.map((r) => r[1] + r[2]).join()}`, icon: EN.BY[b.k].icon, name: EN.nameOf(b), rc: '#34c07c', cat: '合体', desc: EN.FUSED[b.k + '+' + b.f], stats: rowHTML(L), note: '', action: null }); return true;
+  }
+  const aimedAt = (m) => { const T = held() && TK[EN.cur().id]; return !!(T && T.last && T.last.fuse === m); };
   // its numbers as it stands, and as the next step would make them: [what, now, next or null where that stays as it is]
   EN.rows = function (m) {
     const sk = slotOf(), L = [], u = m.up, top = u >= 2, sec = (v) => r2(v) + '秒';
@@ -750,6 +774,7 @@
   };
   const rowHTML = (L) => L.map(([t, a, b]) => `<div class="en-r"><span>${t}</span><b>${a}</b>${b === null ? '' : `<i class="en-ar"></i><b class="up">${b}</b>`}</div>`).join('');
   EN.prompt = function (best, I2) {
+    if (aimedAt(best.m) && foretell(EN.cur().id, best.m)) { hold = null; return; }
     const m = best.m, p = P(), k = EN.BY[m.k], c = EN.upCost(m), hp = Math.ceil(m.hp), low = p.crouching, back = backOf(m); seenT = now();
     const what = m.up >= 2 ? '改造は最大' : `改造 ${m.up}/2`, rows = low ? [] : EN.rows(m), fix = m.up < 2 && hp < m.max && m.k !== 'wall' && m.f !== 'wall';
     G.ui.showInteract({ key: `en${m.id}:${m.up}:${Math.round(hp / 5)}:${low ? 1 : 0}:${EN.scrap() >= c ? 1 : 0}:${back}:${fix ? 1 : 0}:${rows.map((r) => r[1] + '>' + r[2]).join()}`, icon: k.icon, name: EN.nameOf(m), rc: '#34c07c', cat: `HP ${hp}/${m.max}・${what}`, desc: !low && m.f ? EN.FUSED[m.k + '+' + m.f] : '', stats: rowHTML(rows), note: low ? '' : `${fix ? '改造でHP25%回復<br>' : ''}しゃがんで長押しで回収（スクラップ+${back}）`,

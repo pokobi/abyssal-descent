@@ -17,7 +17,8 @@
   const SK = (PA.SK = 'sk_missile'), UL = (PA.UL = 'ult_bombrun');
   const FUEL = (PA.FUEL = { max: 100, rise: 40, hold: 20, glide: 20, burst: 15, back: 40, wait: 1.5, kill: 30, dry: 30 }); // (wait: s on the ground after the last of it was spent before any comes back. dry: run out in a glide, it glides again from here)
   PA.HIGH = 30; PA.UP = 5.5; PA.UP2 = 11; PA.AIR = 0.2;
-  const BURST = (PA.BURST = { len: 14, v: 50, out: 11, cd: 0.35 }), GLIDE = (PA.GLIDE = 1.6);
+  // (急加速: off at v0 + out, dying away towards out with no step in it, over len m; the push holds the height for push s, then the fall comes back bit by bit)
+  const BURST = (PA.BURST = { len: 14, v0: 27, out: 13, fade: 0.2, push: 0.22, T: 0.68, turn: 2, cd: 3 }), GLIDE = (PA.GLIDE = 1.6);
   const EMERG = (PA.EMERG = { hp: 0.3, t: 3, red: 0.4, cd: 60 });
   const S = () => CL().state(), has = (id) => CL().has(id), boon = (id) => !!P() && P().has(id), FX = () => G.ParaFx;
   PA.phone = () => document.documentElement.classList.contains('m');
@@ -89,16 +90,19 @@
     // ---- 急加速
     const air = !p.grounded && !(p.coyote > 0);
     if (J.burst) {
-      const b = J.burst;
-      if (!ok || b.left <= 0.02 || (b.t += dt) > 0.6) endBurst(p);
+      const b = J.burst, hs = Math.hypot(p.vel.x, p.vel.z);
+      // (over: on the ground, held by something, run into a wall, steered back against - what speed there is stays with you)
+      if (!ok || p.grounded || b.t >= BURST.T || (b.v && hs < b.v * 0.5) || (b.t > BURST.push && wl > 0 && wx * b.d.x + wz * b.d.z < -0.3)) J.burst = null;
       else {
-        const v = Math.min(BURST.v, b.left / dt);
-        p.vel.set(b.d.x * v, 0, b.d.z * v); if (p._corr) p._corr.set(0, 0, 0); p._ay = 0; b.left -= v * dt; b.last = v * dt; p.jet = 4; return;
+        if (wl > 0) { const a = U.clamp(Math.atan2(b.d.x * wz - b.d.z * wx, b.d.x * wx + b.d.z * wz), -BURST.turn * dt, BURST.turn * dt), c = Math.cos(a), n = Math.sin(a), x = b.d.x; b.d.x = x * c - b.d.z * n; b.d.z = x * n + b.d.z * c; }
+        const t1 = b.t + dt, v = BURST.out + BURST.v0 * BURST.fade / dt * (Math.exp(-b.t / BURST.fade) - Math.exp(-t1 / BURST.fade)); b.t = t1; b.v = v;
+        p.vel.x = b.d.x * v; p.vel.z = b.d.z * v; if (p._corr) p._corr.x = p._corr.z = 0;
+        if (t1 < BURST.push) { p.vel.y = 0; if (p._corr) p._corr.y = 0; p._ay = 0; p.jet = 4; return; }
       }
     }
     const asked = PA.phone() ? J.tap && !down && J.h > 0 && J.h < 0.18 : I.hit('sprint'); if (!down) J.tap = false;
     if (asked && air && ok && has('para_2a')) {
-      if (now() - J.burstT < BURST.cd) { /* one at a time */ } else if (PA.fuel() < FUEL.burst * PA.useK() && !free()) { if (FX()) FX().snd('dry'); G.ui.toastSmall(CL().PERK.para_1a.icon + ' 燃料が足りない'); } else { startBurst(p, wx, wz, wl); p.jet = 4; return; }
+      if (PA.dashLeft() > 0) { if (now() - J.burstT > 0.3) { J.dashNo = now(); if (FX()) FX().snd('dry'); } } else if (PA.fuel() < FUEL.burst * PA.useK() && !free()) { if (FX()) FX().snd('dry'); G.ui.toastSmall(CL().PERK.para_1a.icon + ' 燃料が足りない'); } else { startBurst(p, wx, wz, wl); p.jet = 4; return; }
     }
     // ---- the pack
     if (ok && air && down && J.h >= J.need) {
@@ -112,6 +116,7 @@
       } else if (!J.told) { J.told = true; if (FX()) FX().snd('dry'); }
     } else J.got = 0;
     if (!down) J.told = false;
+    if (J.burst && !mode && p.vel.y < 0) { p.vel.y += (p._gN || 0) * dt * (1 - U.clamp((J.burst.t - BURST.push) / (BURST.T - BURST.push), 0, 1)); mode = 4; }
     if (J.glide) mode = 3;
     else if (p.grounded || p.swimming) { if (J.rest < FUEL.wait) J.rest += dt; else PA.add(PA.backRate() * dt); } // (a plain jump stops the count, it does not begin it anew)
     p.jet = mode;
@@ -120,12 +125,13 @@
     const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), d = V();
     // (the way one steers, or not at all: the way one faces. Always level: it does not lift)
     if (wl > 0) d.set(wx, 0, wz); if (d.lengthSq() < 1e-4) d.set(fx, 0, fz); d.normalize();
-    J.burst = { d, left: BURST.len, t: 0 }; J.burstT = now(); spend(FUEL.burst);
+    J.burst = { d, t: 0, v: 0 }; if (!p.grounded) p.vel.y = 0; J.burstT = now(); spend(FUEL.burst);
     p.sprintToggle = true; p._spCancel = false; p.fovKick = Math.max(p.fovKick || 0, 9); if (p.sliding) p.endSlide();
     if (p.wj) p.wj = null; if (p.cutUse) p.cutUse();
     if (FX()) FX().burst(p.pos.clone(), d.clone());
   }
-  function endBurst(p) { const b = J.burst; J.burst = null; if (b && !p.grounded) { p.vel.copy(b.d).multiplyScalar(BURST.out); p.vel.y = U.clamp(p.vel.y, -6, 4); } }
+  // (s until the next one)
+  PA.dashLeft = () => Math.max(0, BURST.cd - (now() - J.burstT));
 
   // ---------------- 滑走 ----------------
   // (asked as the run is decided: Player.update. While it goes the run is off to everything else, and its speed is PA.glideK runs)
@@ -329,7 +335,7 @@
     } else if (!B) p.jet = 0;
     if (p.dead) { p.jet = 0; J.burst = null; J.glide = false; }
     if (FX()) FX().tick(dt);
-    PA.hud(dt); PA.rack();
+    PA.hud(dt); PA.rack(); dashHud();
   };
   PA.onKill = function () { if (PA.airborne()) PA.gain(FUEL.kill, true); };
   PA.reset = function () { B = null; Object.assign(J, { rest: 9, h: 9, need: 0.05, base: null, burst: null, burstT: -9, glide: false, dry: false, told: false, tap: false, got: 0 }); upAge = 9; const p = P(); if (p) { p.jet = 0; if (p.temps) p.temps.delete(UL); } };
@@ -370,6 +376,23 @@
     const show = seenT > 0 && !p.dead; cls(eg, 'on', show); if (!show) return;
     cls(eg, 'low', low); const h = (f / mx * 100).toFixed(1) + '%'; if (eg._h !== h) { eg._h = h; eg._f.style.height = h; }
   };
+
+  // ---------------- 急加速's own sign: a round face left of the sights while you are off the ground or it is not ready, and a line of its own under the fuel ----------------
+  let dg = null, dl = null, readyT = 9, wasLeft = 0;
+  function dashHud() {
+    const p = P(), on = PA.is() && has('para_2a') && !p.dead;
+    if (!on) { if (dg) cls(dg, 'on', false); if (dl) cls(dl, 'on', false); wasLeft = 0; return; }
+    const hud = document.getElementById('hud'), bl = document.getElementById('hud-bl'); if (!hud || !bl) return;
+    const ic = () => (G.Icons && G.Icons.of ? G.Icons.of(CL().PERK.para_2a.icon) : '💨');
+    if (!dg || !dg.isConnected) { dg = document.createElement('div'); dg.id = 'jetdash'; dg.innerHTML = `<span class="jd-disc"><span class="jd-ic">${ic()}</span></span><b class="jd-n"></b>`; dg._n = dg.querySelector('.jd-n'); dg._d = dg.firstChild; hud.appendChild(dg); }
+    if (!dl || !dl.isConnected) { dl = document.createElement('div'); dl.id = 'jetdash-l'; dl.innerHTML = `<div class="jl-top"><span class="jl-ic">${ic()}</span><span class="jl-name">急加速</span><span class="jl-key"></span><b class="jl-n"></b></div><div class="jl-bar"><b class="jl-fill"></b></div>`; dl._k = dl.querySelector('.jl-key'); dl._n = dl.querySelector('.jl-n'); dl._f = dl.querySelector('.jl-fill'); bl.appendChild(dl); }
+    const left = PA.dashLeft(), k = 1 - left / BURST.cd, poor = PA.fuel() < FUEL.burst * PA.useK() && !free(), t = now();
+    if (wasLeft > 0 && left <= 0) { readyT = t; if (FX()) FX().snd('ready'); } wasLeft = left;
+    const fresh = t - readyT < 0.5 && t >= readyT, sec = left > 0 ? left.toFixed(1) : '', no = t - (J.dashNo || -9) < 0.25;
+    txt(dg._n, sec); const a = Math.round(k * 120) * 3 + 'deg'; if (dg._a !== a) { dg._a = a; dg._d.style.setProperty('--a', a); }
+    cls(dg, 'cool', left > 0); cls(dg, 'poor', poor && left <= 0); cls(dg, 'fresh', fresh); cls(dg, 'no', no); cls(dg, 'on', !p.grounded || left > 0 || fresh);
+    txt(dl._k, PA.phone() ? '' : G.K('sprint')); txt(dl._n, left > 0 ? sec + '秒' : poor ? '燃料不足' : '使用可'); wid(dl._f, k * 100); cls(dl, 'cool', left > 0); cls(dl, 'poor', poor && left <= 0); cls(dl, 'fresh', fresh); cls(dl, 'on', true);
+  }
 
   // ---------------- the rockets left in 爆撃: a rack of them under the sights, each gone up out of it as it is fired, and their number ----------------
   // (the pieces are made once for a rack of that many; a shot only marks one of them)

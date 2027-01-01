@@ -5345,6 +5345,7 @@
     if (kind === 'burst') { if (!voice(1)) return; const out = dest(at, 0.35); out.gain.value *= 0.8; hot(out, t, 0.95, 0.55, 220, vr(2000, 0.08)); tn({ t, f0: 170, f1: 42, d: 0.3, g: 0.6, to: out }); nz({ t: t + 0.03, f: [['highpass', 3800]], g: 0.12, a: 0.01, d: 0.34, to: out }); return; }
     if (kind === 'dry') { if (!voice(0.5)) return; const out = dest(at, 0.15); out.gain.value *= 0.5; [0, 0.09, 0.2].forEach((d, i) => nz({ t: t + d, buf: 'pink', f: [['bandpass', vr(760 - i * 130, 0.1), 1.2]], g: 0.4 - i * 0.1, a: 0.003, d: 0.05, to: out })); strike(t + 0.24, out, [[1300, 0.2, 0.05], [2150, 0.1, 0.04]], { g: 0.05, hp: 1500 }); return; }
     if (kind === 'fuel') { if (!voice(0.5)) return; const out = dest(at, 0.2); out.gain.value *= 0.32; strike(t, out, [[1700, 0.22, 0.06], [2900, 0.12, 0.04]], { g: 0.06, hp: 1600 }); nz({ t: t + 0.03, f: [['bandpass', 1500, 1.2, 3200, 0.3]], g: 0.2, a: 0.03, d: 0.26, to: out }); return; }
+    if (kind === 'ready') { if (!voice(0.5)) return; const out = dest(at, 0.1); out.gain.value *= 0.34; nz({ t, f: [['bandpass', 1800, 1.2, 3600, 0.1]], g: 0.22, a: 0.01, d: 0.1, to: out }); strike(t + 0.07, out, [[1480, 0.34, 0.09], [2220, 0.18, 0.07]], { g: 0.08, hp: 1100 }); return; }
     if (kind === 'refill') {
       if (!voice(0.9)) return; const out = dest(at, 0.15); out.gain.value *= 0.62;
       strike(t, out, [[1250, 0.3, 0.05], [2300, 0.16, 0.04]], { g: 0.1, hp: 900 }); nz({ t: t + 0.02, f: [['bandpass', 900, 1.1, 4200, 0.3]], g: 0.42, a: 0.02, d: 0.3, to: out });

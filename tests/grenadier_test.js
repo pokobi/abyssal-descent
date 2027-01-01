@@ -1,7 +1,7 @@
 'use strict';
-// The 擲弾兵 (js/classes.js 'grenadier'): its kit (サンパー GL, サバイバルナイフ, 磁力弾, 絨毯爆撃), 火薬庫 (fragmentation grenades never
+// The 擲弾兵 (js/classes.js 'grenadier'): its kit (サンパー GL, サバイバルナイフ, 磁力弾, サッチェルチャージ), 火薬庫 (fragmentation grenades never
 // run out - thrown or fired, with none in the pockets -, blasts 25% wider, none of its own blasts hurts it), no weakness by distance (only its
-// low 基礎HP), and its four perks: 誘導弾 (throws and launcher rounds turn a little towards a foe near them), 着発信管 (the
+// low 基礎HP), and its four perks: 感圧信管 (a launcher's round that struck nobody lies where it stops and goes off when a foe comes near; six at most), 着発信管 (the
 // launcher's rounds burst on what they meet instead of bouncing), クラスター弾 (three little ones of the same kind, 35% / 55%, not with 拡散),
 // 爆風 (knocked twice as far; a foe flung into a wall is stunned 1 s and takes half the blast again; you are thrown twice as high).
 // Also, for every class: your own grenade, launcher round or rocket throws you about three times as high as a jump (combat.js
@@ -91,8 +91,8 @@ window.T = {
     // ---- the class
     const c = await J(p, "const c = G.Classes.BY.grenadier; return c && { col: c.col, kit: [c.gun, c.melee, c.skill, c.ult].join(' '), role: c.role, grapple: c.grapple, perks: (G.Classes.PERKS.grenadier || []).flat().map((x) => x.id).join(' ') };");
     console.log('      ' + JSON.stringify(c));
-    check(!!c && c.col === '#d9d05a' && c.kit === 'q_thumper m_basic magnet ult_bandolier' && c.role === '爆発で群れを崩す', '擲弾兵: its colour, kit (サンパー GL, サバイバルナイフ, 磁力弾, 絨毯爆撃) and role');
-    check(!!c && /grenadier_1a/.test(c.perks) && /grenadier_1b/.test(c.perks) && /grenadier_2a/.test(c.perks) && /grenadier_2b/.test(c.perks), 'four perks: 誘導弾, 着発信管 (一の巻), クラスター弾, 爆風 (二の巻)');
+    check(!!c && c.col === '#d9d05a' && c.kit === 'q_thumper m_basic magnet ult_satchel' && c.role === '爆発で群れを崩す', '擲弾兵: its colour, kit (サンパー GL, サバイバルナイフ, 磁力弾, サッチェルチャージ) and role');
+    check(!!c && /grenadier_1a/.test(c.perks) && /grenadier_1b/.test(c.perks) && /grenadier_2a/.test(c.perks) && /grenadier_2b/.test(c.perks), 'four perks: 感圧信管, 着発信管 (一の巻), クラスター弾, 爆風 (二の巻)');
 
     // ---- 火薬庫: never out of fragmentation grenades, thrown or fired; the other kinds still run out; blasts 25% wider
     {
@@ -126,14 +126,13 @@ window.T = {
       console.log('      ' + JSON.stringify(r));
       check(r.far > 0 && Math.abs(r.near / r.far - 1) < 0.03 && Math.abs(r.sNear / r.sFar - 1) < 0.03 && r.dotFar > 0 && Math.abs(r.dot / r.dotFar - 1) < 0.03, 'no weakness by distance: the same near and far (a soldier too)');
     }
-    // ---- 誘導弾: a launcher's round turns a little (sideways) towards a foe near it
+    // ---- 感圧信管: a launcher's round that struck nobody is left lying, and goes off under a foe that comes near (the rest: tests/satchel_check.js)
     {
-      const r = await J(p, `const turn = (perks) => { const P = T.as('grenadier', perks); T.gl('q_thumper', {}, 'g_frag'); const f = T.fwd(), side = T.V(-f.z, 0, f.x); T.mk(P.pos.clone().addScaledVector(f, 6).addScaledVector(side, 2.5), 'skeleton_normal');
-          const w = P.weapon; w.mag = Math.max(w.mag, 3); G.weapons.shoot(w, G.weapons.stats(w)); const q = G.combat.projectiles[G.combat.projectiles.length - 1]; if (!q) return null;
-          const h0 = Math.atan2(q.vel.x, q.vel.z); T.step(0.1); let d = Math.atan2(q.vel.x, q.vel.z) - h0; d = Math.atan2(Math.sin(d), Math.cos(d)); const c = q.curve || 0; T.clean(); return { c, d: Math.round(Math.abs(d) * 1000) / 1000 }; };
-        return { a: turn([]), b: turn(['grenadier_1a']) };`);
+      const r = await J(p, `const go = (perks) => { const P = T.as('grenadier', perks); G.combat.clearLaid(); T.gl('q_thumper', {}, 'g_frag'); const w = P.weapon; w.mag = Math.max(w.mag, 3); G.weapons.shoot(w, G.weapons.stats(w)); T.step(6); const n = G.combat.laid.length; let hurt = 0;
+          if (n) { const e = T.mk(G.combat.laid[0].p.pos.clone(), 'skeleton_normal'), hp = e.hp; T.step(0.3); hurt = hp - e.hp; } const left = G.combat.laid.length; T.clean(); return { n, left, hurt }; };
+        return { a: go([]), b: go(['grenadier_1a']) };`);
       console.log('      ' + JSON.stringify(r));
-      check(!!r.a && !!r.b && r.a.c === 0 && r.a.d < 0.01 && r.b.c === 1.6 && r.b.d > 0.04, `誘導弾: the round turns towards the foe beside its way (${r.b && r.b.d} rad in 0.1 s; without it ${r.a && r.a.d})`);
+      check(r.a.n === 0 && r.b.n === 1 && r.b.left === 0 && r.b.hurt > 0, '感圧信管: the round is left lying, and goes off under a foe; without it none is');
     }
     // ---- your own grenade throws you (every class): about three times as high as a jump; the 擲弾兵 unhurt, a soldier hurt a little;
     // with 爆風, twice as high again; a little one half as hard; a rocket's round too; a skill's blast, the pile driver and a friend's not

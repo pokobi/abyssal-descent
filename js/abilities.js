@@ -101,6 +101,10 @@
   };
   A.isUlt = (sk) => !!(sk && sk.def && sk.def.ult);
   A.MAXLV = 14; // stored; shown as Lv15
+  // 磁力弾's blast: blast, its reach as a share of the pull's; each foe it catches adds each to the damage of all of them, max at most
+  A.MAG = { blast: 0.7, each: 0.1, max: 1 };
+  A.caught = (pos, r) => { let n = 0; for (const e of G.enemies.inRadius(pos, r * (1 + P.stats.explosionRadius) + 0.6)) if (e.alive && !e.ally && !e.dying && !(G.Shrine && G.Shrine.cut(pos, e.pos))) n++; return n; }; // (as combat.js C.explode counts who is in it)
+  A.magBlast = (pt, r, dmg) => C.explode(pt, r, dmg * (1 + Math.min(A.MAG.max, A.MAG.each * A.caught(pt, r))), { src: 'skill', color: 0xa060ff });
   A.ready = (sk) => sk && (sk.maxCharges ? sk.charges > 0 : sk.cd <= 0);
   // ---- what you put on yourself: its wait begins when it ends ----
   // The skills that change you for a time (a boon on you, a shape, a thing ridden, a gun of its own, what goes round you). While one of them
@@ -935,7 +939,7 @@
         const d = tgt.sub(o).normalize(), scrap = m.x_scrap && A.full(id);
         C.spawnProjectile({ kind: 'darkorb', pos: o, vel: d.multiplyScalar(45), swell: [1, 1.2, 1.5][ch.i], owner: 'player', dmg: sc(p.dmg), explode: p.r, radius: 0.3, life: 3, info: { src: 'skill' }, onDetonate: (pr) => {
           const pt = pr.pos.clone();
-          C.zone(pt, p.r, m.x_pull ? 2.0 : 1.0, 'gravity', 0, { onEnd: () => { C.explode(pt, p.r * 0.7, sc(p.dmg), { src: 'skill', color: 0xa060ff }); if (m.x_twin) A.task(() => C.explode(pt, p.r * 0.7, sc(p.dmg) * 0.6, { src: 'skill', color: 0xa060ff }), 0.6, id); } });
+          C.zone(pt, p.r, m.x_pull ? 2.0 : 1.0, 'gravity', 0, { onEnd: () => { A.magBlast(pt, p.r * A.MAG.blast, sc(p.dmg)); if (m.x_twin) A.task(() => A.magBlast(pt, p.r * A.MAG.blast, sc(p.dmg) * 0.6), 0.6, id); } });
           if (scrap) A.fullA.scrap(pt, p.r, m.x_pull ? 2.0 : 1.0);
           G.sfx.magic(pt, 'dark');
         } });

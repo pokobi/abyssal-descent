@@ -143,7 +143,7 @@
   }
   UI.refreshWeapon = function () {
     const p = P(), e = UI.el, w = p.weapon, m = p.melee, md = m && m.def;
-    const H = G.weapons.standIn(); cls(E && E.hud, 'nh-stand', !!H); cls(E && E.hud, 'nh-nocount', !!H && !(H.n && H.n() != null));
+    const H = G.weapons.standIn(); cls(E && E.hud, 'nh-stand', !!H); cls(E && E.hud, 'nh-nocount', !!H && !(H.n && H.n() != null && H.max && H.max() !== ''));
     if (H) { cls(E && E.hud, 'nh-broke', false); // (an ability's own arm, weapons.js W.standIn: it, and where the rest of the weapons stand what else it does)
       UI.put(e.wName, `<b class="nh-nm">${H.name()}</b>`); if (E) UI.put(E.sil, H.art ? H.art() : `<i class="nh-si ic">${N.icon(H.icon(), 'b')}</i>`);
       UI.put(e.wSlots, H.slots || ''); return;

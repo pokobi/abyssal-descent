@@ -209,6 +209,7 @@
     ult_bladestorm: [['x_wide', '大旋風', '⭕', 'uncommon', { x_wide: 1 }, '刃の回転半径+1.5m。'], ['oh_burn', '炎の刃', '🔥', 'uncommon', { oh_burn: 1 }], ['oh_frost', '氷の刃', '❄️', 'uncommon', { oh_frost: 1 }]],
     ult_execution: [['x_thresh', '裁きの線', '⚖️', 'epic', { x_thresh: 1 }, '即死させるHPの基準+10%。'], ['x_dmg', '重罰', '💥', 'rare', { x_dmg: 1 }, '最大HP割合ダメージ+10%（ボス・強敵+2.4%）。'], ['x_refund', '断罪の連鎖', '🔁', 'epic', { x_refund: 1 }, '倒した敵1体につき、アルティメットのクールタイム-3秒。']],
     ult_train: [['oh_burn', '焼夷榴弾', '🔥', 'uncommon', { oh_burn: 1 }], ['oh_stun', '地響き', '💫', 'rare', { oh_stun: 1 }], ['oh_mark', '鎧通し', '🎯', 'epic', { oh_mark: 1 }]],
+    ult_satchel: [['x_twin', '予備のかばん', '🎒', 'epic', { x_twin: 1 }, '2つ目の爆薬を隣に投げる。ダメージは60%。'], ['x_pull', '誘引', '🌀', 'rare', { x_pull: 1 }, '爆発の1秒前から範囲内の敵を引き寄せる。ボスと強敵には無効。'], ['x_fire', '残り火', '🔥', 'rare', { x_fire: 1 }, '爆発した場所の半径6mが5秒間燃える。'], ['x_early', '手動起爆', '⏱️', 'uncommon', { x_early: 1 }, '設置後にもう一度押すとその場で起爆する。']],
     ult_bandolier: [['x_more', '満載の弾帯', '💣', 'epic', { x_more: 1 }, '投げる数+4個。'], ['x_short', '短い導火線', '⏱️', 'rare', { x_short: 1 }, '導火線-0.4秒。爆発の間隔-50%。']],
   };
   // more uniques (2026-12): one line a skill, the same form with the most it stacks to as a 7th item (1 when left out)

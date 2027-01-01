@@ -1268,8 +1268,6 @@
     const p = Object.assign({ grav: 0, life: 6, radius: 0.15, pierce: 0, hit: new Set(), t: 0 }, o);
     p.pos = o.pos.clone(); p.vel = o.vel.clone();
     if (p.grav && (p.owner === 'player' || p.owner === 'remote')) p.grav *= G.gravK(); // (what players throw and shoot; what the foes throw is thrown to land where it is told to)
-    // 誘導弾 (擲弾兵): a throwable or a launcher's round (not the little ones a blast scatters) turns a little towards a foe near it
-    if (p.owner === 'player' && !p.curve && p.info && !p.info.isCluster && !p.info.small && (p.info.grenade || (p.weapon && p.weapon.def && p.weapon.def.arch === 'gl')) && G.Classes) p.curve = G.Classes.throwCurve();
     if (C.curSk && p.owner === 'player') {
       p.info = Object.assign({}, p.info || {}); if (!p.info.sk) p.info.sk = C.curSk;
       for (const k of ['onDetonate', 'onHitEnemy', 'onEnd']) if (p[k]) p[k] = G.abilities.withSk(p.info.sk, p[k]);
@@ -1415,7 +1413,66 @@
     if (!p.rest && (p.nearE !== best || bd < p.nearD - 1e-4)) { p.nearE = best; p.nearD = bd; return false; }
     return G.world.los(p.pos, best.centerPos());
   }
-  // one step of dt for a round: true when it is gone (blown, spent, stuck as a mine)
+  // ---- 感圧信管 (擲弾兵, classes.js CL.glLay): a launcher's round that struck nobody, lying where it came to rest (p.lay: its number). It goes
+  // off as a foe's body comes within r m of it in plain sight, arm seconds after it is laid, just as it would have (detonate). One over max
+  // sets off the oldest where it lies. Gone with the area; never in a save ----
+  C.LAID = { max: 6, r: 2.5, arm: 0.3 };
+  C.laid = [];
+  const LEDS = []; let ledM = null;
+  // the small red light on one laid: bright for a moment about once a second, a dim point between. led(pos) -> { set(k), free() }
+  C.laidLed = function (pos) {
+    if (!ledM) ledM = { g: new THREE.SphereGeometry(0.035, 8, 6), m: new THREE.MeshBasicMaterial({ color: 0xff3018, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }) };
+    const m = LEDS.pop() || new THREE.Mesh(ledM.g, ledM.m); m.position.set(pos.x, pos.y + 0.13, pos.z); m.visible = true; G.scene.add(m);
+    return { set(k) { m.scale.setScalar(0.55 + 1.1 * k); if (k > 0.98) G.fx.add.spawn(m.position.x, m.position.y, m.position.z, 0, 0, 0, 0.16, 0.34, 0.1, 1.3, 0.22, 0.1, 0.9, 0, 0); }, free() { if (m.parent) { G.scene.remove(m); LEDS.push(m); } } };
+  };
+  // (its light at t seconds after it was laid: 1 as it flashes)
+  C.laidBlink = (t, dt) => { const a = t % 0.9; return a < Math.max(dt, 1e-3) ? 1 : a < 0.12 ? 0.9 : 0; };
+  const offLaid = (q) => { q.led.free(); if (q.p.mesh) releaseMesh(q.p.mesh); };
+  function layDown(p) {
+    const j = C.projectiles.indexOf(p); if (j >= 0) C.projectiles.splice(j, 1);
+    if (p.vis) visEnd(p);
+    p.vel.set(0, 0, 0); p.rest = true; p.mesh.position.copy(p.pos);
+    C.laid.push({ p, t: 0, chk: 0.3, wall: !!p.stuck, led: C.laidLed(p.pos) });
+    G.sfx.fuseTick(p.pos);
+    while (C.laid.length > C.LAID.max) goOff(C.laid.reduce((a, b) => (b.p.lay < a.p.lay ? b : a)));
+    return true;
+  }
+  function goOff(q) {
+    const i = C.laid.indexOf(q); if (i < 0) return; C.laid.splice(i, 1);
+    offLaid(q); G.sfx.fuseTick(q.p.pos); detonate(q.p); if (q.p.onEnd) endOf(q.p);
+  }
+  const _lp = V();
+  function updateLaid(dt) {
+    for (let i = C.laid.length - 1; i >= 0; i--) {
+      const q = itNow = C.laid[i]; if (!q) continue;
+      const p = q.p; q.t += dt; q.led.set(C.laidBlink(q.t, dt));
+      // (what it lay on is gone: it falls, and is laid anew)
+      if (!q.wall && (q.chk -= dt) <= 0) {
+        q.chk = 0.3;
+        if (G.world.floorBelow(p.pos.x, p.pos.y + 0.2, p.pos.z) < p.pos.y - 0.5) { C.laid.splice(i, 1); q.led.free(); p.rest = false; p.grav = 18; p.life = 6; p.vel.set(0, -0.5, 0); C.projectiles.push(p); continue; }
+      }
+      if (q.t < C.LAID.arm) continue;
+      for (const e of G.enemies.inRadius(p.pos, C.LAID.r + 3)) {
+        if (!e.alive || e.dying || e.ally || e.untargetable || e.centerPos().distanceTo(p.pos) - (e.radius || 0.5) > C.LAID.r) continue;
+        if (!G.world.los(_lp.set(p.pos.x, p.pos.y + 0.25, p.pos.z), e.centerPos())) continue;
+        goOff(q); break;
+      }
+    }
+  }
+  // (another player's: its look and its light where it lies, coop/fxsync.js)
+  C.laidPic = function (look, s, pos) {
+    const m = projMesh(typeof look === 'string' && /^(gl_\w+|grenade)$/.test(look) ? look : 'grenade'), led = C.laidLed(pos); let t = 0;
+    m.scale.setScalar(s > 0 && s < 3 ? s : 1); m.position.copy(pos);
+    return { tick(dt) { t += dt; led.set(C.laidBlink(t, dt)); }, free() { led.free(); releaseMesh(m); } };
+  };
+  C.clearLaid = function () { for (const q of C.laid) offLaid(q); C.laid.length = 0; };
+  // (one to be laid whose flight runs out: on a floor close under it, laid there; in the air - one after a foe, which does not fall -, it
+  // falls from there, once)
+  function layLate(p) {
+    if (G.world.floorBelow(p.pos.x, p.pos.y + 0.2, p.pos.z) > p.pos.y - 0.6) p.rest = true;
+    else if (!p.fell) { p.fell = true; p.seek = 0; p.homing = 0; p.grav = 18; p.life = 5; }
+  }
+  // one step of dt for a round: true when it is gone (blown, spent, laid, stuck as a mine)
   function stepProjectile(p, sdt) {
       p.t += sdt; p.life -= sdt;
       if (p.vis && p.stuck) visEnd(p);
@@ -1427,6 +1484,7 @@
         else if (p.life <= 0) return remove(p);
         return false;
       }
+      if (p.lay && p.owner === 'player') { if (p.life <= 0 && !p.rest) layLate(p); if (p.rest) return layDown(p); }
       if (p.prox && proxFuse(p)) { G.sfx.fuseTick(p.pos); detonate(p); return remove(p); }
       if (p.seek) seekTurn(p, sdt);
       // homing
@@ -1439,16 +1497,6 @@
           p.vel.lerp(desired, sdt === H144 ? Math.min(1, p.homing * sdt) : 1 - Math.pow(Math.max(0, 1 - p.homing * H144), sdt / H144)); // (as far round a frame of a 144 Hz screen turned it, at any rate)
         }
       }
-      // 誘導弾: the flight's heading turned (by at most p.curve radians a second, never up or down) towards a foe within 7 m that lies ahead
-      if (p.curve) {
-        if ((p.curveN = (p.curveN || 0) - sdt) <= 0) { p.curveN = 0.1; const e = G.enemies.nearest(p.pos, 7); p.curveT = e && !e.ally ? e : null; }
-        const e = p.curveT && p.curveT.alive ? p.curveT : null, hs = Math.hypot(p.vel.x, p.vel.z);
-        if (e && hs > 0.5) {
-          const c = e.centerRef || e.pos, a = Math.atan2(p.vel.x, p.vel.z);
-          let df = Math.atan2(c.x - p.pos.x, c.z - p.pos.z) - a; df = Math.atan2(Math.sin(df), Math.cos(df));
-          if (Math.abs(df) < Math.PI / 2) { const b = a + U.clamp(df, -p.curve * sdt, p.curve * sdt); p.vel.x = Math.sin(b) * hs; p.vel.z = Math.cos(b) * hs; }
-        }
-      }
       p.vel.y -= p.grav * sdt;
       const arc = p.grav && sdt !== H144; // (no lift to add on a 1/144 s frame: the old sums, to the last bit)
       if (arc) { tmpS.copy(p.vel).multiplyScalar(sdt); tmpS.y += p.grav * sdt * (sdt - H144) / 2; }
@@ -1457,7 +1505,7 @@
         p.mesh.position.copy(p.pos);
         if (p.vis) visStep(p);
         let fin = false;
-        if (p.fuse !== undefined) { p.fuse -= sdt; if (p.fuse <= 0) { detonate(p); fin = true; } }
+        if (p.fuse !== undefined && !p.lay) { p.fuse -= sdt; if (p.fuse <= 0) { detonate(p); fin = true; } }
         if (!fin && p.life <= 0) { if (p.explode) detonate(p); fin = true; }
         if (fin) return remove(p);
         return false;
@@ -1502,7 +1550,7 @@
           p.pos.addScaledVector(n, 0.05);
           if (Math.abs(vn) > 2) G.sfx.bounce(p.pos, Math.abs(vn));
           if (p.vel.length() < 1.2 && n.y > 0.5) { p.vel.set(0, 0, 0); p.grav = 0; p.rest = true; }
-        } else if (p.sticky) { p.stuck = true; p.pos.addScaledVector(wh.normal, 0.05); G.sfx.bounce(p.pos, 3); return false; }
+        } else if (p.sticky) { p.stuck = true; p.pos.addScaledVector(wh.normal, 0.05); G.sfx.bounce(p.pos, 3); return p.lay && p.owner === 'player' ? layDown(p) : false; }
         else if (p.mine) { if (p.vis) visEnd(p); p.mesh.rotation.set(0, Math.atan2(p.vel.x, p.vel.z), 0); p.vel.set(0, 0, 0); p.grav = 0; p.armed = 0.6; p.pos.y += 0.05; p.mesh.position.copy(p.pos); C.mines.push({ pos: p.pos.clone(), mesh: p.mesh, dmg: p.dmg, r: p.explode || 4, armed: 0.6, info: p.info }); const j = C.projectiles.indexOf(p); if (j >= 0) C.projectiles.splice(j, 1); return true; }
         else {
           if (p.explode) detonate(p);
@@ -1524,7 +1572,7 @@
         // ward / orbs / player-side interceptors
         if (p.owner === 'enemy' && interceptors(p)) done = true;
       }
-      if (!done && p.fuse !== undefined && !p.stuck) { p.fuse -= sdt; if (p.fuse <= 0) { detonate(p); done = true; } }
+      if (!done && p.fuse !== undefined && !p.stuck && !p.lay) { p.fuse -= sdt; if (p.fuse <= 0) { detonate(p); done = true; } }
       if (!done && p.life <= 0) { if (p.explode) detonate(p); done = true; }
       if (p.pos.y < G.world.killY - 10) done = true;
       if (done) return remove(p);
@@ -1933,7 +1981,7 @@
   // (each by itself: what throws keeps none of the others from going on, util.js G.fault; itNow: the thing of the list in hand)
   const offMesh = (o) => { if (o.mesh) G.scene.remove(o.mesh); };
   const LISTS = [['弾', updateProjectiles, () => C.projectiles, (p) => { if (p.mesh) releaseMesh(p.mesh); }], ['地面の効果', updateZones, () => C.zones, (z) => G.vfx.zoneEnd(z)], ['落とし物', updatePickups, () => C.pickups, offMesh],
-    ['地雷', updateMines, () => C.mines, offMesh], ['設置物', updateAllies, () => C.allies, (a) => a.remove()], ['光輪', updateAuras], ['防御', updateDefence], ['爆風', updateSlams]];
+    ['地雷', updateMines, () => C.mines, offMesh], ['感圧信管', updateLaid, () => C.laid, offLaid], ['設置物', updateAllies, () => C.allies, (a) => a.remove()], ['光輪', updateAuras], ['防御', updateDefence], ['爆風', updateSlams]];
   C.update = function (dt) {
     if (G.Elem) try { G.Elem.update(dt); } catch (e) { G.fault('属性', e); }
     for (const [k, f, list, off] of LISTS) { itNow = null; try { f(dt); } catch (e) { if (list) G.faultOf(k, e, list(), itNow, off); else G.fault(k, e); } }
@@ -1982,6 +2030,7 @@
     C.slams.length = 0;
     for (const p of C.projectiles) releaseMesh(p.mesh);
     C.projectiles.length = 0;
+    C.clearLaid();
     C.zones.length = 0;
     for (const p of C.pickups) G.scene.remove(p.m);
     C.pickups.length = 0;

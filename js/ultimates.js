@@ -32,7 +32,9 @@
     ['ult_barrage', '支援砲撃', '🎆', 'epic', 5600, 115, '発煙筒を投げた地点（半径8m）に2秒後から6秒間、敵を狙って砲弾が降る。ボス以外の敵は当たると1秒間移動速度-40%。', { r: 8, dur: 6, dmg: 260, br: 4 }],
     ['ult_breach', '強行突破', '🦏', 'epic', 5600, 115, '5秒間視点の方へ突進してぶつかった敵をノックバックする。突進中は被ダメージ-48%。射撃か時間切れで前へ跳んで地面を叩き、周囲7mに衝撃波を放つ。', { dur: 5, r: 7, dmg: 700, hit: 180 }],
     ['ult_mark', '標的指定', '💯', 'epic', 5900, 120, '見えている敵を照準に近い順に8体まで指定する。8秒間、指定した敵は壁越しに見えてどこに当てても会心。', { n: 8, dur: 8 }],
-    // (擲弾兵's first ultimate since 2026-11-29: its own block at the end of this file)
+    // (擲弾兵's first ultimate: js/satchel.js. fuse: from the moment it lies there)
+    ['ult_satchel', 'サッチェルチャージ', '🎒', 'epic', 5600, 120, '大きな爆薬を投げて設置する。3秒後に爆発して半径12mへ2600ダメージ。', { r: 12, dmg: 2600, fuse: 3 }],
+    // (the one before it, still to be had at 功績: its own block at the end of this file)
     ['ult_bandolier', '絨毯爆撃', '💣', 'epic', 5600, 120, '前方へ扇状にグレネードを8個投げ撒く。所持している投擲物の種類が混ざる。所持数は減らない。', { n: 8 }],
     // (skillnew_a.js: len the line the shells walk along, one every len / n of it)
     ['ult_train', '列車砲', '🚂', 'legendary', 6500, 130, '始点から36mの線に沿って巨大な砲弾を6発落とす。1発ごとに半径6mへ480ダメージ。', { len: 36, r: 6, n: 6, dmg: 480 }],
@@ -1377,7 +1379,7 @@
 })();
 
 // ================================================================ 絨毯爆撃
-// 擲弾兵's first ultimate. castUlt hands it here (A.ult3, wrapped): n grenades drawn from the bandolier and thrown out in a fan of
+// 擲弾兵's, had at 功績. castUlt hands it here (A.ult3, wrapped): n grenades drawn from the bandolier and thrown out in a fan of
 // BD.fan degrees ahead. Their kinds: the ones you carry, taken in turn from the one picked (none carried: 手榴弾; 重力子 and
 // ダイナマイト at most BD.cap each, the rest of their turns given to the next kind); what you carry is not spent. Each is the one thrown by
 // hand (abilities.js releaseGrenade: its damage, blast, fuse kind, stickiness), its damage raised by the ultimate's level and 威力強化

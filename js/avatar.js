@@ -3521,6 +3521,7 @@
     if (mend && !pray) AV.mendArms(J, t, k);
     if (G.EngRobot && G.EngRobot.pose(J, P, dt)) { guardArc(P, 0, 0); return; } // (作業用ロボット: sat in it)
     if (!duel && !P.pileState && G.PriestFx && G.PriestFx.pose(J, P, dt)) { guardArc(P, 0, 0); return; }
+    if (!duel && !P.pileState && G.Satchel) G.Satchel.ownPose(J, P, dt); // (サッチェルチャージ: satchel.js)
     if (!duel && !P.pileState && G.ParaFx) G.ParaFx.pose(J, P, dt); // (ジェットパック: parafx.js)
     if (!duel && !P.pileState && G.EngFx) G.EngFx.pose(J, P, dt); // (技師: a machine set down, made better - engfx.js)
     // the guard over it all (not in a duel, which has its own, nor in the pile driver)

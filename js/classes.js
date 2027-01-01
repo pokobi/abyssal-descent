@@ -24,9 +24,9 @@
     { id: 'mage', name: '術士', icon: '🔮', col: '#b07aff', gun: 't_rivet', atts: { core: 'c_water' }, melee: 'm_basic', skill: 'fireball', ult: 'ult_tsunami', grapple: 20, hp: 80, stars: ['elm', 'skill', 'cdr', 'eldmg'],
       mods: { elIcd: 0.4 }, plus: '反応のダメージ+20%・銃の属性付与の間隔-40%', minus: '基礎HPが低い', favName: '属性コア・属性のスキル、属性・状態異常・スキル強化の加護',
       fav: (o) => (o.kind === 'attachment' && o.slot === 'core') || (o.kind === 'skill' && G.Elem && !!G.Elem.skEl(o.id)), look: '紫のフード付きローブ。フードの奥で目が光り、周りに属性の光球が浮く', role: '属性反応で崩す' },
-    // 擲弾兵: the grenade launcher and the fragmentation grenades that never run out (CL.infFrag); low base health
-    { id: 'grenadier', name: '擲弾兵', icon: '💣', col: '#d9d05a', gun: 'q_thumper', melee: 'm_basic', skill: 'magnet', ult: 'ult_bandolier', grapple: 18, hp: 80, stars: ['blast', 'dmg', 'hp', 'cdr'],
-      mods: { explosionRadius: 0.25 }, plus: '手榴弾が減らない・爆発の半径+25%・自分の爆発で傷つかない', minus: '基礎HPが低い', favName: 'グレネードランチャー・ロケットランチャー、投擲物、投擲・爆発の加護',
+    // 擲弾兵: the grenade launcher and the fragmentation grenades that never run out (CL.infFrag)
+    { id: 'grenadier', name: '擲弾兵', icon: '💣', col: '#d9d05a', gun: 'q_thumper', melee: 'm_basic', skill: 'magnet', ult: 'ult_satchel', grapple: 18, hp: 100, stars: ['blast', 'dmg', 'hp', 'cdr'],
+      mods: { explosionRadius: 0.25 }, plus: '手榴弾が減らない・爆発の半径+25%・自分の爆発で傷つかない', minus: 'なし', favName: 'グレネードランチャー・ロケットランチャー、投擲物、投擲・爆発の加護',
       fav: (o) => (o.kind === 'weapon' && (o.arch === 'gl' || o.arch === 'rocket' || o.arch === 'carbine' || o.trait === 'explosiveRounds' || o.trait === 'cluster')) || (o.kind === 'item' && o.cat === 'grenade'),
       look: '肩から斜めに掛けた弾帯、厚手の防爆の上着、煤けた顔、腰に並べたグレネード', role: '爆発で群れを崩す' },
     // 神官: 信仰 instead of a cooldown for its own skill's four rites (js/priest.js), shield and mace; one draught of the flask
@@ -83,7 +83,7 @@
       [PK('heavy_2a', '防弾盾', '🔰', 'ADS中、正面からの攻撃を防ぐ盾を構える。耐久は最大HPの60%。構えていない間に回復する。壊れると20秒で復活。'), PK('heavy_2b', '不屈', '💢', 'HPが0になる攻撃を受けてもHP1で耐えて2秒間無敵になる（90秒に1回）。')]],
     mage: [[PK('mage_1a', '連鎖反応', '🌊', '反応のダメージ・凍結の時間が+20%から+35%になる。'), PK('mage_1b', '詠唱短縮', '📜', '属性を持つスキル・アルティメットのクールタイム-20%。')],
       [PK('mage_2a', '臨界', '🔥', '反応を起こすたびに8秒間与ダメージ+4%（最大+40%）。'), PK('mage_2b', '魔法障壁', '🔷', '反応を起こすたびにオーバーシールド+8（最大80）。')]],
-    grenadier: [[PK('grenadier_1a', '誘導弾', '🦾', '投擲物とグレネードランチャーの弾が近くの敵へ少し曲がる。'), PK('grenadier_1b', '着発信管', '💥', 'グレネードランチャーの弾が着弾で爆発する。')],
+    grenadier: [[PK('grenadier_1a', '感圧信管', '📍', 'グレネードランチャーの弾が敵に当たらなければ床に残り、敵が近づくと爆発する。最大6個。'), PK('grenadier_1b', '着発信管', '💥', 'グレネードランチャーの弾が着弾で爆発する。')],
       [PK('grenadier_2a', 'クラスター弾', '🎆', '投擲物・グレネードランチャーの弾・アルティメットで投げた投擲物が爆発すると、同じ種類の子爆弾を3個撒く（ダメージ35%・半径55%）。'), PK('grenadier_2b', '爆風', '🧱', '爆発が敵に与えるノックバック+100%。壁に当たった敵は1秒スタン・追加で50%のダメージ。ボスと強敵には無効。')]],
     priest: [[PK('priest_1a', '慈悲', '💗', '治癒の回復量が最大HPの10%から15%になる。'), PK('priest_1b', '広域ブレイク', '🔥', 'アーマーブレイクの半径が6mから9m、被ダメージが+20%から+35%になる。')],
       [PK('priest_2a', '深い信仰', '🙏', '信仰の最大が100から150になる。'), PK('priest_2b', '守護', '🛡️', '治癒した全員が8秒間、最大HPの15%のオーバーシールドを得る。')]],
@@ -316,9 +316,9 @@
   // on to the fuse; one that meets nothing still bursts when the fuse runs out (weapons.js fireProjectile). The little ones scattered
   // from them (クラスター弾, パンデモニウム) still bounce. Your own grenades throwing you about is for everyone: combat.js C.selfKnock
   CL.glImpact = () => CL.has('grenadier_1b');
-  // 誘導弾: your throwables and the grenade launcher's rounds turn a little (radians a second, sideways only) towards a foe near them
-  // (combat.js C.spawnProjectile / stepProjectile; a friend's picture of it turns the same way: coop/fxsync.js)
-  CL.throwCurve = () => (CL.has('grenadier_1a') ? 1.6 : 0);
+  // 感圧信管: the grenade launcher's rounds that strike nobody lie where they come to rest, and go off as a foe comes near (weapons.js
+  // fireProjectile; combat.js C.LAID, the rounds laid). The little ones scattered from them burst on their fuses as ever
+  CL.glLay = () => CL.has('grenadier_1a');
   // 防弾盾: while aiming down the sights a shield takes what comes from the front (60% of max HP); it refills from 2 s after it was last
   // raised, all of it in 15 s; broken, it is back whole 20 s later. Down at once when a reload begins (the sights take a moment more)
   CL.shMax = () => G.player.stats.maxHp * 0.6;

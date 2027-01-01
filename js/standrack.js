@@ -1,15 +1,15 @@
 'use strict';
 // What an ability fires in place of the weapon carried, told where that weapon is told (weapons.js W.standIns), and what is left of it under
 // the sights.
-//   the things held only as long as they are aimed (skillcast.js) and let go: レールガン, 誘導ミサイル, 迫撃砲, 投網, 支援砲撃's flare
+//   the things held only as long as they are aimed (skillcast.js) and let go: レールガン, 誘導ミサイル, 迫撃砲, 投網, サッチェルチャージ, 支援砲撃's flare
 //   the rack: one small mark for each round left and a thin line for the time, for whoever gives one (an entry's rack: () => ({ n, max, t, T }),
 //   n null: the time alone). 爆撃 (js/para.js) and 作業用ロボット (js/engrobot.js) have their own, larger
 (function () {
   const W = G.weapons, A = G.abilities, SC = G.SkillCast, U = G.U;
   // ---------------- in the hands while it is aimed, until its motion is over ----------------
   // (what it has to let go; gone as it goes off)
-  const HELD = { sk_rail: () => 1, sk_net: () => 1, sk_mortar: (s) => 3 - (s && s.pts ? s.pts.length : 0), sk_missile: (s, sk) => (G.Para && sk ? G.Para.missiles(sk).n : 6) };
-  const MOVES = { sk_rail: 'sk_rail', sk_rail_go: 'sk_rail', sk_net: 'sk_net', sk_net_go: 'sk_net', sk_mortar: 'sk_mortar', sk_missile: 'sk_missile' };
+  const HELD = { sk_rail: () => 1, sk_net: () => 1, sk_mortar: (s) => 3 - (s && s.pts ? s.pts.length : 0), ult_satchel: () => 1, sk_missile: (s, sk) => (G.Para && sk ? G.Para.missiles(sk).n : 6) };
+  const MOVES = { sk_rail: 'sk_rail', sk_rail_go: 'sk_rail', sk_net: 'sk_net', sk_net_go: 'sk_net', sk_mortar: 'sk_mortar', sk_missile: 'sk_missile', ult_satchel: 'ult_satchel' };
   const at = { f: -1, id: null, s: null };
   function now() {
     const f = G.game.frameN | 0; if (at.f === f) return at; at.f = f; at.id = at.s = null;

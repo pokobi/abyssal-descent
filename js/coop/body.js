@@ -304,7 +304,7 @@
     holdModel(B, rp); if (B.hold && !rp.mm) { const M = GUN.get(B.hold); if (M && M.tips) G.Carbine.show(M, 2 - (rp.em || 0)); } // (the rocket carbine run dry: none in its mouth)
     // (石壁 in the hands: the gun put away while they are out, wallArms)
     // (down, or both hands on one down: the gun out of the hands too)
-    if (B.hold) B.hold.visible = !(rp.dead || (G.PriestFx && G.PriestFx.kneeling(rp)) || (rp.rvg && !rp.dead) || rp.mb || rp.wa === 1 || (B.waT !== undefined && B.waT < WS_T));
+    if (B.hold) B.hold.visible = !(rp.dead || (G.PriestFx && G.PriestFx.kneeling(rp)) || (rp.rvg && !rp.dead) || rp.mb || rp.ch === 7 || rp.ub === 2 || rp.wa === 1 || (B.waT !== undefined && B.waT < WS_T));
     if (B.shieldG) B.shieldG.visible = !!(B.hold && B.hold.visible);
     shades(B, rp, dt);
     frozenLook(B, rp, !!(rp.ps & 64) && !rp.dead);
@@ -401,6 +401,8 @@
     }
     swapArm(B, dt, J, R, L); workArm(B, rp, dt, J, R, L);
     castArms(B, rp, dt, J, R, L); bandolierArms(B, rp, dt, J, R, L);
+    // (サッチェルチャージ: satchel.js)
+    if (rp.ub === 2) B.saT = B.saOn ? B.saT + Math.max(0, dt) : 0; B.saOn = rp.ub === 2; if (G.Satchel && G.Satchel.pose(J, rp, dt, rp.ch === 7, B.saOn ? B.saT : -1)) up = false;
     rot(J.head, rp.sp ? -0.2 : -pitch * 0.5, 0, 0, k);
     if (PX && PX.acting(rp)) { PX.pose(J, rp, dt); up = false; }   // (神官's rites)
     if (G.EngFx && G.EngFx.acting(rp)) { G.EngFx.pose(J, rp, dt); up = false; }   // (技師: a machine set down, made better)
@@ -764,7 +766,7 @@
   // put out ahead over the ground; or both fists before the chest. Laid over what the arms were doing, eased in and out
   function castArms(B, rp, dt, J, R, L) {
     // (dt can be below 0 on a frame, the clocks apart: easing out by it would ease in, with no hold to show yet - the arm lost for good)
-    const c = rp.ch | 0, d = Math.max(0, dt); if (c) B.chN = c;
+    const c = rp.ch === 7 ? 0 : rp.ch | 0, d = Math.max(0, dt); if (c) B.chN = c;
     B.chK = Math.max(0, Math.min(1, (B.chK || 0) + (c ? d : -d) / 0.16)); if (!B.chK || !B.chN) return;
     const n = B.chN === 6 ? 3.5 : B.chN, kk = B.chK * B.chK * (3 - 2 * B.chK), tr = n === 3 || n === 3.5 ? Math.sin(performance.now() * 0.05) * (n > 3 ? 0.036 : 0.02) : 0;
     if (n === 5) { rot(R.sh, -1.35, 0, -0.95, kk); rot(R.el, -1.2, 0, 0, kk); rot(L.sh, -1.27, 0, 0.95, kk); rot(L.el, -1.2, 0, 0, kk); rot(J.chest, 0.08, 0, 0, kk); return; }
@@ -774,7 +776,7 @@
   }
   function bandolierArms(B, rp, dt, J, R, L) {
     // (held crossed first: the draw is done, it goes on from there)
-    if (rp.ub && !B.ubOn) { B.ubOn = 1; B.ubT = B.chK > 0 && B.chN === 5 ? 0.62 : 0; } else if (!rp.ub && B.ubT >= 1.5) B.ubOn = 0;
+    if (rp.ub === 1 && !B.ubOn) { B.ubOn = 1; B.ubT = B.chK > 0 && B.chN === 5 ? 0.62 : 0; } else if (rp.ub !== 1 && B.ubT >= 1.5) B.ubOn = 0;
     if (B.ubT === undefined || B.ubT >= 1.5) return;
     B.ubT += dt;
     const t = Math.min(1.5, B.ubT); let i = 0; while (i < UB.length - 2 && t > UB[i + 1][0]) i++;

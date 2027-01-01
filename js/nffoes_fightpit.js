@@ -35,7 +35,7 @@
   };
   add({ id: 'ff_netman', plan: 'villager', look: 'fpnet', fp: 'net', name: '網の剣闘士', icon: '🥅', hp: 150, dmg: 17, speed: 4.7, size: 1, attack: 'thrust', range: 11, cd: 2.6, ai: 'melee', h: 1.9, undead: true, sound: 'groan', pitch: 0.72, unlockK: 0, rarity: 'common', eye: '#ffb050',
     desc: '死んでも闘技場に立ち続ける剣闘士。頭上で回した網を投げ、絡んだ相手の足を鈍らせる。間合いに入ると三叉の槍で突き、薙ぎ払う。' });
-  add({ id: 'ff_lion', plan: 'hound', look: 'fplion', fp: 'lion', name: '獅子', icon: '🦁', hp: 165, dmg: 18, speed: 7.4, size: 1, attack: 'pounce', range: 10, cd: 2.4, ai: 'flank', h: 1.3, sound: 'fplion', pitch: 1, unlockK: 1, rarity: 'uncommon', eye: '#e8902c',
+  add({ id: 'ff_lion', plan: 'hound', look: 'fplion', fp: 'lion', name: '人喰い獅子', icon: '🦁', hp: 165, dmg: 18, speed: 7.4, size: 1, attack: 'pounce', range: 10, cd: 2.4, ai: 'flank', h: 1.3, sound: 'fplion', pitch: 1, unlockK: 1, rarity: 'uncommon', eye: '#e8902c',
     desc: '闘技場で飼われていた獅子。獲物の周りをゆっくり歩き、低く伏せてから一気に跳びかかる。近くでは左右の前足で続けて引き裂く。' });
   G.ENEMY_BY_ID = Object.fromEntries(G.ENEMIES.map((e) => [e.id, e]));
 

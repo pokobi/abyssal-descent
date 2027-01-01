@@ -25,7 +25,7 @@
   const add = (o) => { const d = Object.assign({}, base, o); d.minArea = d.unlockK * 5 + 1; d.desc += '\n【バックルーム限定】'; G.ENEMIES.push(d); return d; };
   add({ id: 'ff_lost', plan: 'villager', look: 'lost', br: 'lost', name: '迷い人', icon: '🚪', hp: 130, dmg: 15, speed: 4.6, size: 1, attack: 'clutch', range: 7.5, cd: 2.4, ai: 'melee', h: 1.8, undead: true, sound: 'groan', pitch: 0.95, unlockK: 0, rarity: 'common',
     desc: '出口を探し続けた会社員。よろけて歩き、目が合うと急に走り出す。両手で掴みかかり、額から倒れ込んでくる。' });
-  add({ id: 'ff_wiring', plan: 'rover', look: 'wiring', br: 'wiring', name: '切れた配線', icon: '🔌', hp: 110, dmg: 12, speed: 4.4, size: 1, attack: 'floorarc', range: 16, cd: 3.2, ai: 'ranged', h: 1.0, el: 'volt', elRes: { volt: 0.6 }, elem: 'shock', elecProof: true, sound: 'wiring', pitch: 1, unlockK: 1, rarity: 'uncommon',
+  add({ id: 'ff_wiring', plan: 'rover', look: 'wiring', br: 'wiring', name: '這い回る配線', icon: '🔌', hp: 110, dmg: 12, speed: 4.4, size: 1, attack: 'floorarc', range: 16, cd: 3.2, ai: 'ranged', h: 1.0, el: 'volt', elRes: { volt: 0.6 }, elem: 'shock', elecProof: true, sound: 'wiring', pitch: 1, unlockK: 1, rarity: 'uncommon',
     desc: '天井裏から垂れ落ちた電線の束。蛍光管を脚にして歩く。管が明るくなると床に電気を走らせ、近づくと電線で足元を払う。' });
   G.ENEMY_BY_ID = Object.fromEntries(G.ENEMIES.map((e) => [e.id, e]));
 

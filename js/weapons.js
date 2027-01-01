@@ -2213,6 +2213,8 @@
     // (or sticking) on to its fuse; one that meets nothing still bursts when the fuse runs out (classes.js CL.glImpact). The picture of
     // it on a friend's screen goes the same way: bounce and sticky are sent with it (coop/fxsync.js)
     if (w.def.arch === 'gl' && base.explode && G.Classes && G.Classes.glImpact && G.Classes.glImpact()) { base.bounce = false; base.sticky = false; }
+    // 感圧信管 (擲弾兵): the round that strikes nobody is laid where it comes to rest (combat.js C.LAID), told by its number
+    if (w.def.arch === 'gl' && base.explode && base.fuse !== undefined && G.Classes && G.Classes.glLay && G.Classes.glLay()) base.lay = ++W.layN;
     // 追尾: after the foe nearest the crosshair - within 15 degrees of it, in plain sight - turning by up to half a turn a second, at its own
     // speed and without falling (combat.js seekTurn). None there: it flies as any other. (One that has bounced goes straight at its foe)
     if (w.def.trait === 'homing' && !rc) { const e = G.combat.seekFoe(o, dir, 15, 90); if (e) { base.seek = Math.PI; base.target = e; base.grav = 0; } }
@@ -2276,6 +2278,7 @@
   // rounds do (bounces, bursts on a foe; a sticky one sticks; with 着発信管 it bursts on what it meets first). Going off, it does what the throwable does (abilities.js grenadeEffect),
   // its lasting fire or gas as strong against the launcher's damage as a thrown one's is against its own. 霜嵐 puts its cold on
   // whatever it fires; パンデモニウム scatters its 4 little blasts whatever it fires
+  W.layN = 0;
   W.glLoad = function (w, s, base) {
     const gid = s.glRound, it = G.ITEM_BY_ID[gid]; if (!it) return;
     const gd = it.data, pj = s.proj, d0 = G.combat.scale(base.dmg), plain = base.info, fr = G.ITEM_BY_ID.g_frag.data;

@@ -20,9 +20,9 @@
   // ---------------------------------------------------------------- what they are
   const base = { variant: 'field', vicon: '', flyer: false, hover: false, big: false, elem: null, el: null, elRes: null, shield: 0, revive: false, dodge: false, aura: false, undead: false, frontArmor: 0, split: false, web: false, cloak: false, blink: false, color: null, eye: null, orn: null, special: false, fieldFoe: true, fields: ['library'] };
   const mine = [], add = (o) => { const d = Object.assign({}, base, o); d.minArea = d.unlockK * 5 + 1; d.desc += '\n【沈黙の図書館限定】'; G.ENEMIES.push(d); mine.push(d); return d; };
-  add({ id: 'ff_bookswarm', plan: 'bat', look: 'bookswarm', nl: 'swarm', name: '本の群れ', icon: '📚', hp: 95, dmg: 12, speed: 8.2, size: 1, attack: 'pages', range: 18, cd: 2.8, ai: 'flyer', flyer: true, h: 1.35, sound: 'bookswarm', pitch: 1, unlockK: 1, rarity: 'uncommon', eye: '#d8541c',
+  add({ id: 'ff_bookswarm', plan: 'bat', look: 'bookswarm', nl: 'swarm', name: '飛び回る古書', icon: '📚', hp: 95, dmg: 12, speed: 8.2, size: 1, attack: 'pages', range: 18, cd: 2.8, ai: 'flyer', flyer: true, h: 1.35, sound: 'bookswarm', pitch: 1, unlockK: 1, rarity: 'uncommon', eye: '#d8541c',
     desc: '棚を離れて飛び回る古書の塊。列になって突っ込み、破れたページを飛ばし、頭上から降り注ぐ。真ん中の大きな本が弱点。' });
-  add({ id: 'ff_scribe', plan: 'villager', look: 'scribe', nl: 'scribe', name: '写字生', icon: '📜', hp: 125, dmg: 13, speed: 4.2, size: 1, attack: 'inkthrow', range: 20, cd: 3.0, ai: 'ranged', h: 1.8, undead: true, sound: 'groan', pitch: 1.15, unlockK: 0, rarity: 'common', eye: '#c8b080',
+  add({ id: 'ff_scribe', plan: 'villager', look: 'scribe', nl: 'scribe', name: '死してなお書く写字生', icon: '📜', hp: 125, dmg: 13, speed: 4.2, size: 1, attack: 'inkthrow', range: 20, cd: 3.0, ai: 'ranged', h: 1.8, undead: true, sound: 'groan', pitch: 1.15, unlockK: 0, rarity: 'common', eye: '#c8b080',
     desc: '誰もいなくなった後も写本を続けた修道士。インクを浴びると足が鈍る。近づくと羽根ペンで払い、床に太い筆線を走らせる。' });
   // the variants: as fieldvars.js makes them
   const FV = G.FOE_VARY, VR = G.FieldVars;

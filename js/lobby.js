@@ -797,6 +797,7 @@
     // (the class's stand at the bench marked as the one worn)
     { const so = G.world && G.world.lobbyRefs && G.world.lobbyRefs.stations.armory; if (so && so.userData.setCur) so.userData.setCur(Pl.cls); }
     if (G.abilities.clearUltAuras) G.abilities.clearUltAuras();
+    G.combat.clearLaid();
     for (const s of Pl.skills) if (s) { s.cd = G.abilities.isUlt && G.abilities.isUlt(s) ? Math.min(s.cd || 0, HALL_CD) : 0; if (s.maxCharges) s.charges = s.maxCharges; }
     G.weapons.dirty = true;
   }

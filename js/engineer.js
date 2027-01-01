@@ -530,11 +530,12 @@
   // ---- ジャンプ台 ----
   // (slid onto, it throws you on the way you slide: JUMP.far m/s along, JUMP.low of its height)
   const VJ = (h) => Math.sqrt(2 * 22 * h);
+  // (crouched or not; but not while it is being taken up from where you stand on it: crouched, the key held)
   function pads(dt) {
     const p = P(), t = now();
     for (const m of list) {
       if (m.k !== 'jump' || m.foe) continue;
-      if (!p.dead && p.grounded && (p.sliding || !p.crouching) && !p.rewinding && !p.duelLock && !(m.pT > t && m.pT < t + 1) && Math.hypot(p.pos.x - m.pos.x, p.pos.z - m.pos.z) < EN.JUMP.r && Math.abs(p.pos.y - m.pos.y) < 0.6) {
+      if (!p.dead && p.grounded && (p.sliding || !p.crouching || !G.input.down('interact')) && !p.rewinding && !p.duelLock && !(m.pT > t && m.pT < t + 1) && Math.hypot(p.pos.x - m.pos.x, p.pos.z - m.pos.z) < EN.JUMP.r && Math.abs(p.pos.y - m.pos.y) < 0.6) {
         const sl = Math.hypot(p.vel.x, p.vel.z), far = p.sliding && sl > 1, vy = VJ((m.n.h || 4) * (far ? EN.JUMP.low : 1));
         if (far) { const k = Math.max(sl, EN.JUMP.far) / sl; p.endSlide(); p.vel.x *= k; p.vel.z *= k; p.fovKick = 9; G.sfx.whoosh(0.35, 0.5); }
         m.pT = t + 0.35; p.pos.y += 0.05; p.grounded = false; p.launchY ? p.launchY(vy, dt) : (p.vel.y = vy); p.fallFrom = p.pos.y;
@@ -694,6 +695,46 @@
         if (q.c * sg < r) { e._enB = m; e._enBT = now(); const d = r * sg - q.c; e.pos.x += f.x * d; e.pos.z += f.z * d; const v = (e.vel.x * f.x + e.vel.z * f.z) * sg; if (v < 0) { e.vel.x -= f.x * v * sg; e.vel.z -= f.z * v * sg; } }
       }
     }
+  }
+
+  // ---- your own body and a wall's plates: as high as they stand (BASE) they are a thing like any other - met, stepped onto, jumped over -
+  // and the light over them lets you by. It lies at any angle, so the world's boxes can't stand for it: what the player's own step
+  // (world.js moveBox) and the floor under the feet (groundAt) come to is set right here ----
+  const BASE = (EN.BASE = { h: 0.93, t: 0.06 }), WP = G.World && G.World.prototype;
+  // (the floor each length of it stands on, over the wall's own; taken once, as the lengths themselves are laid: engfx.js)
+  const footOf = (m, a) => {
+    if (!m.feet) { const n = Math.max(1, Math.round(m.len)), s = side(m); m.feet = []; for (let i = 0; i < n; i++) { const x = ((i + 0.5) / n - 0.5) * m.len, f = G.world.floorBelow(m.pos.x + s.x * x, m.pos.y + 0.8, m.pos.z + s.z * x); m.feet.push(f > -50 && Math.abs(f - m.pos.y) < 1.6 ? f - m.pos.y : 0); } }
+    return m.pos.y + m.feet[U.clamp(Math.floor((a / m.len + 0.5) * m.feet.length), 0, m.feet.length - 1)];
+  };
+  const walls = (f) => { for (const m of list) if (m.k === 'wall' && !m.gone && m.world === G.world) f(m); };
+  // how far a point lies from the middle line of it, and which way out
+  const offLine = (m, p) => { const q = local(m, p), a = U.clamp(q.a, -m.len / 2, m.len / 2), e = q.a - a; return { a, e, c: q.c, d: Math.hypot(e, q.c) }; };
+  const _w0 = V(), _w1 = V();
+  function meet(w, m, p, vel, dt, hw, h, st, was, res) {
+    const r = hw + BASE.t, o = offLine(m, p), q = offLine(m, was); if (o.d >= r && !(o.c * q.c < 0 && !o.e && !q.e)) return;
+    const y = footOf(m, o.a), top = y + BASE.h; if (p.y >= top - 1e-4 || p.y + h <= y) return;
+    const free = (x, yy, z) => w.boxFree(x - hw, yy + 0.004, z - hw, x + hw, yy + h, z + hw);
+    // (come down on it, or low enough to step onto)
+    if ((was.y >= top - 0.02 || (st && st.canStep && top - p.y <= (st.stepH === undefined ? 0.5 : st.stepH))) && vel.y <= 0.01 && free(p.x, top, p.z)) { if (vel.y < 0) { res.landed = true; vel.y = 0; } p.y = top; return; }
+    const s = side(m), f = front(m), sg = Math.sign(q.c) || 1; let nx, nz, k;
+    if (!o.e) { nx = f.x * sg; nz = f.z * sg; k = r - o.c * sg; } else { const d = o.d || 1e-6; nx = (s.x * o.e + f.x * o.c) / d; nz = (s.z * o.e + f.z * o.c) / d; k = r - o.d; }
+    // (stood in it since before this step - it was set down there -: eased out, never farther in)
+    const deep = r - q.d; if (deep > 0.02) k = Math.min(k, Math.max(0, k - deep) + 4 * dt);
+    const x = p.x + nx * (k + 0.001), z = p.z + nz * (k + 0.001);
+    if (free(x, p.y, z)) { p.x = x; p.z = z; } else if (deep <= 0.02) { p.x = was.x; p.z = was.z; }
+    const v = vel.x * nx + vel.z * nz; if (v < 0) { vel.x -= nx * v; vel.z -= nz * v; if (v < -1) res.hitWall = true; }
+  }
+  if (WP) {
+    const mb0 = WP.moveBox, ga0 = WP.groundAt;
+    WP.moveBox = function (pos, vel, dt, hw, h, st) {
+      if (!list.length || pos !== P().pos) return mb0.apply(this, arguments);
+      _w0.copy(pos); const r = mb0.apply(this, arguments); _w1.copy(_w0); walls((m) => meet(this, m, pos, vel, dt, hw, h, st, _w1, r)); return r;
+    };
+    WP.groundAt = function (pos, hw, down) {
+      const g = ga0.apply(this, arguments); if (!list.length || pos !== P().pos) return g;
+      let b = g; walls((m) => { const o = offLine(m, pos); if (o.d >= hw + BASE.t - 0.01) return; const t = footOf(m, o.a) + BASE.h; if (t <= pos.y + 0.011 && t >= pos.y - down && t > b) b = t; });
+      if (b > g) this.gTerr = false; return b;
+    };
   }
 
   // ---- whom the foes go for: whichever is nearer, you or a machine near enough to draw them (as the mercenary: enemies.js target) ----

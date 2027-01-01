@@ -26,13 +26,13 @@
     desc: '納骨堂の骨が寄り集まった蜘蛛。壁を蹴って飛びかかる。崩れて床を這い、足元で組み上がる。倒しても数秒後に起き上がる。' });
   add({ id: 'ff_crow', fields: ['battlefield'], plan: 'bat', name: '大ガラス', icon: '🐦‍⬛', hp: 38, dmg: 7, speed: 11, size: 0.8, attack: 'fa_crow', range: 20, cd: 2.6, ai: 'flyer', flyer: true, h: 0.8, sound: 'screech', pitch: 1.1, unlockK: 0, rarity: 'common', pack: true, color: '#1c1a20', eye: '#ff3a2a',
     desc: '戦場の屍をついばむ黒い鴉。拾った槍を空から落とす。近づくと顔に張りついて目をつつく。一羽は脆い。' });
-  add({ id: 'ff_robber', fields: ['grave'], plan: 'villager', name: '墓荒らし', icon: '🏮', hp: 110, dmg: 11, speed: 4.6, size: 1, attack: 'fa_robber', range: 16, cd: 3.0, ai: 'ranged', h: 1.7, undead: true, sound: 'groan', pitch: 1.0, unlockK: 0, rarity: 'common', color: '#5a5048', eye: '#ffb060',
+  add({ id: 'ff_robber', fields: ['grave'], plan: 'villager', name: '火付けの墓荒らし', icon: '🏮', hp: 110, dmg: 11, speed: 4.6, size: 1, attack: 'fa_robber', range: 16, cd: 3.0, ai: 'ranged', h: 1.7, undead: true, sound: 'groan', pitch: 1.0, unlockK: 0, rarity: 'common', color: '#5a5048', eye: '#ffb060',
     desc: '夜ごと墓を掘り返す男。油のランタンを投げつけて火を広げる。近づくと墓土を浴びせて目をくらます。' });
-  add({ id: 'ff_dog', fields: ['grave'], plan: 'hound', name: '野犬', icon: '🐕', hp: 60, dmg: 10, speed: 8.6, size: 0.9, attack: 'fa_dog', range: 2.3, cd: 1.8, ai: 'flank', h: 1.0, sound: 'snarl', pitch: 1.15, unlockK: 0, rarity: 'common', pack: true, color: '#4a4036', eye: '#ffd070',
+  add({ id: 'ff_dog', fields: ['grave'], plan: 'hound', name: '墓場の野犬', icon: '🐕', hp: 60, dmg: 10, speed: 8.6, size: 0.9, attack: 'fa_dog', range: 2.3, cd: 1.8, ai: 'flank', h: 1.0, sound: 'snarl', pitch: 1.15, unlockK: 0, rarity: 'common', pack: true, color: '#4a4036', eye: '#ffd070',
     desc: '墓地をうろつく痩せた犬。柵も墓石も跳び越えて襲う。噛みついたら離さない。' });
-  add({ id: 'ff_jailer', fields: ['gate'], plan: 'knight', name: '牢番', icon: '🔑', hp: 200, dmg: 20, speed: 4.2, size: 1.05, attack: 'fa_jailer', range: 3.0, cd: 3.4, ai: 'melee', h: 2.0, undead: true, sound: 'groan', pitch: 0.75, unlockK: 1, rarity: 'uncommon', color: '#4a4440', eye: '#ffb050',
+  add({ id: 'ff_jailer', fields: ['gate'], plan: 'knight', name: '檻落としの牢番', icon: '🔑', hp: 200, dmg: 20, speed: 4.2, size: 1.05, attack: 'fa_jailer', range: 3.0, cd: 3.4, ai: 'melee', h: 2.0, undead: true, sound: 'groan', pitch: 0.75, unlockK: 1, rarity: 'uncommon', color: '#4a4440', eye: '#ffb050',
     desc: '城門の牢を預かる番人。天井から檻を落として獲物を閉じ込め、体当たりで壁へ突き飛ばす。鍵束を振って囚人を呼ぶ。' });
-  add({ id: 'ff_prisoner', fields: ['gate'], plan: 'villager', name: '囚人', icon: '🔗', hp: 150, dmg: 17, speed: 4.0, size: 1.05, attack: 'fa_prisoner', range: 3.0, cd: 2.8, ai: 'melee', h: 1.75, undead: true, sound: 'groan', pitch: 0.7, unlockK: 1, rarity: 'common', color: '#5e564c', eye: '#ff8a50',
+  add({ id: 'ff_prisoner', fields: ['gate'], plan: 'villager', name: '鉄球の囚人', icon: '🔗', hp: 150, dmg: 17, speed: 4.0, size: 1.05, attack: 'fa_prisoner', range: 3.0, cd: 2.8, ai: 'melee', h: 1.75, undead: true, sound: 'groan', pitch: 0.7, unlockK: 1, rarity: 'common', color: '#5e564c', eye: '#ff8a50',
     desc: '鉄球を足に繋がれたままの囚人。鉄球を投げつけて鎖ごと引き戻す。足元を薙ぐ鎖は跳んでかわせ。鎖をちぎると走って襲ってくる。' });
   G.ENEMY_BY_ID = Object.fromEntries(ENEMIES.map((e) => [e.id, e]));
 

@@ -204,7 +204,12 @@
     A.summonSkeleton = withOwn(A.summonSkeleton);
 
     // ---------------- projectiles ----------------
-    const PJ = ['kind', 'look', 'grav', 'life', 'radius', 'fuse', 'bounce', 'sticky', 'explode', 'pierce', 'homing', 'seek', 'lookS', 'swell', 'prox']; // (prox: 近接信管, it ends by the foe it passes; lookS: a grenade launcher's little ones, クラスター弾, drawn as small: combat.js; swell: one held to gather is larger, skillcast.js)
+    const PJ = ['kind', 'look', 'grav', 'life', 'radius', 'fuse', 'bounce', 'sticky', 'explode', 'pierce', 'homing', 'seek', 'lookS', 'swell', 'prox', 'lay']; // (lay: 感圧信管, a launcher's round to lie where it comes to rest, its number: its fuse does not run; prox: 近接信管, it ends by the foe it passes; lookS: a grenade launcher's little ones, クラスター弾, drawn as small: combat.js; swell: one held to gather is larger, skillcast.js)
+    // 感圧信管 (combat.js C.LAID): each of mine in the air by its number. One gone off without lying down takes its picture with it on the
+    // other screens ('lx'); one laid is told with the mines below, and takes the place of the picture that flew
+    const myLay = new Map();
+    const layNow = () => { for (const [n, p] of myLay) if (!C.projectiles.includes(p)) { myLay.delete(n); if (!C.laid.some((q) => q.p === p)) push(['lx', n, K.id]); } };
+    const layGone = (n, who) => { for (let i = C.projectiles.length - 1; i >= 0; i--) { const p = C.projectiles[i]; if (p.owner === 'remote' && p.lay === n && p.layOf === who) C.dropProjectile(p); } };
     const sp = C.spawnProjectile;
     C.spawnProjectile = function (o) {
       const p = sp.call(C, o);
@@ -212,7 +217,7 @@
         const m = { pos: enc(o.pos), vel: enc(o.vel), who: K.id };
         if ((o.homing || o.seek) && o.target && o.target._nid) m.tg = o.target._nid; // (the foe a homing one is aimed at: the same foe on every screen)
         for (const k of PJ) if (o[k] !== undefined && typeof o[k] !== 'function' && typeof o[k] !== 'object') m[k] = o[k];
-        if (p && p.curve) m.curve = p.curve; // (誘導弾 of the 擲弾兵: set as the shot was made, combat.js)
+        if (p && p.lay) myLay.set(p.lay, p);
         push(['p', m]);
       }
       return p;
@@ -250,20 +255,20 @@
       const o = { owner: 'remote', dmg: 0, info: { src: 'explosion', remoteViz: true }, pos: p0, vel: v0 };
       for (const k of PJ) if (m[k] !== undefined) o[k] = m[k];
       if (o.swell !== undefined) o.swell = Math.max(1, Math.min(2, +o.swell || 1));
-      if (m.curve > 0) o.curve = m.curve;
       o.life = Math.min(o.life || 6, 8);
       // (the foe it ends at: the first if it sticks or bursts, else the one past as many as it pierces)
       const n = o.sticky || o.explode ? 1 : Math.floor(Math.max(0, o.pierce || 0)) + 1;
       // (a homing one turns: no flight to foresee. It is steered and ended as it flies: homeNow)
       if ((o.homing || o.seek) && m.tg) o.target = G.enemies.list.find((e) => e._nid === m.tg && e.alive) || null;
       if (o.seek && K.boutOn()) o.target = K.boutFoe(m.who);
-      const f = n <= 20 && !o.homing && !o.seek && !o.curve ? nthFoe(o, n, m.who) : null;
+      const f = n <= 20 && !o.homing && !o.seek ? nthFoe(o, n, m.who) : null;
       if (f && !o.sticky) o.life = Math.min(o.life, f.t);
       let p;
       K._pjNet = true;
       try { p = sp.call(C, o); } finally { K._pjNet = false; }
+      if (p && o.lay) p.layOf = m.who;
       if (f && o.sticky && p) sticks.push({ p, e: f.e, t: f.t, off: f.p.clone().sub(f.e.centerPos()) });
-      if ((o.homing || o.seek || o.curve) && p) homers.push({ p, n, who: m.who, seen: new Set(), prev: p.pos.clone() });
+      if ((o.homing || o.seek) && p) homers.push({ p, n, who: m.who, seen: new Set(), prev: p.pos.clone() });
     };
     // (a sticky picture reaching its foe: stuck to it, as combat.js sticks a real one)
     const stickNow = () => {
@@ -313,7 +318,7 @@
     // (both after every step of the shots: a page that gets no animation frames - a tab not on screen, a busy machine - has its world
     // run in a run of steps at once by core.js, and a homing picture must find its foe and end at it on each of them, as the real one does)
     const cu = C.update;
-    C.update = function () { const r = cu.apply(this, arguments); if (here()) { if (sticks.length) stickNow(); if (homers.length) homeNow(); } return r; };
+    C.update = function () { const r = cu.apply(this, arguments); if (here()) { if (myLay.size) layNow(); if (sticks.length) stickNow(); if (homers.length) homeNow(); } return r; };
     // ---------------- explosions ----------------
     const ex = C.explode;
     C.explode = function (pos, r, dmg, info) {
@@ -458,6 +463,10 @@
         if (!m._mid) { m._mid = K.id + '-' + Math.random().toString(36).slice(2, 7); push(['mn', { id: m._mid, p: K.vec(m.pos) }]); }
         seen.add(m._mid);
       }
+      for (const q of C.laid) {
+        if (!q._mid) { q._mid = K.id + '-' + Math.random().toString(36).slice(2, 7); push(['mn', { id: q._mid, p: K.vec(q.p.pos), k: q.p.look || q.p.kind, s: q.p.lookS || 1, n: q.p.lay, who: K.id }]); }
+        seen.add(q._mid);
+      }
       for (const id of K._myM || []) if (!seen.has(id)) push(['mx', id]);
       K._myM = seen;
     };
@@ -494,7 +503,9 @@
     }
     const dropAlly = (id) => { const t = theirAllies.get(id); if (t) { G.scene.remove(t.m.group); theirAllies.delete(id); } };
     const mineMesh = () => { const m = new THREE.Mesh(G.Props.PG.cyl, new THREE.MeshStandardMaterial({ color: 0x3a3c40, emissive: 0x401008, roughness: 0.5 })); m.scale.set(0.2, 0.06, 0.2); return m; };
+    const dropMine = (id) => { const m = theirMines.get(id); if (!m) return; theirMines.delete(id); if (m.free) m.free(); else G.scene.remove(m); };
     const tickViz = (dt) => {
+      for (const m of theirMines.values()) if (m.tick) m.tick(dt);
       for (const [id, t] of theirAllies) {
         t.seen += dt; if (t.seen > 1.2) { dropAlly(id); continue; }
         const g = t.m.group, px = g.position.x, pz = g.position.z;
@@ -592,8 +603,10 @@
           else if (kind === 'ay') { const mc = G.Rooms2.mercAlly; if (mc && !mc.dead) mc.lay(a, +b || 0, +ent[3] || 0, +ent[4] || 0); }
           else if (kind === 'al') putAlly(a);
           else if (kind === 'ax') dropAlly(a);
+          else if (kind === 'mn' && a.k) { const at = K.v3(a.p); layGone(a.n, a.who); dropMine(a.id); if (at) theirMines.set(a.id, C.laidPic(a.k, +a.s, at)); }
+          else if (kind === 'lx') layGone(a, b);
           else if (kind === 'mn') { const m = mineMesh(); m.position.set(...a.p); m.position.y += 0.05; G.scene.add(m); theirMines.set(a.id, m); }
-          else if (kind === 'mx') { const m = theirMines.get(a); if (m) { G.scene.remove(m); theirMines.delete(a); } }
+          else if (kind === 'mx') dropMine(a);
           else if (kind === 'd') { K._net = true; try { const q = ad.call(C, V(...a.p), a.dur, 0, a.r > 0 && a.r < 100 ? a.r : 0); if (q) { q.who = a.who; q.nk = a.who + ':' + a.n; } } finally { K._net = false; } }
           else if (kind === 'dk') decoyWorn(a, +b);
           else if (kind === 'z') {
@@ -642,6 +655,6 @@
       K.handlers.crs = function (m) { if (K.role === 'guest' && K.live && !K.boutOn()) by(m); };
     }
     K.vizCount = () => vz.length + vAuras.length;
-    K.clearViz = function () { for (const id of [...theirAllies.keys()]) dropAlly(id); for (const m of theirMines.values()) G.scene.remove(m); theirMines.clear(); myAllies.length = 0; for (const z of vz) G.vfx.zoneEnd(z); vz.length = 0; for (const a of vAuras) G.vfx.auraEnd(a); vAuras.length = 0; };
+    K.clearViz = function () { for (const id of [...theirAllies.keys()]) dropAlly(id); for (const id of [...theirMines.keys()]) dropMine(id); myLay.clear(); myAllies.length = 0; for (const z of vz) G.vfx.zoneEnd(z); vz.length = 0; for (const a of vAuras) G.vfx.auraEnd(a); vAuras.length = 0; };
   };
 })();

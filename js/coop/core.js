@@ -200,15 +200,15 @@
       ha: hookOn(P),
       ps: (P.st.burn > 0 ? 1 : 0) | (P.st.poison > 0 ? 2 : 0) | (P.st.shock > 0 ? 4 : 0) | (P.st.slow > 0 ? 8 : 0) | (P.stats.invis > 0 || P.smokeT > 0 ? 16 : 0) | (P.wardT > 0 ? 32 : 0) | (P.elFrozen > 0 ? 64 : 0) | (P.temps.has('thornarmor') ? 128 : 0) | (P.buffs.get('z_orbs') ? 256 : 0),
       tb: [...P.temps.values()].filter((t) => t.icon).slice(0, 4).map((t) => t.icon).join(''), gl: G.PStatus.glowHex(P) || undefined, k: P.cls, bz: P.temps.has('ult_bastion') ? 1 : 0, sf: G.Classes.dashFull() ? 1 : 0, sz: P.size !== 1 ? f(P.size) : undefined,
-      // (絨毯爆撃: 1 while its throw is under way - the others' view of the arms: body.js)
-      ub: P.ubT !== undefined && G.game.time - P.ubT >= 0 && G.game.time - P.ubT < 1.3 ? 1 : 0,
+      // (1 while 絨毯爆撃's throw is under way, 2 while サッチェルチャージ's is - the others' view of the arms: body.js)
+      ub: P.satT !== undefined && G.game.time - P.satT >= 0 && G.game.time - P.satT < 1.2 ? 2 : P.ubT !== undefined && G.game.time - P.ubT >= 0 && G.game.time - P.ubT < 1.3 ? 1 : 0,
       // (just pushed off a wall, 壁ジャンプ: which side of the body it was on - 1 left, 2 right, 3 ahead, 4 behind: body.js)
       wj: P.wallLean && P.wallLean() > 0.12 ? (Math.abs(P.wj.r) > Math.abs(P.wj.f) ? (P.wj.r > 0 ? 1 : 2) : P.wj.f < 0 ? 3 : 4) : undefined,
       // (石壁: 1 while it is readied in the hands, 2 for a moment as it is set down - the others' view of the body: body.js. Said in every
       // message, so it is right again at once for one who joins, comes into the area or comes back on line)
       wa: P.wallAim ? 1 : P.wallSetT !== undefined && G.game.time - P.wallSetT >= 0 && G.game.time - P.wallSetT < 0.8 ? 2 : 0,
-      // (a skill held or aimed, skillcast.js: 1 to 3 the step it has gathered to, 4 aimed at a spot - the others' view of the arms: body.js)
-      ch: P.castAim ? (P.castAim.id === 'ult_bandolier' ? 5 : P.castAim.k === 'charge' ? (P.castAim.lv > 3 ? 6 : P.castAim.lv) : 4) : 0,
+      // (a skill held or aimed, skillcast.js: 1 to 3 the step it has gathered to, 4 aimed at a spot, 7 サッチェルチャージ's bag held - the others' view of the arms: body.js)
+      ch: P.castAim ? (P.castAim.id === 'ult_bandolier' ? 5 : P.castAim.id === 'ult_satchel' ? 7 : P.castAim.k === 'charge' ? (P.castAim.lv > 3 ? 6 : P.castAim.lv) : 4) : 0,
       // (1 while a beacon of the defence is being mended: the others' view of the arms, body.js)
       mb: G.Arena2 && G.Arena2.mending && G.Arena2.mending() ? 1 : 0,
       // (1 while the weapon in hand is looked over: gunlook.js, bodyidle.js)

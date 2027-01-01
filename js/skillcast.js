@@ -89,7 +89,9 @@
     return L.length ? ['長押し', L.join('・')] : null;
   };
   // going on now, and its key would spend the rest of it in one last blow
-  SC.ending = (sk) => { const T = SC.T[sk.id]; return !!(T && T.k === 'finish' && T.on(sk)); };
+  // (again: one of another kind whose key does something while it goes on - 手動起爆, js/satchel.js: on and end as a finish has them)
+  const again = (T) => !!T && (T.k === 'finish' || !!T.again);
+  SC.ending = (sk) => { const T = SC.T[sk.id]; return again(T) && !!T.on(sk); };
   // one that can be pressed several times: { n: left, of, t: the share of its time left } (shown in its slot: ui.js), null for the others
   SC.left = (sk) => { const T = SC.T[sk.id]; return (T && T.left && T.left(sk)) || null; };
   const mobile = () => document.documentElement.classList.contains('m');
@@ -185,7 +187,7 @@
       if (!S.on && S.rel && !S.pts) loose(); else putAway(false);   // (a short press of the one before, its key not up yet: it goes off)
     }
     // (as the skill's own doing: what it deals counts as its, and the others see it - js/coop/fxsync.js)
-    if (T && T.k === 'finish' && T.on(sk)) {
+    if (again(T) && T.on(sk)) {
       const p = P(); if (p.dead) return; if (p.rewinding || p.liftLock || p.duelLock) return deny(sk);
       const left = T.rest ? T.rest(sk) : 0; A.withSk(sk.id, () => T.end(sk))();
       if (!T.on(sk)) SC.early(sk, left);

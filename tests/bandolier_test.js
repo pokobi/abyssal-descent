@@ -120,7 +120,7 @@ function cast() {
     ok(T.row && T.row.ult && T.row.r === 'epic' && T.row.cd === 120 && T.row.n === 8, '絨毯爆撃: an epic ultimate of 120 s, 8 grenades: ' + JSON.stringify(T.row));
     ok(T.row && T.row.icon, 'its own drawn icon');
     ok(T.br.includes('sk_ult_bandolier_x_more') && T.br.includes('sk_ult_bandolier_x_short'), 'its branches: ' + T.br.join(', '));
-    if (T.cls) ok(T.cls === 'ult_bandolier', `擲弾兵's ultimate: ${T.cls}`);
+    if (T.cls) ok(T.cls === 'ult_satchel' && await p.eval("G.Meta.kindList('grenadier').some((k) => k.id === 'ult_bandolier' && !k.base)"), `擲弾兵's first ultimate is another (${T.cls}), this one had at 功績`);
     else console.log('     (no 擲弾兵 in the classes\' table yet: its ultimate not checked)');
     await p.eval("(() => { G.Run.field = () => 'dusk'; G.game.seed = 4242; G.game.area = 1; G.game.transitioning = false; G.ui.clearScreen(); G.game.state = 'playing'; G.game.enterArea(2, 'combat'); })(); 1");
     await p.until("G.world && G.world.field === 'dusk' && G.game.state === 'playing' && !G.game.transitioning", 40000).catch(() => {});

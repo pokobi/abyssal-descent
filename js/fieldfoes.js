@@ -1075,7 +1075,7 @@
     desc: '呪いが宿った畑の案山子。鎌を三本まとめて投げ、近づくと体ごと回って斬る。狙われると一瞬で別の場所に移る。' });
   add({ id: 'ff_sentinel', fields: ['dusk'], plan: 'golem', name: '廃都の番兵', icon: '🗿', hp: 250, dmg: 24, speed: 3.0, size: 0.72, attack: 'sunray', range: 30, cd: 4.2, ai: 'ranged', h: 2.3, shield: 0.3, sound: 'rumble', pitch: 1.1, unlockK: 1, rarity: 'uncommon', color: '#c8a878', eye: '#ffb050', orn: 'ember',
     desc: '廃都の門を守っていた砂岩の像。印した一筋へ光線を放ち、床を這う光の輪を広げる。夕陽を集めた後の光線は三筋に分かれる。' });
-  add({ id: 'ff_vulture', fields: ['dusk'], plan: 'bat', name: 'ハゲワシ', icon: '🦅', hp: 75, dmg: 15, speed: 10.5, size: 1.45, attack: 'divebomb', range: 22, cd: 3.0, ai: 'flyer', flyer: true, h: 1.1, sound: 'screech', pitch: 0.75, unlockK: 0, rarity: 'common', color: '#5a4030', eye: '#ffd070',
+  add({ id: 'ff_vulture', fields: ['dusk'], plan: 'bat', name: '屍喰いハゲワシ', icon: '🦅', hp: 75, dmg: 15, speed: 10.5, size: 1.45, attack: 'divebomb', range: 22, cd: 3.0, ai: 'flyer', flyer: true, h: 1.1, sound: 'screech', pitch: 0.75, unlockK: 0, rarity: 'common', color: '#5a4030', eye: '#ffd070',
     desc: '夕空を旋回する大きな禿鷲。獲物の足元に狙いを定めて急降下する。離れると鋭い羽根を扇状に飛ばす。' });
   add({ id: 'ff_gravecaller', fields: ['catacombs'], plan: 'shaman', name: '墓守', icon: '🕯️', hp: 140, dmg: 10, speed: 4.4, size: 1, attack: 'raise', range: 20, cd: 8, ai: 'support', h: 2.0, sound: 'groan', pitch: 0.8, unlockK: 2, rarity: 'rare', color: '#2a2a30', eye: '#a0ff80', orn: 'wisps',
     desc: '地下墓所の墓守の亡霊。祈りの声で床から骸骨を呼び、足元から手を伸ばす。骸骨の目が強く光れば爆発の前触れ。' });

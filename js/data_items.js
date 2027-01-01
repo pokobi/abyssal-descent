@@ -138,7 +138,7 @@
     ['holynova', '聖なる光', '🌅', 'epic', 4100, 18, '周囲11mの敵に光の爆発でダメージ。自分のHPを12回復。アンデッドへのダメージ+200%。', { r: 11, dmg: 150, heal: 12 }],
     ['summon', 'スケルトン召喚', '💀', 'legendary', 5300, 35, '3体のスケルトンを20秒間召喚して共に戦わせる。', { n: 3, dur: 20, dmg: 35 }],
     ['harvest', '魂の収穫', '⚰️', 'legendary', 4900, 25, '周囲16mのHP30%以下の通常の敵を即死させる。1体ごとにHP1.5回復。', { r: 16 }],
-    ['magnet', '磁力弾', '🧲', 'uncommon', 2000, 14, '照準先に磁力弾を撃ち込む。周囲の敵を引き寄せてから爆発。', { r: 6, dmg: 160 }],   // (r: the pull's reach; the blast is 0.7 of it. Made the grenadier's first skill 2026-11-29: down from rare, r 7, 190, 12 s)
+    ['magnet', '磁力弾', '🧲', 'uncommon', 2000, 12, '照準先に磁力弾を撃ち込む。周囲の敵を引き寄せてから爆発。巻き込んだ敵1体につきダメージ+10%（最大+100%）。', { r: 8, dmg: 320 }],   // (r: the pull's reach; the blast is 0.7 of it. What each foe in the blast adds: abilities.js A.MAG. Made the grenadier's first skill 2026-11-29: down from rare, r 7, 190, 12 s)
     ['haste', '加速装置', '🏃', 'uncommon', 1850, 18, '7秒間、移動速度+60%・ジャンプ力+30%。', { dur: 7 }],
     ['rewind', '巻き戻し', '⏪', 'legendary', 4600, 30, '3秒前の位置・HP・オーバーシールド・残弾に巻き戻る。巻き戻り中は無敵。', { t: 3 }],
     ['lunge', '血吸い', '🗡️', 'rare', 3400, 7, '照準先の敵へ一瞬で踏み込み斬撃。与ダメージの5%を回復。1回の回復は最大HPの5%まで。', { range: 16, dmg: 180 }],

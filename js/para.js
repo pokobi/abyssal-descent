@@ -15,7 +15,7 @@
   const PA = (G.Para = {}), A = G.abilities, C = G.combat, I = G.input, U = G.U, V = U.V;
   const CL = () => G.Classes, P = () => G.player, now = () => G.game.time;
   const SK = (PA.SK = 'sk_missile'), UL = (PA.UL = 'ult_bombrun');
-  const FUEL = (PA.FUEL = { max: 100, rise: 40, hold: 20, glide: 20, burst: 15, back: 40, kill: 30, dry: 30 }); // (dry: run out in a glide, it glides again from here)
+  const FUEL = (PA.FUEL = { max: 100, rise: 40, hold: 20, glide: 20, burst: 15, back: 40, wait: 1.5, kill: 30, dry: 30 }); // (wait: s on the ground after the last of it was spent before any comes back. dry: run out in a glide, it glides again from here)
   PA.HIGH = 30; PA.UP = 5.5; PA.UP2 = 11; PA.AIR = 0.2;
   const BURST = (PA.BURST = { len: 14, v: 50, out: 11, cd: 0.35 }), GLIDE = (PA.GLIDE = 1.6);
   const EMERG = (PA.EMERG = { hp: 0.3, t: 3, red: 0.4, cd: 60 });
@@ -30,7 +30,7 @@
   PA.backRate = () => FUEL.back * (boon('jp_pump') ? 1.5 : 1);
   const free = () => !!((G.Lobby && G.Lobby.active && G.Lobby.range().nocd) || (G.game.dev && G.game.dev.noCd));
   PA.add = function (v) { if (PA.is()) S().fuel = U.clamp(PA.fuel() + v, 0, PA.max()); };
-  const spend = (v) => { if (!free()) PA.add(-v * PA.useK()); };
+  const spend = (v) => { if (!free()) { PA.add(-v * PA.useK()); J.rest = 0; } };
   // (what comes in at one stroke is shown beside the gauge; several within a second as one number)
   let upN = 0, upFrom = 0, upAge = 9, upSeq = 0;
   PA.gain = function (v) {
@@ -38,7 +38,7 @@
     if (upAge > 0.9) { upN = 0; upFrom = f; } upN += g; upAge = 0; upSeq++;
     if (FX()) FX().snd('fuel');
   };
-  PA.now = () => ({ '燃料の最大': String(PA.max()), '地上での回復': '毎秒' + Math.round(PA.backRate()), '上昇の消費': '毎秒' + Math.round(FUEL.rise * PA.useK()), '上昇できる高さ': '約' + Math.round(PA.reach()) + 'm', '空中での撃破': '+' + FUEL.kill });
+  PA.now = () => ({ '燃料の最大': String(PA.max()), '地上での回復': '毎秒' + Math.round(PA.backRate()), '回復の開始': '着地の' + FUEL.wait + '秒後', '上昇の消費': '毎秒' + Math.round(FUEL.rise * PA.useK()), '上昇できる高さ': '約' + Math.round(PA.reach()) + 'm', '空中での撃破': '+' + FUEL.kill });
   // (how high it goes is what the fuel gives; only where no fuel is spent - the range in the hall - it stops somewhere)
   PA.high = () => (free() ? PA.HIGH : Infinity);
   PA.reach = () => (PA.max() / (FUEL.rise * PA.useK())) * PA.upV();
@@ -55,7 +55,7 @@
     if (PA.is() && P().temps.has('jp_emerg')) k *= 1 - EMERG.red;
     return k;
   };
-  const J = { h: 9, need: 0.04, used: true, base: null, burst: null, burstT: -9, glide: false, dry: false, mode: 0, low: false, tap: false };
+  const J = { rest: 9, h: 9, need: 0.04, used: true, base: null, burst: null, burstT: -9, glide: false, dry: false, mode: 0, low: false, tap: false };
   PA.J = J;
   // the floor the height is counted from: under the feet (deep water: its face), or the last there was
   PA.base = function (p) {
@@ -113,7 +113,7 @@
     } else J.got = 0;
     if (!down) J.told = false;
     if (J.glide) mode = 3;
-    else if (p.grounded || p.swimming) PA.add(PA.backRate() * dt);
+    else if (p.grounded || p.swimming) { if (J.rest < FUEL.wait) J.rest += dt; else PA.add(PA.backRate() * dt); } // (a plain jump stops the count, it does not begin it anew)
     p.jet = mode;
   };
   function startBurst(p, wx, wz, wl) {
@@ -332,7 +332,7 @@
     PA.hud(dt);
   };
   PA.onKill = function () { if (PA.airborne()) PA.gain(FUEL.kill); };
-  PA.reset = function () { B = null; Object.assign(J, { h: 9, need: 0.05, base: null, burst: null, burstT: -9, glide: false, dry: false, told: false, tap: false, got: 0 }); upAge = 9; const p = P(); if (p) { p.jet = 0; if (p.temps) p.temps.delete(UL); } };
+  PA.reset = function () { B = null; Object.assign(J, { rest: 9, h: 9, need: 0.05, base: null, burst: null, burstT: -9, glide: false, dry: false, told: false, tap: false, got: 0 }); upAge = 9; const p = P(); if (p) { p.jet = 0; if (p.temps) p.temps.delete(UL); } };
 
   // ---------------- the gauge: under the health, and a thin one by the sights while the pack is at work ----------------
   let el = null, eg = null, seenT = 0;
@@ -353,7 +353,7 @@
     if (!PA.is()) { if (el) cls(el, 'on', false); if (eg) cls(eg, 'on', false); return; }
     if (!build()) return;
     const p = P(), f = PA.fuel(), mx = PA.max(), low = f < Math.max(FUEL.burst, mx * 0.2), work = p.jet > 0;
-    cls(el, 'on', true); cls(el, 'low', low); cls(el, 'work', work);
+    cls(el, 'on', true); cls(el, 'low', low); cls(el, 'work', work); cls(el, 'wait', !work && J.rest < FUEL.wait && f < mx - 0.01);
     txt(el._n, String(Math.floor(f + 1e-6))); txt(el._mx, '/ ' + mx); wid(el._fill, f / mx * 100);
     upAge += dt;
     if (el._seq !== upSeq) {

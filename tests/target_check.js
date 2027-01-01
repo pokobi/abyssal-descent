@@ -19,4 +19,11 @@ try {
   const was = [...D], el = a.bar; L.setRange({ kind: 'armored' }); check(!was.some((d) => d._daub || d.bar) && !el.used && L.dummies().every((d) => !was.includes(d)), 'set up anew: nothing of the old ones left');
   check(L.dummies().every((d) => d.maxShield > 0 && d.model.group), 'the armoured ones too'); L.setRange({ kind: 'weak' }); tick(L.dummies()[0], 0.2); check(L.dummies().every((d) => d.model.group), 'and those with a weak spot'); L.setRange({ kind: 'plain' });
 } catch (e) { console.log('FAIL ' + e.stack); bad++; }
+// drawn to somewhere (引き寄せ機, 磁力弾 ...): what is seen, what is hit and where its bar hangs stay one thing, and it slides home
+{ const T = G.Lobby.dummies().find((d) => !d.mover), p0 = T.pos.clone(), h0 = T.holder.position.clone(), w0 = T.hitW[0].w.clone(), c0 = T.centerRef.clone(); let off = 0;
+  const far = () => Math.max(...[[T.pos, p0], [T.hitW[0].w, w0], [T.centerRef, c0]].map(([a, b]) => Math.hypot(a.x - b.x - (T.holder.position.x - h0.x), a.z - b.z - (T.holder.position.z - h0.z))));
+  for (let i = 0; i < 40; i++) { T.pos.x -= 0.08; T.pos.z += 0.03; T.update(1 / 60); off = Math.max(off, far()); }
+  const went = Math.hypot(T.holder.position.x - h0.x, T.holder.position.z - h0.z); for (let i = 0; i < 60; i++) T.update(1 / 60); const stay = Math.hypot(T.holder.position.x - h0.x, T.holder.position.z - h0.z);
+  for (let i = 0; i < 180; i++) { T.update(1 / 60); off = Math.max(off, far()); }
+  check(went > 3 && off < 0.02 && Math.abs(stay - went) < 0.01, `drawn ${went.toFixed(1)} m: body, hits and bar together (${off.toFixed(3)} m apart at most)`); check(T.pos.distanceTo(p0) < 0.01 && T.holder.position.distanceTo(h0) < 0.01, 'and home again'); }
 console.log(bad ? `${bad} failed` : 'all ok'); process.exit(bad ? 1 : 0);

@@ -71,9 +71,9 @@ const INIT = `(() => { const s = window.setInterval; window.__watch = { n: 0, ms
 
     // ---- the way out cut, for a reason nobody thought of
     const h5 = await J(`T.fire(true); await T.hear(800); const l0 = G.sfx.late.hush, t0 = performance.now(); G.sfx._stage.lim.disconnect(); while (G.sfx.late.hush === l0 && performance.now() - t0 < 6000) await new Promise((r) => setTimeout(r, 50)); const s = (performance.now() - t0) / 1000; return Object.assign(await T.hear(1500), { n: G.sfx.late.hush - l0, s: +s.toFixed(1) });`);
-    check(h5.n === 1 && h5.hi > -30 && h5.s > 1.5 && h5.s < 4, 'you shoot and nothing comes out: all built anew within 4 s ' + JSON.stringify(h5));
+    check(h5.n === 1 && h5.hi > -30 && h5.s > 0.3 && h5.s < 3, 'you shoot and nothing comes out: all built anew within 3 s ' + JSON.stringify(h5));
     const rep = await J('return G.sfx.report()');
-    check(rep.some((l) => /見張り: 作り直し/.test(l)) && rep.some((l) => /秒前 撃っているのに2秒無音.*主 .*銃 .*重さ/.test(l)) && rep.some((l) => /曲: /.test(l)), 'the report says what was mended, with what the stages stood at: ' + (rep.find((l) => /秒前 撃っている/.test(l)) || '').trim().slice(0, 200));
+    check(rep.some((l) => /見張り: 作り直し/.test(l)) && rep.some((l) => /秒前 撃っているのに無音.*主 .*銃 .*重さ/.test(l)) && rep.some((l) => /曲: /.test(l)), 'the report says what was mended, with what the stages stood at: ' + (rep.find((l) => /秒前 撃っている/.test(l)) || '').trim().slice(0, 200));
 
     // ---- asleep behind the page's back
     const h6 = await J(`const l0 = G.sfx.late.woken, c = T.ctx(); await c.suspend(); const t0 = performance.now(); while (c.state !== 'running' && performance.now() - t0 < 8000) await new Promise((r) => setTimeout(r, 50)); return { st: c.state, s: +((performance.now() - t0) / 1000).toFixed(1), n: G.sfx.late.woken - l0 };`);
@@ -109,8 +109,9 @@ const INIT = `(() => { const s = window.setInterval; window.__watch = { n: 0, ms
     await roomBack(); await sleep(2000); let s7b = await try7b(); if (!good7b(s7b)) { console.log('     (once more: ' + JSON.stringify(s7b) + ')'); await roomBack(); s7b = await try7b(); }
     check(good7b(s7b), 'held up three times within half a minute: what is let in is back each time [lowest, ms under half, at the end] ' + JSON.stringify(s7b));
     await p.eval('T.held.disconnect(); 1'); await roomBack(); await sleep(1000);
-    const s8 = await J(`const A = G.sfx, nap = (ms) => new Promise((r) => setTimeout(r, ms)), at = () => ({ x: G.player.pos.x + 4 - Math.random() * 8, y: 1, z: G.player.pos.z - 3 }), a = T.late(); let low = 1e9, top = 0; const t0 = performance.now();
-      while (performance.now() - t0 < 4000) { for (let i = 0; i < 4; i++) { A.explosion(at(), 1.5); A.shieldBreak(at()); A.bell(); A.chain(1, 1); } top = Math.max(top, A.loadNow()); if (top > 600) T.skew += 0.025; low = Math.min(low, A.late.room); await nap(50); } const b = T.late(); return { top: Math.round(top), low: Math.round(low), jams: b.jams - a.jams, cut: b.cut - a.cut };`);
+    // (what is owed is worked off once the common way is out, as it would be)
+    const s8 = await J(`const A = G.sfx, nap = (ms) => new Promise((r) => setTimeout(r, ms)), at = () => ({ x: G.player.pos.x + 4 - Math.random() * 8, y: 1, z: G.player.pos.z - 3 }), a = T.late(); let low = 1e9, top = 0, sk = a.skips; const t0 = performance.now();
+      while (performance.now() - t0 < 4000) { for (let i = 0; i < 4; i++) { A.explosion(at(), 1.5); A.shieldBreak(at()); A.bell(); A.chain(1, 1); } top = Math.max(top, A.loadNow()); if (A.late.skips !== sk) { T.skew = Math.max(0, T.skew - 0.1); if (!T.skew) sk = A.late.skips; } else if (top > 600) T.skew += 0.025; low = Math.min(low, A.late.room); await nap(50); } const b = T.late(); return { top: Math.round(top), low: Math.round(low), jams: b.jams - a.jams, cut: b.cut - a.cut };`);
     check(s8.top > 600 && s8.jams >= 1 && s8.low < 700 && s8.cut > 0, 'falling behind under much sound: it is still cut ' + JSON.stringify(s8));
     const s9 = await J(`const nap = (ms) => new Promise((r) => setTimeout(r, ms)); await nap(5000); const a = T.late(); T.stop = T.ctx().currentTime; const t0 = performance.now(); while (G.sfx.late.mute === a.mute && performance.now() - t0 < 5000) await nap(50); const s = (performance.now() - t0) / 1000; T.unclock(); await nap(1200); for (let i = 0; i < 100 && T.ctx().state !== 'running'; i++) await nap(50); return { s: +s.toFixed(1), mute: G.sfx.late.mute - a.mute, st: T.ctx().state, h: await T.hear(1500) };`);
     check(s9.mute >= 1 && s9.s < 5 && s9.st === 'running' && s9.h.hi > -30, 'a clock that stands still: put to sleep and woken, heard again ' + JSON.stringify(s9));

@@ -451,12 +451,12 @@
   }
   // (shared by every target: blowT, when you last struck one yourself, is kept on it by combat.js)
   const DUMMY_DEF = [0, ARMOR_FRONT].map((a) => ({ id: 'lobby_dummy', name: '練習用の的', plan: 'target', frontArmor: a }));
-  const CHAIN_T = 8;
+  const CHAIN_T = 8, BACK = 1.5;
   function makeDummy(w, s, i) {
     const kind = range.kind, form = s.form || 'man', mover = s.kind ? s : null, model = dummyModel(kind, form), ud = model.userData, sc = ud.s || 1;
     const hd = ud.head || 1.68, ht = ud.h || 1.9, hT = ht * sc, yaw = -Math.PI / 2;
     const at0 = mover ? moverAt(mover, 0, {}) : { x: s.x, z: s.z, y: 0 };
-    const pos = V(at0.x + O.x, 0, at0.z + O.z);
+    const pos = V(at0.x + O.x, 0, at0.z + O.z), pos0 = pos.clone();
     const holder = new THREE.Group(); holder.position.set(pos.x, at0.y || 0, pos.z); holder.rotation.y = yaw; holder.add(model); w.group.add(holder);
     const hp = L.dummyHp(range.power), shield = kind === 'armored' ? Math.round(hp * ARMOR_SHIELD) : 0;
     // (the body's points in the frame of the group it is drawn in - its size in that frame, or not when the frame is the holder's - moved
@@ -497,6 +497,18 @@
         if (m) this.vel.set((this.pos.x - px) * 60, 0, (this.pos.z - pz) * 60);
         this.centerRef.copy(hitW[1].w).lerp(hitW[0].w, 0.3);
       },
+      // one that stands, drawn or thrown somewhere as a foe is: all of it goes along - what is seen, what is hit, its bar -, and BACK s after
+      // the last of it, it slides home again. (One on rails or a chain is held by it)
+      hauled(dt) {
+        const at = holder.position, dx = this.pos.x - this.lx, dz = this.pos.z - this.lz;
+        if (Math.abs(dx) + Math.abs(dz) > 1e-4) { at.x += dx; at.z += dz; this.backT = BACK; }
+        else if (this.backT > 0) { this.backT -= dt; return; }
+        else {
+          const hx = pos0.x - at.x, hz = pos0.z - at.z, l = Math.hypot(hx, hz); if (l < 1e-4) return;
+          const q = Math.min(1, 5 * dt / l); at.x += hx * q; at.z += hz * q;
+        }
+        this.place(); this.lx = this.pos.x; this.lz = this.pos.z;
+      },
       // what it has in the scene and on the screen, given back
       shed() {
         if (this._coatK) this.coat(null); if (this._daub) { G.scene.remove(this._daub); this._daub = null; }
@@ -519,7 +531,7 @@
         else this.figure.rotation.x = Math.sin(now * 30) * 0.04 * this.flinch;
         this.flinch = Math.max(0, this.flinch - dt * 3);
         if (ud.weakMesh) ud.weakMesh.material.emissiveIntensity = 1.3 + Math.sin(now * 4) * 0.5;
-        if (this.mover) this.place();
+        if (this.mover) this.place(); else this.hauled(dt);
         this.condLook(dt); this.pose(dt);
         this.drawT -= dt; if (this.drawT <= 0) { this.drawT = 0.15; drawDps(this); }
       },
@@ -536,7 +548,7 @@
         return true;
       },
     };
-    T.place();
+    T.place(); T.lx = T.pos.x; T.lz = T.pos.z; T.backT = 0;
     G.enemies.add(T);
     drawDps(T);
     return T;

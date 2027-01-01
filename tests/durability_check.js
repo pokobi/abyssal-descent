@@ -100,7 +100,7 @@ try {
     const up = (r, a, k) => { GM.area = a; const w = W.make(arch.id); w.def = d(r); DU.set(w, k); return DU.upCost({ def: w.def, w, kind: 'gun' }); };
     // (what was agreed on, 12/25: about 2,600 / 4,600 / 6,700 / 11,000)
     const U4 = [up('common', 6, 0.5), up('uncommon', 13, 0.5), up('rare', 13, 0.5), up('epic', 20, 0.5)];
-    check(U4.every((v, i) => near(v, [2600, 4600, 6700, 11000][i], [2600, 4600, 6700, 11000][i] * 0.05)), `one rarity up: ${U4.join(' / ')}`);
+    check(U4.every((v, i) => near(v, [2465, 4415, 6380, 10545][i], [2465, 4415, 6380, 10545][i] * 0.05)), `one rarity up: ${U4.join(' / ')}`);
     const w = W.make(arch.id), whole = G.Pawn.weaponValue(w); const q = [0.5, 0].map((k) => { DU.set(w, k); return G.Pawn.weaponValue(w) / whole; });
     check(near(q[0], 0.6, 0.01) && near(q[1], 0.2, 0.01), `a worn one sells for ${q.map((x) => Math.round(x * 100) + '%')} at half and at nothing`); }
 

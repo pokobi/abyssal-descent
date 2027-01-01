@@ -6,6 +6,9 @@
   const PW = (G.Pawn = {});
   const U = G.U;
   PW.RATE = 0.4; // sell for 40% of the base price
+  PW.ARM_RATE = 0.6; PW.SALVAGE = 0.2; // a weapon for more, and for 鉄屑回収 this much of its price on top, however worn
+  PW.armPct = () => Math.round((PW.ARM_RATE + (G.player && G.player.has('e_salvage') ? PW.SALVAGE : 0)) * 100);
+  PW.ratesText = () => `武器は買値の${PW.armPct()}%、ほかは${Math.round(PW.RATE * 100)}%で買い取り`;
   const P = () => G.player, GM = () => G.game;
   const fmt = (n) => U.fmt(n);
   const R = (r) => G.ui.R(r);
@@ -16,7 +19,7 @@
   // raising cost, so nothing is made by it, but no longer nothing)
   PW.armPrice = (def, kit) => (!def || !def.price ? 0 : kit ? Math.max(0, (def.raised || 0) - (G.Meta && G.Meta.kitRaise ? G.Meta.kitRaise(def) : 0)) : def.price); // (less what the 功績 branch raised it by: given too)
   // (dur: how whole it is, 0..1 - the more worn, the less it sells for, as armour does)
-  PW.armValue = (def, kit, dur) => { const p = PW.armPrice(def, kit); return p > 0 ? Math.max(5, Math.round(p * PW.RATE * (0.2 + 0.8 * (dur === undefined ? 1 : dur)) / 5) * 5) : 0; };
+  PW.armValue = (def, kit, dur) => { const p = PW.armPrice(def, kit); return p > 0 ? Math.max(5, Math.round(p * (PW.ARM_RATE * (0.2 + 0.8 * (dur === undefined ? 1 : dur)) + (P().has('e_salvage') ? PW.SALVAGE : 0)) / 5) * 5) : 0; };
   PW.weaponValue = (w) => PW.armValue(w.def, w.kit, G.weapons.durOf(w));
   PW.meleeValue = (m) => PW.armValue(m.def, m.kit, G.weapons.durOf(m));
   PW.attValue = (id) => { const a = G.ATT_BY_ID[id]; if (!a || a.given) return 0; /* (the starting kit's) */ return Math.max(1, Math.round((a.price || 0) * PW.RATE / 5) * 5); };
@@ -312,7 +315,7 @@
     const bulk = getBulk(PW.tab);
     GM().state = 'modal'; G.input.exitLock();
     const s = G.ui.screen(`<div class="panel pw-panel" style="width:min(940px,96vw)">
-      <div class="pw-head"><h2>⚖️ 買取屋</h2><span>買値の<b>${Math.round(PW.RATE * 100)}%</b>で買い取る（金品は満額）</span>${G.ui.coinBox()}</div>
+      <div class="pw-head"><h2>⚖️ 買取屋</h2><span>${PW.ratesText()}（金品は満額）</span>${G.ui.coinBox()}</div>
       <div class="pw-tabs">${tabsHTML(all)}</div>
       <div class="pw-bulk">${bulkHTML(bulk)}</div>
       <div class="pw-list">${list.length ? list.map((r, i) => `<div class="pw-row${r.no ? ' no' : ''}" data-r="${i}" style="--rc:${R(r.rc || 'common')}">${rowIn(r, i)}</div>`).join('') : NONE}</div>
@@ -473,12 +476,10 @@
   };
 
   // ---------------- trade-in: a weapon that gets replaced is sold automatically ----------------
-  // same rate as the pawn counter (starter pistol / fists are worth nothing); 鉄屑回収 adds +30% of the price on top - of what is
-  // worth something: the class's own kit stays at nothing, as the trade-in's card says
+  // as the pawn counter pays for it (the class's own kit and bare fists are worth nothing)
   PW.tradeValue = function (w, melee) {
     if (!w || (melee && w.id === (G.BARE_MELEE || 'fists'))) return 0;
-    const base = melee ? PW.meleeValue(w) : PW.weaponValue(w);
-    return base + (base > 0 && w.def.price && P().has('e_salvage') ? Math.round((w.def.price || 0) * 0.3 / 5) * 5 : 0);
+    return melee ? PW.meleeValue(w) : PW.weaponValue(w);
   };
   PW.tradeIn = function (w, melee) {
     const v = PW.tradeValue(w, melee);

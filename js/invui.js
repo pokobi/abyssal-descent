@@ -1202,7 +1202,7 @@
       if (loot) {
         setAttr(sec.contp, 'class', `iv-contp ${isPawn() ? 'ib-r-pawn' : BC.rar(contRar(C))}${C.kind === 'chest' ? ' ib-chest' : ''}`);
         patch(sec.conth, pcContHead(C)); patch(sec.kinds, isPawn() ? pcKinds() : ''); patch(sec.sum, isPawn() ? pcSum() : '');
-        patch(sec.cont, pcGrid(C, 'cont', CCS) + (isPawn() && !C.items.length ? `<span class="ib-void">ここに置いて売る<small>買値の${Math.round(G.Pawn.RATE * 100)}%で買い取り　金品は満額</small></span>` : '')); contFrame(sec.cont, C, ly.cvh);
+        patch(sec.cont, pcGrid(C, 'cont', CCS) + (isPawn() && !C.items.length ? `<span class="ib-void">ここに置いて売る<small>${G.Pawn.ratesText()}　金品は満額</small></span>` : '')); contFrame(sec.cont, C, ly.cvh);
       }
       if (TAB !== 'inv' && !bgRender) pcStat();
       markSel(); drawLeft();

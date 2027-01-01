@@ -270,7 +270,7 @@
         put(c.specs, o.x0, o.py, lw, o.pcs); K.cells(cs, 34, o.ccs || cs, 0.75, o.AS); K.patch(c.skill, saleSkills((lw - 20) / 5 - 38)); K.cells(cs, o.pcs, o.ccs || cs, 0.75, o.AS); put(c.skill, o.x0, o.ky, lw, o.sk);
         K.patch(c.arm, armour(o.AS)); put(c.arm, o.x0, o.wy + (o.wh - o.AS), null, o.AS); K.patch(c.weap, weapons((lw - aw - 10 - 12) / 3, o.wh, true)); put(c.weap, o.x0 + aw + 10, o.wy, lw - aw - 10, o.wh);
         if (o.st) put(box, o.x0, o.y2, o.w, o.y1 - o.y2); else put(box, o.cx, o.y0 + 44, o.lw, o.y1 - o.y0 - 44);
-        K.patch(c.conth, contHead(C)); K.patch(c.kinds, ''); K.patch(c.sum, K.pcSum()); K.patch(c.cont, K.pcGrid(C, 'cont', o.ccs) + (C.items.length ? '' : `<span class="ib-void">ここに置いて売る<small>買値の${Math.round(G.Pawn.RATE * 100)}%で買い取り</small><small>金品は満額</small></span>`));
+        K.patch(c.conth, contHead(C)); K.patch(c.kinds, ''); K.patch(c.sum, K.pcSum()); K.patch(c.cont, K.pcGrid(C, 'cont', o.ccs) + (C.items.length ? '' : `<span class="ib-void">ここに置いて売る<small>${G.Pawn.ratesText()}</small><small>金品は満額</small></span>`));
         K.contFrame(c.cont, C, (o.rows || 0) * o.ccs); rowsBar(box, C, o); put(c.under, 0, 0, 0, 0);
       } else if (loot) {
         const lx = o.x0, xr = o.st ? o.x1 - o.ex : o.bx + bw, wx = lx + 5 * o.AS + 4 * 6 + 10, ww = (xr - wx - 12) / 3;
@@ -461,7 +461,7 @@
       if (id !== 'pawn') return page(id, o);
       const k = o.body.indexOf('<div class="ns-side">'), t = document.createElement('template'); t.innerHTML = o.body.slice(k); const was = t.content.querySelector('.on[data-i]'), sel = was ? +was.dataset.i : -1;
       const card = o.body.slice(0, k).replace(/<div class="ns-mid nu-scroll">([\s\S]*)<\/div>(?=<div class="ns-act">)/, (m, h) => SP.wrap('sold', h, (o.cls || '') + G.Pawn.tab + sel, 1, 'ns-mid') + SP.dots('sold'));
-      return page(id, Object.assign({}, o, { sub: `買値の${Math.round(G.Pawn.RATE * 100)}%で買い取る　金品は満額`, body: card + '<div class="ns-side">' + counter(R, C, sel) + '</div>' }));
+      return page(id, Object.assign({}, o, { sub: `${G.Pawn.ratesText()}　金品は満額`, body: card + '<div class="ns-side">' + counter(R, C, sel) + '</div>' }));
     };
   }
 

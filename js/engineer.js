@@ -18,12 +18,12 @@
   EN.GUN = { share: 0.3, r: 20, turn: 9 }; EN.JUMP = { h: 4, r: 0.95, foe: 13 }; EN.PULL = { iv: 5, r: 8, t: 0.6, v: 14, stop: 1.1 };
   // (cost, health, how wide its foot is, how high it stands, from how far it draws a foe that would go for you)
   EN.KINDS = [
-    { id: 'gun', name: '銃座', icon: IC('en:gun', '🔫'), cost: 40, hp: 200, r: 0.5, h: 1.4, draw: 20, short: '持っている銃を写して撃つ' },
-    { id: 'fence', name: '電気柵', icon: IC('en:fence', '⚡'), cost: 30, hp: 150, r: 0.25, h: 1.5, draw: 4, len: 8, min: 2, short: '触れた敵に雷属性ダメージ' },
-    { id: 'supply', name: '補給機', icon: IC('en:supply', '🔋'), cost: 40, hp: 150, r: 0.5, h: 1.3, draw: 4, short: 'リロードとクールタイムを加速' },
-    { id: 'jump', name: 'ジャンプ台', icon: IC('en:jump', '🦘'), cost: 20, hp: 150, r: 0.85, h: 0.4, draw: 4, short: '乗ると高く跳ぶ' },
+    { id: 'gun', name: '銃座', icon: IC('en:gun', '🔫'), cost: 40, hp: 100, r: 0.5, h: 1.4, draw: 20, short: '持っている銃を写して撃つ' },
+    { id: 'fence', name: '電気柵', icon: IC('en:fence', '⚡'), cost: 30, hp: 120, r: 0.25, h: 1.5, draw: 4, len: 8, min: 2, short: '触れた敵に雷属性ダメージ' },
+    { id: 'supply', name: '補給機', icon: IC('en:supply', '🔋'), cost: 40, hp: 120, r: 0.5, h: 1.3, draw: 4, short: 'リロードとクールタイムを加速' },
+    { id: 'jump', name: 'ジャンプ台', icon: IC('en:jump', '🦘'), cost: 20, hp: 120, r: 0.85, h: 0.4, draw: 4, short: '乗ると高く跳ぶ' },
     { id: 'wall', name: '防壁', icon: IC('en:wall', '🛡️'), cost: 30, hp: 300, r: 0.3, h: 2.1, draw: 8, len: 4, min: 1.6, short: '敵の弾と歩く敵を止める' },
-    { id: 'magnet', name: '引き寄せ機', icon: IC('en:magnet', '🧲'), cost: 40, hp: 150, r: 0.55, h: 1.9, draw: 4, short: '周囲の敵を中心へ集める' },
+    { id: 'magnet', name: '引き寄せ機', icon: IC('en:magnet', '🧲'), cost: 40, hp: 120, r: 0.55, h: 1.9, draw: 4, short: '周囲の敵を中心へ集める' },
   ];
   EN.BY = Object.fromEntries(EN.KINDS.map((k) => [k.id, k]));
   // 合体: which of the two it stays, and what the other gives it
@@ -238,7 +238,7 @@
       if (m.foe || Math.abs(m.pos.y - o.y) > 3) continue;
       nearPt(m, o, q); const dx = q.x - o.x, dz = q.z - o.z, d = Math.hypot(dx, dz), l = Math.hypot(f.x, f.z) || 1; if (d > reach + EN.BY[m.k].r) continue;
       if (d > 0.9 && (dx * f.x + dz * f.z) / (d * l) < 0.45) continue;
-      if (!EN.mend(m, heavy ? 0.35 : 0.15)) continue;
+      if (!EN.mend(m, heavy ? 0.25 : 0.1)) continue;
       n++; q.y = m.pos.y + EN.BY[m.k].h * 0.55; if (FX().mend) FX().mend(m, q); snd('mend', q);
     }
     return n;
@@ -624,7 +624,7 @@
   EN.host = () => true; // (engsync.js: whether the foes are kept on this page)
   const EP = E.Enemy.prototype, tg0 = EP.target;
   // (each foe its own, so that what it strikes knows who struck)
-  const allyOf = (m, e) => (e._enA && e._enA.m === m ? e._enA : (e._enA = { m, hurt(v) { EN.bitten(m, e); EN.hurt(m, v); }, boss(v) { EN.hurt(m, v); }, lay() {}, get dead() { return !!m.gone; } }));
+  const allyOf = (m, e) => (e._enA && e._enA.m === m ? e._enA : (e._enA = { m, hurt(v) { EN.bitten(m, e); EN.hurt(m, v * (C.ENEMY_DMG || 1)); }, boss(v) { EN.hurt(m, v * (C.ENEMY_DMG || 1)); }, lay() {}, get dead() { return !!m.gone; } }));
   EP.target = function () {
     const r = tg0.apply(this, arguments);
     if (!list.length || !r || !r.isPlayer || r.sheltered || this.stalker || this.ally || this.rival) { this._enM = null; return r; }
@@ -632,7 +632,7 @@
     // (one a wall holds up goes for the wall, whatever it was after)
     if (this._enB && !this._enB.gone && now() - this._enBT < 0.6 && now() >= this._enBT) best = this._enB;
     else if (r.spotted || r.taunted) { this._enM = null; return r; }
-    else for (const m of list) { if (m.foe || m.gone || Math.abs(m.pos.y - this.pos.y) > 4) continue; const d = distTo(m, this.pos); if (d > EN.BY[m.k].draw || d >= bd) continue; if (!(r.invisible ? true : this._enM === m ? d < dp * 1.2 : d < dp * 0.85)) continue; best = m; bd = d; }
+    else for (const m of list) { if (m.foe || m.gone || Math.abs(m.pos.y - this.pos.y) > 4) continue; const d = distTo(m, this.pos); if (d > EN.BY[m.k].draw || d >= bd) continue; if (!(r.invisible ? true : this._enM === m ? d < dp * 1.2 : d < dp)) continue; best = m; bd = d; }
     this._enM = best; if (!best) return r;
     const q = nearPt(best, this.pos), k = EN.BY[best.k];
     return { pos: q, eye: V(q.x, q.y + Math.min(1.2, k.h * 0.6), q.z), vel: V(), invisible: false, isPlayer: false, ally: allyOf(best, this) };

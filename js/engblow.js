@@ -76,7 +76,7 @@
         if (o && o.A && E.had(o.A, t, k)) break;
         let hit = false; EB.on = true;
         try { fn(t); } catch (x) { if (x !== HIT) throw x; hit = true; } finally { EB.on = false; }
-        if (hit) { a.t = now; if (o && o.A) store(o.A, t)[k] = true; EN.hurt(m, a.v * EB.PART); break; }
+        if (hit) { a.t = now; if (o && o.A) store(o.A, t)[k] = true; EN.hurt(m, a.v * (C.ENEMY_DMG || 1) * EB.PART); break; }
       }
     }
   }

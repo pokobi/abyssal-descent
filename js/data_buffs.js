@@ -250,7 +250,7 @@
   add('e_stealth', '隠密', '🤫', 'uncommon', 'offense', 'エリア開始時10秒間、透明になる。透明の間、与ダメージ+100%。', { hooks: { onAreaStart() { C.temp('e_stealth', 10, { invis: 1 }, '🤫'); }, preHit(c) { if (P.stats.invis > 0) c.bonus += 1.0; } } });
   add('e_hawk', '鷹の目', '🦅', 'rare', 'skill', '25m以上でのヘッドショット時、スキルのクールタイム-1秒。', { hooks: { onHit(c) { if (c.head && c.dist > 25 && !c.proc) C.cdReduce(1); } } });
   add('e_bounty', '賞金首', '💰', 'uncommon', 'economy', '精鋭撃破時のコイン+100%。', { flag: true });
-  add('e_salvage', '鉄屑回収', '🔩', 'common', 'economy', '武器の下取り額が価格の30%分さらに増える。', { flag: true });
+  add('e_salvage', '鉄屑回収', '🔩', 'common', 'economy', '武器の下取り額と売値が買値の20%分増える。', { flag: true });
 
   // ---------- grenades / skills ----------
   add('g_cluster', 'クラスター爆弾', '🎆', 'rare', 'offense', '投擲物の爆発時に子爆弾3個を撒く。', { flag: true });

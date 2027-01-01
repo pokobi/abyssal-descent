@@ -249,7 +249,7 @@
   // ---------------- 爆撃 ----------------
   // B: what is going on of it: { t (s left), n (rockets left), max, dmg, r, cd, k (which side next), ext (s given), m, base (the height it goes to) }
   let B = null;
-  const BR = (PA.BR = { gap: 0.3, v: 46, up: 4.5, burnT: 3, burnK: 0.12, side: 0.16, sideK: 0.45, ext: 0.5, extMax: 4, cut: 2, nukeR: 10, nukeK: 5, climb: 6.5 });
+  const BR = (PA.BR = { gap: 0.3, v: 46, up: 4.5, burnT: 3, burnK: 0.12, side: 0.16, sideK: 0.45, ext: 0.5, extMax: 4, cut: 3, nukeR: 10, nukeK: 5, climb: 6.5 });
   PA.bomb = () => B;
   PA.bombing = () => !!B && !!P() && !P().dead;
   A.newCast[UL] = function (sk, p, m, sc) {
@@ -301,20 +301,27 @@
     p.lastShotT = now(); p.addShake(0.16); if (G.CastAnim) G.CastAnim.cut('fire'); if (G.ParaFx) G.ParaFx.kick(B.k);
     if (G.game.search) G.game.cancelSearch('射撃で探索を中断');
   }
+  // 大型爆弾: once a run, lobbed at what the sights are on as the last rocket is away (or as the time runs out with some left); a low arc, so that no ceiling is in its way
+  function nuke(b) {
+    if (!b.m.x_nuke || b.nuked) return; b.nuked = true;
+    const p = P(), w = G.world, f = p.look ? p.look() : p.forward(), eye = G.camera.position.clone(), h = w.raycast(eye, f, 120), lim = h ? h.t : 60, eh = G.enemies.raycast(eye, f, lim, 0.1);
+    const at = p.chestPos().clone(), d = eye.addScaledVector(f, Math.max(4, eh ? eh.t : lim)).sub(at), T = U.clamp(d.length() / 42, 0.4, 2.6), g = Math.min(26, 9.6 / (T * T));
+    const vel = d.multiplyScalar(1 / T); vel.y += g * (G.gravK ? G.gravK() : 1) * T / 2;
+    C.spawnProjectile({ kind: 'rocket', look: 'pa_bomb', pos: at, vel, grav: g, owner: 'player', dmg: b.dmg * BR.nukeK, explode: BR.nukeR, radius: 0.3, life: 6, info: { src: 'skill', sk: UL, ult: true, knock: 16, eliteBonus: b.m.x_ap ? 0.3 : 0 },
+      onDetonate: (q) => { if (G.vfx.paraNuke) G.vfx.paraNuke(q.pos.clone(), BR.nukeR); boom(b, q.pos.clone(), BR.nukeR, b.dmg * BR.nukeK, Object.assign({}, q.info, { noFx: !!G.vfx.paraNuke, los: true })); } });
+    p.addShake(0.4); if (G.ParaFx) { G.ParaFx.kick(b.k); G.ParaFx.snd('launch'); }
+  }
   function bombTick(dt) {
     if (!B) return; const p = P(), b = B;
     if (p.dead || b.area !== G.game.area || !p.temps.has(UL)) { if (b.area !== G.game.area || p.dead) { p.temps.delete(UL); p.recalc(); B = null; return; } b.t = 0; }
     b.t -= dt; b.cd -= dt;
     if (b.n > 0 && !p.weapon && I.mouse[0] && b.cd <= 0) fire();
+    if (b.n <= 0 && b.cd <= 0) nuke(b);
     if (b.t > 0) return;
     B = null; C.untemp(UL); J.h = 0; J.need = 0.05;
     if (b.m.x_fill) PA.gain(999);
     if (G.ParaFx) G.ParaFx.snd('bombEnd');
-    if (b.m.x_nuke) {
-      const at = p.pos.clone().add(V(0, 0.2, 0));
-      C.spawnProjectile({ kind: 'rocket', look: 'pa_bomb', pos: at, vel: V(0, -6, 0), grav: 26, owner: 'player', dmg: b.dmg * BR.nukeK, explode: BR.nukeR, radius: 0.3, life: 6, info: { src: 'skill', sk: UL, ult: true, knock: 16, eliteBonus: b.m.x_ap ? 0.3 : 0 },
-        onDetonate: (q) => { if (G.vfx.paraNuke) G.vfx.paraNuke(q.pos.clone(), BR.nukeR); boom(b, q.pos.clone(), BR.nukeR, b.dmg * BR.nukeK, Object.assign({}, q.info, { noFx: !!G.vfx.paraNuke, los: true })); } });
-    }
+    nuke(b);
   }
   // (the trigger of the gun in hand is the rockets' while there are any: as 連続射撃's is - weapons.js W.rapidLeft, W.rapidRun)
   { const W = G.weapons, l0 = W.rapidLeft, r0 = W.rapidRun, pod = { n: 0, max: 0, pod: true };

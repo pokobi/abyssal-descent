@@ -34,7 +34,7 @@
 
   // ---- スクラップ ----
   EN.is = () => !!P() && P().cls === 'engineer';
-  EN.max = () => (P().has('en_rack') ? 300 : EN.MAX);
+  EN.max = () => EN.MAX + (P().has('en_belt') ? 50 : 0) + (P().has('en_rack') ? 100 : 0);
   EN.scrap = () => { const s = S(); return s.scrap === undefined ? EN.START : Math.min(EN.max(), s.scrap); };
   let upN = 0, upFrom = 0, upAge = 9, upSeq = 0;
   EN.add = function (v) { if (EN.is()) S().scrap = U.clamp(EN.scrap() + v, 0, EN.max()); };
@@ -676,8 +676,9 @@
   function way(id) {
     if (TK[id]) return TK[id];
     const T = (TK[id] = { k: 'place', press: true, turn: 'free', pose: 'en_aim', face: () => ({ icon: EN.BY[id].icon, name: EN.BY[id].name }), say: '場所と向きを指定',
-      // (as many stand as may: which one is taken up for it, said for as long as the place is being chosen)
-      warn: true, tally: () => { const q = T.last && T.last.out; return q && q.length ? `設置上限　一番古い${EN.nameOf(q[0])}を回収` : ''; },
+      // (how many of its sort stand, of how many may - the 銃座 is counted for itself; with no room left, which one is taken up for it too)
+      warn: () => !!(T.last && T.last.out && T.last.out.length),
+      tally: () => { const gun = id === 'gun', q = T.last && T.last.out, n = list.filter((m) => m.own && (m.k === 'gun') === gun).length; return `${gun ? '銃座' : '設置数'} ${n}/${gun ? EN.guns() : EN.slots()}${q && q.length ? `　一番古い${EN.nameOf(q[0])}を回収` : ''}`; },
       spot: (sk, s) => {
         const o = EN.spot(id, s ? s.rot : 0), k = EN.BY[id], c = o.at;
         if (k.len && !o.fuse) { const q = { x: Math.cos(o.yaw), z: -Math.sin(o.yaw) }, h = o.len / 2; o.loops = [{ pts: [[c.x - q.x * h, c.z - q.z * h], [c.x, c.z], [c.x + q.x * h, c.z + q.z * h]], y: c.y, fade: 0, w: 0.12 }]; }

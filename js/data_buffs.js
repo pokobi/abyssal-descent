@@ -647,7 +647,8 @@
   { const en = () => !!P && P.cls === 'engineer', add5 = (id, name, icon, r, d) => add(id, name, icon, r, 'skill', d, { flag: true, need: en });
     add5('en_salvage', '廃品回収', '♻️', 'uncommon', '敵を倒した時のスクラップが10から14になる。');
     add5('en_thrift', '節約', '🪙', 'uncommon', '機械の消費-25%。');
-    add5('en_rack', '大型荷台', '📦', 'uncommon', 'スクラップの最大が200から300になる。取った時、スクラップ+100。');
+    add5('en_belt', '工具ベルト', '🧰', 'uncommon', 'スクラップの最大+50。');
+    add5('en_rack', '大型荷台', '📦', 'rare', 'スクラップの最大+100。取った時、スクラップ+100。');
     add5('en_strip', '分解上手', '🔩', 'rare', '回収で戻るスクラップが50%から80%になる。');
     add5('en_stock', '朝の仕入れ', '🌅', 'epic', 'エリアに入った時、スクラップ+60。'); }
   // the 空挺兵's own (js/para.js reads them)

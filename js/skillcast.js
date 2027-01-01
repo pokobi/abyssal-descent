@@ -372,7 +372,7 @@
   function under(t) {
     if (!arcEl) { arcMake(); if (!arcEl) return; }
     if (!arcOn) { arcOn = true; arcEl.classList.add('on', 'txt'); }
-    arcEl.classList.toggle('warn', !!(S && S.T.warn));
+    arcEl.classList.toggle('warn', !!(S && S.T.warn && S.T.warn()));
     if (t !== arcS) { arcS = t; arcT.textContent = t; }
   }
   SC.arc = arc;   // (of: the step of the one watched - js/coop/watch.js)

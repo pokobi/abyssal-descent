@@ -31,7 +31,7 @@
     return d;
   };
   if (G.FieldVars) G.FieldVars.BODY.ff_mannequin = ['shell'];   // (nothing in it to get up again as bones)
-  add({ id: 'ff_mannequin', plan: 'villager', look: 'mannequin', nf: 'mannequin', name: 'マネキン', icon: '🧍', hp: 140, dmg: 16, speed: 7.4, size: 1, attack: 'chop', range: 2.2, cd: 1.6, ai: 'melee', h: 1.85, sound: 'mannequin', pitch: 1, unlockK: 0, rarity: 'common',
+  add({ id: 'ff_mannequin', plan: 'villager', look: 'mannequin', nf: 'mannequin', name: '忍び寄るマネキン', icon: '🧍', hp: 140, dmg: 16, speed: 7.4, size: 1, attack: 'chop', range: 2.2, cd: 1.6, ai: 'melee', h: 1.85, sound: 'mannequin', pitch: 1, unlockK: 0, rarity: 'common',
     desc: '売り場に残されたマネキン。見られている間は動かず、目を離すと足音を立てて一気に迫ってくる。振り返れば攻撃も止まる。' });
   add({ id: 'ff_guard', plan: 'villager', look: 'guard', nf: 'guard', name: '警備員', icon: '🔦', hp: 115, dmg: 12, speed: 4.5, size: 1, attack: 'taser', range: 12, cd: 2.9, ai: 'melee', h: 1.85, undead: true, sound: 'groan', pitch: 0.82, unlockK: 0, rarity: 'common',
     desc: '閉店後も巡回を続ける警備員。離れた相手には電気銃の針を撃ち込んで感電させ、近づくと警棒で薙ぎ払う。' });

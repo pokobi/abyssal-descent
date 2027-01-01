@@ -164,6 +164,8 @@
     for (const c of [solid('rock', lx0 - t, 0, lz0 - t, lx0, sH, H.z0 - t, { uv: 3 }), solid('rock', lx1, 0, lz0 - t, lx1 + t, sH, H.z0 - t, { uv: 3 }),
       solid('rock', lx0 - t, 0, lz0 - t, lx1 + t, sH, lz0, { uv: 3 })]) if (look && c) c.tag = 'grate';
     solid('rock', lx0 - t, sH, lz0 - t, lx1 + t, sH + 0.5, H.z0 - t, { uv: 3 });
+    // (and its south side from the hall's ceiling up: the hall's own wall ends there)
+    { const c = solid('rock', lx0 - t, H.h, H.z0 - t, lx1 + t, sH + 0.5, H.z0, { uv: 3 }); if (look && c) c.tag = 'grate'; }
     // the range: its walls and roof
     solid('wall', H.x1 + t, 0, rg.z0 - t, rg.x1 + t, rg.h, rg.z0, { uv: 3 });
     { const ra = rg.rack, z1 = rg.z1 + t;

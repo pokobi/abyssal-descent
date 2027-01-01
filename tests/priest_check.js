@@ -82,8 +82,11 @@ try {
     P.elFrozen = 2; P.frzT0 = 2; PR.land({ k: 'heal', p: P.pos.toArray(), r: 15, v: 0.1, t: 0, im: 1 }); check(!(P.elFrozen > 0), 'a heal thaws');
     P.frzGrace = 0; check(!El.canFreeze(), 'no ice under 洗礼'); P._immT = 0; check(El.canFreeze(), 'and ice again without it');
   }
-  // ---- told of too little once, not at every drop that comes in ----
-  { const c = PR.cur().id; let n = 0; for (const r of PR.RITES) { PR.choose(r.id); const need = PR.cost(r.id); S().faith = 0; S().faithTold = true; for (let i = 0; i < 4000 && PR.faith() < need - 0.06; i++) { PR.add(0.05); if (!S().faithTold) n++; } PR.add(1); check(!S().faithTold, `${r.id}: told anew once there was enough for it`); } check(!n, `no telling again on the way up (${n})`); PR.choose(c); }
+  // ---- told of too little only when a rite is asked for and can't be paid, never by one that was done ----
+  { const c = PR.cur().id, F0 = G.PriestFx, F = (G.PriestFx = { cast() {}, ban() {}, pray() {}, miracle() {} }); let told = 0; F.snd = function (n) { if (n === 'low') told++; };
+    G.game.state = 'playing'; PR.reset(); PR.choose('heal'); const sk = P.skills.find((s) => s && s.id === 'sk_sacrament'), need = PR.cost('heal');
+    S().faith = need + 1; G.game.time += 5; PR.perform(sk); for (let i = 0; i < 90; i++) { G.game.time += 1 / 60; PR.tick(1 / 60); } check(PR.faith() < need && !told, `one done that leaves too little is no refusal (${PR.faith().toFixed(1)} of ${need})`);
+    PR.perform(sk); PR.tick(1 / 60); check(told === 1, `asked for again, it is told (${told})`); G.PriestFx = F0; PR.reset(); PR.choose(c); }
   // ---- the hall: クールタイムなし spends nothing, every target felled gives 信仰 ----
   { const t0 = G.game.time, last = G.Classes.last; G.game.time = Math.max(100, t0); G.Classes.last = () => 'priest'; P.temps.clear(); G.Lobby.enter({ quiet: true }); check(!G.Lobby.range().nocd, 'クールタイムなし is off by default'); G.game.state = 'playing'; const s2 = P.skills[1], T = G.Lobby.dummies()[0];
     const fell = (o) => { S().faith = 50; T.update(1 / 60); T.hp = 1; C.damageEnemy(T, 1e4, o); return PR.faith(); };

@@ -36,14 +36,14 @@
   // ---------------- what it moves, and back ----------------
   function keep() {
     const s = G.Classes.state(), p = P();
-    was = { cs: s, faith: s.faith, rite: s.rite, lastRiteT: s.lastRiteT, told: s.faithTold, gifts: GIFTS.filter((id) => p.temps.has(id)) };
+    was = { cs: s, faith: s.faith, rite: s.rite, lastRiteT: s.lastRiteT, gifts: GIFTS.filter((id) => p.temps.has(id)) };
   }
   function back() {
     const w = was, p = P(); was = null; if (!w) return;
     // (a rite on its way, the wheel, the prayer: over with it. The kit dealt anew meanwhile: nothing of the old is left)
     PR().reset(); if (p._cs !== w.cs) return;
     const s = w.cs, put = (k, v) => { if (v === undefined) delete s[k]; else s[k] = v; };
-    put('faith', w.faith); put('rite', w.rite); put('lastRiteT', w.lastRiteT); put('faithTold', w.told);
+    put('faith', w.faith); put('rite', w.rite); put('lastRiteT', w.lastRiteT);
     for (const id of GIFTS) if (!w.gifts.includes(id)) G.combat.untemp(id);
   }
 

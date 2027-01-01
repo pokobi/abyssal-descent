@@ -12,7 +12,7 @@
   const PR = (G.Priest = {}), A = G.abilities, U = G.U, V = U.V;
   const CL = () => G.Classes, C = () => G.combat, P = () => G.player, now = () => G.game.time;
   const SK = (PR.SK = 'sk_sacrament');
-  PR.KILL = 5; PR.GRACE = 60; PR.RATE = 3; PR.WAIT = 1; PR.R = 15; PR.BAN_R = 6; PR.BAN_T = 8; PR.REACH = 45; PR.IMMUNE = 5; PR.LOW = 25;
+  PR.KILL = 5; PR.GRACE = 60; PR.RATE = 3; PR.WAIT = 1; PR.R = 15; PR.BAN_R = 6; PR.BAN_T = 8; PR.REACH = 45; PR.IMMUNE = 5;
   // 守護: the overshield a 治癒 leaves, and for how long
   PR.OS = 0.15; PR.OS_T = 8;
   // ホーリークロス: how far off it may be set, its fall (s), how long it stands, how far about it its light reaches, how tall it is, its first blow,
@@ -44,7 +44,7 @@
   PR.now = () => ({ '信仰の最大': String(PR.max()), '撃破': '+' + PR.killGain(), '祈り': '毎秒+' + PR.rate() });
   PR.killGain = () => (P().has('pr_beads') ? 8 : PR.KILL);
   PR.oil = () => (PR.is() ? Math.min(0.3, Math.floor(PR.faith() / 10 + 1e-6) * 0.03) : 0);
-  PR.add = function (v) { if (!PR.is()) return; const f = PR.faith(), t = U.clamp(f + v, 0, PR.max()); S().faith = t; if (v > 0 && t >= Math.max(PR.LOW, PR.cost(PR.cur().id))) S().faithTold = false; }; // (enough for the rite chosen: told of its want once more. Short of that it is the same want, however much came in)
+  PR.add = function (v) { if (PR.is()) S().faith = U.clamp(PR.faith() + v, 0, PR.max()); };
   // (what comes in at one stroke - a foe felled, 奇跡 - is shown beside the gauge; several within a second as one number)
   let upN = 0, upFrom = 0, upAge = 9, upSeq = 0;
   PR.gain = function (v) { const f = PR.faith(); PR.add(v); const g = PR.faith() - f; if (!(g > 0.01)) return; if (upAge > 0.9) { upN = 0; upFrom = f; } upN += g; upAge = 0; upSeq++; };
@@ -388,7 +388,7 @@
   const pend = []; // (c: the faith it took, given back if it is cut short before the hand opens)
   const arr = (v) => [v.x, v.y, v.z].map((x) => Math.round(x * 100) / 100);
   const canNow = () => { const p = P(); return p && !p.dead && !p.rewinding && !p.liftLock && !p.duelLock && G.game.state === 'playing'; };
-  function deny(sk) { G.sfx.ui('deny'); G.ui.abilityDeny(sk); if (PR.is() && PR.faith() < PR.cost(PR.cur().id)) note(true); }
+  function deny(sk) { G.sfx.ui('deny'); G.ui.abilityDeny(sk); if (PR.is() && !pend.length && now() - (S().lastRiteT || -9) > 0.6 && PR.faith() < PR.cost(PR.cur().id)) note(); }
   // (to: where アーマーブレイク or ホーリークロス was shown to land)
   PR.perform = function (sk, to) {
     const p = P(), r = PR.cur();
@@ -549,7 +549,8 @@
     }
     return true;
   }
-  function note(again) { if (!again && S().faithTold) return; S().faithTold = true; noteT = 5; snd('low'); }
+  // (only where a rite was asked for and could not be paid: one just done that leaves too little for the next is no refusal)
+  function note() { noteT = 5; snd('low'); }
   function hideNote() { noteT = 0; }
   // (what the rite chosen takes, on its tile)
   let tag = null;
@@ -565,7 +566,6 @@
     if (!on) { if (tag) { tag.remove(); tag = null; } if (el) cls(el, 'on', false); if (nt) cls(nt, 'on', false); return; }
     if (!build()) return;
     const p = P(), f = PR.faith(), mx = PR.max(), c = PR.cost(PR.cur().id), low = f < c, pray = !!p.praying, wk = PR.waitK();
-    if (low && !pray && !p.dead && G.game.state === 'playing') note(false);
     cls(el, 'on', true); cls(el, 'low', low); cls(el, 'pray', pray); cls(el, 'full', f >= mx);
     txt(el._n, String(Math.floor(f + 1e-6))); txt(el._mx, '/ ' + mx); wid(el._fill, f / mx * 100);
     const h = f >= mx ? '' : pray ? '祈り中' : how(); if (el._how._h !== h) { el._how._h = h; el._how.innerHTML = h; }

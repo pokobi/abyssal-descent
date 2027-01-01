@@ -182,7 +182,7 @@
     O.au = G.Elem && G.Elem.BY[D('au')] ? { el: D('au'), t: 0 } : null; O.frzT0 = N('fz', 1); O.bladesUlt = !!N('bl');
     V.A.auras = D('ar') ? [{ follow: true, kind: D('ar'), t: 1 }] : [];
     O._cs = { blade: 0, bladeT: 0, focus: 0, ironT: 0 }; L('cs').forEach((v, i) => { if (v !== '' && CS[i]) O._cs[CS[i]] = v; });
-    O._cs.faithTold = true; if (D('rt')) O._cs.rite = String(D('rt')); O.praying = !!N('pr'); O.jet = N('jt') | 0; if (S.d.has('fu')) O._cs.fuel = N('fu');
+    if (D('rt')) O._cs.rite = String(D('rt')); O.praying = !!N('pr'); O.jet = N('jt') | 0; if (S.d.has('fu')) O._cs.fuel = N('fu');
     O.phoenixUsed = !!N('px'); O.miserArea = N('mi') ? G.game.area : -1; O.lastGuardT = S.d.has('lg') ? N('lg') : undefined;
     V.R.coins = N('co'); V.R.kills = N('ki'); V.R.dmgDealt = N('dd');
     const f = L('fl'); O.flask = f[0] | 0; O.kits = f[1] | 0; O.healSel = f[2] || 'flask'; O.grenadeSel = D('gd') || null; V.gh = N('gh');

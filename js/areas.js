@@ -141,10 +141,10 @@
       const sg = ex.signAt || AR.signPlace(w, ex); // over the frame, under whatever ceiling is above it (worked out ahead: AR.prepClear)
       ex.labelY = sg.y; ex.lowSign = sg.low;
       sp.scale.set(SIGN_W * sg.k, SIGN_H * sg.k, 1); sp.position.set(ex.x, ex.labelY, sg.z);
-      w.group.add(sp); ex.label = sp;
+      w.group.add(sp); ex.label = sp; ex.signRoom = signRoom(w, ex.x, sg.y, sg.z, sg.k, 'z', 1);
       // (a gate out of the main hall's sight: the same sign and light at the door that leads to it, ex.door set by its field)
       if (ex.door) {
-        const q = ex.door, s2 = new THREE.Sprite(sp.material); s2.scale.set(SIGN_W * q.k, SIGN_H * q.k, 1); s2.position.set(q.x, q.y, q.z); w.group.add(s2); ex.doorLabel = s2;
+        const q = ex.door, s2 = new THREE.Sprite(sp.material); s2.scale.set(SIGN_W * q.k, SIGN_H * q.k, 1); s2.position.set(q.x, q.y, q.z); w.group.add(s2); ex.doorLabel = s2; q.room = signRoom(w, q.x, q.y, q.z, q.k, 'x', -1);
         if (q.light) { q.light.on = true; q.light.intensity = 20; q.light.color = T.color; }
       }
     });
@@ -161,6 +161,27 @@
   // never do (w._gateFrame, levelgen.js gateFrame). tests/geom_audit.js '... signs' checks every gate of every field and room by its triangles.
   const SIGN_W = 5.6, SIGN_H = 2.4, FRAME_TOP = 8.9;
   const drawnCol = (c) => c.vis && !c.gateFrame;
+  // The sign turns to face whoever looks at it: seen from along the wall it would stand with half of it in the wall. So it comes out from
+  // the wall as far as it is turned into it: wall, the furthest out that anything drawn stands behind it; far, how far out there is room.
+  // (out: the way off the wall, +1 or -1 along z, or along x for the sign at a door in a side wall; all distances along it)
+  const _so = new THREE.Vector3(), _sz = new THREE.Vector3(), _sr = new THREE.Vector3(), _su = new THREE.Vector3();
+  function signRoom(w, x, y, z, k, ax, out) {
+    const hw = SIGN_W * k / 2, hh = SIGN_H * k / 2, all = { filter: (c) => c.vis && c.alive !== false }, reach = hw + 0.6, at = (ax === 'x' ? x : z) * out;
+    const ray = (s, L) => w.raycast(_so, ax === 'x' ? _sz.set(s * out, 0, 0) : _sz.set(0, 0, s * out), L, all);
+    let far = reach, wall = ax === 'x' ? at - 1.5 : 0;
+    for (const u of [-0.9, 0, 0.9]) for (const v of [-0.9, 0, 0.9]) {
+      if (ax === 'x') _so.set(x, y + v * hh, z + u * hw); else _so.set(x + u * hw, y + v * hh, z);
+      const f = ray(1, reach), b = ray(-1, 4); if (f) far = Math.min(far, f.t); if (b) wall = Math.max(wall, at - b.t);
+    }
+    return { ax, out, at, wall, far: at + Math.max(0, far - 0.1), hw, hh };
+  }
+  // (where there is not the room for the whole of it, it is that much smaller while it is seen so)
+  AR.signOut = function (q, cam, sp) {
+    _sr.setFromMatrixColumn(cam.matrixWorld, 0); _su.setFromMatrixColumn(cam.matrixWorld, 1);
+    const ext = Math.abs(_sr[q.ax]) * q.hw + Math.abs(_su[q.ax]) * q.hh, d = Math.max(q.at, Math.min(q.far, q.wall + 0.12 + ext)), k = Math.min(1, Math.max(0.5, (d - q.wall - 0.02) / ext));
+    sp.position[q.ax] = q.out * d; sp.scale.set(q.hw * 2 * k, q.hh * 2 * k, 1); return d;
+  };
+  AR.signRoom = signRoom;
   const _sd = new THREE.Vector3();
   function signLine(w, o, x, y, z) {
     _sd.set(x - o.x, y - o.y, z - o.z); const L = _sd.length(); if (L < 0.1) return true; _sd.divideScalar(L);
@@ -1401,7 +1422,7 @@
       if (it.model && it.model.animate) it.model.animate({ walk: 0, mv: 0, atk: 0, wind: Math.max(0, Math.sin(GM.time * 0.9)) * 0.25, flinch: 0, t: GM.time });
       if (it.model && it.type === 'npc') { const to = P.pos.clone().sub(it.model.group.position); if (!it.model.turns) it.model.group.rotation.y = Math.atan2(to.x, to.z); if (it.model.group.visible && (it.model.leave ? it.model.leave(it.used, GM.time) : it.used)) { it.model.group.visible = false; AR.keeperCol(G.world, it.model, true); G.fx.smoke(it.pos, 12, 1, 0x4a3a5a, 0.6, 1.2); } }
     }
-    for (const ex of w.exits || []) if (ex.label) { const dy = Math.sin(GM.time * 1.5 + ex.idx) * 0.12; ex.label.position.y = (ex.labelY || 10.4) + dy; if (ex.doorLabel) { ex.doorLabel.position.y = ex.door.y + dy * 0.5; ex.doorLabel.visible = P.pos.x < ex.door.x; } }
+    for (const ex of w.exits || []) if (ex.label) { const dy = Math.sin(GM.time * 1.5 + ex.idx) * 0.12; ex.label.position.y = (ex.labelY || 10.4) + dy; if (ex.signRoom) AR.signOut(ex.signRoom, G.camera, ex.label); if (ex.doorLabel) { ex.doorLabel.position.y = ex.door.y + dy * 0.5; ex.doorLabel.visible = P.pos.x < ex.door.x; if (ex.door.room) AR.signOut(ex.door.room, G.camera, ex.doorLabel); } }
     AR.exitMarks(w);
     if (GM.ambushReward && G.enemies.aliveCount() === 0) { GM.ambushReward = false; GM.spawnChestNear(1, undefined, true); G.ui.toast('👑 待ち伏せを退けた！ 宝箱が残された', 'good'); }
   };

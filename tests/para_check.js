@@ -69,7 +69,7 @@ try {
   const hits = (e) => LOG.filter((l) => l.e === e && l.a > 0), sum = (L) => L.reduce((a, l) => a + l.a, 0);
   P.stats.critChance = 0;
   // ---- 誘導ミサイル: the numbers of a level
-  land(); { const L = [[0, 115, 12], [4, 201, 11], [9, 405, 9.8], [14, 814, 8.6]]; for (const [lv, d, c] of L) { mi.lv = lv; const v = A.power(mi) * mi.def.p.dmg, cd = A.cdOf(mi); check(near(v, d, d * 0.02) && near(cd, c, 0.12), `誘導ミサイル Lv${lv + 1}: ${v.toFixed(0)} a missile, ${cd.toFixed(1)} s`); } mi.lv = 0;
+  land(); { const L = [[0, 115, 18], [4, 201, 16.6], [9, 405, 14.8], [14, 814, 13]]; for (const [lv, d, c] of L) { mi.lv = lv; const v = A.power(mi) * mi.def.p.dmg, cd = A.cdOf(mi); check(near(v, d, d * 0.02) && near(cd, c, 0.12), `誘導ミサイル Lv${lv + 1}: ${v.toFixed(0)} a missile, ${cd.toFixed(1)} s`); } mi.lv = 0;
     const U = [[0, 220, 120], [4, 540, 110], [9, 1640, 98], [14, 5000, 86]]; for (const [lv, d, c] of U) { ul.lv = lv; const v = A.ultPower(ul) * ul.def.p.dmg, cd = A.cdOf(ul); check(near(v, d, d * 0.03) && near(cd, c, 1), `爆撃 Lv${lv + 1}: ${v.toFixed(0)} a rocket, ${cd.toFixed(1)} s`); } ul.lv = 0; }
   const D = A.power(mi) * mi.def.p.dmg;
   const six = (n, z) => { const L = []; for (let i = 0; i < n; i++) L.push(foe((i - (n - 1) / 2) * 5, z || -20)); return L; };

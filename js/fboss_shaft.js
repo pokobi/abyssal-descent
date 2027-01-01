@@ -413,7 +413,7 @@
         }
         for (const r of a.rk) if (!r.done && a.t >= r.T) {
           r.done = true; G.fx.debris(r.c.clone().setY(r.c.y + 9), (this.world.mats && this.world.mats.rock) || this.M.bone, 6, 0.35, 3);
-          C().explode(r.c.clone().setY(r.c.y + 0.4), 2.4, DM.rock * this.dmgScale, { enemy: true, attacker: this.main, color: 0x7a6a58, knock: 5, shake: 0.4 });
+          C().explode(r.c.clone().setY(r.c.y + 0.4), 2.4, DM.rock * this.dmgScale, { enemy: true, attacker: this.main, color: 0x7a6a58, knock: 5, shake: 0.4, fall: 60 }); // (fall: on whoever is over the blast, too)
           G.fx.dust(r.c.clone().setY(r.c.y + 0.2), V(0, 1, 0), 0x6a5a48, 8);
         }
         const last = Math.max(...a.rk.map((r) => r.T), UP);

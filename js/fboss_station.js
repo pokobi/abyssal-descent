@@ -675,7 +675,7 @@
           if (u <= 0 && !q.done) {
             q.done = 1; const c = q.c; FX().explosion(V(c.x, c.y + 0.25, c.z), 1.3, 0xffb080, { decal: false, noRing: true }); FX().sparks(V(c.x, c.y + 0.2, c.z), null, 14, 0xffe0b8, 9); FX().dust(c.clone(), YV, 0x8a8c90, 10); sfx('impact', c.clone(), 'metal'); sfx('stoneGrind', c.clone(), 0.3); P.addShake(Math.max(0.08, 0.4 - hd(P.pos, c) * 0.03));
             VX().nova(c.clone(), a.r, 0.14, { style: 'shock', dome: false, ground: 0xffc8a0, clip: c.y > 0.2 ? BS.topBox(c.x, c.y, c.z) : null }); FX().decal && FX().decal(V(c.x, c.y + 0.02, c.z), YV, 'crack', 1.6, true);
-            this.area(() => { if (hd(P.pos, c) < a.r && this.felt(c, a.r, 2.4)) { this.hit(a.dmg, 'aoe', c.clone(), null); this.kick(c, 6, 3); } });
+            this.area(() => { if (hd(P.pos, c) < a.r && (this.felt(c, a.r, 2.4) || this.inFall(c, a.r, { up: 2.4, top: 5 }))) { this.hit(a.dmg, 'aoe', c.clone(), null); this.kick(c, 6, 3); } });
           }
         }
         return a.L.length >= n && a.t > a.L[n - 1].at + 0.45 + a.rec;
@@ -735,7 +735,7 @@
           if (s < GR * 0.55) { c.p.copy(RACK[c.i]).applyMatrix4(this.J.core.matrixWorld); this.armTo(i, T1.copy(c.p).setY(c.p.y - 0.2), -sd * 0.3, 0.9, -0.3, 10, -0.2); c.grip = 0; }
           else if (s < GR + UPT) { if (!c.grip) { c.grip = 1; sfx('mech', 'boltBack', 0, 1.0); } const e = ease((s - GR * 0.55) / (UPT + GR * 0.45)); this.arm(i, sd * (2.6 + 1.6 * e), 3.4 + 4.2 * e, 2.6 - 3.6 * e, sd * 0.2, 0.55, -0.75, sd, 0.4, 0.2, 11); T.twist = sd * 0.35 * e; T.pitch = -0.12 * e; }
           else {
-            if (!q.c0) { q.c0 = 1; const to = P.pos.clone().setY(0).addScaledVector(T0.copy(P.vel).setY(0), q === a.N[1] ? 0.5 : 0.15); this.arenaClamp(to, 2); to.y = this.landY(to); const m = this.arms[i].a; c.mode = 'fly'; c.fr = m.tipW.clone(); c.to = to; c.t = 0; c.T = a.air; c.arc = this.world.arcRoom ? this.world.arcRoom(c.fr, to, 5, 0.6, 0.4) : 5; c.dmg = a.dmg; c.r = a.r; c.tc = this.mark(to.clone(), a.r, a.air, COL.laser, 3); sfx('whoosh', 0.6, 0.8); }
+            if (!q.c0) { q.c0 = 1; const to = P.pos.clone().setY(0).addScaledVector(T0.copy(P.vel).setY(0), q === a.N[1] ? 0.5 : 0.15); this.arenaClamp(to, 2); to.y = this.landY(to); const m = this.arms[i].a; c.mode = 'fly'; c.fr = m.tipW.clone(); c.to = to; c.S = {}; c.t = 0; c.T = a.air; c.arc = this.world.arcRoom ? this.world.arcRoom(c.fr, to, 5, 0.6, 0.4) : 5; c.dmg = a.dmg; c.r = a.r; c.tc = this.mark(to.clone(), a.r, a.air, COL.laser, 3); sfx('whoosh', 0.6, 0.8); }
             this.arm(i, sd * 1.4, 3.0, 8.0, 0, -0.3, 1, sd, 0.5, 0, 26); T.twist = -sd * 0.3; T.pitch = 0.2; if (c.mode !== 'fly') q.end = a.t;
           }
           if (s > GR + UPT + 0.5) this.restArm(i);
@@ -754,10 +754,11 @@
           const d = T2.subVectors(c.p, was), l = d.length(); let stop = u >= 1;
           if (!stop && c.t > 0.08 && l > 1e-3) { const h = this.world.raycast(was, d.multiplyScalar(1 / l), l + 0.15); if (h) { stop = true; c.p.copy(h.point); } }
           if (Math.random() < 0.5) FX().smoke(c.p.clone(), 1, 0.4, 0xdfe6ea, 0.2, 0.6);
-          if (!stop) continue;
+          const S = c.S || (c.S = {}), on = (q) => { this.hit(c.dmg, 'explosion', q.clone(), 'fire'); this.kick(q, 7, 3.5); };
+          if (!stop) { if (u > 0.5) this.downOn(S, V(c.p.x, c.to.y, c.p.z), 1.1, c.p.y - 0.4, { up: 3, arc: true }, () => on(c.p)); continue; }
           const q = c.p.clone(), r = c.r; if (hd(q, c.to) > 0.8) G.fx.endTelegraph(c.tc);
           FX().explosion(q.clone().setY(q.y + 0.4), r * 0.75, 0xffb070); FX().smoke(q.clone().setY(q.y + 0.6), 14, 1.6, 0xe0e6ea, 1.2, 1.6); FX().debris(q, this.J.M.bottle, 6, 0.25, 9); VX().nova(q.clone(), r, 0.18, { style: 'shock', dome: false, ground: 0xffc890, clip: q.y > 0.2 ? BS.topBox(q.x, q.y, q.z) : null }); sfx('explosion', q, 1.2); P.addShake(Math.max(0.1, 0.5 - hd(P.pos, q) * 0.03));
-          this.area(() => { if (hd(P.pos, q) < r && this.felt(q, r, 3) && this.world.los(q.clone().setY(q.y + 0.6), P.chestPos())) { this.hit(c.dmg, 'explosion', q.clone(), 'fire'); this.kick(q, 7, 3.5); } });
+          this.area(() => { if (hd(P.pos, q) < r && this.felt(q, r, 3) && !S.air && this.world.los(q.clone().setY(q.y + 0.6), P.chestPos())) on(q); }, S, 0, { air: false });
           this.canBack(c);
         }
       }

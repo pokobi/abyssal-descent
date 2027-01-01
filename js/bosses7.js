@@ -958,7 +958,7 @@
       p.done = true;
       G.fx.lightning(p.c.clone().add(V(U.rand(-2, 2), 20, U.rand(-2, 2))), p.c.clone().setY(0.1), 0xd0f0ff); G.fx.strike(p.c.clone(), 0xc8e8ff, true);
       G.fx.flash(p.c.clone().setY(1), 0xc0e0ff, 60, 0.2, 14); G.fx.ring(p.c.clone().setY(0.15), 2.5, 0xa0e0ff, 0.3); G.sfx.zap(p.c); G.sfx.thunder && G.sfx.thunder(0); P.addShake(0.3);
-      this.area(() => { if (Math.hypot(P.pos.x - p.c.x, P.pos.z - p.c.z) < 2.5 && P.pos.y < 3.5) this.hit(16, 'aoe', p.c, 'shock'); });
+      this.area(() => { if (this.inFall(p.c, 2.5)) this.hit(16, 'aoe', p.c, 'shock'); });
     }
     const over = a.pts.length >= n && a.pts.every((p) => p.done);
     if (over) this.charging = false;
@@ -991,12 +991,13 @@
       const f = Math.min(1, (a.t - DV) / 0.26);
       this.pos.lerpVectors(a.from, a.c, f); this.pos.y = 0; this.y = a.fy * (1 - f) + 0.6 * f;
       this.trail(dt, 0.025, 0x90d0ff);
-      if (f < 1) return false;
+      const S = a.S || (a.S = {}), on = () => { this.hit(24, 'aoe', a.c, 'shock'); const k = flat(P.pos.clone().sub(a.c)); P.vel.addScaledVector(k, 10); P.vel.y = Math.max(P.vel.y, 6); };
+      if (f < 1) { this.downOn(S, this.pos, 1.8, this.y - 0.4, { up: 2, arc: true }, on); return false; } // (whoever it comes down through)
       a.down = true; this.diving = false; this.wantY = 0.6; this.y = 0.6;
       G.fx.explosion(a.c.clone().setY(0.4), 2.6, 0x80c8ff, { decal: false }); G.fx.ring(a.c.clone().setY(0.15), 3.8, 0xc0e8ff, 0.4); G.fx.flash(a.c.clone().setY(1), 0xa0d8ff, 70, 0.25, 16);
       for (let i = 0; i < 5; i++) { const an = i / 5 * Math.PI * 2; G.fx.lightning(a.c.clone().setY(0.3), a.c.clone().add(V(Math.cos(an) * 3.8, 0.2, Math.sin(an) * 3.8)), 0xc0e8ff); } // (out to the 3.8 m it hurts)
       G.sfx.explosion(a.c, 1); G.sfx.zap(a.c); P.addShake(0.5);
-      this.area(() => { if (Math.hypot(P.pos.x - a.c.x, P.pos.z - a.c.z) < 3.8 && P.pos.y < 2) { this.hit(24, 'aoe', a.c, 'shock'); const k = flat(P.pos.clone().sub(a.c)); P.vel.addScaledVector(k, 10); P.vel.y = Math.max(P.vel.y, 6); } });
+      this.area(() => { if (!S.air && Math.hypot(P.pos.x - a.c.x, P.pos.z - a.c.z) < 3.8 && P.pos.y < 2) on(); }, S, 0, { air: false });
       a.t1 = a.t;
     }
     this.pose = 'slump';

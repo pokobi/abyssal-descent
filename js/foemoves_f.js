@@ -304,10 +304,13 @@
     },
     update(e, A, dt, tgt) {
       if (!A.on) return MV.STAND;
-      if (!A.gone && A.s >= SPT.go) { A.gone = G.game.time; const h = H.at(e.model.J.arms[0].hand, 0, -0.3, 0); MV.sound('slagSling', h); A.L.forEach((p, i) => MV.show('slagGob', h, p, SPT.fly, SPT.r, i ? 0.19 : 0.24)); }
+      if (!A.gone && A.s >= SPT.go) { A.gone = G.game.time; const h = H.at(e.model.J.arms[0].hand, 0, -0.3, 0); A.o = h.clone(); MV.sound('slagSling', h); A.L.forEach((p, i) => MV.show('slagGob', h, p, SPT.fly, SPT.r, i ? 0.19 : 0.24)); }
+      // (each gob in its bow, by whoever is in its way as it comes down; B: one book, a gob strikes nobody twice and the three of them nobody more than once)
+      const B = A.B || (A.B = {}), on = (t, p) => H.hit(e, t, SPT.k, { src: 'aoe', from: p, knock: 3, up: 1.5, shake: 0.35 }), u = A.gone ? (G.game.time - A.gone) / SPT.fly : 0;
+      if (u > 0.5 && u < 1 && !A.land) A.L.forEach((c, i) => { const b = B[i] || (B[i] = { L0: B.L0 || (B.L0 = []) }), p = A.o.clone().lerp(c, u), y = p.y + 4 * (0.7 + 0.1 * Math.hypot(c.x - A.o.x, c.z - A.o.z)) * u * (1 - u); E.downOn(e, tgt, b, p.setY(c.y), 0.7, y, { up: 1.7, arc: true, each: MV.each }, (t) => on(t, c)); });
       if (A.gone && !A.land && A.s >= SPT.go + SPT.fly) {
         A.land = true; if (G.game.time - A.gone < SPT.fly + 0.3) {   // (held still meanwhile, by ice say: they came down without it)
-          MV.each(tgt, (t) => { const p = A.L.find((c) => H.inRing(t, c, SPT.r, 1.7) && E.openAt(c, t)); if (p) H.hit(e, t, SPT.k, { src: 'aoe', from: p, knock: 3, up: 1.5, shake: 0.35 }); });
+          MV.each(tgt, (t) => { const p = A.L.find((c) => H.inRing(t, c, SPT.r, 1.7) && E.openAt(c, t)); if (p && MV.once(B, t)) on(t, p); });
           for (const p of A.L) { MV.sound('slagLand', p); FX().flash(p.clone().setY(p.y + 0.6), 0xff8030, 16, 0.25, 7); G.combat.zone(p.clone(), SPT.r, SPT.T, 'fire', e.dmg * SPT.dps, { enemy: true, elem: 'fire', tick: 0.5, blW: e.def.name, blA: '溶鉄のしぶき' }); }
         }
       }

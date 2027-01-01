@@ -1225,7 +1225,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
             a.thrown = true;
             const T = P.pos.clone().add(P.vel.clone().setY(0).multiplyScalar(0.25)); T.y = this.groundAt(T.x, T.z);
             const S = tip.clone(), tf = 1.25, GR = 14;
-            dr.state = 'fly'; dr.t = 0; dr.tf = tf; dr.T = T; dr.v.set((T.x - S.x) / tf, (T.y + 0.75 - S.y) / tf + 0.5 * GR * tf, (T.z - S.z) / tf);
+            dr.state = 'fly'; dr.t = 0; dr.tf = tf; dr.T = T.clone(); dr.v.set((T.x - S.x) / tf, (T.y + 0.75 - S.y) / tf + 0.5 * GR * tf, (T.z - S.z) / tf);
             dr.tele = G.fx.telegraph(T, 3.4, tf * (G.fx.teleK || 1), TELE);
             G.sfx.whoosh(0.8, 1.5);
           }
@@ -1363,13 +1363,15 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           g.mk.scale.setScalar(0.5 + 1.75 * Math.min(1, g.t / g.tf)); // (the spatter spreads to the circle's edge as it falls)
           const wp = V(g.m.position.x + o.x, g.m.position.y, g.m.position.z + o.z);
           if (Math.random() < 0.7) G.fx.norm.spawn(wp.x, wp.y, wp.z, 0, 0, 0, 0.45, 0.22, 0.5, 0.05, 0.03, 0.08, 0.7, 0, 1);
+          const S = g.T, ink = () => { this.hit(NUM.dmg.ink, 'aoe', S.clone()); P.faBlind = Math.max(P.faBlind || 0, 1.8); P.st.slow = Math.max(P.st.slow || 0, 1.2); }; // (S: its book too, a new one each throw)
+          if (g.v.y < 0 && g.t < g.tf && wp.y > S.y) this.downOn(S, V(wp.x, S.y, wp.z), 1.1, wp.y - 0.4, { up: 2.4, arc: true }, ink);
           if (g.t >= g.tf || (g.v.y < 0 && wp.y <= g.T.y)) { // (coming down: the funnel can lie lower than the floor beside the basin, and a gob burst on you as it was spat)
             g.live = false; g.m.visible = false; g.mk.visible = false; G.fx.endTelegraph(g.tele);
             const T = g.T, inW = T.y < 0;
             G.fx.blood(T.clone().setY(T.y + 0.2), V(0, 1, 0), 0x120a1c, 24); G.fx.smoke(T.clone().setY(T.y + 0.3), 4, 1.2, 0x140e1c, 0.4, 1.2);
             G.sfx.splash ? G.sfx.splash(T, 0.7) : G.sfx.impact(T, 'flesh');
             if (inW && G.Water) G.Water.splash(T, 0.8, { silent: true });
-            this.area(() => { if (hd(P.pos, T) < 2.3 && P.pos.y < T.y + 2.4) { this.hit(NUM.dmg.ink, 'aoe', T.clone()); P.faBlind = Math.max(P.faBlind || 0, 1.8); P.st.slow = Math.max(P.st.slow || 0, 1.2); } });
+            this.area(() => { if (!T.air && hd(P.pos, T) < 2.3 && P.pos.y < T.y + 2.4) ink(); }, T, 0, { air: false });
             const pu = this.objs.puddles.find((q) => q.t >= q.life) || this.objs.puddles[0];
             pu.t = 0; pu.life = inW ? 4 : 7; pu.r = inW ? 3 : 2.1; pu.m.visible = true; pu.m.position.set(T.x - o.x, T.y + 0.04, T.z - o.z); pu.m.rotation.y = Math.random() * 6.28; pu.m.scale.setScalar(0.3);
             G.combat.zone(V(T.x, T.y, T.z), 2.0, pu.life, 'ink', NUM.dmg.inkDps * this.dmgScale, { enemy: true, elem: 'water' });
@@ -1384,6 +1386,8 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           if (d.state === 'fly') {
             d.t += dt; d.v.y -= GR * dt; d.m.position.addScaledVector(d.v, dt); d.m.rotation.x += dt * 5; d.m.rotation.z += dt * 2;
             const wp = V(d.m.position.x + o.x, d.m.position.y, d.m.position.z + o.z);
+            const S = d.T, on = () => { this.hit(NUM.dmg.rock, 'aoe', S.clone(), 'earth'); const kd = P.pos.clone().sub(S).setY(0).normalize(); P.vel.addScaledVector(kd, 8); P.vel.y = Math.max(P.vel.y, 4); };
+            if (d.v.y < 0 && d.t < d.tf && wp.y > S.y + 0.75) this.downOn(S, V(wp.x, S.y, wp.z), 1.5, wp.y - 0.75, { up: 3, arc: true }, on);
             if (d.t >= d.tf || wp.y <= d.T.y + 0.75) {
               d.state = 'lie'; d.t = 0; G.fx.endTelegraph(d.tele);
               const T = d.T;
@@ -1393,7 +1397,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
               G.fx.ring(T.clone().setY(T.y + 0.05), 3.8, 0x8a8070, 0.4);
               if (T.y < 0 && G.Water) G.Water.splash(T, 1.4, { column: true, silent: true });
               G.sfx.explosion(T, 1.0); G.sfx.breakObj && G.sfx.breakObj(T, 'stone'); P.addShake(Math.max(0.1, 0.6 - hd(P.pos, T) * 0.03));
-              this.area(() => { if (hd(P.pos, T) < 3.4 && P.pos.y < T.y + 3) { this.hit(NUM.dmg.rock, 'aoe', T.clone(), 'earth'); const kd = P.pos.clone().sub(T).setY(0).normalize(); P.vel.addScaledVector(kd, 8); P.vel.y = Math.max(P.vel.y, 4); } });
+              this.area(() => { if (!T.air && hd(P.pos, T) < 3.4 && P.pos.y < T.y + 3) on(); }, T, 0, { air: false });
             }
           } else if (d.state === 'lie') {
             d.t += dt;

@@ -868,11 +868,12 @@
           if (!f || !f.live) continue;
           f.t += dt * this.atkRate();
           f.y = f.t < f.T - 0.45 ? top : lerp(top, f.p.y + 0.2, Math.pow(c01((f.t - (f.T - 0.45)) / 0.45), 2));
+          if (f.y < top) this.downOn(f, f.p, 1.6, f.y, { up: 3 }, () => this.hit(DM.icicle, 'aoe', f.p.clone())); // (and whoever it comes down by)
           if (f.t >= f.T) {
             f.live = false; const c = f.p;
             G.fx.sparks(c.clone().setY(c.y + 0.4), UP, 18, 0xd8f0ff, 6); G.fx.debris(c.clone().setY(c.y + 0.6), this.M.ice, 6, 0.35, 6);
             G.vfx.spikes([c.clone()], { kind: 'ice', r: 0.6, h: 1.5, n: 2, dur: 0.8 }); G.sfx.ice(c);
-            this.area(() => { if (hd(P.pos, c) < 1.6 && this.felt(c, 1.6, 3)) this.hit(DM.icicle, 'aoe', c.clone()); });
+            this.area(() => { if (!f.air && hd(P.pos, c) < 1.6 && this.felt(c, 1.6, 3)) this.hit(DM.icicle, 'aoe', c.clone()); }, f, 0, { air: false });
           }
         }
       }

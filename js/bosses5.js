@@ -135,7 +135,7 @@
       if (!p.fall && a.t >= p.t - 0.45 * rate) { p.fall = true; G.vfx.meteor(V(p.c.x + 6, 34, p.c.z + 3), p.c.clone().setY(0.6), Math.max(0.05, (p.t - a.t) / rate), Math.min(1.6, r * 0.4)); }
       if (a.t < p.t) { all = false; continue; }
       p.done = true;
-      boom(p.c, r, col, () => { this.area(() => { if (hd(P.pos, p.c) < r && P.pos.y < BS.blastTop(r)) this.hurtPlayer(a.dmg || 26, 'aoe', p.c, a.elem); }); });
+      boom(p.c, r, col, () => { this.area(() => { if (hd(P.pos, p.c) < r && (P.pos.y < BS.blastTop(r) || this.inFall(p.c, r, { up: BS.blastTop(r) }))) this.hurtPlayer(a.dmg || 26, 'aoe', p.c, a.elem); }); }); // (it is down in a moment: whoever is in its way, at any height)
       if (a.zone) C().zone(p.c.clone(), r * 0.7, a.zone.dur || 3, a.zone.kind, (a.zone.dps || 8) * this.dmgScale, { enemy: true });
     }
     return all && a.t > a.pts[a.pts.length - 1].t + 0.4;
@@ -250,7 +250,7 @@
       if (p.done) continue;
       if (a.t < p.t) { all = false; continue; }
       p.done = true; FX().strike(p.c.clone().setY(0.1), col, true); G.vfx.area(p.c.clone(), r, 'shock', 0.35);
-      this.area(() => { if (hd(P.pos, p.c) < r && P.pos.y < 4) this.hurtPlayer(a.dmg || 24, 'aoe', p.c, 'shock'); });
+      this.area(() => { if (this.inFall(p.c, r)) this.hurtPlayer(a.dmg || 24, 'aoe', p.c, 'shock'); });
     }
     return all && a.t > a.pts[a.pts.length - 1].t + 0.4;
   };

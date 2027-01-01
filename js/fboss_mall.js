@@ -561,14 +561,16 @@
         if (!a.s0) { a.s0 = 1; snd('maRip', this.pos.clone().setY(4)); sfx('attackWind', this.pos.clone().setY(5), false); }
         while (a.m < n && s >= a.m * gap) {
           const k = a.m++, c = P.pos.clone(); if (k === 1 || k === 3) c.addScaledVector(T1.copy(P.vel).setY(0).clampLength(0, 8), 0.8); else if (k > 1) c.add(V(U.rand(-4, 4), 0, U.rand(-4, 4))); this.arenaClamp(c); c.y = 0; c.y = this.landY(c); if (this.world.tiles && !this.floorUnder(c.x, c.z, 0.2)) continue;
-          const g = this.gifts.find((q) => !q.on) || this.gifts[k % NG]; g.on = 1; g.a.copy(this.handW[this.phase >= 3 ? 'r' : 'l']).add(T1.set(0, 0.8, 0)); g.c.copy(c); g.t = 0; g.T = FL; g.r = a.r; g.dmg = a.dmg; g.sp = U.rand(-3, 3); g.n.visible = true; G.fx.teleK = 1; BS.loose(this.mark(c.clone(), a.r, FL, COL.phys, 2.6)); G.fx.teleK = this.rt; sfx('whoosh', 0.45, 0.9);
+          const g = this.gifts.find((q) => !q.on) || this.gifts[k % NG]; g.on = 1; g.a.copy(this.handW[this.phase >= 3 ? 'r' : 'l']).add(T1.set(0, 0.8, 0)); g.c.copy(c); g.S = {}; g.t = 0; g.T = FL; g.r = a.r; g.dmg = a.dmg; g.sp = U.rand(-3, 3); g.n.visible = true; G.fx.teleK = 1; BS.loose(this.mark(c.clone(), a.r, FL, COL.phys, 2.6)); G.fx.teleK = this.rt; sfx('whoosh', 0.45, 0.9);
         }
         return s > n * gap + a.rec;
       }
       updGifts(dt) {
         const P = Pl(); for (const g of this.gifts) {
           if (!g.on) { if (g.n.visible) g.n.visible = false; continue; } g.t += dt; const f = Math.min(1, g.t / g.T), w = this.world, top = w.raycast ? w.raycast(T1.copy(g.a), UP, 6) : null, h = top ? Math.max(0.4, (top.t || 6) - 1) : 4.2; T1.lerpVectors(g.a, g.c, f); T1.y = lerp(g.a.y, g.c.y + 0.5, f) + Math.sin(f * PI) * Math.min(h, 4.2); Q0.setFromEuler(E0.set(g.sp * f * 2, g.sp * 0.7 * f, (g.sp > 0 ? 1 : -1) * 4 * f)); this.setNode(g.n, T1, Q0); g.n.scale.setScalar(Math.min(1, 0.3 + f * 6)); g.n.visible = true;
-          if (f >= 1) { g.on = 0; g.n.visible = false; const c = g.c.clone(), m = c.clone().setY(c.y + 0.6); FX().explosion(m, g.r * 0.8, 0xffa860, { decal: false }); for (const q of this.J.M.dBits) FX().debris(m, q, 5, 0.13, 8); sfx('explosion', m, 0.7); snd('maPop', m, 1); Pl().addShake(Math.max(0.05, 0.35 - hd(P.pos, c) * 0.015)); this.area(() => { if (hd(P.pos, c) < g.r && this.felt(c, g.r, 2.6) && w.los(m, P.chestPos())) { this.hit(g.dmg, 'explosion', m.clone(), 'fire'); this.shove(c, 7, 4); } }); }
+          const S = g.S || (g.S = {}), on = (m) => { this.hit(g.dmg, 'explosion', m.clone(), 'fire'); this.shove(g.c, 7, 4); };
+          if (f > 0.5 && f < 1) this.downOn(S, V(T1.x, g.c.y, T1.z), 1.3, T1.y - 0.5, { up: 2.6, arc: true }, () => on(g.c.clone().setY(g.c.y + 0.6)));
+          if (f >= 1) { g.on = 0; g.n.visible = false; const c = g.c.clone(), m = c.clone().setY(c.y + 0.6); FX().explosion(m, g.r * 0.8, 0xffa860, { decal: false }); for (const q of this.J.M.dBits) FX().debris(m, q, 5, 0.13, 8); sfx('explosion', m, 0.7); snd('maPop', m, 1); Pl().addShake(Math.max(0.05, 0.35 - hd(P.pos, c) * 0.015)); this.area(() => { if (!S.air && hd(P.pos, c) < g.r && this.felt(c, g.r, 2.6) && w.los(m, P.chestPos())) on(m); }, S, 0, { air: false }); }
         }
       }
       // carts: a row of them dragged round from behind it and sent down the line (step aside); from the second form a second row at once
@@ -620,14 +622,16 @@
         if (!a.s0) { a.s0 = 1; snd('maChime', P.pos.clone().setY(P.pos.y + 6), 1); G.ui.toastSmall('📢 迷子のお知らせ'); }
         while (a.m < n && a.t >= W + a.m * gap) {
           const k = a.m++, c = P.pos.clone(); if (k % 3 === 0) c.addScaledVector(T1.copy(P.vel).setY(0).clampLength(0, 8), k % 2 ? 0.9 : 0.2); else { const an = k * 2.399, R = U.rand(3.6, 9); c.x += Math.cos(an) * R; c.z += Math.sin(an) * R; } this.arenaClamp(c); c.y = 0; c.y = this.landY(c); if (this.world.tiles && !this.floorUnder(c.x, c.z, 0.2)) continue; if (this.drops.some((o) => o.on && hd(o.c, c) < 2.2)) continue;
-          const o = this.drops.find((z) => !z.on); if (!o) continue; const up = this.world.raycast ? this.world.raycast(V(c.x, c.y + 1.5, c.z), UP, 14) : null; o.on = 1; o.c.copy(c); o.y = (up ? clamp((up.t || 14) + 0.3, 2.5, 13) : 13); o.t = 0; o.T = 1.25; o.r = a.r; o.dmg = a.dmg; G.fx.teleK = 1; BS.loose(this.mark(c.clone(), a.r, o.T, COL.heat, 2.6)); G.fx.teleK = this.rt;
+          const o = this.drops.find((z) => !z.on); if (!o) continue; const up = this.world.raycast ? this.world.raycast(V(c.x, c.y + 1.5, c.z), UP, 14) : null; o.on = 1; o.c.copy(c); o.S = {}; o.y = (up ? clamp((up.t || 14) + 0.3, 2.5, 13) : 13); o.t = 0; o.T = 1.25; o.r = a.r; o.dmg = a.dmg; G.fx.teleK = 1; BS.loose(this.mark(c.clone(), a.r, o.T, COL.heat, 2.6)); G.fx.teleK = this.rt;
         }
         return a.t > W + n * gap + a.rec;
       }
       updDrops(dt) {
         const P = Pl(); for (const o of this.drops) {
           if (!o.on) { if (o.n.visible && !this.dead) o.n.visible = false; continue; } o.t += dt; const f = Math.min(1, o.t / o.T); T1.copy(o.c); T1.y += 1.0 + o.y * (1 - easeIn(f)); T1.x += 0.3 * Math.sin(o.t * 5) * (1 - f); Q0.setFromEuler(E0.set(0.15 * Math.sin(o.t * 6), o.t, 0.12)); this.setNode(o.n, T1, Q0); o.n.scale.setScalar(1.25 * Math.min(1, 0.2 + f * 5)); o.n.visible = true;
-          if (f >= 1) { o.on = 0; o.n.visible = false; const c = o.c.clone(), m = c.clone().setY(c.y + 0.8); FX().explosion(m, o.r * 0.8, 0xff9050, { decal: false }); FX().debris(m, this.J.M.dBits[0], 6, 0.14, 7); snd('maPop', m, 1); sfx('explosion', m, 0.5); Pl().addShake(Math.max(0.03, 0.25 - hd(P.pos, c) * 0.015)); this.area(() => { if (hd(P.pos, c) < o.r && this.felt(c, o.r, 2.6)) { this.hit(o.dmg, 'explosion', m.clone(), 'fire'); this.shove(c, 6, 4); } }); }
+          const S = o.S || (o.S = {}), on = (m) => { this.hit(o.dmg, 'explosion', m.clone(), 'fire'); this.shove(o.c, 6, 4); };
+          if (f < 1) this.downOn(S, o.c, 1.6, T1.y - 1.2, { up: 2.6, top: o.y + 1 }, () => on(o.c.clone().setY(o.c.y + 0.8)));
+          if (f >= 1) { o.on = 0; o.n.visible = false; const c = o.c.clone(), m = c.clone().setY(c.y + 0.8); FX().explosion(m, o.r * 0.8, 0xff9050, { decal: false }); FX().debris(m, this.J.M.dBits[0], 6, 0.14, 7); snd('maPop', m, 1); sfx('explosion', m, 0.5); Pl().addShake(Math.max(0.03, 0.25 - hd(P.pos, c) * 0.015)); this.area(() => { if (!S.air && hd(P.pos, c) < o.r && this.felt(c, o.r, 2.6)) on(m); }, S, 0, { air: false }); }
         }
       }
       // bowl: its own head sent down the line; it comes to a stop at the end of it, looks at you, and rolls back at where you are now

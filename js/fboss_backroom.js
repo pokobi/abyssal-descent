@@ -896,7 +896,7 @@
         if (!a.s1 && a.t > W * 0.6) { a.s1 = 1; const p = this.partW(this.J.arm.r.hand, 0, 1.6, 0); snd('brBoard', p); FX().dust(p, UP, 0xc8bc9a, 14); FX().debris(p, this.J.M.dTile, 6, 0.24, 3); }
         while (a.m < n && s >= a.m * gap) {
           const k = a.m++, c = P.pos.clone(); if (k === 1) c.addScaledVector(T1.copy(P.vel).setY(0).clampLength(0, 8), 0.75); else if (k === 3) c.add(V(U.rand(-4, 4), 0, U.rand(-4, 4))); this.arenaClamp(c); c.y = 0; c.y = this.landY(c);
-          const b = this.boards.find((q) => !q.on) || this.boards[0], o = this.partW(this.J.arm.r.hand, 0, 1.3, 0); b.on = 2; b.a.copy(o); b.c.copy(c); b.t = 0; b.T = WN / this.rt; b.r = a.r; b.dmg = a.dmg; b.sp = U.rand(-1, 1); b.n.visible = true; BS.loose(this.mark(c.clone(), a.r, WN, COL.phys, 2.4)); snd('brSnap', o); sfx('whoosh', 0.5, 0.7);
+          const b = this.boards.find((q) => !q.on) || this.boards[0], o = this.partW(this.J.arm.r.hand, 0, 1.3, 0); b.on = 2; b.a.copy(o); b.c.copy(c); b.t = 0; b.T = WN / this.rt; b.r = a.r; b.dmg = a.dmg; b.S = {}; b.sp = U.rand(-1, 1); b.n.visible = true; BS.loose(this.mark(c.clone(), a.r, WN, COL.phys, 2.4)); snd('brSnap', o); sfx('whoosh', 0.5, 0.7);
         }
         return s > (n - 1) * gap + 0.4 + a.rec;
       }
@@ -907,7 +907,9 @@
           b.t += dt; const f = Math.min(1, b.t / b.T), h = Math.min(3.2, Math.max(0.5, 13 - Math.max(b.a.y, b.c.y)) * 0.8); // (thrown up under the ceiling and down)
           T1.lerpVectors(b.a, b.c, f); T1.y = lerp(b.a.y, b.c.y + 0.12, f * f) + Math.sin(f * PI) * h * (1 - f * 0.4);
           Q0.setFromEuler(E0.set(lerp(2.4 + b.sp, PI / 2 * 5, f), b.sp * 5 * (1 - f), b.sp * 3 * (1 - f))); this.setRootNode(b.n, T1, Q0); b.n.visible = true;
-          if (f >= 1) { b.on = 0; b.n.visible = false; const c = b.c; FX().debris(V(c.x, c.y + 0.4, c.z), this.J.M.dTile, 14, 0.34, 8); FX().dust(V(c.x, c.y + 0.2, c.z), UP, 0xc8bc9a, 18); snd('brBoard', c.clone()); sfx('impact', c.clone(), 'stone'); Pl().addShake(Math.max(0.05, 0.3 - hd(P.pos, c) * 0.015)); this.area(() => { if (hd(P.pos, c) < b.r && this.felt(c, b.r, 2.4)) { this.hit(b.dmg, 'aoe', c.clone(), null); this.shove(c, 7, 4); } }); }
+          const S = b.S || (b.S = {}), on = (c) => { this.hit(b.dmg, 'aoe', c.clone(), null); this.shove(c, 7, 4); };
+          if (f > 0.5 && f < 1) this.downOn(S, V(T1.x, b.c.y, T1.z), 1.5, T1.y - 0.5, { up: 2.4, arc: true }, () => on(b.c));
+          if (f >= 1) { b.on = 0; b.n.visible = false; const c = b.c; FX().debris(V(c.x, c.y + 0.4, c.z), this.J.M.dTile, 14, 0.34, 8); FX().dust(V(c.x, c.y + 0.2, c.z), UP, 0xc8bc9a, 18); snd('brBoard', c.clone()); sfx('impact', c.clone(), 'stone'); Pl().addShake(Math.max(0.05, 0.3 - hd(P.pos, c) * 0.015)); this.area(() => { if (!S.air && hd(P.pos, c) < b.r && this.felt(c, b.r, 2.4)) on(c); }, S, 0, { air: false }); }
         }
       }
       // lurk: it leaps to a pillar and hangs behind it with only its hooks showing, goes over to another, comes round that one and down onto the

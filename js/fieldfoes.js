@@ -1198,11 +1198,12 @@
       if (inWind) { e.alt = Math.min(9, e.alt + dt * 6); return { x: 0, z: 0, speed: 0, fly: true }; }
       e.atk = 1;
       const to = A.c.clone().add(V(0, 0.4, 0)), dv = to.sub(e.pos), L = dv.length();
-      if (L > 0.6 && A.t - A.wind < 1.2) { e.pos.addScaledVector(dv.divideScalar(L), Math.min(L, 26 * dt)); return { x: 0, z: 0, speed: 0, fly: true }; }
+      const S = A.S || (A.S = {}), ow = (t) => hitP(e, t, e.dmg, 'aoe');
+      if (L > 0.6 && A.t - A.wind < 1.2) { E.downOn(e, tgt, S, V(e.pos.x, A.c.y, e.pos.z), 1.5, e.pos.y - 0.4, { up: 1.6, arc: true }, ow); e.pos.addScaledVector(dv.divideScalar(L), Math.min(L, 26 * dt)); return { x: 0, z: 0, speed: 0, fly: true }; }
       if (!A.hit) {
         A.hit = true; if (e.tele) { G.fx.endTelegraph(e.tele); e.tele = null; }
         MV().seen('dive', A.c, R);
-        E.all(e, tgt, (t) => { if (Math.hypot(t.pos.x - A.c.x, t.pos.z - A.c.z) < R && t.pos.y - A.c.y < 1.6 && E.openAt(A.c, t)) hitP(e, t, e.dmg, 'aoe'); });
+        E.all(e, tgt, (t) => { if (!E.had(S, t) && Math.hypot(t.pos.x - A.c.x, t.pos.z - A.c.z) < R && t.pos.y - A.c.y < 1.6 && E.openAt(A.c, t)) ow(t); });
       }
       e.alt = U.rand(3.5, 5); endA(e);
       return { x: 0, z: 0, speed: 0, fly: true };
@@ -1414,7 +1415,7 @@
         A.hit = true; e.atk = 1; if (e.tele) { G.fx.endTelegraph(e.tele); e.tele = null; }
         MV().mirror(() => G.vfx.pillar(A.c.clone(), R, 16, 0xffe6a8, 0.6, { c2: 0xffffff }));
         G.sfx.zap && G.sfx.zap(A.c);
-        E.all(e, tgt, (t) => { if (Math.hypot(t.pos.x - A.c.x, t.pos.z - A.c.z) < R && t.pos.y - A.c.y < 6) hitP(e, t, e.dmg, 'aoe'); });
+        E.all(e, tgt, (t) => { if (E.inFall(t.pos, A.c, R)) hitP(e, t, e.dmg, 'aoe'); });
       }
       if (A.t - A.wind > 0.5) endA(e);
       return { x: 0, z: 0 };
@@ -1494,7 +1495,7 @@
         for (const tl of A.teles) G.fx.endTelegraph(tl);
         for (const q of A.spots) {
           MV().seen('rocks', q, R);
-          E.all(e, tgt, (t) => { if (!E.had(A, t) && Math.hypot(t.pos.x - q.x, t.pos.z - q.z) < R && t.pos.y - q.y < 2) { E.got(A, t); hitP(e, t, e.dmg, 'aoe'); } });
+          E.all(e, tgt, (t) => { if (!E.had(A, t) && Math.hypot(t.pos.x - q.x, t.pos.z - q.z) < R && (t.pos.y - q.y < 2 || E.inFall(t.pos, q, R, { up: 2, top: 7 }))) { E.got(A, t); hitP(e, t, e.dmg, 'aoe'); } });
           if (A.hit && !E.many()) break;
         }
         MV().seen('thud', A.spots[0] || e.pos, 0.35);

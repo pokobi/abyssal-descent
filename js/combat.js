@@ -839,7 +839,9 @@
     G.ItemPhys.blast(pos, r, info.enemy || info.pjx);
     if (info.enemy) {
       // enemy explosion hurts the player (info.top: one whose feet are higher than this is over it - as high as its mark is laid, bosses.js mark)
-      if (d < r + 0.4 && !(P.pos.y > info.top) && C.blastReaches(pos)) C.damagePlayer(dmg * (1 - 0.5 * d / (r + 0.4)), { src: 'explosion', pos, attacker: info.attacker, elem: info.elem, blW: info.blW, blA: info.blA, tl: info.tl });
+      if (d < r + 0.4 && !(P.pos.y > info.top) && C.blastReaches(pos)) { if (!(info.spare && info.spare())) C.damagePlayer(dmg * (1 - 0.5 * d / (r + 0.4)), { src: 'explosion', pos, attacker: info.attacker, elem: info.elem, blW: info.blW, blA: info.blA, tl: info.tl }); } // (info.spare: whether it has struck you already, on its way down)
+      // (info.fall: what bursts here came down out of the air, from that high over it. Whoever was over the blast, in its way, was struck by it)
+      else if (info.fall && G.enemies.inFall(P.pos, V(pos.x, pos.y - 0.4, pos.z), r, { up: 1, top: info.fall })) C.damagePlayer(dmg * (1 - 0.5 * Math.hypot(P.pos.x - pos.x, P.pos.z - pos.z) / (r + 0.4)), { src: 'explosion', pos, attacker: info.attacker, elem: info.elem, blW: info.blW, blA: info.blA, tl: info.tl });
       return;
     }
     // your own grenade hurts you too: inside the blast you take G.GRENADE_SELF (5%) of its damage (it was 20%: far too much deep down, where grenades hit hard)
@@ -1663,14 +1665,16 @@
         z.tick = Math.max(z.tick, -gap) + gap;
         const dmg = z.dps * iv;
         if (z.enemy) {
+          // (矢の雨, 腐食の雨: what comes down in it strikes one who is over the floor of it too, as high as it is seen to come from: arrows out of the sky)
+          const top = z.kind === 'arrowrain' ? undefined : 7, rained = (q) => (z.kind === 'arrowrain' || z.rain) && G.enemies.inFall(q, p, r, { up: 2, top });
           // hazard to the player (flat: it lies on its own floor, and is not felt up on something that stands in it)
-          if (Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z) < r && Math.abs(pl.pos.y - p.y) < 2 && !(z.flat && Math.abs(G.bosses.standY() - p.y) > 0.6) && !(G.Shrine && G.Shrine.cut(p, pl.pos))) {
+          if (Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z) < r && (Math.abs(pl.pos.y - p.y) < 2 || rained(pl.pos)) && !(z.flat && Math.abs(G.bosses.standY() - p.y) > 0.6) && !(G.Shrine && G.Shrine.cut(p, pl.pos))) {
             if (z.kind === 'web') { pl.st.slow = Math.max(pl.st.slow || 0, 0.7); }
             else C.damagePlayer(dmg, { src: 'aoe', elem: z.kind === 'acid' ? 'poison' : z.elem, pos: p, blW: z.blW, blA: z.blA || G.Blame.zone(z.kind), tl: z.tl, tick: true });
           }
           // and to the mercenary, whose page this is: as often, as much, with what it leaves
           const mc = G.bosses.mercOf(), at = mc && mc.ent.pos;
-          if (mc && Math.hypot(at.x - p.x, at.z - p.z) < r && Math.abs(at.y - p.y) < 2 && !(G.Shrine && G.Shrine.cut(p, at))) {
+          if (mc && Math.hypot(at.x - p.x, at.z - p.z) < r && (Math.abs(at.y - p.y) < 2 || rained(at)) && !(G.Shrine && G.Shrine.cut(p, at))) {
             if (z.kind === 'web') mc.lay('slow', 0.7);
             else if (dmg > 0) mc.hurt(dmg, z.kind === 'acid' ? 'poison' : z.elem, true);
           }

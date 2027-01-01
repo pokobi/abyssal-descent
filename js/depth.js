@@ -531,7 +531,7 @@
         G.abilities.task(() => {
           if (D.cur !== A) return;
           G.fx.tracer(tgt.clone().add(V(6, 30, -4)), tgt.clone().add(V(0, 0.5, 0)), 0xff8030, 0.25, 0.25);
-          C.explode(tgt.clone().add(V(0, 0.4, 0)), 3.4, P.stats.maxHp * 0.24, { enemy: true, src: 'explosion', color: 0xff6020, blA: '隕石' });
+          C.explode(tgt.clone().add(V(0, 0.4, 0)), 3.4, P.stats.maxHp * 0.24, { enemy: true, src: 'explosion', color: 0xff6020, blA: '隕石', fall: 30 });
         }, 1.4, null);
       }
     }

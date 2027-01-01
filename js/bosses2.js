@@ -220,7 +220,7 @@
         if (a.t >= 1.2 && !a.hit) {
           a.hit = true;
           for (const p of a.pts) { G.vfx.pillar(p.clone().setY(0), 2.3, 18, 0xfff0b0, 0.55, { c2: 0xffffff }); // (a column as wide as what it hurts)
-            G.fx.flash(p.clone().setY(2), 0xffe0a0, 30, 0.2, 8); this.area(() => { if (distH(P.pos, p) < 2.3 && P.pos.y < 6) this.hurtPlayer(24, 'aoe', p); }); }
+            G.fx.flash(p.clone().setY(2), 0xffe0a0, 30, 0.2, 8); this.area(() => { if (this.inFall(p, 2.3)) this.hurtPlayer(24, 'aoe', p); }); }
           G.sfx.zap(k.pos);
         }
         if (a.t > 1.6) end();

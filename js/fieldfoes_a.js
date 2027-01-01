@@ -185,10 +185,11 @@
       }
       const s = A.t - A.wind;
       e.atk = 1;
-      if (!A.let) { A.let = true; show('sp', arr(e.centerPos()), arr(A.c), CROW.fall); G.sfx.whoosh(0.3, 0.9); }
+      if (!A.let) { A.let = true; A.y0 = e.centerPos().y; A.S = {}; show('sp', arr(e.centerPos()), arr(A.c), CROW.fall); G.sfx.whoosh(0.3, 0.9); }
+      if (!A.hit && s < CROW.fall) { const u = s / CROW.fall; E.downOn(e, tgt, A.S, A.c, CROW.R + 0.25, A.y0 + (A.c.y + 1 - A.y0) * u * u - 1, { up: 2, top: A.y0 - A.c.y }, (t) => hitP(e, t, e.dmg * 1.4, 'ranged')); }
       if (!A.hit && s >= CROW.fall) {
         A.hit = true; e.tele = null;
-        E.all(e, tgt, (t) => { if (hd(t.pos, A.c) < CROW.R + 0.25 && Math.abs(t.pos.y - A.c.y) < 2) hitP(e, t, e.dmg * 1.4, 'ranged'); });
+        E.all(e, tgt, (t) => { if (!E.had(A.S, t) && hd(t.pos, A.c) < CROW.R + 0.25 && Math.abs(t.pos.y - A.c.y) < 2) hitP(e, t, e.dmg * 1.4, 'ranged'); });
       }
       if (s > CROW.fall + 0.15) { e.alt = U.rand(3, 5); endA(e); }
       return { x: 0, z: 0, speed: 0, fly: true };
@@ -300,10 +301,11 @@
       if (inWind) { e.yaw = Math.atan2(A.c.x - e.pos.x, A.c.z - e.pos.z); return { x: 0, z: 0 }; }
       const s = A.t - A.wind;
       e.atk = 1;
-      if (!A.thrown) { A.thrown = true; show('ln', arr(e.centerPos().add(V(0, 0.5, 0))), arr(A.c), ROB.fly); G.sfx.whoosh(0.3, 1.0); }
+      if (!A.thrown) { A.thrown = true; A.o = e.centerPos().add(V(0, 0.5, 0)); A.S = {}; show('ln', arr(A.o), arr(A.c), ROB.fly); G.sfx.whoosh(0.3, 1.0); }
+      { const u = s / ROB.fly; if (u > 0.5 && u < 1) { const p = A.o.clone().lerp(A.c, u), y = p.y + 10 * u * (1 - u); E.downOn(e, tgt, A.S, p.setY(A.c.y), 0.9, y, { up: 1.8, arc: true }, (t) => hitP(e, t, e.dmg, 'aoe')); } }
       if (!A.hit && s >= ROB.fly) {
         A.hit = true; e.tele = null;
-        E.all(e, tgt, (t) => { if (hd(t.pos, A.c) < ROB.R && Math.abs(t.pos.y - A.c.y) < 1.8 && E.openAt(A.c, t)) hitP(e, t, e.dmg, 'aoe'); });
+        E.all(e, tgt, (t) => { if (!E.had(A.S, t) && hd(t.pos, A.c) < ROB.R && Math.abs(t.pos.y - A.c.y) < 1.8 && E.openAt(A.c, t)) hitP(e, t, e.dmg, 'aoe'); });
         C().zone(A.c.clone(), ROB.R, ROB.burn, 'fire', e.dmg * 0.3, { enemy: true, elem: 'fire' });
       }
       if (s > ROB.fly + 0.2) endA(e);
@@ -393,7 +395,7 @@
       if (!A.done) {
         A.done = true; e.tele = null;
         E.all(e, tgt, (t) => {
-          if (!(hd(t.pos, A.c) < JAIL.R - 0.1 && Math.abs(t.pos.y - A.c.y) < 2)) return;
+          if (!(hd(t.pos, A.c) < JAIL.R - 0.1 && Math.abs(t.pos.y - A.c.y) < 2) && !E.inFall(t.pos, A.c, JAIL.R - 0.1, { up: 2, top: 4.5 })) return; // (let down from 4.5 m)
           hitP(e, t, e.dmg * 0.6, 'aoe');
           if (isP(t)) { const P = Pl(); P.faCageT = JAIL.hold; P.faCageX = A.c.x; P.faCageZ = A.c.z; P.faCageR = JAIL.R - 0.4; }
         });

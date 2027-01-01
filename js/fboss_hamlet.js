@@ -448,14 +448,15 @@
             const an = c.ph + (a.t - a.T0) * 2.2, tx = Pp.pos.x + Math.cos(an) * 4.5, tz = Pp.pos.z + Math.sin(an) * 4.5, ty = this.floorOf(99) + 7 + Math.sin(an * 2) * 0.6;
             c.v.x += (tx - c.p.x) * dt * 3 - c.v.x * dt * 1.5; c.v.y += (ty - c.p.y) * dt * 3 - c.v.y * dt * 1.5; c.v.z += (tz - c.p.z) * dt * 3 - c.v.z * dt * 1.5;
             c.p.addScaledVector(c.v, dt);
-            if (a.t >= c.dive) { c.st = 1; c.T = 0.75; c.t = 0; c.a = c.p.clone(); c.g = Pp.pos.clone().addScaledVector(Pp.vel, 0.3).setY(0); c.g.y = this.landY(c.g); c.b = c.g.clone().setY(c.g.y + 0.6); c.tele = this.mark(c.g, 2.1, c.T * this.atkRate(), 0xff5030, 2.4); G.sfx.whoosh(1.4, 0.3); }
+            if (a.t >= c.dive) { c.st = 1; c.T = 0.75; c.t = 0; c.a = c.p.clone(); c.g = Pp.pos.clone().addScaledVector(Pp.vel, 0.3).setY(0); c.g.y = this.landY(c.g); c.S = {}; c.b = c.g.clone().setY(c.g.y + 0.6); c.tele = this.mark(c.g, 2.1, c.T * this.atkRate(), 0xff5030, 2.4); G.sfx.whoosh(1.4, 0.3); }
           } else if (c.st === 1) {
             c.t += dt; const k2 = c01(c.t / c.T), q = k2 * k2;
             c.v.copy(c.b).sub(c.a).normalize().multiplyScalar(20);
             c.p.copy(c.a).lerp(c.b, q);
+            if (k2 < 1) this.downOn(c.S, V(c.p.x, c.g.y, c.p.z), 1.3, c.p.y - 0.4, { up: 2.4, arc: true }, () => this.hit(DM.crow, 'melee', c.b));
             if (k2 >= 1) {
               c.st = 2; c.t = 0; G.fx.dust(c.g.clone().setY(c.g.y + 0.2), V(0, 1, 0), 0x18181a, 4);
-              this.area(() => { if (hd(Pp.pos, c.b) < 2.2 && this.felt(c.g, 2.1, 2.4)) this.hit(DM.crow, 'melee', c.b); });
+              this.area(() => { if (!c.S.air && hd(Pp.pos, c.b) < 2.2 && this.felt(c.g, 2.1, 2.4)) this.hit(DM.crow, 'melee', c.b); }, c.S, 0, { air: false });
             }
           } else {
             c.t += dt; c.v.set(c.v.x * 0.98, 6, c.v.z * 0.98); c.p.addScaledVector(c.v, dt);
@@ -490,10 +491,11 @@
           const b = e.b; if (e.done) continue;
           b.t += dt; const q = c01(b.t / b.T);
           b.p.copy(b.a).lerp(b.b, q); b.p.y = lerp(b.a.y, b.b.y + 0.3, q) + Math.sin(q * PI) * 5;
+          if (q > 0.5 && q < 1) this.downOn(e, V(b.p.x, b.b.y, b.p.z), 1.2, b.p.y - 0.4, { up: 2.2, arc: true }, () => this.hit(DM.straw, 'aoe', b.b));
           if (q >= 1) {
             e.done = true; b.on = false;
             const c = b.b; G.fx.dust(c.clone().setY(c.y + 0.3), V(0, 1, 0), 0xb09a60, 10);
-            this.area(() => { if (hd(Pp.pos, c) < 2.4 && this.felt(c, 2.4, 2.2)) { this.hit(DM.straw, 'aoe', c); } });
+            this.area(() => { if (!e.air && hd(Pp.pos, c) < 2.4 && this.felt(c, 2.4, 2.2)) { this.hit(DM.straw, 'aoe', c); } }, e, 0, { air: false });
             if (this.phase >= 2) { this.fireAt(c, 2.2, 4); G.fx.fireBurst && G.fx.fireBurst(c.clone().setY(c.y + 0.4), 1.6); }
             else if (this.inHall(c.x, c.z, 1)) { const [q2, r2] = BS.poolAt(c, 2.4); C().zone(q2, r2, 5, 'web', 0, { enemy: true, flat: true }); }
           }

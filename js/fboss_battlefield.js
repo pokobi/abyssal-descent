@@ -552,9 +552,11 @@
           Object.assign(s, { ban: 1 - k, pit: 0.5 * k, roll: 0.2 * k, hy: -0.1 * k, nk: 0.4 * k, re: -0.2 });
           this.pr = 8;
         }
+        // (each volley strikes whoever it comes down by, however high, and where it lands nobody who is under a roof)
+        for (const v of a.vol) if (!v.done && a.t < v.T) this.downOn(v, v.c, 2.1, v.c.y + 16 * (v.T - a.t) / (0.95 * this.atkRate()), { up: 2.6 }, () => this.hit(DM.arrow, 'aoe', v.c));
         for (const v of a.vol) if (!v.done && a.t >= v.T) {
           v.done = true; G.fx.dust(v.c.clone().setY(v.c.y + 0.2), V(0, 1, 0), DUST, 4); G.sfx.impact(v.c, 'wood');
-          this.area(() => { if (hd(Pp.pos, v.c) < 2.1 && this.felt(v.c, 2.1, 2.6)) this.hit(DM.arrow, 'aoe', v.c); });
+          this.area(() => { if (!v.air && hd(Pp.pos, v.c) < 2.1 && this.felt(v.c, 2.1, 2.6) && !G.enemies.roofOver(Pp.pos, v.c)) this.hit(DM.arrow, 'aoe', v.c); }, v, 0, { air: false });
         }
         const over = a.fell ? a.t > a.fell + 1.4 : a.t > RAISE + DUR + 0.4;
         return over && a.vol.every((v) => v.done);

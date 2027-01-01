@@ -858,14 +858,16 @@
         return s > ON + a.rec;
       }
       sayHush() { VX().nova(this.pos.clone().setY(0), 14, 1.1, { style: 'shock', dome: false, ground: COL.hush, lin: true, hw: 0.5 }); }
-      fall(c, dmg, r) { const f = this.falls.find((q) => !q.on); if (!f) return; f.on = 1; f.c.copy(c); f.t = 0; f.T = 0.82; f.dmg = dmg; f.r = r; f.a = Math.random() * TAU; f.y0 = c.y + 11; const k = G.fx.teleK; G.fx.teleK = 1; try { BS.loose(this.mark(c.clone(), r, f.T, COL.phys, 2.4)); } finally { G.fx.teleK = k; } snd('lbRustle', c.clone().setY(c.y + 6), 0.7); }
+      fall(c, dmg, r) { const f = this.falls.find((q) => !q.on); if (!f) return; f.on = 1; f.c.copy(c); f.S = {}; f.t = 0; f.T = 0.82; f.dmg = dmg; f.r = r; f.a = Math.random() * TAU; f.y0 = c.y + 11; const k = G.fx.teleK; G.fx.teleK = 1; try { BS.loose(this.mark(c.clone(), r, f.T, COL.phys, 2.4)); } finally { G.fx.teleK = k; } snd('lbRustle', c.clone().setY(c.y + 6), 0.7); }
       updFalls(dt) {
         const P = Pl();
         for (const f of this.falls) {
           if (!f.on) { if (f.n.visible) f.n.visible = false; continue; } f.t += dt; f.n.visible = true;
           if (f.on === 1) {
             const q = f.t / f.T, y = lerp(f.y0, f.c.y + 0.35, q * q); Q0.setFromEuler(E0.set(0.5 * sin(f.t * 11), f.a + f.t * 3, 0.4 * sin(f.t * 9 + 1))); this.setRootNode(f.n, T1.copy(f.c).setY(y), Q0);
-            if (q >= 1) { f.on = 2; f.t = 0; const c = f.c; snd('lbThud', c.clone()); FX().dust(V(c.x, c.y + 0.2, c.z), UP, DUST, 16); this.scraps(V(c.x, c.y + 0.5, c.z), 9, 6); P.addShake(Math.max(0.05, 0.3 - hd(P.pos, c) * 0.02)); this.area(() => { if (hd(P.pos, c) < f.r && this.felt(c, f.r, 2.4)) { this.hit(f.dmg, 'aoe', c.clone(), null); this.shove(c, 6, 4); } }); }
+            const on = () => { this.hit(f.dmg, 'aoe', f.c.clone(), null); this.shove(f.c, 6, 4); };
+            if (q < 1) this.downOn(f.S, f.c, f.r, y - 0.35, { up: 2.4, top: 11 }, on);
+            if (q >= 1) { f.on = 2; f.t = 0; const c = f.c, S = f.S; snd('lbThud', c.clone()); FX().dust(V(c.x, c.y + 0.2, c.z), UP, DUST, 16); this.scraps(V(c.x, c.y + 0.5, c.z), 9, 6); P.addShake(Math.max(0.05, 0.3 - hd(P.pos, c) * 0.02)); this.area(() => { if (!S.air && hd(P.pos, c) < f.r && this.felt(c, f.r, 2.4)) on(); }, S, 0, { air: false }); }
           } else { Q0.setFromEuler(E0.set(0, f.a, 0.04)); this.setRootNode(f.n, T1.copy(f.c).setY(f.c.y + 0.28 - Math.max(0, f.t - 0.6) * 1.6), Q0); if (f.t > 0.95) { f.on = 0; f.n.visible = false; } }
         }
       }

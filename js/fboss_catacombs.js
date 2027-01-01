@@ -327,7 +327,7 @@
       lampW(out) { return this.J.lamp.getWorldPosition(out || V()); }
       atkRate() { const cap = [1.15, 1.25, 1.35, 1.45][G.bosses.diffRank ? G.bosses.diffRank() : 1]; return Math.min(this.speedK * this.tempo, cap); }
       hit(dmg, src, pos) { this.hurtPlayer(dmg, src, pos); }
-      blast(c, r, dmg, col) { C().explode(c.clone().setY(c.y + 0.4), r, dmg * this.dmgScale, { enemy: true, top: c.y + r * 0.9, attacker: this.main, color: col || 0x9a8a6a, knock: 6, shake: 0.4 }); }
+      blast(c, r, dmg, col, spare) { C().explode(c.clone().setY(c.y + 0.4), r, dmg * this.dmgScale, { enemy: true, top: c.y + r * 0.9, attacker: this.main, color: col || 0x9a8a6a, knock: 6, shake: 0.4, spare }); }
       bones(p, n) { G.fx.debris(p, this.M.bone, n || 8, 0.2, 7); G.fx.dust(p.clone().setY(0.2), UP, 0x6a5e4c, n || 8); }
       end(cd) { this.act = null; this.jaw = 0; this.hpit = 0; this.cd = cd ?? [1.5, 1.15][this.phase - 1] / this.speedK; }
       // the head's place moved straight (kept in the hall, off fallen floor)
@@ -602,7 +602,8 @@
         for (const m of a.marks) {
           if (!m.f && a.t >= m.T - 0.4 * this.atkRate()) { m.f = true; // (it falls for 0.4 real seconds: there as the mark is full)
             C().spawnProjectile({ kind: 'rock', pos: V(m.c.x, m.c.y + 10.6, m.c.z), vel: V(0, -26, 0), owner: 'enemy', dmg: DM.rain * 0.3 * this.dmgScale, radius: 0.35, life: 0.4, attacker: this.main }); }
-          if (!m.done && a.t >= m.T) { m.done = true; this.blast(m.c, 1.8 * RK, DM.rain); this.bones(m.c.clone().setY(m.c.y + 0.4), 7); G.sfx.bones && G.sfx.bones(m.c, 0.5); }
+          if (m.f && !m.done && a.t < m.T) this.downOn(m, m.c, 1.8 * RK, m.c.y + 0.2 + 26 * (m.T - a.t) / this.atkRate(), { up: 1.8 * RK * 0.9, top: 10.6 }, () => this.hit(DM.rain, 'aoe', m.c)); // (and whoever they come down by)
+          if (!m.done && a.t >= m.T) { m.done = true; this.blast(m.c, 1.8 * RK, DM.rain, undefined, () => !!m.air); this.bones(m.c.clone().setY(m.c.y + 0.4), 7); G.sfx.bones && G.sfx.bones(m.c, 0.5); }
         }
         if (!a.marks.every((m) => m.done)) return false;
         a.dn = a.dn || a.t;

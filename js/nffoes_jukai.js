@@ -598,6 +598,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       A.lockYaw = true; yawTo(e, A); if (!A.on) return MV.STAND; const c = e._jw;
       if (!A.off) { A.off = true; c.s = 'drop'; c.t = 0; c.cd = RN(7, 11); const dx = A.c.x - e.pos.x, dz = A.c.z - e.pos.z, l = Math.hypot(dx, dz) || 1e-3; A.d = V(dx / l, 0, dz / l); A.v = l / A.T; e.vel.set(0, 0, 0); e.leapUp((A.c.y - e.pos.y + 11 * A.T * A.T) / A.T, A.c, A.T); MV.sound('spDrop', e.centerPos()); }
       if (A.land === undefined && (A.s > 0.1 && e.grounded || A.s > A.T + 0.6)) { A.land = A.s; const p = H.onFloor(e.pos); MV.show('spLand', p); MV.sound('spLand', p); }
+      if (A.land === undefined && A.s > 0.1) E.downOn(e, tgt, A, V(e.pos.x, A.c.y, e.pos.z), 0.9, e.pos.y, { up: 1.3, arc: true, each: MV.each }, (t) => H.hit(e, t, 1.25, { src: 'melee', from: e.pos, knock: 4, up: 1.5, shake: 0.4 })); // (and whoever she comes down through)
       if (A.land !== undefined && A.s - A.land < 0.1) MV.each(tgt, (t) => { if (H.inRing(t, e.pos, DP.r, 1.3) && E.reaches(e, t) && MV.once(A, t)) H.hit(e, t, 1.25, { src: 'melee', from: e.pos, knock: 4, up: 1.5, shake: 0.4 }); });
       if (A.land !== undefined && A.s > A.land + DP.rest) MV.end(e);
       return A.land === undefined && A.s < A.T ? { x: A.d.x, z: A.d.z, speed: A.v } : MV.STAND;

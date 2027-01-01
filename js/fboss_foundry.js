@@ -849,9 +849,11 @@
           a.ft = Math.min(a.T, a.t - a.wind - 0.25);
           const p = a.from.clone().addScaledVector(a.vel, a.ft); p.y -= 0.5 * a.g * a.ft * a.ft;
           this.flyAt(p, a.vel.clone().setY(a.vel.y - a.g * a.ft), a.ft * 9);
+          const S = a.S || (a.S = {});
+          if (a.ft < a.T && a.vel.y < a.g * a.ft) this.downOn(S, V(p.x, a.to.y, p.z), 1.6, p.y - 0.6, { up: 3.8, arc: true }, () => this.hurtPlayer(NUM.dmg.throw, 'aoe', a.to.clone(), 'fire')); // (and whoever it comes down by)
           if (a.ft >= a.T) {
             a.land = true; a.landT = a.t;
-            G.combat.explode(a.to.clone().setY(a.to.y + 0.3), 3.4, NUM.dmg.throw * this.dmgScale, { enemy: true, attacker: this.body, elem: 'fire', color: 0xff8a40 });
+            G.combat.explode(a.to.clone().setY(a.to.y + 0.3), 3.4, NUM.dmg.throw * this.dmgScale, { enemy: true, spare: () => !!S.air, attacker: this.body, elem: 'fire', color: 0xff8a40 });
             this.flyAt(a.to.clone().setY(a.to.y + 1.4), V(a.vel.x * 0.2, -10, a.vel.z * 0.2), 0, true);
           }
           return false;

@@ -1159,6 +1159,14 @@
   // and whether one standing r or nearer to it is struck by it: from the floor it lies on up to h over it, and down to where the round lies on
   // the hall's floor too
   Boss.prototype.felt = function (p, r, h) { const y = P.pos.y - p.y; return y < h && y > -r * 0.8; };
+  // What it brings down out of the air strikes whoever is under it, however high (enemies.js E.inFall). inFall: all its way at once (lightning, a shaft of
+  // light, what is down in the blink of an eye); o: up, top. downOn: looked at every step while it falls (y: how high it is now), fn for whoever
+  // it goes by; v: the book of that one thing, and the blow where it lands, looked at with the same book (v, 0, { air: false }), leaves out v.air
+  Boss.prototype.inFall = function (c, r, o) { return G.enemies.inFall(P.pos, c, r, o); };
+  Boss.prototype.downOn = function (v, c, r, y, o, fn) {
+    const q = G.enemies.fallTo(v, c, y, o), at = V(c.x, c.y, c.z);
+    this.area(() => { if (!v.air && this.inFall(at, r, q)) { v.air = true; fn(); } }, v, 0, { air: false });
+  };
   const farthest = (b, x, z) => Math.hypot(Math.abs(x - b[0]) + b[2], Math.abs(z - b[1]) + b[3]);
   // A ring of its own (a mesh of its body's, run out along the hall's floor: w, whatever it is kept in) at r from c, going sp m/s out to
   // rmax: over the floor of the one it goes for it runs as a shock of the same pace (hw: half the width of what hurts)

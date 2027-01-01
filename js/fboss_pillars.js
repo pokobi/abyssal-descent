@@ -1310,7 +1310,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       // a stone: thrown from M to land on T after ft s (or dropped from over T), its circle on the floor till then
       throwRock(M, T, ft, kind, r, delay, onP) {
         const o = this.objs.rocks.find((q) => !q.live); if (!o) return;
-        o.onP = !!onP && !!delay; o.live = true; o.kind = kind; o.t = -(delay || 0); o.ft = ft; o.T.copy(T); o.r = r; o.M = M.clone();
+        o.onP = !!onP && !!delay; o.S = {}; o.live = true; o.kind = kind; o.t = -(delay || 0); o.ft = ft; o.T.copy(T); o.r = r; o.M = M.clone();
         o.v.set((T.x - M.x) / ft, (T.y - M.y) / ft + 0.5 * G_ACC * ft, (T.z - M.z) / ft);
         o.m.visible = !delay; o.m.position.copy(this.root.worldToLocal(M.clone())); o.m.scale.setScalar(kind === 'drop' ? 1.3 : 1);
         o.tele = o.onP ? null : G.fx.telegraph(T, r, ft + (delay || 0), TELE);
@@ -1327,11 +1327,13 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
           const k = Math.min(o.t, o.ft), p = o.M.clone().addScaledVector(o.v, k); p.y -= 0.5 * G_ACC * k * k;
           o.m.position.copy(this.root.worldToLocal(p)); o.m.rotation.x += o.spin.x * dt; o.m.rotation.y += o.spin.y * dt;
           if (Math.random() < dt * 20) G.fx.dust(p, V(0, 0, 0), 0x6a645c, 1);
+          const S = o.S || (o.S = {}), on = () => this.hit(o.kind === 'drop' ? NUM.dmg.drop : NUM.dmg.rock, 'aoe', o.T.clone());
+          if (o.t < o.ft && o.v.y - G_ACC * k < 0) this.downOn(S, o.kind === 'drop' ? o.T : V(p.x, o.T.y, p.z), o.kind === 'drop' ? o.r : 1.3, p.y - 0.6, { up: 2.4, arc: true }, on);
           if (o.t >= o.ft) {
             o.live = false; o.m.visible = false; if (o.tele) G.fx.endTelegraph(o.tele); o.tele = null;
             G.fx.explosion(o.T.clone().setY(o.T.y + 0.3), o.r * 0.7, 0x8a7a68, { decal: false, noSmoke: true }); G.fx.dust(o.T.clone().setY(o.T.y + 0.2), V(0, 1, 0), 0x7a7268, 10);
             G.fx.decal(o.T.clone().setY(o.T.y + 0.03), V(0, 1, 0), 'crack', o.r * 1.3, true); G.sfx.explosion(o.T, 0.55);
-            this.area(() => { if (hd(P.pos, o.T) < o.r && Math.abs(P.pos.y - o.T.y) < 2.4) this.hit(o.kind === 'drop' ? NUM.dmg.drop : NUM.dmg.rock, 'aoe', o.T.clone()); });
+            this.area(() => { if (!S.air && hd(P.pos, o.T) < o.r && Math.abs(P.pos.y - o.T.y) < 2.4) on(); }, S, 0, { air: false });
           }
         }
       }

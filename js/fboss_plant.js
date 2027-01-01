@@ -820,14 +820,16 @@
           this.faceOff(a.c, rdt, 3, 0.35); this.aimCrane(a.c, 7.6); T.hookL = 1.0; T.crouch = 0.2; T.lean = -0.05;
           return false;
         }
-        if (!a.drop) { a.drop = 1; this.hookMode = 'free'; this.hookV.set(0, -8, 0); sfx('chain', 0.6, 1.0); }
+        if (!a.drop) { a.drop = 1; this.hookMode = 'free'; this.hookV.set(0, -8, 0); a.S = {}; sfx('chain', 0.6, 1.0); }
         if (this.hookMode === 'free') {
           this.aimCrane(a.c, 7.6);
-          if (this.hookP.y <= a.c.y + HOOK_H + 0.05) {
+          const on = () => { this.hit(a.dmg, 'aoe', a.c.clone(), null); const kd = T1.copy(P.pos).sub(a.c).setY(0).normalize(); P.vel.addScaledVector(kd, 10); P.vel.y = Math.max(P.vel.y, 5); };
+          if (this.hookP.y > a.c.y + HOOK_H + 0.05) this.downOn(a.S, a.c, 1.8, this.hookP.y - HOOK_H, { up: 2.6, arc: true }, on); // (and whoever it comes down by)
+          else {
             this.hookMode = 'pin'; this.hookPin.copy(this.hookP).setY(a.c.y + HOOK_H + 0.05); a.hitT = a.t;
             const c = a.c; FX().explosion(V(c.x, c.y + 0.4, c.z), 2.4, 0xffa060, { decal: false, noRing: true }); VX().nova(c.clone().setY(0), 9, 0.55 / this.atkRate(), { style: 'shock', dome: false, ground: 0xffc080, lin: true, hw: 0.8 });
             FX().dust(c, YV, 0x7a6a50, 18); FX().sparks(V(c.x, c.y + 0.5, c.z), null, 16, 0xffd8a8, 9); sfx('impact', c.clone(), 'metal'); sfx('stoneGrind', c.clone(), 0.6); Pl().addShake(Math.max(0.15, 0.7 - hd(P.pos, c) * 0.03));
-            this.area(() => { if (hd(P.pos, c) < a.r && this.felt(c, a.r, 2.6)) { this.hit(a.dmg, 'aoe', c.clone(), null); const kd = T1.copy(P.pos).sub(c).setY(0).normalize(); P.vel.addScaledVector(kd, 10); P.vel.y = Math.max(P.vel.y, 5); a.hitP = true; } }, a, 0, { hitP: false, ring: 0 });
+            this.area(() => { if (!a.S.air && hd(P.pos, c) < a.r && this.felt(c, a.r, 2.6)) { on(); a.hitP = true; } }, a, 0, { hitP: false, ring: 0 }, undefined, a.S, { air: false });
             if (this.phase >= 3) { const [q, r] = BS.poolAt(c, 2.6); C().zone(q, r, 2.6, 'shock', NUM.dmg.puddle * this.dmgScale, { enemy: true, elem: 'volt', interval: 0.4, flat: true }); }
           }
           return a.t > W + 2.5;

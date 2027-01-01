@@ -2347,6 +2347,41 @@
   E.bodyAt = (e) => (e.flyer ? e.centerPos() : V(e.pos.x, e.pos.y + U.clamp(e.height * 0.5, 1.1, 1.6), e.pos.z));
   E.reaches = (e, t) => E.open(E.bodyAt(e), t);
   E.openAt = (c, t) => E.open(V(c.x, c.y + 1.1, c.z), t);
+  // ---------------- what comes down out of the air ----------------
+  // An arrow, a stone, a shaft of light strikes whoever is under it, however high they are: the blow where it lands takes those at the floor, and
+  // these take the ones over that, as it goes by them.
+  // E.roofOver: whether something - a roof, a ledge - lies over the head of one at p that what comes down on c would have to come through (top: how
+  // high over c it begins; left out: out of the sky). In a hall it comes out of the ceiling over c: what lies under that counts.
+  // The ceiling: the first thing of any breadth up there; where there is none (laid in pieces), the first thing at all
+  const SKY = 60, UPW = V(0, 1, 0);
+  E.roofOver = (p, c, top) => {
+    const w = G.world; if (!w || !w.raycast) return false;
+    const t = Math.min(top === undefined ? SKY : top, SKY), hall = w.indoor || !(w.mats && w.mats.biome && w.mats.biome.outdoor), up = (o) => w.raycast(V(c.x + 0.013, c.y + 0.5, c.z + 0.017), UPW, t - 0.5, o);
+    const r = hall && t > 0.5 ? up({ filter: (k) => k.x1 - k.x0 > 10 && k.z1 - k.z0 > 10 }) || up() : null;
+    const y = (r ? r.point.y : c.y + t) - 0.6, head = p.y + 1.75; // (0.6: a beam under that ceiling is a piece of it)
+    return y - head > 0.05 && !!w.raycast(V(p.x + 0.013, head, p.z + 0.017), UPW, y - head, { filter: (k) => !(k.x1 - k.x0 >= w.W * 0.8 && k.z1 - k.z0 >= Math.min(w.D, w.arenaD || w.D) * 0.8) }); // (a lid over the whole place is its sky)
+  };
+  // E.inFall: whether one whose feet are at p is met by what comes down on c within r. o: lo, hi - the piece of its way it has come since it was last
+  // looked at (heights in the world; left out: all its way, as for lightning); up - how far over c the blow where it lands reaches: lower than that
+  // they are that blow's (left out: there is none beside this); top - as above
+  E.inFall = (p, c, r, o) => {
+    o = o || {}; if (!(Math.hypot(p.x - c.x, p.z - c.z) < r) || p.y - c.y < (o.up === undefined ? -2.5 : o.up)) return false;
+    const hi = o.hi !== undefined ? o.hi : o.top === undefined ? Infinity : c.y + o.top;
+    return p.y < hi && !(o.lo !== undefined && p.y + 1.7 <= o.lo) && !E.roofOver(p, c, o.top);
+  };
+  // (S: the book of one thing that falls. The piece of its way down to y since the last look. o.top: how high over c it begins; o.arc: it is thrown - from
+  // where it is at the first look; neither: out of the sky)
+  E.fallTo = (S, c, y, o) => {
+    if (S.fy === undefined) { S.ft = o.arc ? y - c.y : o.top; S.fy = S.ft === undefined ? Infinity : c.y + S.ft; }
+    const q = { lo: y, hi: S.fy, up: o.up, top: S.ft }; S.fy = y; return q;
+  };
+  // E.downOn: a foe's, looked at every frame while it falls (y: how high its foot is now): fn(t) for whoever it goes by, once each. o: up, top, arc as
+  // above; each: MV.each, for a move of foemoves.js. The blow where it lands leaves out whom this has had (E.had(S, t), or MV.once(S, t) for a move's)
+  E.downOn = (e, tgt, S, c, r, y, o, fn) => {
+    const q = E.fallTo(S, c, y, o), at = V(c.x, c.y, c.z);
+    if (o.each) o.each(tgt, (t) => { if (E.inFall(t.pos, at, r, q) && G.FoeMoves.once(S, t)) fn(t); });
+    else E.all(e, tgt, (t) => { if (!E.had(S, t) && E.inFall(t.pos, at, r, q)) { E.got(S, t); fn(t); } }, { A: S, at, r: r + 1 });
+  };
   // how far each blow struck with its own arm or jaws goes, from its middle to yours: to where the end of the blade or the jaws comes to as
   // it strikes (measured on the bodies, and as big as they are) and half of you
   E.ARM = { slash: (e) => 1.7 * e.model.scale + 0.35, bite: (e) => e.radius + 1.1, dash: (e) => e.radius + 0.85, worm: (e) => e.radius + 1.3 };

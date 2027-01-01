@@ -279,7 +279,7 @@
       headW(out) { return this.J.ram.localToWorld((out || V()).set(0, 0, 1.6)); }
       atkRate() { const cap = [1.15, 1.25, 1.35, 1.45][G.bosses.diffRank ? G.bosses.diffRank() : 1]; return Math.min(this.speedK * this.tempo, cap); }
       hit(dmg, src, pos) { this.hurtPlayer(dmg, src, pos); }
-      blast(c, r, dmg, col) { C().explode(c.clone().setY(c.y + 0.4), r, dmg * this.dmgScale, { enemy: true, top: c.y + r * 0.9, attacker: this.main, color: col || 0x8a6a48, knock: 6, shake: 0.5 }); }
+      blast(c, r, dmg, col, fall) { C().explode(c.clone().setY(c.y + 0.4), r, dmg * this.dmgScale, { enemy: true, top: c.y + r * 0.9, attacker: this.main, color: col || 0x8a6a48, knock: 6, shake: 0.5, fall }); }
       end(cd) { this.act = null; this.stuck = false; this.wallOn = false; this.cd = cd ?? [1.6, 1.2][this.phase - 1] / this.speedK; }
       inHall(x, z, m) { const w = this.world; return x > m && x < w.W - m && z > m && z < (w.arenaD || w.D) - m && floorOK(x, z); }
       update(dt) {
@@ -470,7 +470,8 @@
           return false;
         }
         Object.assign(s, lowered, { pit: 0.55, hp: -0.35 });
-        if (a.rocks) for (const r of a.rocks) if (!r.done && a.t >= r.T) { r.done = true; this.blast(r.c, 2.4, DM.rubble, 0x7a6a58); G.fx.debris(r.c.clone().setY(r.c.y + 3), (G.world.mats && G.world.mats.rock) || this.M.stone, 6, 0.3, 4); }
+        if (a.rocks) for (const r of a.rocks) if (!r.done && a.t >= r.T) { r.done = true; this.blast(r.c, 2.4, DM.rubble, 0x7a6a58, 60); // (out of the roof: at any height)
+          G.fx.debris(r.c.clone().setY(r.c.y + 3), (G.world.mats && G.world.mats.rock) || this.M.stone, 6, 0.3, 4); }
         if (a.t < a.stop + 0.9) { this.stuck = true; return false; }
         return this.haul(a, a.stop + 0.9, 0.6) && (!a.rocks || a.rocks.every((r) => r.done));
       }

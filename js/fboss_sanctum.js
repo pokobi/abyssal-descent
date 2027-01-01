@@ -843,7 +843,7 @@
             VX().pillar(p.c.clone(), 0.9, 26, this.J.v.glow, 0.45, { ground: false }); VX().nova(p.c.clone(), a.r, 0.25, { style: 'shock', dome: false, ground: this.J.v.glow });
             FX().dust(p.c.clone(), YV, 0xd8d0c0, 8); FX().sparks(p.c.clone().setY(0.4), null, 10, this.J.v.glow, 8);
             sfx('lanceHit', p.c.clone()); Pl().addShake(Math.max(0.05, 0.3 - hd(P.pos, p.c) * 0.02));
-            this.area(() => { if (hd(P.pos, p.c) < a.r && P.pos.y < 3) this.hit(a.dmg, 'aoe', p.c.clone(), null); });
+            this.area(() => { if (this.inFall(p.c, a.r)) this.hit(a.dmg, 'aoe', p.c.clone(), null); });
             if (p.m) { this.lancesL.push({ m: p.m, t: 1.4 }); p.m = null; }
           }
         }

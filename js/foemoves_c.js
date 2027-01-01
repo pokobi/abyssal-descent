@@ -97,7 +97,10 @@
       const f = A.f;
       if (A.t > LOB.loose && !A.gone) { A.gone = true; A.lockYaw = true; const y = e.yaw, p = V(e.pos.x + sin(y) * 0.5, e.pos.y + 1.85, e.pos.z + cos(y) * 0.5); MV.show('lobUp', p, V(sin(y) * 0.5, 0.86, cos(y) * 0.5)); MV.sound('lobLoose', p); }
       if (A.j < 3 && A.t > A.wind + A.j * LOB.gap - LOB.fly) { const c = A.c[A.j++]; MV.show('lobFall', c.clone(), f); MV.sound('lobFall', c.clone()); }
-      if (A.i < 3 && A.t > A.wind + A.i * LOB.gap) { const c = A.c[A.i++]; FX().dust(c.clone().setY(c.y + 0.08), UP, 0x8a8070, 9); MV.each(tgt, (t) => { if (H.inRing(t, c, LOB.r, 2.2)) H.hit(e, t, 1, { src: 'ranged', from: c, shake: 0.3 }); }); }
+      // (each of the three as it comes down, by whoever is up there: 38.7 m/s of its way is downwards)
+      const B = A.S || (A.S = [{}, {}, {}]), on = (t, c) => H.hit(e, t, 1, { src: 'ranged', from: c, shake: 0.3 });
+      for (let i = A.i; i < A.j; i++) { const c = A.c[i], l = A.wind + i * LOB.gap - A.t; if (l > 0) E.downOn(e, tgt, B[i], c, LOB.r + 0.3, c.y + 38.7 * l, { up: 2.2, each: MV.each }, (t) => on(t, c)); }
+      if (A.i < 3 && A.t > A.wind + A.i * LOB.gap) { const S = B[A.i], c = A.c[A.i++]; FX().dust(c.clone().setY(c.y + 0.08), UP, 0x8a8070, 9); MV.each(tgt, (t) => { if (H.inRing(t, c, LOB.r, 2.2) && !E.roofOver(t.pos, c) && MV.once(S, t)) on(t, c); }); }
       if (A.s > 0.6) MV.end(e);
       return MV.STAND;
     },

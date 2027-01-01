@@ -135,10 +135,12 @@
     begin(e, A, t, toT, d) { A.c = H.onFloor(t.pos); A.T = 0.5 + d * 0.022; H.ring(A, A.c, CK.r, CK.W + A.T, 0xff7a30); G.sfx.monster(e.pos, e.def.sound, e.def.pitch, 0.8); },
     update(e, A, dt, tgt, toT, d, inWind) {
       if (inWind) e.yaw += U.wrapAngle(Math.atan2(A.c.x - e.pos.x, A.c.z - e.pos.z) - e.yaw) * Math.min(1, dt * 8);
-      if (A.on && !A.gone && A.s > 0.07) { A.gone = true; A.t0 = A.s; const p = H.at(e.model.J.arms[0].hand, 0, 0, 0.1); MV.show('cask', p, A.c.clone().setY(A.c.y + 0.15), A.T - 0.07); MV.sound('cask', p); }
+      if (A.on && !A.gone && A.s > 0.07) { A.gone = true; A.t0 = A.s; const p = H.at(e.model.J.arms[0].hand, 0, 0, 0.1); A.o = p.clone(); MV.show('cask', p, A.c.clone().setY(A.c.y + 0.15), A.T - 0.07); MV.sound('cask', p); }
+      const S = A.S || (A.S = {}), on = (t, c) => H.hit(e, t, 3, { src: 'explosion', from: c, knock: 6, up: 3, shake: 0.7 });
+      if (A.gone && !A.hit && A.s < A.T) { const u = (A.s - A.t0) / (A.T - 0.07), b = V(A.c.x, A.c.y + 0.15, A.c.z); if (u > 0.5 && u < 1) { const p = A.o.clone().lerp(b, u), y = p.y + 4 * (1.1 + A.o.distanceTo(b) * 0.09) * u * (1 - u); E.downOn(e, tgt, S, p.setY(A.c.y), 0.8, y, { up: 2.2, arc: true, each: MV.each }, (t) => on(t, A.c)); } }
       if (A.gone && !A.hit && A.s >= A.T) {
         A.hit = true; const c = A.c, p = c.clone().setY(c.y + 0.4); FX().explosion(p, CK.r, 0xff8a3a); MV.sound('caskBoom', p); FX().fireBurst(p, 1.3, 0xff8a3a);
-        MV.each(tgt, (t) => { if (H.inRing(t, c, CK.r, 2.2) && E.openAt(c, t)) H.hit(e, t, 3, { src: 'explosion', from: c, knock: 6, up: 3, shake: 0.7 }); });
+        MV.each(tgt, (t) => { if (H.inRing(t, c, CK.r, 2.2) && E.openAt(c, t) && MV.once(S, t)) on(t, c); });
       }
       if (A.hit) MV.end(e);
       return MV.STAND;
@@ -203,7 +205,7 @@
         A.vy += SF.G * dt; A.y = Math.max(c.y + SF.low, A.y - A.vy * dt);
         if (A.y <= c.y + SF.low + 0.001) {
           A.hit = A.s; MV.show('stonefall', c); MV.sound('stonefall', c, 1);
-          MV.each(tgt, (t) => { if (H.inRing(t, c, SF.r) && E.openAt(c, t)) H.hit(e, t, 2.5, { src: 'aoe', from: c, knock: 8, up: 4, shake: 0.9 }); });
+          MV.each(tgt, (t) => { if (H.inRing(t, c, SF.r) && E.openAt(c, t) || E.inFall(t.pos, c, 1.3, { up: 1.7, top: SF.up + 0.6 })) H.hit(e, t, 2.5, { src: 'aoe', from: c, knock: 8, up: 4, shake: 0.9 }); });
         }
       }
       bring(e, A, c.y, A.y - c.y);

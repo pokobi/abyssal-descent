@@ -172,7 +172,7 @@
         A.fall = true;
         if (A.rocks.length) MV().seen('roofFall', A.rocks);
         if (A.rocks.length) G.sfx.stoneGrind(A.rocks[0], 0.5);
-        E.all(e, tgt, (o) => { for (const q of A.rocks) if (inRing(o, q, RR)) { hitP(e, o, e.dmg * 0.6, 'aoe'); break; } });
+        E.all(e, tgt, (o) => { for (const q of A.rocks) if (inRing(o, q, RR) || E.inFall(o.pos, q, RR, { up: 1.8, top: 3.5 })) { hitP(e, o, e.dmg * 0.6, 'aoe'); break; } });
       }
       if (t > FLY + FUSE + 0.6) endA(e);
       // (it steps back from where the charge lies while the fuse burns)

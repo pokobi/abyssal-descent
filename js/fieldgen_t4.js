@@ -46,11 +46,15 @@
         G.fx.sparks(f.p.clone().setY(0.4), V(0, 1, 0), 18, 0xd8f0ff, 6); G.fx.debris && G.fx.debris(f.p.clone().setY(0.6), w.mats.ice, 6, 0.4, 6);
         if (G.vfx && G.vfx.spikes) G.vfx.spikes([f.p.clone()], { kind: 'ice', r: 0.6, h: 1.4, n: 2, dur: 0.5 });
         G.sfx.ice ? G.sfx.ice(f.p) : G.sfx.explosion(f.p, 0.3);
-        if (Math.hypot(Pl.pos.x - f.p.x, Pl.pos.z - f.p.z) < f.r && Pl.pos.y < 3) G.combat.damagePlayer(Pl.stats.maxHp * 0.07, { src: 'aoe', pos: f.p.clone(), elem: 'frost', el: 'ice', cause: '氷柱' });
+        if (!f.air && Math.hypot(Pl.pos.x - f.p.x, Pl.pos.z - f.p.z) < f.r && Pl.pos.y < 3) G.combat.damagePlayer(Pl.stats.maxHp * 0.07, { src: 'aoe', pos: f.p.clone(), elem: 'frost', el: 'ice', cause: '氷柱' });
         for (const e of G.enemies.list) if (e.alive && !e._rep && !e.flyer && Math.hypot(e.pos.x - f.p.x, e.pos.z - f.p.z) < f.r + (e.radius || 0.5) * 0.5) G.combat.damageEnemy(e, e.maxHp * 0.05, { src: 'env', el: 'ice' });
         if (F.iceHit) F.iceHit(w, f.p.x, f.p.z, f.r, 1); // (on the frozen lake it cracks the ice: field_frozen.js)
         if (f.mesh) { w.group.remove(f.mesh); f.mesh = null; }
-      } else if (f.mesh) f.mesh.position.y = (I.y - 1.4) - (I.y - 2.6) * Math.pow(Math.max(0, (f.t - f.T + 0.4) / 0.4), 2); // (it hangs, shakes loose, then drops in the last 0.4 s)
+      } else if (f.mesh) {
+        // (and whoever it goes by on its way down, however high)
+        if (!f.air && f.t > f.T - 0.4 && G.enemies.inFall(Pl.pos, f.p, f.r, G.enemies.fallTo(f, f.p, f.mesh.position.y - 1.3, { up: 3, top: I.y }))) { f.air = true; G.combat.damagePlayer(Pl.stats.maxHp * 0.07, { src: 'aoe', pos: f.p.clone(), elem: 'frost', el: 'ice', cause: '氷柱' }); }
+        f.mesh.position.y = (I.y - 1.4) - (I.y - 2.6) * Math.pow(Math.max(0, (f.t - f.T + 0.4) / 0.4), 2); // (it hangs, shakes loose, then drops in the last 0.4 s)
+      }
     }
     I.next -= dt;
     if (I.next > 0) return;

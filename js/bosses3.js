@@ -792,9 +792,10 @@
           G.ui.toastSmall('⚠ 星墜ち — 円から離れろ！');
         }
         if (a.t > 0.6 && !a.fall) { a.fall = true; for (const p of a.pts) { const from = p.clone().setY(36).add(V(U.rand(-6, 6), 0, U.rand(-6, 6))); const t = 0.9; C.spawnProjectile({ kind: 'bigfire', pos: from, vel: p.clone().sub(from).divideScalar(t), grav: 0, owner: 'enemy', dmg: 0, radius: 0.5, life: t + 0.05, attacker: this.avBody }); } }
+        if (a.fall && !a.hit) a.S = a.S || a.pts.map(() => ({})), a.pts.forEach((p, i) => this.downOn(a.S[i], p, 2.8, 36 * Math.max(0, 1 - (a.t - 0.6) / 0.9), { up: 3 }, () => this.hurtPlayer(26, 'aoe', p))); // (and on the way down)
         if (a.t > 1.5 && !a.hit) {
           a.hit = true;
-          for (const p of a.pts) { G.fx.explosion(p.clone().setY(0.6), 2.8, 0xd050ff, { decal: true }); this.area(() => { if (distH(P.pos, p) < 2.8 && P.pos.y < 3) this.hurtPlayer(26, 'aoe', p); }); }
+          for (const [i, p] of a.pts.entries()) { const v = (a.S && a.S[i]) || {}; G.fx.explosion(p.clone().setY(0.6), 2.8, 0xd050ff, { decal: true }); this.area(() => { if (!v.air && distH(P.pos, p) < 2.8 && P.pos.y < 3) this.hurtPlayer(26, 'aoe', p); }, v, 0, { air: false }); }
           G.sfx.explosion(P.pos, 1.4); P.addShake(0.5);
         }
         if (a.t > 2) end();
@@ -813,7 +814,7 @@
             const k = (performance.now() - h0) / 1000;
             if (this.dead || k > 2.2) { clearInterval(iv); G.scene.remove(hand); return; }
             if (k < 0.85) hand.position.y = 22 - k * 4; else if (k < 1.0) hand.position.y = Math.max(0.5, 18.6 - (k - 0.85) * 120);
-            else if (!hand.userData.hit) { hand.userData.hit = true; hand.position.y = 0.5; G.sfx.explosion(q, 1.5); G.fx.dust(q, V(0, 1, 0), 0x3a2a4a, 24); G.vfx.nova(q.clone(), 3.8, 0.1, { style: 'dark', dome: false, ground: 0xff3080 }); P.addShake(0.5); this.area(() => { if (distH(P.pos, q) < 3.8 && P.pos.y < 3) this.hurtPlayer(32, 'aoe', q); }); if (this.form === 3) shockwave(this, q, 14, 14, 16, 0xff3080); }
+            else if (!hand.userData.hit) { hand.userData.hit = true; hand.position.y = 0.5; G.sfx.explosion(q, 1.5); G.fx.dust(q, V(0, 1, 0), 0x3a2a4a, 24); G.vfx.nova(q.clone(), 3.8, 0.1, { style: 'dark', dome: false, ground: 0xff3080 }); P.addShake(0.5); this.area(() => { if (distH(P.pos, q) < 3.8 && (P.pos.y < 3 || this.inFall(q, 3.8, { up: 3, top: 23 }))) this.hurtPlayer(32, 'aoe', q); }); if (this.form === 3) shockwave(this, q, 14, 14, 16, 0xff3080); }
             else hand.position.y += 0.4;
           }, 16);
         }

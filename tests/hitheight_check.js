@@ -7,7 +7,7 @@ const J = path.join(R, 'js'), files = fs.readdirSync(J).filter((f) => /^(fboss_|
 // a call that deals damage to a player or to an ally of theirs
 const DEAL = /(?:this\.hit|hurtPlayer|damagePlayer|H\.hit|hitPlayer|(?<![.\w])hitP)\(/g;
 const FLAT = /playerDistH|\bhd\(|hypot|distH/;
-const HIGH = /pos\.y\)? ?[<>+-]|\.over\(|feet|felt\(|swept\(|armTouch|raked|inRing|inLane|inFan|pos\.distanceTo|[pP]os\(\)\.distanceTo|H\.over|toT\.y|hitY|reachY|\bdy\b|\byy\b|rel\.y|pAir|sees\(|inSight|centerPos\(\)|segD3|\bv\.y\b/;
+const HIGH = /pos\.y\)? ?[<>+-]|\.over\(|feet|felt\(|swept\(|armTouch|raked|inRing|inLane|inFan|pos\.distanceTo|[pP]os\(\)\.distanceTo|H\.over|toT\.y|hitY|reachY|\bdy\b|\byy\b|rel\.y|pAir|sees\(|inSight|centerPos\(\)|segD3|\bv\.y\b|inFall\(|downOn\(/;
 // file : words next before the blow : why it is right as it is
 const OK = [
   ['fboss_library.js', 'hit(dmg, src, pos, elem) {', 'the guardian\'s own hit()'],

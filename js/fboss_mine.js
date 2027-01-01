@@ -645,7 +645,7 @@
         const Pp = Pl();
         Object.assign(this.ps, POSE0); this.pr = 6; this.mv = 0; this.stomp = false;
         if (dt > 0) { this.vel.set((this.pos.x - this.lp.x) / dt, 0, (this.pos.z - this.lp.z) / dt); if (this.vel.lengthSq() > 900) this.vel.set(0, 0, 0); } this.lp.copy(this.pos);
-        this.tickW(dt);
+        this.tickW(dt); this.tickRocks(dt);
         this.minions = this.minions.filter((e) => e.alive);
         this.cd -= dt * this.speedK * this.tempo; if (this.graceT > 0) this.graceT -= dt;
         this.watchSac();
@@ -823,8 +823,17 @@
         const H = 16, g = 2 * H / (T * T); p.y = this.landY(p, 99);
         this.mark(p, 1.9, T * (G.fx.teleK || 1), 0xff4020); // (T: real seconds, as the stone falls)
         const rm = rockMat(this);
+        const v = { c: p, t: 0, T, H }; (this.rk || (this.rk = [])).push(v);
         C().spawnProjectile({ kind: 'boulder', pos: V(p.x, p.y + H, p.z), vel: V(0, 0, 0), grav: g, owner: 'enemy', dmg: DM.rock * this.dmgScale, explode: 1.9, radius: 0.7, life: T + 0.6, attacker: this.main, info: { color: 0x8a7a60 },
-          onEnd: (q) => { G.fx.debris(q.pos.clone().setY(p.y + 0.4), rm, 8, 0.25, 7); G.fx.dust(q.pos.clone().setY(p.y + 0.2), UP, 0x6a5a48, 6); } });
+          onEnd: (q) => { v.end = true; v.q = q.pos.clone(); G.fx.debris(q.pos.clone().setY(p.y + 0.4), rm, 8, 0.25, 7); G.fx.dust(q.pos.clone().setY(p.y + 0.2), UP, 0x6a5a48, 6); } });
+      }
+      // (and whoever they come down by, over the blast where they land. One that has met somebody has burst there: on a head it is too far from
+      // their feet for its blast, and strikes them by itself)
+      tickRocks(dt) {
+        if (!this.rk || !this.rk.length) return; const P = Pl();
+        for (const v of this.rk) { v.t += dt; if (!v.end && v.t < v.T) this.downOn(v, v.c, 1.9, v.c.y + v.H * (1 - v.t * v.t / (v.T * v.T)) - 0.7, { up: 3.6, top: v.H }, () => this.hit(DM.rock, 'aoe', v.c)); }
+        for (const v of this.rk) if (v.q && v.q.y > v.c.y + 1) this.area(() => { const y = v.q.y - P.pos.y; if (!v.air && hd(P.pos, v.q) < 1.2 && y > 0 && y < 3.2 && P.pos.distanceTo(v.q) >= 2.3) { v.air = true; this.hit(DM.rock, 'aoe', v.q); } }, v, 0, { air: false });
+        this.rk = this.rk.filter((v) => !v.end && v.t < v.T);
       }
       updDaze(dt) {
         this.dzT += dt; const s = this.ps, k = seg(this.dzT, 0, 0.35), up = seg(this.dzT, DAZE - 0.5, DAZE);

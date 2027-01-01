@@ -440,7 +440,9 @@
         if (!L.hit) {
           L.hit = true;
           const c = VEC(L.c), d = Math.hypot(p.x - c.x, p.z - c.z);
-          if (d < L.r + 0.35 && p.y - c.y < 2.4 && p.y - c.y > -1.6 && (!G.world || G.world.los(c.clone().setY(c.y + 0.6), P.pos.clone().setY(P.pos.y + 1)))) hurt(L, 1 - 0.35 * clamp(d / (L.r + 0.35), 0, 1));
+          // (out of the sky: whoever is over it, in its way, too)
+          if (L.S.a === 'strike' && G.enemies.inFall(p, c, L.r + 0.35, { up: 2.4, top: L.S.bolt === 'meteor' ? undefined : 30 })) hurt(L, 1 - 0.35 * clamp(d / (L.r + 0.35), 0, 1));
+          else if (d < L.r + 0.35 && p.y - c.y < 2.4 && p.y - c.y > -1.6 && (!G.world || G.world.los(c.clone().setY(c.y + 0.6), P.pos.clone().setY(P.pos.y + 1)))) hurt(L, 1 - 0.35 * clamp(d / (L.r + 0.35), 0, 1));
         }
         FS.live.splice(i, 1);
       } else if (L.s === 'field') {

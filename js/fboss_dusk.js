@@ -336,7 +336,7 @@
       }
       atkRate() { const cap = [1.15, 1.25, 1.35, 1.45][G.bosses.diffRank ? G.bosses.diffRank() : 1]; return Math.min(this.speedK * this.tempo, cap); }
       hit(dmg, src, pos) { this.hurtPlayer(dmg, src, pos); }
-      blast(c, r, dmg, col) { C().explode(c.clone().setY(c.y + 0.4), r, dmg * this.dmgScale, { enemy: true, top: c.y + r * 0.9, attacker: this.main, color: col || 0x8a6a48, knock: 6, shake: 0.5 }); }
+      blast(c, r, dmg, col, spare) { C().explode(c.clone().setY(c.y + 0.4), r, dmg * this.dmgScale, { enemy: true, top: c.y + r * 0.9, attacker: this.main, color: col || 0x8a6a48, knock: 6, shake: 0.5, spare }); }
       end(cd) { this.act = null; this.stuck = false; this.cW = null; if (this.bW) this.relBW(); this.cd = cd ?? [1.5, 1.1][this.phase - 1] / this.speedK; }
       inHall(x, z, m) { const w = this.world; return x > m && x < w.W - m && z > m && z < (w.arenaD || w.D) - m && floorOK(x, z); }
       update(dt) {
@@ -459,7 +459,7 @@
           a.hitD = true; a.r0 = a.rt; const Pp = Pl(), c = a.c, c0 = c.clone().setY(0);
           G.fx.explosion(c.clone().setY(c.y + 0.4), 2, 0x7a5a3a, { decal: false, noRing: true }); G.fx.debris(c.clone().setY(c.y + 0.5), (G.world.mats && G.world.mats.rock) || this.M.bell, 12, 0.28, 9);
           G.fx.decal(c.clone().setY(c.y + 0.02), V(0, 1, 0), 'crack', 5, true); G.sfx.explosion(c, 1.3); G.sfx.ordeal && G.sfx.ordeal('bell', c, 1); Pp.addShake(0.7);
-          this.area(() => { if (hd(Pp.pos, c) < 3.3 && this.felt(c, 3.3, 3)) { a.rHit = true; this.hit(DM.drop, 'aoe', c); Pp.vel.y = Math.max(Pp.vel.y, 6); } }, a, 0, { rHit: false });
+          this.area(() => { if (hd(Pp.pos, c) < 3.3 && (this.felt(c, 3.3, 3) || this.inFall(c, 3.3, { up: 3, top: 3.2 * K }))) { a.rHit = true; this.hit(DM.drop, 'aoe', c); Pp.vel.y = Math.max(Pp.vel.y, 6); } }, a, 0, { rHit: false });
           a.rings = [{ c: c0, t0: a.rt }]; G.vfx.nova(c0.clone(), RR, RD, { style: 'shock', jump: true, hw: 0.9 });
           this.stuck = true;
         }
@@ -526,9 +526,11 @@
         if (!a.landed) {
           Object.assign(s, { pit: 0.5, hp: -0.2, hy: -0.15, hz: 0.1, tg: 1, lm: 0, lf: 0.4, rf: -0.4 }); this.pr = 14;
           this.bW = (this.bW || V()).copy(a.from).lerp(_t.copy(a.c).setY(a.c.y + K), k); this.bW.y += 7 * 4 * k * (1 - k);
+          const S = a.S || (a.S = {});
+          if (k > 0.5 && k < 1) this.downOn(S, V(this.bW.x, a.c.y, this.bW.z), 1.9, this.bW.y - 1.9, { up: 3.5 * 0.9, arc: true }, () => this.hit(DM.throw, 'aoe', a.c));
           if (k >= 1) {
             a.landed = true; const c = a.c, Pp = Pl();
-            this.blast(c, 3.5, DM.throw, 0x7a6a58); G.fx.debris(c.clone().setY(c.y + 0.5), (G.world.mats && G.world.mats.rock) || this.M.bell, 10, 0.28, 8);
+            this.blast(c, 3.5, DM.throw, 0x7a6a58, () => !!S.air); G.fx.debris(c.clone().setY(c.y + 0.5), (G.world.mats && G.world.mats.rock) || this.M.bell, 10, 0.28, 8);
             G.fx.decal(c.clone().setY(c.y + 0.02), V(0, 1, 0), 'crack', 4, true); G.sfx.ordeal && G.sfx.ordeal('bell', c, 0.9); Pp.addShake(0.6);
             a.T2 = a.t + 0.75; this.stuck = true;
           }

@@ -586,7 +586,7 @@
       sink(e, A, A.c.y + RAIN.up); if (!A.on) { const x = A.c.x - e.pos.x, z = A.c.z - e.pos.z, l = Math.hypot(x, z); return l > 0.05 ? { x: x / l, z: z / l, speed: Math.min(15, l / Math.max(dt, 0.04)), fly: true } : STILL; }
       if (!A.gone) { A.gone = true; const fy = G.world.floorBelow(e.pos.x, e.pos.y + 0.2, e.pos.z); A.at = V(e.pos.x, fy > -50 ? fy : A.c.y, e.pos.z); A.shut = A.at.y > A.c.y + 1.5; if (Math.hypot(A.at.x - A.c.x, A.at.z - A.c.z) > 0.6) { MV.wipe(A.marks, true); A.miss = true; } MV.show('bookFall', A.at.clone()); MV.sound('bookFall', A.at.clone()); }
       // (its books come down between 0.2 and 0.42: whoever is still under them)
-      if (!A.shut && A.s > 0.2 && A.s < RAIN.T + 0.05) MV.each(tgt, (t) => { if (H.inRing(t, A.at, RAIN.r - 0.1, 1.9) && E.openAt(A.at, t) && MV.once(A, t)) H.hit(e, t, 1.45, { src: 'aoe', from: A.at, knock: 2, shake: 0.6 }); });
+      if (!A.shut && A.s > 0.2 && A.s < RAIN.T + 0.05) MV.each(tgt, (t) => { if ((H.inRing(t, A.at, RAIN.r - 0.1, 1.9) || E.inFall(t.pos, A.at, RAIN.r + 0.2, { up: 1.9, top: RAIN.up + 0.8 })) && E.openAt(A.at, t) && MV.once(A, t)) H.hit(e, t, 1.45, { src: 'aoe', from: A.at, knock: 2, shake: 0.6 }); });
       if (A.s > RAIN.lie + 0.35) { A.low = undefined; MV.end(e); }
       return STILL;
     },
@@ -621,8 +621,10 @@
         const p = A.a.clone(), q = V(); A.k = 1; for (let i = 1; i <= 8; i++) { bow(A.a, A.c, i / 8 * 0.985, q); if (!G.world.los(p, q)) { A.k = (i - 1) / 8; A.stop = p.clone(); break; } p.copy(q); }
         const end = A.stop || A.c; MV.show('inkBlob', A.a.clone(), end.clone(), TH.T * Math.max(0.2, A.k), A.sd); if (A.stop) MV.wipe(A.marks, true);
       }
+      const on = (t) => H.hit(e, t, 1.0, { src: 'aoe', from: A.c, slow: 2.5, shake: 0.3 });
+      if (A.gone && !A.over) { const u = (A.s - A.t1) / TH.T; if (u > 0.5 && u < (A.stop ? A.k : 1)) { const p = bow(A.a, A.c, u, V()), y = p.y; E.downOn(e, tgt, A, p.setY(A.c.y), 0.7, y, { up: 1.5, arc: true, each: MV.each }, on); } }
       if (A.gone && !A.over && A.s - A.t1 >= TH.T * Math.max(0.2, A.k)) {
-        A.over = true; if (A.stop) MV.sound('inkBurst', A.stop.clone()); else { MV.show('inkPool', A.c.clone(), PUD.r, A.sd); MV.sound('inkBurst', A.c.clone()); MV.each(tgt, (t) => { if (H.inRing(t, A.c, TH.r - 0.1, 1.5) && E.openAt(A.c, t) && MV.once(A, t)) H.hit(e, t, 1.0, { src: 'aoe', from: A.c, slow: 2.5, shake: 0.3 }); }); }
+        A.over = true; if (A.stop) MV.sound('inkBurst', A.stop.clone()); else { MV.show('inkPool', A.c.clone(), PUD.r, A.sd); MV.sound('inkBurst', A.c.clone()); MV.each(tgt, (t) => { if (H.inRing(t, A.c, TH.r - 0.1, 1.5) && E.openAt(A.c, t) && MV.once(A, t)) on(t); }); }
       }
       if (A.over && A.s > 0.85) MV.end(e);
       return MV.STAND;

@@ -171,12 +171,16 @@
       const put = (x, z, y, gap) => { const f = H.floor(x, y, z); if (f == null || Math.abs(f - c.y) > 2.6 || !H.walk(x, z, f) || L.some((p) => Math.hypot(p.x - x, p.z - z) < gap) || !H.sees(from, V(x, f + 1, z))) return false; L.push(V(x, f, z)); return true; };
       if (d < AV.R + 3) { if (!put(t0.x, t0.z, t0.y, 0)) L.push(t0); for (let i = 0; i < 24 && L.length < 4; i++) { const a = R(0, TAU), r = R(3.25, 4.5); put(t0.x + cos(a) * r, t0.z + sin(a) * r, t0.y, 3.2); } }
       for (let i = 0; i < 70 && L.length < AV.n; i++) { const a = a0 + i * 2.4, r = 2.2 + 0.1 * i; put(c.x + cos(a) * r, c.z + sin(a) * r, c.y, i < 50 ? 3.2 : 2.7); }
-      A.ids = []; A.L = L.map((p, i) => { const T = AV.W + i * AV.gap, id = newId(); ring(A, p, AV.r, T, RK.col); MV.show('rockFall', p, T, AV.r, AV.fall, id); A.ids.push(id); return { p, T }; });
+      A.ids = []; A.L = L.map((p, i) => { const T = AV.W + i * AV.gap, id = newId(); ring(A, p, AV.r, T, RK.col); MV.show('rockFall', p, T, AV.r, AV.fall, id); const r = G.world.raycast(V(p.x, p.y + 1, p.z), UP, 13); A.ids.push(id); return { p, T, h: Math.max(3, Math.min(10.5, r ? r.t : 10.5)) }; }); // (h: how high it starts, as it is drawn)
       MV.sound('quakeGo', c); G.sfx.monster(e.pos, e.def.sound, e.def.pitch * 0.9, 1); FX().ring(c, 3, DUST, 0.4); FX().dust(c, V(0, 0.6, 0), DUST, 12);
     },
     update(e, A, dt, tgt) {
       if (!A.on || !A.L) return MV.STAND;
-      for (const o of A.L) if (!o.hit && A.s >= o.T) { o.hit = true; MV.each(tgt, (t) => { if (H.inRing(t, o.p, AV.r, 2.2)) H.hit(e, t, 1.2, { src: 'aoe', from: o.p, knock: 4, up: 2, shake: 0.5 }); }); }
+      for (const o of A.L) if (!o.hit) {
+        const on = (t) => H.hit(e, t, 1.2, { src: 'aoe', from: o.p, knock: 4, up: 2, shake: 0.5 }), k = (A.s - o.T + AV.fall) / AV.fall, S = o.S || (o.S = {});
+        if (k > 0 && k < 1) E.downOn(e, tgt, S, o.p, AV.r + 0.3, o.p.y + o.h * (1 - k * k), { up: 2.2, top: o.h + 1, each: MV.each }, on);
+        if (A.s >= o.T) { o.hit = true; MV.each(tgt, (t) => { if (H.inRing(t, o.p, AV.r, 2.2) && MV.once(S, t)) on(t); }); }
+      }
       if (A.L.every((o) => o.hit)) { A.ids = null; if (A.s > 1.75) MV.end(e, 0.4); }
       return MV.STAND;
     },

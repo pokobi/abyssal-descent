@@ -977,7 +977,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   function walkBone(bone, stop, dressed, fn) {
     const go = (o, m4, dr) => {
       for (const c of o.children) {
-        if (stop.has(c) || (c.userData && c.userData.al)) continue;
+        if (stop.has(c) || (c.userData && (c.userData.al || c.userData.pack))) continue;
         c.updateMatrix(); const m = m4 ? new THREE.Matrix4().multiplyMatrices(m4, c.matrix) : c.matrix.clone(), d = dr || dressed.has(c);
         if (c.isMesh) fn(c, m, d);
         go(c, m, d);
@@ -989,7 +989,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   // the class's clothes under the armour: what each worn slot cuts away (in the bone's frame)
   // The helms with a mantle over the shoulders: what a class wears over its shirt lies as high as it, one through the other. A cape or a
   // haori is raised off it, a jacket is drawn in under it (by so much)
-  const MANTLE = { cloth: 1, chain: 1, plate: 1 }, LIFT = { sniper: 0.02, blade: 0.02, mage: 0.02, grenadier: -0.016, priest: 0.02 };
+  const MANTLE = { cloth: 1, chain: 1, plate: 1 }, LIFT = { sniper: 0.02, blade: 0.02, mage: 0.02, grenadier: -0.016, priest: 0.02, para: -0.016, engineer: -0.012 };
   const overMantle = (up) => (p) => { const k = up * ksm(0.12, 0.26, p.y), y = p.y - 0.18, l = Math.hypot(p.x, y, p.z) || 1; p.x += p.x / l * k; p.y += y / l * k; p.z += p.z / l * k; };
   function cutRules(spec) {
     const on = (sl) => !!spec[SLOTS.indexOf(sl)], R = {};
@@ -1104,7 +1104,9 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   };
   const FPS = { glove: 'hands', bracer: 'hands', sleeve: 'chest' };
   // the class's own cloth on the arms where no armour is worn: { sleeve, bracer: [texture, colour, roughness] } ('cuff': braidCuff)
-  const FPC = { priest: { sleeve: ['wool', 0x9a8e74, 1], bracer: ['cuff', 0xb8ac92, 1] } };
+  const FPC = { priest: { sleeve: ['wool', 0x9a8e74, 1], bracer: ['cuff', 0xb8ac92, 1] },
+    para: { sleeve: ['weave', 0x1c6e7c, 1], bracer: ['leather', 0x50341f, 0.85] },
+    engineer: { sleeve: ['skin', 0xb08468, 0.8], bracer: ['leather', 0x66482c, 0.9] } };
   // the priest's cuffs: wool of the vestment with bands of gold braid woven round them, a line of stitches at each side
   let cuffTex = null;
   function braidCuff() {

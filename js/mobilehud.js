@@ -46,10 +46,11 @@
     const sk = G.player.skills && G.player.skills[i]; if (!sk) return null;
     const ab = G.ui.abEls && G.ui.abEls[i], has = sk.maxCharges ? sk.charges > 0 : sk.cd <= 0, m = Math.max(0.01, cap(sk.maxCd));
     const again = SCr() ? SCr().left(sk) : null;
-    return { sk, ult: i === 0, ok: G.abilities.ready(sk), cd: has ? 0 : sk.cd, k: has ? 1 : U.clamp(1 - sk.cd / m, 0, 1), n: again ? again.n : sk.maxCharges ? sk.charges : G.Priest && G.Priest.face(sk) ? G.Priest.face(sk).n : 0, many: !!(again || sk.maxCharges || (G.Priest && G.Priest.face(sk))), lock: !!(ab && ab.classList.contains('locked')) };
+    return { sk, ult: i === 0, ok: G.abilities.ready(sk), cd: has ? 0 : sk.cd, k: has ? 1 : U.clamp(1 - sk.cd / m, 0, 1), n: again ? again.n : sk.maxCharges ? sk.charges : faceOf(sk) ? faceOf(sk).n : 0, many: !!(again || sk.maxCharges || faceOf(sk)), lock: !!(ab && ab.classList.contains('locked')) };
   };
   const wayOf = (id) => { const S = SCr(), k = S ? S.kind(id) : 'tap'; return k === 'charge' ? 'charge' : k === 'place' || k === 'peek' ? 'place' : k === 'finish' ? 'finish' : ''; };
-  const icOf = (sk) => { const f = G.Priest && G.Priest.face(sk); return f ? f.icon : sk.def.icon; }; // (神聖魔法: the rite chosen)
+  const faceOf = (sk) => (G.Priest && G.Priest.face(sk)) || (G.Engineer && G.Engineer.face(sk)) || null;
+  const icOf = (sk) => { const f = faceOf(sk); return f ? f.icon : sk.def.icon; }; // (神聖魔法: the rite chosen)
   function techTick(now) {
     for (let i = 0; i < 4; i++) {
       const s = slot(i), w = T.ways[i]; cls(w.g, 'none', !s); cls(w.sat, 'none', !s); if (!s) continue;
@@ -125,9 +126,9 @@
   sign(B.fire, 'fire');
   pic(B.hook.pc, '⚓');
   function buttonsTick(now) {
-    const P = G.player, W = G.weapons, w = P.weapon, ws = W.curStats, st = P.stats || {}, hand = !!(now && now.on), gr = !!(G.GrenHold && G.GrenHold.active()), melee = !!P.meleeMode || !w;
+    const P = G.player, W = G.weapons, w = P.weapon, ws = W.curStats, st = P.stats || {}, hand = !!(now && now.on), gr = !!(G.GrenHold && G.GrenHold.active()), ride = !!(G.EngRobot && G.EngRobot.riding()), melee = (!!P.meleeMode || !w) && !ride;
     // the trigger: the rounds left and what the magazine holds; no rounds to count (a blade, a throwable), its sign
-    { const b = B.fire, rd = gr ? null : MH.ready(), rp = G.weapons.rapidLeft(), heat = !melee && !gr && ws && ws.heat && !rp, inf = st.infAmmo > 0, count = !melee && !gr && !rd && !!ws, rl = count && !!w.reloading;
+    { const b = B.fire, rd = gr ? null : MH.ready(), rp = G.weapons.rapidLeft(), heat = !melee && !gr && ws && ws.heat && !rp, inf = st.infAmmo > 0, count = !melee && !ride && !gr && !rd && !!ws, rl = count && !!w.reloading;
       sign(b, melee && !gr && !rd ? 'blade' : 'fire'); sign(B.fireL, melee && !gr && !rd ? 'blade' : 'fire');
       cls(b.el, 'num', count); cls(b.el, 'own', count && !!rp); cls(b.el, 'rl', rl); cls(b.el, 'thr', gr || !!rd);
       if (gr) { const it = G.ITEM_BY_ID[P.grenadeSel]; pic(b.pc, it ? it.icon : ''); } else if (rd) pic(b.pc, rd.def.icon);
@@ -137,7 +138,7 @@
       } else cls(b.el, 'low', false);
       if (rl) att(b.pr, 'stroke-dasharray', (U.clamp(1 - w.reloadT / w.reloadDur, 0, 1) * 100).toFixed(0) + ' 200'); }
     // the sights: with a blade the heavy blow, with a throwable the low throw, with a skill that can be turned or set at several spots what it does there
-    { const T0 = hand ? now.T : null, k = T0 && T0.turn ? 'turn' : T0 && now.pts && now.pts.length ? 'back' : gr ? 'lob' : melee ? 'heavy' : 'ads';
+    { const T0 = hand ? now.T : null, k = T0 && T0.turn ? 'turn' : T0 && now.pts && now.pts.length ? 'back' : gr ? 'lob' : melee || ride ? 'heavy' : 'ads';
       sign(B.ads, k); cls(B.ads.el, 'keep', k === 'turn' || k === 'back'); cls(B.ads.el, 'lit', MH.adsOn() && k === 'ads'); }
     if (ws && ws.vario) txt(B.zoom.t, ws.zoom + '倍');
     { const idle = !!(W && W.reloadIdle && !melee && W.reloadIdle(w, ws)); sign(B.reload, melee ? 'guard' : 'reload'); cls(B.reload.el, 'idle', idle); }

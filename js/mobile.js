@@ -188,7 +188,7 @@
   function adsDown() {
     const P = G.player;
     if (castOn()) { I.mpressed[2] = true; return; }
-    if (P && P.meleeMode && !grenOn()) { adsOn = false; mouseEv('mousedown', 2); setTimeout(() => mouseEv('mouseup', 2), 70); }
+    if (P && (P.meleeMode || (G.EngRobot && G.EngRobot.riding())) && !grenOn()) { adsOn = false; mouseEv('mousedown', 2); setTimeout(() => mouseEv('mouseup', 2), 70); }
     else if (grenOn() || (G.abilities.flareHeld && G.abilities.flareHeld())) { setAds(false); adsHeld = true; mouseEv('mousedown', 2); }
     else setAds(!adsOn);
   }
@@ -254,7 +254,7 @@
   // under a finger still held, and the skill (or the throwable) went off at once, ungathered
   const frameN = () => G.game.frameN | 0;
   const coming = (f) => { const S = G.SkillCast.now(); return frameN() - f.keyN < 3 || !!(S && S.slot === f.slot); };
-  const riteAt = (i) => { const s = G.player.skills[i]; return !!s && s.id === 'sk_sacrament'; };
+  const riteAt = (i) => { const s = G.player.skills[i]; return !!s && (s.id === 'sk_sacrament' || s.id === 'sk_build'); };
   function flickTick() {
     const f = F, t = now();
     if (!f) { clearInterval(flickT); flickT = 0; return; }

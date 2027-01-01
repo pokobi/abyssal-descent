@@ -34,6 +34,7 @@
     y_maw: { col: 0x6a1e14, hi: 0x8a3020, held: 'drip', kill: 'implode', draw: 'pump' },
     y_hive: { col: 0xc08a28, hi: 0xd8a848, held: 'swarm', kill: 'scatter', draw: 'jitter' },
     y_ruin: { col: 0x9a3a14, hi: 0xb85a24, held: 'ember', kill: 'ashen', draw: 'heave' },
+    y_hasso: { col: 0xb08a3a, hi: 0xd8bc78, held: 'ember', kill: 'scatter', draw: 'flat' },
     y_eternal: { col: 0xc0662a, hi: 0xd88a48, held: 'heat', kill: 'shred', draw: 'feed' },
     y_moon: { col: 0x9aa4ac, hi: 0xc4ccd2, held: 'frost', kill: 'frost', draw: 'flat' },
     y_crown: { col: 0xc09a40, hi: 0xdcbc6a, held: 'orbit', kill: 'kneel', draw: 'offer', acc: 0x7a1a1a },
@@ -620,6 +621,10 @@
         shake(0.12);
         break;
       }
+      case 'y_hasso': {
+        for (let i = 0; i < 4; i++) addP(m, f.x * 3 + rnd(-1.2, 1.2), f.y * 3 + rnd(-0.4, 1.2), f.z * 3 + rnd(-1.2, 1.2), rnd(0.25, 0.5), 0.02, 0.006, d.hi, 0.9, 1.5, 1.6);
+        break;
+      }
       case 'y_eternal': {
         // the hot barrel smokes off each round, more the hotter it is (its overheating: MS.heatEvent)
         const h = w.heat || 0;
@@ -698,7 +703,9 @@
     for (let i = 0; i < 8; i++) addP(headOf(e), rnd(-1, 1), rnd(0.5, 1.5), rnd(-1, 1), 0.8, 0.04, 0.01, 0xdcbc6a, 0.7, 0.5, 1.5);
   }
   // 終末: the black hole's pull made plain - dust swept round into it, a slow rumble, the last blast shaking the ground
-  MS.proc = function (kind, at) {
+  MS.proc = function (kind, at, dir) {
+    // (八艘: a round leaping on from the foe it struck - gilt sparks thrown the way it goes, a thin ring where it left)
+    if (kind === 'hop' && at && dir) { proc('y_hasso', at); ringFx({ pos: at.clone(), r0: 0.15, r1: 0.9, dur: 0.28, col: 0xd8bc78, a: 0.7, w: 0.04 }); for (let i = 0; i < 6; i++) addP(at, dir.x * 9 + rnd(-1.5, 1.5), dir.y * 9 + rnd(-0.5, 1.8), dir.z * 9 + rnd(-1.5, 1.5), rnd(0.2, 0.4), 0.03, 0.006, 0xd8bc78, 0.9, 2, 1.5); return; }
     if (kind !== 'ruin' || !at) return;
     proc('y_ruin', at);
     ringFx({ pos: at.clone(), r0: 4.6, r1: 0.4, dur: 3, col: 0x9a3a14, a: 0.85, w: 0.03, ticks: 12, spin: 2.4, fade: 'in' });

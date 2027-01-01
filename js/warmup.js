@@ -363,6 +363,7 @@
       await breath();
       try { tmp.add(G.WearLook.warm(tmp)); } catch (e) { /* made when first shown */ }   // (and each of their surfaces as it wears: wearlook.js)
       if (G.ItemAnim) { if (G.ItemAnim.warm) { try { G.ItemAnim.warm(tmp); } catch (e) { /* ignore */ } } else for (const k of ['throw', 'drink', 'eat', 'plate', 'device']) { try { tmp.add(G.ItemAnim.build(k, null)); } catch (e) { /* ignore */ } } }
+      if (G.EngRobot) { try { tmp.add(G.EngRobot.warm()); } catch (e) { /* made at the first ride */ } }
       if (G.GrenFX) for (const it of G.ITEMS || []) if (it.cat === 'grenade') { try { tmp.add(G.GrenFX.build(it.id, 0.42)); } catch (e) { /* ignore */ } }
       if (G.ItemAnim) { try { const h = new THREE.Group(); G.ItemAnim.hand(h, true); tmp.add(h); } catch (e) { /* ignore */ } }
       await breath();
@@ -525,6 +526,7 @@
     try { const o = G.Rift && G.Rift.kitObj ? G.Rift.kitObj() : null; if (o) kit.add(o); } catch (e) { if (W.log) console.warn('warm kit rift', e); }
     try { const o = G.WallAim && G.WallAim.kitObj ? G.WallAim.kitObj() : null; if (o) kit.add(o); } catch (e) { if (W.log) console.warn('warm kit wall preview', e); }   // (石壁's preview: wallaim.js)
     try { const o = G.SkillCast && G.SkillCast.kitObj ? G.SkillCast.kitObj() : null; if (o) kit.add(o); } catch (e) { if (W.log) console.warn('warm kit skill cast', e); }   // (what a skill shows on the floor before it goes off: skillcast.js)
+    try { const o = G.EngFx && G.EngFx.kitObj ? G.EngFx.kitObj() : null; if (o) kit.add(o); } catch (e) { if (W.log) console.warn('warm kit machines', e); }   // (the machines of the 技師: engfx.js)
     try { kit.add(meleeAll()); } catch (e) { if (W.log) console.warn('warm kit melee', e); }
     try { const w = G.world; if (w) kit.add(hiddenCasters(w)); } catch (e) { if (W.log) console.warn('warm kit casters', e); }
     return kit;
@@ -569,7 +571,8 @@
     let g = null; try { if (!IU._ghost) g = IU.ghost(); } catch (e) { g = null; }
     // (and your body in what you wear, seen at the left of it - bodyview.js: nothing to do when it has not changed. The area's own done, it
     // is given a second more at most, the first of a page 5 - a phone, slower at all of it, half: what is left of it then is made in the play)
-    let b = null; try { if (B && B.prepare && B.ok()) b = B.prepare(); } catch (e) { b = null; }
+    // (a class not seen there yet is as good as the first of a page)
+    let b = null; try { if (B && B.prepare && B.ok()) { const k = B.info().key; if (!k || k.split('|')[0] !== (G.player && G.player.cls)) first = true; b = B.prepare(); } } catch (e) { b = null; }
     if (!g && !b) return p;
     const most = (first ? 5000 : 1000) * (window.G_MOBILE ? 0.5 : 1); if (b) first = false;
     return Promise.all([p, g ? g.catch(() => {}) : null]).then(() => (b ? Promise.race([b, new Promise((ok) => setTimeout(ok, most))]).then(() => B.ease()) : null)).then(() => undefined);

@@ -37,7 +37,7 @@
       const s = [run.kills, run.headshots, run.combo, run.lastKillT, run.multi, run.multiT];
       run.multiT = -10;
       B.emit = function (n, a) { if (n !== 'onKill') return em.call(B, n, a); };
-      try { ke.call(C, e, Object.assign({}, info, { head: false }), 0); } finally { B.emit = em; [run.kills, run.headshots, run.combo, run.lastKillT, run.multi, run.multiT] = s; }
+      try { ke.call(C, e, Object.assign({}, info, { head: false, others: true }), 0); } finally { B.emit = em; [run.kills, run.headshots, run.combo, run.lastKillT, run.multi, run.multiT] = s; }
     };
   };
 

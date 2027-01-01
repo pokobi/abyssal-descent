@@ -84,7 +84,7 @@ const PORT = +process.env.COOP_PORT || 9947;
     // degrees out, and over it from some 5 up (looked at from before him, both eyes are whole: 27 Dec), as a hood's does; how far round each is clear is told
     const ey = await J(p, `const AL = G.ArmorLook, AV = G.avatar, out = { hits: [], rays: 0, eyes: {}, side: {} };
       const ray = new THREE.Raycaster(), dbl = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
-      for (const cls of ['soldier', 'assault', 'sniper', 'blade', 'heavy', 'mage', 'grenadier', 'priest']) for (const m of AL.MATS) {
+      for (const cls of ['soldier', 'assault', 'sniper', 'blade', 'heavy', 'mage', 'grenadier', 'priest', 'para', 'engineer']) for (const m of AL.MATS) {
         const F = AV.buildFigure(); AV.dress(F.J, cls); AL.sync(F.J, AL.make([['head', m]]));
         F.J.head.rotation.x = 0.25; F.root.updateMatrixWorld(true);
         const list = []; F.root.traverse((o) => { if (o.isMesh && o.userData.alSlot === 'head') { const q = new THREE.Mesh(o.geometry, dbl); q.matrixWorld.copy(o.matrixWorld); q.matrixAutoUpdate = false; list.push(q); } });

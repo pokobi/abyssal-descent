@@ -26,7 +26,7 @@
   const cardNum = (v) => String(+v.toFixed(v >= 100 ? 0 : v >= 10 ? 1 : 2)); // (as statusui.js num writes it)
   A.saysOf = (d) => {
     if (!d || !d.desc || d.ult || !d.p || !G.SKILL_BY_ID || G.SKILL_BY_ID[d.id] !== d) return (d && d.desc) || '';
-    return d.desc.replace(/\d+(?=ダメージ)/g, (n) => (+n === d.p.dmg || +n === d.p.dps ? cardNum(n * A.SKILL_POW_MUL) : n));
+    return d.desc.replace(/\d+(?:\.\d+)?(?=ダメージ)/g, (n) => (+n === d.p.dmg || +n === d.p.dps ? cardNum(n * A.SKILL_POW_MUL) : n));
   };
   // Mastery boons add levels in a separate layer: shown as Lv(base+mastery), and the numbers use the total (so Lv 15 can be passed, up to 15+3)
   A.mastery = (sk) => { const p = G.player; return sk && p && p.buffs ? p.buffs.get('sk_' + sk.id + '_mastery') || 0 : 0; };
@@ -84,6 +84,8 @@
       case 'healaura': return [row('被ダメージ軽減', 'armor', 0.16, m.x_armor ? 0.28 : 0.16)];
       case 'warcry': return [row('与ダメージ', 'dmg', 0.25, m.x_rally ? 0.45 : 0.25)];
       case 'sk_sacrament': { const n = G.Priest.nums(sk), b = G.Priest.nums(null), w = (lab, key) => [lab, pc(b[key]), pc(n[key]), '%', undefined, false, pc(b[key] * k0)]; return [w('治癒の回復量（最大HP比）', 'heal'), w('祝福の与ダメージ', 'dmg'), w('祝福の速度', 'spd'), w('アーマーブレイクの被ダメージ', 'ban'), ['サンバーストの毎秒ダメージ', b.dps, n.dps, '', 0, false, b.dps * k0], ['サンバーストの爆発ダメージ', b.end, n.end, '', 0, false, b.end * k0]]; }
+      case 'sk_build': { const N = G.Engineer, b = N.supply(null), n = N.supply(sk), w = (lab, x, y, x0) => [lab, pc(x), pc(y), '%', undefined, false, pc(x0)]; return [w('銃座のダメージ（元の銃比）', N.GUN.share, N.share(sk), N.GUN.share * k0), ['電気柵の毎秒ダメージ', 60, N.fenceDps(sk), '', 0, false, 60], w('補給機のリロード速度', b.rel, n.rel, b.rel * k0), w('補給機のクールタイムの進み', b.cd, n.cd, b.cd * k0), ['防壁のHP', N.BY.wall.hp, N.hpOf('wall', sk), '', 0, false, N.BY.wall.hp * k0]]; }
+      case 'ult_robot': { const d = sk.def.p, u = A.ultPower(sk), u0 = A.ultPower(sk, true); return [['機関砲のダメージ（毎秒10発）', d.gun, d.gun * u * (m.x_twin ? 1.5 : 1), '', 0, false, d.gun * u0], ['ロボットのHP', d.hp, d.hp * k * (m.x_plate ? 1.5 : 1), '', 0, false, d.hp * k0]]; }
       case 'ult_miracle': return [['回復量（最大HP比）', 40, 40 * k, '%', 0, false, 40 * k0], row('与ダメージ', 'dmg', 0.35), row('移動・攻撃・リロードの速度', 'moveSpeed', 0.2)];
       case 'cloak': return [['最初の一撃の会心ダメージ', 50, 50 * k, '%', 0, false, 50 * k0]];
       case 'chrono': { const b = m.x_deep ? 0.2 : 0.4; return [['減速量', 60, pc(1 - Math.max(0.08, b * Math.pow(0.93, L))), '%', 0, false, pc(1 - Math.max(0.08, 0.4 * Math.pow(0.93, L0)))]]; }

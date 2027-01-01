@@ -46,8 +46,8 @@ window.T = {
       for (const c of C.LIST) { const pr = C.PERKS[c.id]; if (!pr || pr.length !== 2 || pr.some((x) => x.length !== 2)) { out.ok = false; out.bad.push(c.id); continue; }
         for (const pk of pr.flat()) { if (!pk.name || !pk.desc || !pk.icon || C.PERK[pk.id] !== pk || pk.cls !== c.id) { out.ok = false; out.bad.push(pk.id); } if (/受付|合図|作りのメモ|【提案】/.test(pk.desc)) { out.ok = false; out.bad.push(pk.id + ' (rule words)'); } } }
       out.n = Object.keys(C.PERK).length; out.cols = C.LIST.map((c) => c.col).join(' '); return out;`);
-    check(d.ok && d.n === 32, `eight classes, two scrolls of two perks each (${d.n}), the card text only what the player needs ${d.bad.join(',')}`);
-    check(d.cols === '#9ab070 #ff6a50 #5aa8ff #ffb040 #c08a5a #b07aff #d9d05a #f0dc9a', 'the class colours: sniper blue, blade orange, heavy brown, mage purple, grenadier yellow, priest pale gold (' + d.cols + ')');
+    check(d.ok && d.n === 40, `ten classes, two scrolls of two perks each (${d.n}), the card text only what the player needs ${d.bad.join(',')}`);
+    check(d.cols === '#9ab070 #ff6a50 #5aa8ff #ffb040 #c08a5a #b07aff #d9d05a #f0dc9a #d8893a #3fcfe0', 'the class colours: sniper blue, blade orange, heavy brown, mage purple, grenadier yellow, priest pale gold, engineer copper, paratrooper teal (' + d.cols + ')');
 
     // ---------------- the order after a guardian (normal): the boon, then 秘伝の書 falls (picked up: 一の巻); the next guardian: 二の巻; the last guardian: nothing
     const guardian = async (area) => {

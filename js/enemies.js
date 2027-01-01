@@ -2377,7 +2377,7 @@
   // Firing again and again from about one place gives you away (E.SPOT: the 3rd shot within 6 s from within 4 m - shots closer together
   // than 0.4 s, a burst, count as one): the foes that hear it go for you for 4 s, invisible or not. A foe a decoy holds only turns from
   // it when it is hit (and then is given away like the rest, while it looks). While a foe can see you none of this changes what it does.
-  E.HEAR = { pistol: 30, revolver: 35, smg: 30, rifle: 40, burst: 40, dmr: 40, sniper: 50, shotgun: 50, autoshotgun: 50, lmg: 50, minigun: 50, rocket: 55, gl: 55, rail: 50, flame: 20, nail: 20, tesla: 25, harpoon: 15, crossbow: 12 };
+  E.HEAR = { pistol: 30, revolver: 35, smg: 30, rifle: 40, burst: 40, dmr: 40, sniper: 50, shotgun: 50, autoshotgun: 50, lmg: 50, minigun: 50, rocket: 55, gl: 55, carbine: 50, rail: 50, flame: 20, nail: 20, tesla: 25, harpoon: 15, crossbow: 12 };
   E.QUIET = 0.25; E.MELEE_R = 6; E.SEARCH = 4; E.PROBE_T = 12;
   E.SPOT = { n: 3, t: 6, r: 4, gap: 0.4, dur: 4 };
   const shotLog = [];

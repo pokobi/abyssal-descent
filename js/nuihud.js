@@ -215,7 +215,7 @@
       txt(el._w, word || ''); txt(el._n, left); cls(el, 'set', c === 'set'); cls(el, 'full', c === 'set' && k >= 1);
       fill(el._s, k); cls(el, 'low', c !== 'set' && k < 0.2);
     };
-    for (const [id, t] of p.temps) if (t.t < 999 && !id.startsWith('regen_')) put(id, t.icon, String(Math.ceil(t.t)), t.t / Math.max(0.1, t.max || t.t), G.input.free ? t.label : '');
+    for (const [id, t] of p.temps) if (t.t < 999 && !id.startsWith('regen_')) put(id, t.icon, t.aura ? '' : String(Math.ceil(t.t)), t.aura ? 1 : t.t / Math.max(0.1, t.max || t.t), G.input.free ? t.label : '');
     // (four pieces of one material: what they have gathered - js/armorset.js)
     const as = G.ArmorSet && G.ArmorSet.hud(); if (as) { const q = as.match(/>([^<]*)<span>([^<]*)</); if (q) put('_set', q[1], q[2], / full"/.test(as) ? 1 : 0, '', 'set'); }
     for (const [k, el] of fxEls) if (!seen.has(k)) { fxEls.delete(k); el.remove(); }

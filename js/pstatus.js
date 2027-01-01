@@ -85,6 +85,7 @@
     ult_inferno: { ult: true, rgb: [1, 0.35, 0.05], col: '255,90,20', glow: 0.34, mote: [1, 0.45, 0.1], fx: 'flame' },
     ult_bloodstorm: { ult: true, rgb: [0.85, 0.05, 0.12], col: '210,20,40', glow: 0.3, mote: [0.9, 0.1, 0.15], fx: 'blood' },
     ult_bladestorm: { ult: true, rgb: [0.85, 0.9, 1], col: '210,225,255', glow: 0.28, mote: [0.9, 0.95, 1], fx: 'spark' },
+    ult_robot: { ult: true, rgb: [1, 0.72, 0.28], col: '236,176,70', glow: 0, mote: [1, 0.72, 0.3], body: 0 },
     ult_miracle: { ult: true, rgb: [1, 0.82, 0.5], col: '255,214,140', glow: 0.26, mote: [1, 0.8, 0.46], fx: 'grace' },
     // buff skills: the same idea, toned down
     berserk: { rgb: [1, 0.25, 0.15], col: '255,70,40', glow: 0.18, mote: [1, 0.3, 0.15] },
@@ -107,6 +108,7 @@
     sk_shieldrush: { rgb: [0.85, 0.68, 0.42], col: '215,175,110', glow: 0.12, mote: [0.82, 0.66, 0.42], body: 0.08 },
     // 突破 (the charge, under a second: earth and dust) / 標的指定 (the marks' time: old brass, quiet - the marks themselves are the show)
     ult_breach: { ult: true, rgb: [0.82, 0.62, 0.4], col: '210,160,105', glow: 0.22, mote: [0.34, 0.29, 0.22], fx: 'stone' },
+    ult_bombrun: { ult: true, rgb: [1, 0.6, 0.25], col: '255,150,60', glow: 0.12, mote: [1, 0.62, 0.25], body: 0.05 },
     ult_mark: { rgb: [0.85, 0.76, 0.52], col: '216,192,132', glow: 0.08, mote: [0.36, 0.32, 0.23] },
   };
   // the active look: invulnerability, then any buff temp (ultimates first), then the follow-auras / blades

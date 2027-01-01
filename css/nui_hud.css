@@ -597,3 +597,40 @@ html.nh #hud #faith-note.on { display: block; position: absolute; left: 50%; top
   &:is(.wait, .pray) { top: 21%; } &:is(.wait, .pray) .fn-bar { display: block; } &.warn .fn-t { color: #FFB98A; } }
 html.nh #hud #ability-row .ab .pr-cost { position: absolute; left: auto; right: calc(-14*var(--u)); top: auto; bottom: calc(76*var(--u)); width: auto; height: auto; opacity: 1; text-shadow: none; min-width: calc(24*var(--u)); padding: 0 calc(3*var(--u)); font: 700 calc(19*var(--u))/calc(22*var(--u)) var(--nu); text-align: center; color: #2A2010; background: #F0DC9A; z-index: 3; pointer-events: none; } html.nh #hud #ability-row .ab .pr-cost.no { color: #FFE0C8; background: #7A4630; }
 @keyframes fnIn { from { opacity: 0; } }
+/* 技師: スクラップ under the health, and the machines that stand: how each is, a bar of its own (js/engineer.js) */
+#scrap:not(.on) { display: none !important; }
+html.nh #hud #scrap.on { display: block; order: 5; position: relative; flex: none; width: calc(372*var(--u)); margin-top: calc(9*var(--u)); color: var(--bone); text-shadow: var(--ts, 0 1px 2px #000); pointer-events: none;
+  .sp-top { display: flex; align-items: baseline; gap: calc(7*var(--u)); height: calc(26*var(--u)); margin-bottom: calc(5*var(--u)); white-space: nowrap; font: 600 calc(18*var(--u))/calc(26*var(--u)) 'Zen Kaku Gothic New', 'Noto Sans JP', sans-serif; }
+  .sp-name { color: #E9A561; } .sp-n { font: 700 calc(26*var(--u))/calc(26*var(--u)) var(--nu); color: #FFD9AE; } .sp-mx { font: 600 calc(17*var(--u))/1 var(--nu); color: var(--ash); margin-left: calc(-2*var(--u)); }
+  .sp-bar { position: relative; height: calc(8*var(--u)); background: rgba(12,11,10,.62); box-shadow: 0 0 0 1px rgba(244,239,228,.3), 0 0 0 2px rgba(0,0,0,.35); }
+  .sp-fill { position: absolute; left: 0; top: 0; bottom: 0; background: #E08E3E; transition: width .18s ease-out; } .sp-new { position: absolute; top: 0; bottom: 0; opacity: 0; background: #FFF3E2; }
+  .sp-up { position: absolute; left: calc(100% + 12*var(--u)); top: calc(18*var(--u)); opacity: 0; font: 700 calc(24*var(--u))/calc(26*var(--u)) var(--nu); color: #FFD9AE; white-space: nowrap; }
+  &.low .sp-fill { background: #A8553A; } &.low .sp-n { color: #FF9C84; } &.warn .sp-n { color: #FF6A50; } &.warn .sp-bar { box-shadow: 0 0 0 calc(2*var(--u)) #FF6A50; } &.full .sp-n { color: #FFF0DC; }
+  &.upa .sp-up { animation: faUpA 1.3s ease-out both; } &.upb .sp-up { animation: faUpB 1.3s ease-out both; } &.upa .sp-new { animation: faNewA 1s ease-out both; } &.upb .sp-new { animation: faNewB 1s ease-out both; }
+  .sp-ms { display: flex; gap: calc(9*var(--u)); margin-top: calc(9*var(--u)); } .sp-m { display: none; position: relative; width: calc(44*var(--u)); } .sp-m.on { display: block; }
+  .sp-m em { display: block; width: calc(36*var(--u)); height: calc(36*var(--u)); margin: 0 auto calc(4*var(--u)); font: 400 calc(32*var(--u))/calc(36*var(--u)) sans-serif; text-align: center; filter: drop-shadow(0 1px 2px rgba(0,0,0,.8)); } .sp-m em > * { width: 100%; height: 100%; }
+  .sp-m u { position: absolute; right: 0; top: calc(-5*var(--u)); font: 700 calc(18*var(--u))/calc(18*var(--u)) var(--nu); color: #7BE08A; text-decoration: none; } .sp-hp { display: block; height: calc(5*var(--u)); background: rgba(12,11,10,.7); box-shadow: 0 0 0 1px rgba(244,239,228,.28); } .sp-hp > b { display: block; height: 100%; background: #E9E2D2; }
+  .sp-m.bad .sp-hp > b { background: #FF5A44; } .sp-m.rel em { opacity: .5; } }
+/* 空挺兵: 燃料 under the health, and a thin upright one by the sights while the pack is at work (js/para.js) */
+#jetfuel:not(.on), #jetgauge:not(.on) { display: none !important; }
+html.nh #hud #jetfuel.on { display: block; order: 5; position: relative; flex: none; width: calc(372*var(--u)); margin-top: calc(9*var(--u)); color: var(--bone); text-shadow: var(--ts, 0 1px 2px #000); pointer-events: none;
+  .jf-top { display: flex; align-items: baseline; gap: calc(7*var(--u)); height: calc(26*var(--u)); margin-bottom: calc(5*var(--u)); white-space: nowrap; font: 600 calc(18*var(--u))/calc(26*var(--u)) 'Zen Kaku Gothic New', 'Noto Sans JP', sans-serif; }
+  .jf-name { color: color-mix(in srgb, var(--jc, #3fcfe0) 72%, #fff); } .jf-n { font: 700 calc(26*var(--u))/calc(26*var(--u)) var(--nu); color: #D3F4F9; } .jf-mx { font: 600 calc(17*var(--u))/1 var(--nu); color: var(--ash); margin-left: calc(-2*var(--u)); }
+  .jf-bar { position: relative; height: calc(8*var(--u)); background: rgba(12,11,10,.62); box-shadow: 0 0 0 1px rgba(244,239,228,.3), 0 0 0 2px rgba(0,0,0,.35); }
+  .jf-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--jc, #3fcfe0); } &.work .jf-fill { box-shadow: 0 0 calc(9*var(--u)) rgba(255,176,84,.65); }
+  &.low .jf-fill { background: #E0703A; } &.low .jf-n { color: #FFB98A; }
+  .jf-up { position: absolute; left: calc(100% + 12*var(--u)); bottom: calc(-8*var(--u)); opacity: 0; font: 700 calc(24*var(--u))/calc(26*var(--u)) var(--nu); color: #D3F4F9; white-space: nowrap; } .jf-new { position: absolute; top: 0; bottom: 0; opacity: 0; background: #F0FDFF; }
+  &.upa .jf-up { animation: faUpA 1.3s ease-out both; } &.upb .jf-up { animation: faUpB 1.3s ease-out both; } &.upa .jf-new { animation: faNewA 1s ease-out both; } &.upb .jf-new { animation: faNewB 1s ease-out both; } }
+#hud > #jetgauge.on { display: block; position: absolute; left: calc(50% + 70*var(--u, .83px)); top: 50%; width: calc(7*var(--u, .83px)); height: calc(74*var(--u, .83px)); margin-top: calc(-37*var(--u, .83px)); background: rgba(12,11,10,.72); box-shadow: 0 0 0 1.5px rgba(12,11,10,.85), 0 0 0 2.5px rgba(244,239,228,.55); pointer-events: none; }
+#jetgauge > .jg-fill { position: absolute; left: 0; right: 0; bottom: 0; background: var(--jc, #3fcfe0); } #jetgauge.low > .jg-fill { background: #FF8A4A; }
+#jetgauge > .jg-ic { position: absolute; left: 50%; top: calc(100% + 7*var(--u, .83px)); transform: translateX(-50%); font-size: calc(23*var(--u, .83px)); line-height: 1; }
+/* 作業用ロボット: the machine's own health under yours while you ride it, how long is left, and its keys (js/engrobot.js) */
+#eng-robot:not(.on) { display: none !important; }
+html.nh #hud #eng-robot.on { display: block; order: 5; position: relative; flex: none; width: calc(372*var(--u)); margin-top: calc(9*var(--u)); color: var(--bone); text-shadow: var(--ts, 0 1px 2px #000); pointer-events: none; animation: fnIn .2s ease-out;
+  .rb-top { display: flex; align-items: baseline; gap: calc(7*var(--u)); height: calc(26*var(--u)); margin-bottom: calc(5*var(--u)); white-space: nowrap; font: 600 calc(18*var(--u))/calc(26*var(--u)) 'Zen Kaku Gothic New', 'Noto Sans JP', sans-serif; }
+  .rb-name { color: #F0BE62; } .rb-n { font: 700 calc(26*var(--u))/calc(26*var(--u)) var(--nu); color: #FFE9BC; } .rb-mx { font: 600 calc(17*var(--u))/1 var(--nu); color: var(--ash); margin-left: calc(-2*var(--u)); } .rb-s { margin-left: auto; font: 700 calc(21*var(--u))/1 var(--nu); color: #FFE9BC; }
+  .rb-bar { position: relative; height: calc(11*var(--u)); background: rgba(12,11,10,.62); box-shadow: 0 0 0 1px rgba(244,239,228,.3), 0 0 0 2px rgba(0,0,0,.35); }
+  .rb-fill, .rb-lag { position: absolute; left: 0; top: 0; bottom: 0; } .rb-fill { background: #E2A43C; } .rb-lag { background: #FFF0CF; opacity: .55; }
+  .rb-keys { display: flex; gap: calc(14*var(--u)); margin-top: calc(9*var(--u)); font: 600 calc(17*var(--u))/calc(24*var(--u)) 'Zen Kaku Gothic New', 'Noto Sans JP', sans-serif; white-space: nowrap; }
+  .rb-cap { display: inline-block; min-width: 1.5em; margin-right: .4em; padding: .06em .4em; border-radius: 3px; background: var(--bone, #f4efe4); color: #16130f; font: 700 .86em/1.35 'Zen Kaku Gothic New', 'Noto Sans JP', sans-serif; text-align: center; text-shadow: none; }
+  &.low .rb-fill { background: #D8502E; } &.low .rb-n { color: #FFA184; } }

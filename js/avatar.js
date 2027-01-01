@@ -3127,7 +3127,7 @@
       if (!shapeFn(q, part)) continue;
       const go = (o, m4, al, dr) => {
         for (const c of o.children) {
-          if (bones.has(c) || c === J.gun || c === J.blade || c === J.hold) continue;
+          if (bones.has(c) || c.userData.pack || c === J.gun || c === J.blade || c === J.hold) continue;
           c.updateMatrix(); const m = m4 ? new THREE.Matrix4().multiplyMatrices(m4, c.matrix) : c.matrix.clone(), a = al || !!c.userData.al, d = dr || put.has(c);
           if (c.isMesh && (!c.isSkinnedMesh || c.userData.cloth) && c.geometry && c.geometry.attributes.position && c.geometry.attributes.position.count && c !== J.coat && !(d && !a && (q.own || (cut && !c.userData.over))) && !(part === 'H' && (a || !d))) { const g = drawnIn(c.geometry, m, q, part === 'S' && q.under && !d && !a ? 'U' : cut && d && !a && part === 'C' ? 'D' : !d && !a && !cut && (part === 'T' || part === 'K') && legs ? part + 'u' : part, q.seat && !a && (part === 'B' ? NOHIP : part === 'T' ? bone.position : null)); L.push([c, c.geometry, g]); c.geometry = g; }
           go(c, m, a, d);
@@ -3136,17 +3136,20 @@
       go(bone, null, false, false);
     }
     const man = J.menOn; if (man && J.alCode && J.alCode[0] !== '-') { const g = AV.hairDown(q.id, man.geometry); L.push([man, man.geometry, g]); man.geometry = g; }
+    if (J.afterShape) J.afterShape();
   };
   AV.KC = KC; AV.PAL = PAL;
   AV.B = { sheetB, catB, filterB, rayB, gradB, faceFnB, faceB, eyesB, browsB, EYB, nz, nz2 };
   AV.Men = MEN;
   // a class's head carved ahead of its clothes: it is half of what the first dressing takes (warmup.js W.later)
   AV.faceAhead = (cls) => { MEN.game(cls); };
+  // (the clothes of classes kept in a file of their own: classlook2.js. J.afterShape: what is laid anew once the armour is on)
+  AV.DRESS = {};
   AV.dress = function (J, cls) {
     AV.unshape(J); if (G.ArmorLook) G.ArmorLook.strip(J);
     if (J.sootUndo) { try { J.sootUndo(); } catch (e) { /* as it is */ } J.sootUndo = null; }
     for (const o of J.dressed || []) if (o.parent) o.parent.remove(o);
-    J.afterFuse = null;
+    J.afterFuse = J.afterShape = J.jet = null;
     J.dressed = []; J.orbs = null; J.dressCls = cls;
     if (J.hood) J.hood.visible = true;
     { const q = AV.SHAPE[cls], x = q ? q.at[0] : 0.25; J.arms.forEach((a, i) => a.sh.position.set(i ? x : -x, q ? q.at[1] : 0.48, 0)); }
@@ -3211,6 +3214,7 @@
         dressGrenadier(J, { PG, GE, P, mat, add, main, dark, acc, lea, steel, black });
         break;
       }
+      default: if (AV.DRESS[cls]) AV.DRESS[cls](J, { PG, GE, P, mat, add });
     }
     // (what was put on is melted joint by joint like the body under it: gfx.js)
     if (G.GFX && G.GFX.fuse && G.Post && G.Post.active) {
@@ -3320,7 +3324,10 @@
       rot(J.legs[1].hip, -0.2 - sw * 0.25, 0, 0, k); rot(J.legs[1].kn, 1.0 - sw * 0.2, 0, 0, k);
     }
     if (mend && !pray) AV.mendArms(J, t, k);
+    if (G.EngRobot && G.EngRobot.pose(J, P, dt)) { guardArc(P, 0, 0); return; } // (作業用ロボット: sat in it)
     if (!duel && !P.pileState && G.PriestFx && G.PriestFx.pose(J, P, dt)) { guardArc(P, 0, 0); return; }
+    if (!duel && !P.pileState && G.ParaFx) G.ParaFx.pose(J, P, dt); // (ジェットパック: parafx.js)
+    if (!duel && !P.pileState && G.EngFx) G.EngFx.pose(J, P, dt); // (技師: a machine set down, made better - engfx.js)
     // the guard over it all (not in a duel, which has its own, nor in the pile driver)
     if (!duel && !P.pileState && !((P.pileLandT || 0) > 0)) {
       const gd = G.weapons.gd || {};

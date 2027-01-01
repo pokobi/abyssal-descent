@@ -8,7 +8,7 @@ const { serve, launch, sleep } = require('./coop/cdp');
 const ROOT = path.resolve(__dirname, '..');
 const PORT = +process.env.COOP_PORT || 9897;
 
-const GUNS = ['y_midas', 'y_echo', 'y_maw', 'y_hive', 'y_ruin', 'y_eternal', 'y_moon', 'y_crown', 'y_tide', 'y_storm'];
+const GUNS = ['y_midas', 'y_echo', 'y_maw', 'y_hive', 'y_ruin', 'y_hasso', 'y_eternal', 'y_moon', 'y_crown', 'y_tide', 'y_storm'];
 const MELEE = ['m_devour', 'm_midas', 'm_kusanagi', 'm_abyss'];
 
 const PAGE = `

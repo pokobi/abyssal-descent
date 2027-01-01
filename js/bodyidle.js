@@ -24,6 +24,8 @@
     mage: { br: [0.9, 1.4], sw: 0.016, st: [7, 12], ft: [[-0.1, 0.06, -0.1], [0.1, -0.04, 0.2]], lk: 0.45, lt: [3, 6], ls: 2.2, ln: 0, tn: 0.1, wv: 0.022, g: ['palm', 'tilt', 'scan'], gt: [7, 12] },
     grenadier: { br: [1.2, 1.8], sw: 0.034, st: [3.5, 7], ft: [[-0.16, 0.07, -0.18], [0.16, -0.05, 0.32]], lk: 0.65, lt: [1.8, 4], ls: 6, ln: 0.05, tn: 0.1, g: ['pat', 'roll', 'neck', 'check'], gt: [5, 9] },
     priest: { br: [0.85, 1.25], sw: 0.014, st: [9, 15], ft: [[-0.11, 0.06, -0.1], [0.11, -0.04, 0.22]], lk: 0.35, lt: [4, 8], ls: 1.9, ln: 0, tn: 0.06, wv: 0.01, g: ['bow', 'palm', 'scan'], gt: [8, 13] },
+    engineer: { br: [1.1, 1.6], sw: 0.03, st: [4, 8], ft: [[-0.15, 0.08, -0.15], [0.15, -0.06, 0.34]], lk: 0.55, lt: [2, 4.5], ls: 4.5, ln: 0.05, tn: 0.1, g: ['pat', 'check', 'neck', 'heft'], gt: [5, 9] },
+    para: { br: [0.95, 1.6], sw: 0.024, st: [4, 8], ft: [[-0.15, 0.1, -0.12], [0.15, -0.08, 0.36]], lk: 0.65, lt: [2, 4.5], ls: 4, ln: 0.03, tn: 0.14, g: ['scan', 'adjust', 'shrug', 'roll'], gt: [6, 11] },
   };
   BI.CL = CL;
   // How long each small thing lasts and what it does at u (0..1), written into o: the head's and the chest's turns (hx hy hz, cx cy cz),

@@ -197,7 +197,7 @@
       const run = GM.run, k = { run: {}, log: run.log ? JSON.parse(JSON.stringify(run.log)) : undefined, bs: '{}' };
       for (const f in run) if (typeof run[f] !== 'object') k.run[f] = run[f];
       try { k.bs = JSON.stringify(P.buffState || {}); } catch (e) { console.error(e); }
-      k.phoenix = P.phoenixUsed; k.miser = P.miserArea; k.kits = P.kits; k.areaDamage = GM.areaDamage; k.os = P.os || 0; k.fa = P._cs && P._cs.faith; k.ts = (P.tShields || []).map((s) => ({ left: s.left, t: s.t }));
+      k.phoenix = P.phoenixUsed; k.sc = P._cs ? P._cs.scrap : undefined; k.miser = P.miserArea; k.kits = P.kits; k.areaDamage = GM.areaDamage; k.os = P.os || 0; k.fa = P._cs && P._cs.faith; k.fu = P._cs && P._cs.fuel; k.ts = (P.tShields || []).map((s) => ({ left: s.left, t: s.t }));
       keep = k; GM.bout = true; GM.boutTime = 1; G.ui.hpK = SCALE; stock = null;
       if (GM.clearMarkers) GM.clearMarkers(); GM.objective = null;
     }
@@ -208,7 +208,7 @@
         sweep(); RL.hits = [];
         const run = GM.run;
         if (keep && run) { const T = { playT: 1, selfT: 1 }; for (const f in run) if (typeof run[f] !== 'object' && !(f in keep.run) && !T[f]) delete run[f]; for (const f in keep.run) if (!T[f]) run[f] = keep.run[f]; run.log = keep.log; GM.areaDamage = keep.areaDamage; P.phoenixUsed = keep.phoenix; P.miserArea = keep.miser; }
-        if (keep) { P.os = keep.os; P.tShields = keep.ts; G.Classes.fresh(); if (keep.fa !== undefined && P.cls === 'priest') G.Classes.state().faith = keep.fa; if (G.Mace) G.Mace.clear(); if (W.guardRefill) W.guardRefill(); } // (the shields: as they were before it)
+        if (keep) { P.os = keep.os; P.tShields = keep.ts; G.Classes.fresh(); if (keep.fa !== undefined && P.cls === 'priest') G.Classes.state().faith = keep.fa; if (keep.sc !== undefined && P.cls === 'engineer') G.Classes.state().scrap = keep.sc; if (keep.fu !== undefined && P.cls === 'para') G.Classes.state().fuel = keep.fu; if (G.Mace) G.Mace.clear(); if (W.guardRefill) W.guardRefill(); } // (the shields: as they were before it)
         if (P.dead) up(); W.hidden(false);
       }
       try { if (stock) ungift(tallyOf(stock)); } catch (e) { console.error(e); }
@@ -282,7 +282,7 @@
     function refit() {
       restock(); gift = null; throwables(); stock = stacks();
       for (const k of ['wardT', 'bladesT', 'invisT', 'smokeT', 'healZoneT', 'dragT', 'pullT', 'gravFreeAt', 'pileLandT', 'pileCd', 'grappleCd']) P[k] = 0;
-      P.healGauge = null; P.sprintToggle = false; P.sprinting = false; P._spCancel = false; P.temps = new Map(); P.tShields = []; P.os = 0; P.lastGuardT = undefined; P.miserArea = undefined; P.phoenixUsed = false; G.Classes.fresh(); if (G.Priest) G.Priest.reset(); if (G.Mace) G.Mace.clear();
+      P.healGauge = null; P.sprintToggle = false; P.sprinting = false; P._spCancel = false; P.temps = new Map(); P.tShields = []; P.os = 0; P.lastGuardT = undefined; P.miserArea = undefined; P.phoenixUsed = false; G.Classes.fresh(); if (G.Priest) G.Priest.reset(); if (G.Engineer) G.Engineer.reset(); if (G.Mace) G.Mace.clear();
       try { P.buffState = JSON.parse(keep.bs); } catch (e) { P.buffState = {}; }
       if (P.buffState.d_secondwind) P.buffState.d_secondwind.used = 0;
       if (keep.run.coins !== undefined) GM.run.coins = keep.run.coins;
@@ -313,6 +313,7 @@
       if (G.InvUI.isOpen()) { const rl = I.requestLock; I.requestLock = () => {}; try { ic0.call(G.InvUI); } finally { I.requestLock = rl; } }
       if (G.ui.itemWheelClose && A.press && A.press.wheel) { G.ui.itemWheelClose(); A.press = null; }
       if (G.Priest) G.Priest.letGo();
+      if (G.Engineer) G.Engineer.reset();
       G.ui.statusOverlay(false); G.ui.clearScreen();
     }
     function prep() {

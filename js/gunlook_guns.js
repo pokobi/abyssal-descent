@@ -171,6 +171,8 @@
       parts: { mag: [[2.12, 0], [2.32, 0.034, 'o'], [2.62, 0.035], [2.78, 0, 'i']] },
       hits: [[2.14, 'dn', 0.4], [2.78, 'up', 0.7], [3.06, 'up', 0.9]], snd: [[0.14, 'sw', 0.2, 0.24], [0.9, 'sw', 0.1, 0.45], [2.1, 'rl_t_lock', 0.28], [2.76, 'rl_t_in', 0.38], [3.05, 'rl_t_lock', 0.32]] };
   };
+  // the hand drawn along the windows of the fore-end; the magazine let down till its first rocket shows, looked at, pushed home and struck
+  L.carbine = (A) => { const o = L.rail(A); o.L = o.L.map((k) => (k.t === 0.85 ? Object.assign({}, k, { at: [-0.036, 0.024, -0.34] }) : k.t === 1.5 ? Object.assign({}, k, { at: [-0.036, 0.024, -0.19] }) : k)); return o; };
   // its flank slapped twice to settle the nails in it; shaken, to hear how many there are
   L.nail = (A) => {
     const x = A.L(0.0, -0.05), at = (o) => [x - o, 0.0, -0.05];
@@ -234,5 +236,6 @@
   R.sniper = [settle, regrip, glanceR, flex]; R.shotgun = [regrip, dust(0.02, -0.12), glanceL, settle]; R.autoshotgun = [heave, glanceL, regrip, tap];
   R.lmg = [heave, settle, regrip, glanceL]; R.minigun = [heave, settle, flex]; R.crossbow = [glanceL, regrip, rear, flex];
   R.rocket = [heave, settle, regrip]; R.gl = [heave, glanceL, regrip, flex]; R.flame = [settle, heave, glanceL];
+  R.carbine = [seat, glanceL, regrip, heave];
   R.rail = [dust(0.06, -0.1), settle, regrip, glanceL]; R.harpoon = [rear, regrip, settle, flex]; R.tesla = [glanceR, rear, regrip, flex];
 })();

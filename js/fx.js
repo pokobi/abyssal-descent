@@ -787,7 +787,7 @@
     const k = Math.max(0.4, r / 4);
     // the blast itself as a body: a boiling fireball (fire colours) or a burst of light (any other colour), 0.85 of the blast radius at most
     const fiery = c.r > c.b * 1.4 && c.r >= c.g * 0.9;
-    if (G.vfx && G.vfx.fireball) { if (fiery) G.vfx.fireball(p, r, color ? FX.tone(color, new THREE.Color()).getHex() : 0xffffff); else G.vfx.burst(p, r * 0.85, color); }
+    if (G.vfx && G.vfx.fireball) { if (fiery) G.vfx.fireball(p, r, color ? FX.tone(color, new THREE.Color()).getHex() : 0xffffff, opts.quick); else G.vfx.burst(p, r * 0.85, color); }
     // core flash & fireball
     // (flames thrown out: only where the blast is not fire - a blast of fire has its ball for a body, and tongues of flame before a
     // ball that is white-hot are dark spots on it)
@@ -798,10 +798,10 @@
     }
     if (fiery) FX.add.spawn(p.x, p.y, p.z, 0, 0, 0, 0.18, r * 1.6, r * 2.2, 1.6, 1.3, 1.0, 1, 0, 0); else { const tc = FX.tone(color || 0xffffff, new THREE.Color()); FX.add.spawn(p.x, p.y, p.z, 0, 0, 0, 0.12, r * 0.8, r * 1.4, tc.r * 0.8, tc.g * 0.8, tc.b * 0.8, 1, 0, 0); }
     // smoke
-    if (!opts.noSmoke) for (let i = 0; i < 14 * k; i++) {
+    if (!opts.noSmoke) for (let i = 0; i < 14 * k * (opts.quick ? 0.6 : 1); i++) {
       const dir = new THREE.Vector3(rs(1), Math.random() * 0.8 + 0.2, rs(1)).normalize();
       const s = r * (0.5 + Math.random());
-      FX.norm.spawn(p.x, p.y, p.z, dir.x * s, dir.y * s, dir.z * s, 1.4 + Math.random() * 1.4, r * 0.4, r * 1.2, 0.12, 0.11, 0.1, 0.6, -0.4, 1.8);
+      FX.norm.spawn(p.x, p.y, p.z, dir.x * s, dir.y * s, dir.z * s, (1.4 + Math.random() * 1.4) / (opts.quick || 1), r * 0.4, r * 1.2, 0.12, 0.11, 0.1, 0.6, -0.4, 1.8);
     }
     // sparks/embers
     FX.sparks(p, null, Math.floor(20 * k), 0xffa050, 14 * k);

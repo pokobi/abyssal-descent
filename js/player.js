@@ -236,6 +236,7 @@
       if (b && b.mods && b.mods.maxHpPct) this.hp = Math.min(this.hp, this.stats.maxHp);
       if (b && b.mastery) { const s = this.skills.find((x) => x && x.id === b.skill); if (s) s.maxCd = G.abilities.cdOf(s); } // 習熟 counts as a separate level layer (G.abilities.totalLv)
       G.save.mark('buffs', id);
+      if (G.Engineer) G.Engineer.taken(id);
       if (G.ui) G.ui._itemsDirty = true;
     }
     // your stats with this armour on (equip: each part's piece). calm: without what only lasts a while (autowear.js asks so)
@@ -450,6 +451,7 @@
       let wantCrouch;
       if (S.crouchToggle) { if (crouchHit) this.crouchToggle = !this.crouchToggle; wantCrouch = this.crouchToggle; }
       else wantCrouch = I.down('crouch');
+      if (G.Para && G.Para.bombing()) wantCrouch = this.crouchToggle = false; // (爆撃: crouch takes it down through the air)
       if (S.autoSprint) this.sprintToggle = !I.down('sprint'); // run by default, hold Shift to walk
       else if (S.sprintTap === false) this.sprintToggle = I.down('sprint'); // the toggle turned off in the settings: run only while Shift is held
       else {
@@ -471,7 +473,8 @@
       // (a skill held to gather it, skillcast.js: no run, and no slide out of the run held - but with すり足)
       const castSlow = !!(G.SkillCast && G.SkillCast.slows());
       this.sprinting = wantRun && !useSlow && !castSlow;
-      if (!this.sprinting && !useSlow && !castSlow && !loadRun && !S.autoSprint && !I.down('sprint') && this.sprintToggle && !this.sliding && !this._sjRun) this.sprintToggle = false; // the run broke: it does not resume by itself
+      if (G.Para) G.Para.glideTick(this, dt, wl, crouchHit); // (滑走 of the 空挺兵: the run given over to the jet pack)
+      if (!this.sprinting && !useSlow && !castSlow && !loadRun && !S.autoSprint && !I.down('sprint') && this.sprintToggle && !this.sliding && !this._sjRun && !(G.Para && G.Para.gliding())) this.sprintToggle = false; // the run broke: it does not resume by itself
 
       // pile driver trigger: crouch in air
       this.pileCd = Math.max(0, (this.pileCd || 0) - dt);
@@ -479,7 +482,7 @@
       this.dragT = Math.max(0, (this.dragT || 0) - dt); // reeled in by a chain / hook: no control of your own
       if (this.pullT > 0) { this.pullT -= dt; this.vel.x = this.pullDir.x * this.pullSpd; this.vel.z = this.pullDir.z * this.pullSpd; } // the gravity pull of an ordinary foe (depth.js): a fixed, short glide
       if (this.grounded && this.pileFree && !this.pileState && this._pileBounced && this.vel.y <= 0) { this.pileFree = false; this._pileBounced = false; }
-      if (crouchHit && !this.grounded && !this.pileState && !this.mantle && this.liftVy == null && !this.handsBlocked() && !(G.Arrival && G.Arrival.noFight())) { // (no pile driver in the lift chamber: arrival.js)
+      if (crouchHit && !this.grounded && !(G.Para && G.Para.bombing()) && !this.pileState && !this.mantle && this.liftVy == null && !this.handsBlocked() && !(G.Arrival && G.Arrival.noFight())) { // (no pile driver in the lift chamber: arrival.js)
         const below = w.groundAt(this.pos, this.hw, 60);
         if (this.pos.y - below > 1.3 || below === -Infinity) {
           // (the press is the drive's: with crouch as a toggle it left you crouched after landing)
@@ -526,6 +529,7 @@
       const spd = this.walkSpeed();
       let targetSpeed = spd;
       if (this.sprinting) targetSpeed = G.MOVE_BASE.sprint * (1 + st.moveSpeed + this.clsMove()) * this.moveMul();
+      if (G.Para && G.Para.gliding()) targetSpeed = G.MOVE_BASE.sprint * G.Para.glideK() * (1 + st.moveSpeed + this.clsMove()) * this.moveMul();
       if (this.crouching && !this.sliding && !this._sjRun) targetSpeed = G.MOVE_BASE.crouch * (1 + st.moveSpeed * 0.5) * this.moveMul();
       if (G.abilities.slowUse && G.abilities.slowUse()) targetSpeed *= G.abilities.USE_MOVE;   // (an item in use: abilities.js)
       else if (G.SkillCast && G.SkillCast.slows()) targetSpeed *= G.SkillCast.move();
@@ -641,6 +645,7 @@
       if (this.grapple.state === 'attached' && I.hit('jump')) { const vs = this.vel.y + this._gN * dt; this.detachGrapple(true); this.launchY(Math.max(vs, 0) + 6.5, dt); this._jbUsed = true; } // (the press is spent, but for a ledge to climb: it was a second jump in the air on the very next frame)
       this.swim(dt);
       if (G.Strata.ladders.length && this.grapple.state !== 'attached' && !this.pileState && G.Strata.ladder(this, fwdIn > 0 || I.down('jump'), dt)) { corr.set(0, 0, 0); this._ay = 0; }
+      if (G.Para) G.Para.move(this, dt, wx, wz, wl); // (the jet pack: js/para.js)
       // speed cap safety
       const vmax = 60, vl = this.vel.length(); if (vl > vmax) { this.vel.multiplyScalar(vmax / vl); corr.multiplyScalar(vmax / vl); }
 
@@ -903,6 +908,7 @@
       if (A) {
         if (!hands && A.press) { if (A.press.wheel && G.ui.itemWheelClose) G.ui.itemWheelClose(); A.press = null; }
         if (!hands && G.Priest) G.Priest.letGo();
+        if (!hands && G.Engineer) G.Engineer.letGo();
         if (keep !== 'queue' && A.cancelUseQueue) A.cancelUseQueue();
       }
       if (keep !== 'search' && GM.search && GM.cancelSearch) { GM.cancelSearch(); if (hands) cut.push('探索を中断'); }
@@ -953,7 +959,8 @@
       for (const w of this.weapons || []) if (w && w.reloading) { if (W.interruptReload) W.interruptReload(w); else { w.reloading = false; w.reloadT = 0; } if (w === this.weapon && !(W.stats && w.mag >= W.stats(w).mag)) cut = true; }
       if (cut) { G.sfx.mech('click', 0, 0.5); G.ui.feed('🔄 リロードを中断'); } // (not said when the skill itself filled the gun: 過負荷's x_reload)
     }
-    handsBlocked() { return !!this.pileState || !!(G.abilities && G.abilities.breaching && G.abilities.breaching()); }   // (突破's charge: ultimates.js)
+    // (for: what they are wanted for. 作業用ロボット, engrobot.js, takes them for all but the grapple)
+    handsBlocked(what) { return !!this.pileState || !!(G.abilities && G.abilities.breaching && G.abilities.breaching()) || (what !== 'grapple' && !!G.EngRobot && G.EngRobot.riding()); }   // (突破's charge: ultimates.js)
     fellInPit() {
       // a fall into the void: 30% of max HP, every field alike, straight off the HP - past the overshield, defence and armour (combat.js src 'fall')
       let dmg = Math.round(this.stats.maxHp * G.FALL_FRAC * (this.has('m_feather') ? 0.5 : 1)); // (羽毛: half)
@@ -1338,7 +1345,7 @@
         if (h) this.grapplePreview = { point: h.point, normal: h.normal, ok: h.t <= range && !h.c.noGrapple, dist: h.t, c: h.c };
         if (this.has('m_grapenemy')) { const eh = G.enemies.raycast(o, d, Math.min(range, h ? h.t : range), 0.3); if (eh && !G.combat.unmoved(eh.e)) this.grapplePreview = { point: o.clone().addScaledVector(d, eh.t), normal: d.clone().negate(), ok: true, dist: eh.t, enemy: eh.e }; }
       }
-      if (I.hit('grapple') && !this.handsBlocked() && !this.liftLock && !this.duelLock) {   // (handsBlocked: the pile driver, 突破)
+      if (I.hit('grapple') && !this.handsBlocked('grapple') && !this.liftLock && !this.duelLock) {   // (handsBlocked: the pile driver, 突破)
         if (gr.state === 'attached' || gr.state === 'firing') this.detachGrapple(false);
         else if (gr.state === 'none' && this.grappleCd <= 0) {
           const pv = this.grapplePreview;

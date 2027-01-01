@@ -1,0 +1,111 @@
+'use strict';
+// 技師 (js/engineer.js) with no page: スクラップ, the six machines and their numbers at Lv 1/5/10/15, making them better, taking them up, whom the
+// foes go for, the wall, the six joined pairs, the 秘伝, the skill's own boons, the save.
+//   node tests/engineer_check.js
+const H = require('./headless/game.js'), G = H.G, P = H.P, W = G.weapons, A = G.abilities, C = G.combat, I = G.input, V3 = H.THREE.Vector3;
+{ const Q = H.THREE.Quaternion.prototype; if (!Q.angleTo) Q.angleTo = function (q) { return 2 * Math.acos(Math.min(1, Math.abs(this.x * q.x + this.y * q.y + this.z * q.z + this.w * q.w))); }; }
+{ const Q = H.THREE.Quaternion.prototype; if (!Q.angleTo) Q.angleTo = function (q) { return 2 * Math.acos(Math.min(1, Math.abs(this.x * q.x + this.y * q.y + this.z * q.z + this.w * q.w))); };
+  if (!Q.rotateTowards) Q.rotateTowards = function (q, st) { const a = this.angleTo(q); return a ? this.slerp(q, Math.min(1, st / a)) : this; }; }
+let bad = 0; const check = (ok, t) => { console.log((ok ? 'ok   ' : 'FAIL ') + t); if (!ok) bad++; };
+const near = (a, b, e) => Math.abs(a - b) <= (e === undefined ? 0.01 : e);
+try {
+  const EN = G.Engineer, CL = G.Classes, E = G.enemies, S = CL.state;
+  P.cls = 'engineer'; H.enter(H.area(1, 'combat', H.keys[0], 7)); G.game.state = 'playing'; P.resetRun();
+  I.mouse = [false, false, false]; I.mpressed = [false, false, false];
+  EN.hud = () => {}; G.EngFx = null;
+  const sk = P.skills[1], w = G.world;
+  check(sk.id === 'sk_build' && P.skills[0] && P.skills[0].id === 'ult_robot' && P.melee.id === 'm_wrench' && P.weapon.id === 's_wasp' && P.stats.maxHp === 100, `the kit: ${P.skills.map((s) => s && s.id)}, ${P.melee.id}, ${P.weapon.id}`);
+  let skmod = null; const tick = (s) => { for (let i = 0; i < Math.max(1, Math.round(s * 60)); i++) { G.game.time += 1 / 60; EN.tick(1 / 60); } };
+  const mod = (o) => { skmod = P._skm = { sk_build: new Proxy(o, { get: (t, k) => t[k] || 0 }) }; }, clear = () => { for (const m of EN.list.slice()) EN.drop(m, 'gone'); };
+  const lv0 = sk.lv, lv = (n) => { sk.lv = n - 1; };
+  E.inRadius = (p, r) => E.list.filter((x) => x.alive && x.pos.distanceTo(p) < r);
+  E.nearest = (p, r, not) => { let b = null, d = r; for (const e of E.list) { if (!e.alive || (not && not.has && not.has(e))) continue; const q = e.pos.distanceTo(p); if (q < d) { d = q; b = e; } } return b; };
+  // (one spot of open floor to build on: the page-less world's own walls are not what is looked at here)
+  if (G.Arrival) G.Arrival.safe = () => false; const at = P.pos.clone(); w.los = () => true; w.floorBelow = () => at.y; w.boxFree = () => true; w.raycast = () => null; w.interactables = []; w.exits = []; w.query = () => [];
+  const spotAt = (id, x, z, rot) => EN.spot(id, rot || 0, { p: new V3(at.x + x, at.y, at.z + z), ok: true });
+  const set = (id, x, z) => { S().scrap = 200; EN.choose(id); EN.perform(sk, spotAt(id, x, z)); tick(0.3); return EN.list[EN.list.length - 1]; };
+  // ---- スクラップ ----
+  P._cs = null; check(EN.scrap() === 100 && EN.max() === 200, '100 of 200 as a run begins');
+  CL.onKill({}, {}); check(EN.scrap() === 110, 'a kill: 10'); CL.onKill({ elite: true }, {}); check(EN.scrap() === 140, 'an elite: 30'); CL.onKill({ boss: true }, { engG: 1 }); check(EN.scrap() === 170, 'a boss, felled by a machine: 30');
+  EN.gain(99); check(EN.scrap() === 200, 'never past the most');
+  const ids = ['en_salvage', 'en_thrift', 'en_rack', 'en_strip', 'en_stock'], pool = () => G.game.buffPool().filter((b) => ids.includes(b.id)).length, n0 = pool(); P.cls = 'soldier'; const n1 = pool(); P.cls = 'engineer';
+  check(n0 === 5 && n1 === 0, `its five boons: offered to a 技師 alone (${n0}, ${n1})`);
+  const with1 = (id, f) => { P.buffs.set(id, 1); P.recalc(); f(); P.buffs.delete(id); P.recalc(); };
+  with1('en_salvage', () => { S().scrap = 0; CL.onKill({}, {}); check(EN.scrap() === 14, '廃品回収: 14'); }); with1('en_thrift', () => check(EN.price('gun') === 30 && EN.upCost({ up: 0 }) === 23, '節約: 40 -> 30')); with1('en_rack', () => check(EN.max() === 300, '大型荷台: 300'));
+  { S().scrap = 150; P.addBuff('en_rack'); check(EN.scrap() === 250 && G.BUFF_BY_ID.en_rack.rarity === 'uncommon', `大型荷台 taken: 150 -> ${EN.scrap()}`); P.buffs.delete('en_rack'); P.recalc(); S().scrap = 100; }
+  // ---- the numbers by level ----
+  const T = { 1: [0.3, 60, 300, 0.2, 0.15, 40], 5: [0.4, 105, 420, 0.28, 0.21, 37], 10: [0.525, 211, 570, 0.38, 0.285, 33], 15: [0.65, 425, 720, 0.48, 0.36, 29] };
+  for (const L in T) { lv(+L); const q = EN.supply(sk, 0), t = T[L]; check(near(EN.share(sk, 0), t[0]) && near(EN.fenceDps(sk, 0), t[1], 1) && near(EN.hpOf('wall', sk, 0), t[2], 1) && near(q.rel, t[3]) && near(q.cd, t[4]) && EN.price('gun') === t[5], `Lv${L}: 銃座 ${(EN.share(sk, 0) * 100).toFixed(1)}%, 柵 ${EN.fenceDps(sk, 0).toFixed(0)}, 防壁 ${EN.hpOf('wall', sk, 0)}, 補給機 +${(q.rel * 100).toFixed(0)}% / +${(q.cd * 100).toFixed(0)}%, cost ${EN.price('gun')}`); }
+  lv(1);
+  // ---- setting down, making better, taking up ----
+  for (const k of EN.KINDS) { clear(); const m = set(k.id, 0, -4); check(m && m.k === k.id && EN.scrap() === 200 - k.cost && m.hp === k.hp && sk.cd === 0, `${k.name}: ${k.cost}, HP ${m && m.hp}`); }
+  clear(); { const f = set('fence', 0, -4); check(f.len === 8, '電気柵: 8 m'); mod({ x_long: 1 }); clear(); check(set('fence', 0, -4).len === 14, '延長ケーブル: 14 m'); mod({}); }
+  clear(); { const m = set('gun', 0, -4); S().scrap = 100; check(EN.upgrade(m) && m.up === 1 && EN.scrap() === 70 && near(EN.share(sk, 1), 0.4) && EN.upgrade(m) && EN.scrap() === 30 && near(EN.share(sk, 2), 0.5) && !EN.upgrade(m), '改造: 30, then 40, and no more; 40% -> 50%'); check(EN.recover(m) === 55 && EN.scrap() === 85 && !EN.list.length, '回収: half of 110');
+    const b = set('gun', 0, -4); S().scrap = 0; with1('en_strip', () => check(EN.recover(b) === 32, '分解上手: 80%')); }
+  { const w1 = set('wall', 0, -4); EN.upgrade(w1, true); check(near(w1.max, 450, 1), '防壁 made better: +50% HP'); const q = EN.supply(sk, 2); check(near(q.rel, 0.3) && near(q.cd, 0.25) && near(EN.fenceDps(sk, 2), 90) && EN.pullIv(2) === 3 && near(EN.jumpH(2), 6), 'the others: +5% each, +25%, -1 s, +25% each'); clear(); }
+  { S().scrap = 20; EN.choose('gun'); check(!A.ready(sk) && EN.perform(sk, spotAt('gun', 0, -4)) === false && EN.scrap() === 20, 'not enough: nothing spent'); EN.choose('jump'); check(A.ready(sk), 'a cheaper one still'); }
+  { set('fence', 0, -3); set('fence', 0, -4.5); set('supply', 3, 3); set('jump', -3, 3); check(EN.list.length === 3 && near(EN.list[0].pos.z, at.z - 4.5), 'four: the oldest is taken up'); set('gun', 0, 5); set('gun', 4, -2); check(EN.list.filter((m) => m.k === 'gun').length === 1 && EN.list.length === 4, 'one 銃座 beside them'); clear(); }
+  { const a0 = w.boxFree; w.boxFree = () => false; check(!spotAt('gun', 0, -4).ok, 'not within a wall'); w.boxFree = a0; const f0 = w.floorBelow; w.floorBelow = (x) => (x > at.x + 0.2 ? at.y - 3 : at.y); check(!spotAt('gun', 0, -4).ok, 'nor over an edge'); w.floorBelow = f0; w.raycast = (o, d, m) => (m > 1 ? { t: 1.5, normal: new V3(), point: o.clone() } : null); check(near(spotAt('fence', 0, -4).len, 2.9, 0.2), 'a 柵 between two walls 3 m apart fits itself to them'); w.raycast = () => null; }
+  // ---- 銃座 ----
+  const foe = (x, z) => { const e = E.spawn(G.ENEMY_BY_ID.skeleton_normal, 1, new V3(at.x + x, at.y, at.z + z), {}); e.centerRef = e.pos; e.centerPos = () => e.pos.clone().setY(e.pos.y + 1); e.radius = 0.5; e.height = 1.8; e.burrowed = e.untargetable = false; e.unseen = false; e.shield = 0; e.hp = e.maxHp = 1e6; e.pos.set(at.x + x, at.y, at.z + z); if (!E.list.includes(e)) E.list.push(e); return e; };
+  E.list.length = 0; const e = foe(0, -12), away = () => { e.pos.set(at.x + 300, at.y, at.z); }, back = () => { e.pos.set(at.x, at.y, at.z - 12); e.vel.set(0, 0, 0); };
+  E.raycastAll = (o, d, m, ex) => E.list.filter((x) => x.alive).map((x) => ({ e: x, t: x.pos.distanceTo(o), part: 'body' })).filter((h) => h.t <= m && !(ex && ex.has(h.e))).sort((a, b) => a.t - b.t); E.raycast = () => null;
+  { const rc = P.recalc; P.recalc = function () { const r = rc.apply(P, arguments); P.stats.critChance = 0; if (skmod) P._skm = skmod; return r; }; P.recalc(); }
+  const dealt = (s) => { e.hp = 1e6; tick(s); return 1e6 - e.hp; }, shots = (m, s) => { const n = m.shots || 0; tick(s); return (m.shots || 0) - n; };
+  clear(); tick(0.1); const w0 = P.weapons[0], st = Object.assign({}, W.stats(w0));
+  { const m = set('gun', 0, -4); tick(1); e.hp = 1e6; m.mag = 1e9; const n = shots(m, 5), one = (1e6 - e.hp) / Math.max(1, n); check(near(n / 5, st.rpm / 60, 1) && one / st.dmg > 0.2 && one / st.dmg < 0.32, `銃座: ${(n / 5).toFixed(1)} a second (the gun ${(st.rpm / 60).toFixed(1)}), ${(one / st.dmg * 100).toFixed(0)}% a shot`);
+    m.mag = 1; tick(0.3); check(m.rel > 0 && near(m.rel0, st.reload, 0.05), `empty: it reloads by itself (${m.rel0} s, the gun ${st.reload})`); tick(st.reload + 0.1); check(!(m.rel > 0) && m.mag > 1, 'and goes on');
+    P.weapons[0] = W.make('g_breacher'); tick(0.2); check(m.w.def.id === 's_wasp', 'another gun taken in hand: it keeps its own'); P.weapons[0] = w0;
+    e.pos.z = at.z - 40; tick(1); check(shots(m, 1) === 0, 'nothing past 20 m'); back();
+    P.perks = ['engineer_1b']; check(near(EN.share(sk, 0), 0.42) && near(EN.hpOf('gun', sk, 0), 400), '最高傑作: x1.4, HP x2'); P.perks = ['engineer_1a']; check(near(EN.share(sk, 0), 0.225) && EN.guns() === 2, '量産: two, 75% each'); P.perks = [];
+    const of = (a) => (G.WEAPONS.find((x) => x.arch === a) || {}).id;
+    for (const id of ['g_breacher', 'b_triad', of('rocket'), of('gl'), of('minigun'), of('flamer') || of('flame'), of('rail'), of('sniper'), of('crossbow')]) {
+      if (!id) { check(false, 'no such gun'); continue; } clear(); P.weapons[0] = W.make(id); const pj0 = C.spawnProjectile; let pj = 0; C.spawnProjectile = function (o) { pj++; return pj0.call(C, o); }; const g = set('gun', 0, -4); e.hp = 1e6; const k = shots(g, 6); C.spawnProjectile = pj0; const s1 = W.stats(g.w.real); check(k > 0 && (s1.proj ? pj >= k : e.hp < 1e6), `${W.stats && P.weapons[0].def.name} (${P.weapons[0].def.arch}): ${k} shots, ${s1.proj ? pj + ' rounds in the air' : Math.round(1e6 - e.hp) + ' dealt'}`); }
+    P.weapons[0] = w0; clear(); }
+  { let hits = 0; const em = G.buffs.emit; G.buffs.emit = function (n) { if (n === 'onHit' || n === 'onShoot') hits++; return em.apply(this, arguments); }; const m = set('gun', 0, -4); tick(2); G.buffs.emit = em; check(m.shots > 0 && hits === 0, 'none of your own boons go off by it'); clear(); }
+  // ---- 電気柵 ----
+  { clear(); const m = set('fence', 0, -4), T = E.Enemy.prototype.target, hit = () => { const t = T.call(e); return t && t.ally ? (t.ally.hurt(10), true) : false; }; P.pos.set(at.x, at.y, at.z + 6); e.pos.set(at.x, at.y, at.z - 6); e._enZ = e._enH = undefined; e.spotT = 0; e._enB = null; e.hp = 1e6; tick(0.05); const h0 = m.hp;
+    const got = hit(), d1 = 1e6 - e.hp; check(got && near(d1, 60, 1) && m.hp < h0, `a foe that strikes it from 2 m: ${d1.toFixed(0)} back`); hit(); tick(0.5); hit(); check(near(1e6 - e.hp, 60, 1), 'once a second'); tick(0.6); hit(); check(near(1e6 - e.hp, 120, 1), 'and again after one');
+    e.pos.z = at.z - 4; tick(0.02); check(near(1e6 - e.hp, 120, 1), 'walked into it at once: not twice over'); tick(1.5); const d2 = 1e6 - e.hp; hit(); check(1e6 - e.hp === d2, 'nor while it burns in it'); e.pos.z = at.z - 14; tick(2); e.hp = 1e6; const t = { m, ally: null }; EN.bitten(m, e); check(e.hp === 1e6, 'nor one that shoots it from afar'); P.pos.copy(at); clear(); }
+  { e.pos.set(at.x, at.y, at.z - 7); set('fence', 0, -4); e.pos.z = at.z - 4; e._enZ = null; e.hp = 1e6; tick(0.01); check(near(1e6 - e.hp, 60, 1), `電気柵, touched: ${(1e6 - e.hp).toFixed(0)}`); tick(1.1); const d = dealt(4) / 4; check(near(d, 60, 5), `then ${d.toFixed(0)} a second`); set('fence', 1, -4.1); const d2 = dealt(4) / 4; check(EN.list.length === 2 && near(d2, 60, 5), `two over one another: ${d2.toFixed(0)}`); e.pos.z = at.z - 7; tick(1); check(dealt(1) === 0, 'and nothing beside it'); clear(); }
+  // ---- 補給機, ジャンプ台, 引き寄せ機 ----
+  { away(); const m = set('supply', 0, -2), q = P.skills[0]; q.cd = 100; tick(2); check(near(P.stats.reloadSpeed, 0.2) && near(q.cd, 100 - 2 * 0.15, 0.03), `補給機: reload +${P.stats.reloadSpeed.toFixed(2)}, クールタイム ${(100 - q.cd).toFixed(2)} s more in 2 s`); P.pos.x += 9; tick(0.1); check(near(P.stats.reloadSpeed, 0), 'gone past 6 m'); P.pos.copy(at); mod({ x_over: 1 }); tick(0.6); check(m.n.r === 10, '過剰供給: 10 m'); mod({}); clear(); tick(0.1); q.cd = 0; }
+  { const m = set('jump', 0, -1.5); P.pos.set(at.x, at.y, at.z - 1.5); P.grounded = true; P.crouching = true; P.vel.y = 0; tick(0.1); check(P.vel.y === 0, 'crouched: no jump'); mod({ x_run: 1 }); tick(0.6); P.crouching = false; P.pos.y = at.y; m.pT = 0; tick(0.01); check(near(P.vel.y * P.vel.y / 44, 4, 0.8) && P.temps.has('en_run') && near(P.stats.dmg, 0.15), `ジャンプ台: ${(P.vel.y * P.vel.y / 44).toFixed(1)} m, 助走台 +15%`); mod({}); P.temps.clear(); P.recalc(); P.pos.copy(at); P.vel.set(0, 0, 0); P.grounded = true;
+    e.pos.copy(m.pos); e.vel.set(0, 0, 0); e._enJ = 0; tick(0.01); check(Math.hypot(e.vel.x, e.vel.z) > 5, 'a foe on it is thrown'); e.boss = true; e.pos.copy(m.pos); e.vel.set(0, 0, 0); e._enJ = 0; tick(0.01); check(Math.hypot(e.vel.x, e.vel.z) < 0.01, 'not a guardian'); e.boss = false; clear(); }
+  { E.pullTo = (x, d, s) => { x.pos.x += d.x * s; x.pos.z += d.z * s; return true; }; away(); const m = set('magnet', 0, -4); m.t = 0; e.pos.set(at.x + 6, at.y, at.z - 4); tick(0.7); check(e.pos.distanceTo(m.pos) < 2.5 && near(m.t, 5, 0.8), `引き寄せ機: 6 m -> ${e.pos.distanceTo(m.pos).toFixed(1)} m, the next in 5 s`); e.boss = true; m.t = 0; e.pos.set(at.x + 6, at.y, at.z - 4); tick(0.7); check(near(e.pos.distanceTo(m.pos), 6), 'not a guardian'); e.boss = false; mod({ x_mag: 1 }); check(EN.pullIv(0) === 3, '強力磁石: 3 s'); mod({}); clear(); }
+  // ---- 防壁 ----
+  { away(); const m = set('wall', 0, -4), sh = (z0, dz, dmg) => { const p = { owner: 'enemy', pos: new V3(at.x + 0.5, at.y + 1.2, at.z + z0), vel: new V3(0, 0, dz * 20), dmg, radius: 0.1 }; return [C.shotAt(p, 1, new V3(0, 0, dz), () => {}), p]; }; let r = sh(-4.5, 1, 10); check(r[0] && near(m.hp, 300 - 10 * C.ENEMY_DMG, 0.5) && near(r[1].pos.z, at.z - 4, 0.05), '防壁: a shot of theirs ends in it'); r = sh(-6, 1, 10); check(!r[0], 'one that is not there yet does not');
+    e.pos.set(at.x, at.y, at.z - 5); e.vel.set(0, 0, 3); tick(0.05); e.pos.z = at.z - 3.8; tick(0.01); check(e.pos.z < at.z - 4.4, 'a foe that walks is held on its side'); const t = E.Enemy.prototype.target.call(e); check(t && t.ally && !t.isPlayer && near(t.pos.z, at.z - 4), 'and goes for the wall'); const h0 = m.hp; t.ally.hurt(50); check(near(m.hp, h0 - 50), 'which it can break');
+    let inn = 0; const sp = C.spawnProjectile; C.spawnProjectile = (o) => { if (o.owner === 'player') inn = o.dmg; return {}; }; mod({ x_mirror: 1 }); sh(-4.5, 1, 10); C.spawnProjectile = sp; check(inn === 30, '反射板: back at three times'); mod({ x_blow: 1 }); e.pos.set(at.x, at.y, at.z - 5); e.hp = 1e6; EN.hurt(m, 1e4); check(!EN.list.length && near(1e6 - e.hp, 180, 3), `自爆装置: ${Math.round(1e6 - e.hp)}`); mod({}); clear(); }
+  { const m = set('gun', 0, -4); e.pos.set(at.x, at.y, at.z - 8); P.pos.set(at.x, at.y, at.z + 3); e.spotT = 0; e._enB = null; check(!!E.Enemy.prototype.target.call(e).ally, 'a foe nearer to the 銃座 goes for it'); P.pos.set(at.x, at.y, at.z - 7); e._enM = null; check(E.Enemy.prototype.target.call(e).isPlayer, 'nearer to you: for you'); P.pos.copy(at); clear(); }
+  // ---- 大型レンチ ----
+  { away(); const m = set('supply', 0, -2), o = new V3(at.x, at.y + 1.6, at.z), f = new V3(0, 0, -1); m.hp = 50; check(EN.wrench(o, f, 2.6, false) === 1 && near(m.hp, 72.5) && EN.wrench(o, f, 2.6, true) === 1 && near(m.hp, 125) && EN.wrench(o, new V3(0, 0, 1), 2.6, false) === 0, 'レンチ: 15%, 35%, and only what is before it'); clear(); }
+  // ---- 合体 ----
+  P.perks = ['engineer_2b'];
+  for (const [a, b, k] of [['fence', 'gun', 'gun'], ['gun', 'supply', 'gun'], ['gun', 'wall', 'gun'], ['magnet', 'fence', 'magnet'], ['fence', 'jump', 'jump'], ['wall', 'supply', 'wall']]) { clear(); away(); set(a, 0, -4); const m = set(b, 0, -4); back(); check(EN.list.length === 1 && m.k === k && m.f === (k === a ? b : a) && m.max === EN.BY[a].hp + EN.BY[b].hp && m.spent === EN.BY[a].cost + EN.BY[b].cost, `合体 ${a} + ${b}: one ${m.k} with ${m.f}, HP ${m.max}`);
+    if (k === 'gun' && m.f === 'supply') { m.mag = 1; tick(6); check(!(m.rel > 0) && m.shots > 10, 'never reloads'); }
+    if (k === 'gun' && m.f === 'fence') { let el = null; const d0 = G.Elem.preHit; G.Elem.preHit = function (x, i) { el = i.el; return d0.apply(this, arguments); }; tick(2); G.Elem.preHit = d0; check(el === 'volt', 'its rounds carry volts'); }
+    if (k === 'gun' && m.f === 'wall') { m.ay = 0; const p = { owner: 'enemy', pos: new V3(at.x, at.y + 1.1, at.z - 5.2), vel: new V3(0, 0, 20), dmg: 10, radius: 0.1 }, h = m.hp; check(C.shotAt(p, 1, new V3(0, 0, 1), () => {}) && m.hp === h, 'a shot from the front does it no harm'); const p2 = { owner: 'enemy', pos: new V3(at.x, at.y + 1.1, at.z - 3.2), vel: new V3(0, 0, -20), dmg: 10, radius: 0.1 }; check(C.shotAt(p2, 1, new V3(0, 0, -1), () => {}) && m.hp < h, 'one from behind does'); }
+    if (k === 'magnet') { m.t = 0; e.pos.set(at.x + 5, at.y, at.z - 4); e.hp = 1e6; tick(0.8); check(near(1e6 - e.hp, 120, 3), `drawn in, then ${Math.round(1e6 - e.hp)}`); }
+    if (k === 'jump') { e.pos.copy(m.pos); e.hp = 1e6; e._enJ = 0; tick(0.01); check(near(1e6 - e.hp, 120, 3), `thrown, and ${Math.round(1e6 - e.hp)}`); }
+    if (k === 'wall') { P.pos.set(at.x, at.y, at.z - 2.5); tick(0.1); check(near(P.stats.reloadSpeed, 0.2), 'behind it: reload +20%'); P.pos.copy(at); clear(); tick(0.1); } }
+  check(EN.pairOf('gun', 'jump') === null && EN.pairOf('gun', 'gun') === null, 'no other pair'); clear();
+  // ---- 自走式 ----
+  P.perks = ['engineer_2a']; { away(); const m = set('gun', 0, -2); for (let i = 0; i < 40; i++) { P.pos.z += 0.4; P.grounded = true; tick(0.08); } tick(2); const d = m.pos.distanceTo(P.pos); check(d > 2 && d < 5.5, `自走式: after 16 m it is ${d.toFixed(1)} m behind`); const fb = w.floorBelow; w.floorBelow = () => at.y + 3; P.pos.y += 3; P.pos.z += 6; tick(3); check(m.pos.distanceTo(P.pos) < 5, 'and up after you'); w.floorBelow = fb; P.pos.copy(at); clear(); }
+  P.perks = [];
+  // ---- the skill's own boons ----
+  for (const k of ['drum', 'volt', 'run', 'long', 'over', 'rate', 'pierce', 'mag', 'mend', 'blow', 'plate', 'focus', 'mirror', 'ready', 'chain', 'slot']) if (!G.BUFF_BY_ID['sk_sk_build_x_' + k]) check(false, 'boon x_' + k);
+  check(!G.BUFF_BY_ID.sk_sk_build_cd && !G.BUFF_BY_ID.sk_sk_build_area && !!G.BUFF_BY_ID.sk_sk_build_dmg && !!G.BUFF_BY_ID.sk_sk_build_mastery, 'sixteen of them, 威力強化 and 習熟; none for a cooldown it has not');
+  mod({ x_volt: 1 }); check(near(EN.fenceDps(sk, 0), 90), '高圧電流: x1.5'); mod({ x_plate: 1 }); check(near(EN.hpOf('supply', sk, 0), 225), '厚い鉄板: +50%'); mod({ x_slot: 1 }); check(EN.slots() === 5, '追加枠: 5'); mod({ dmg: 0.35 }); check(near(EN.share(sk, 0), 0.405) && near(EN.fenceDps(sk, 0), 81), '威力強化: both by 35%'); mod({ x_ready: 1 }); check(set('gun', 0, -4).up === 1, '改造済み'); clear();
+  back(); { mod({ x_drum: 1 }); const m = set('gun', 0, -4); tick(0.1); check(m.top === 2 * st.mag, '予備弾倉: twice'); mod({ x_rate: 1 }); m.mag = 1e9; const n = shots(m, 5); check(near(n / 5, st.rpm / 60 * 1.3, 1), `連射機構: ${(n / 5).toFixed(1)} a second`); m.mag = 0; m.rel = 0; tick(0.1); check(near(m.rel0, st.reload / 1.3, 0.05), `and reloads in ${m.rel0.toFixed(2)} s (the gun ${st.reload})`);
+    mod({ x_mend: 1 }); m.hp = 100; tick(5); check(near(m.hp, 120, 1), '自動修理: 2% a second'); mod({ x_pierce: 1 }); const e2 = foe(0, -14); m.mag = 1e9; tick(1); check(e2.hp < 1e6, '貫通弾: the one behind it too'); mod({}); e2.hp = 1e6; tick(1); check(e2.hp === 1e6, 'without it, not'); mod({ x_focus: 1 }); m.tg = null; EN._foc = e2; EN._focT = G.game.time; tick(0.3); check(m.tg === e2 && EN.focusOn(e2), '同時射撃: the one you shot'); E.list.splice(E.list.indexOf(e2), 1);
+    mod({ x_chain: 1 }); const bl = [], ex = C.explode; C.explode = (p, r, v) => bl.push([r, v]); CL.onKill({ maxHp: 1000, centerPos: () => e.pos.clone(), pos: e.pos }, { engG: 1 }); C.explode = ex; check(bl.length === 1 && bl[0][0] === 3 && near(bl[0][1], 150), '誘爆装置: 3 m, 15%'); mod({}); clear(); }
+  // ---- another player ----
+  { away(); const r = foe(0, -5); r.rival = true; C.damageEnemy(r, 100, { src: 'skill', sk: 'sk_build' }); check(near(1e6 - r.hp, 50, 1), `to another player: half (${(1e6 - r.hp).toFixed(0)} of 100)`); G.game.bout = true; P.perks = ['engineer_1a']; check(EN.guns() === 1, 'and one 銃座'); G.game.bout = false; P.perks = []; E.list.splice(E.list.indexOf(r), 1); }
+  // ---- the save, and the next area ----
+  { set('gun', 0, -4); EN.upgrade(EN.list[0], true); set('fence', 3, -6); EN.list[0].hp = 77; S().scrap = 123; EN.choose('wall'); const o = JSON.parse(JSON.stringify(CL.keep())); clear(); P._cs = null; CL.back(o, 0); tick(0.05); const g = EN.list.find((m) => m.k === 'gun'), f = EN.list.find((m) => m.k === 'fence'); check(EN.scrap() === 123 && EN.cur().id === 'wall' && EN.list.length === 2 && g.up === 1 && g.hp === 77 && g.w.def.id === 's_wasp' && f.len === 8, 'a run taken up again: the store, the one chosen, both machines as they were');
+    G.game.area++; tick(0.05); check(!EN.list.length && EN.scrap() === 123 + 20 + 15, `the next area: taken up by themselves (${EN.scrap()})`); with1('en_stock', () => { S().scrap = 50; G.game.area++; tick(0.05); check(EN.scrap() === 110, '朝の仕入れ: +60'); }); set('gun', 0, -4); EN.choose('gun'); CL.fresh(); check(EN.scrap() === 100 && EN.cur().id === 'gun', 'a lantern\'s restart: 100, the machine chosen kept'); G.game.area = 1; tick(0.05); check(!EN.list.length && EN.scrap() === 100, 'and nothing paid back for what stood before it'); }
+  P.cls = 'soldier'; P._cs = null; tick(0.1); check(!EN.is() && EN.perform(sk) === false, 'no one else can');
+  sk.lv = lv0;
+} catch (e) { console.log(e.stack); bad++; }
+console.log(bad ? `${bad} FAILED` : 'all ok'); process.exit(bad ? 1 : 0);

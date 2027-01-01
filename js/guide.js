@@ -368,6 +368,9 @@
   const NOTES = [
     { id: 'faith', when: () => P().cls === 'priest' && areaT() > 4, icon: '🙏', title: '信仰', text: 'しゃがんで静止すると祈りで信仰がたまる', keys: ['crouch'] },
     { id: 'rites', when: () => P().cls === 'priest' && areaT() > 12 && P().skills.some((s) => s && s.id === 'sk_sacrament'), icon: '📿', title: '神聖魔法', text: '長押しで4つの魔法から選ぶ', get keys() { return ['skill' + (P().skills.findIndex((s) => s && s.id === 'sk_sacrament') + 1)]; } },
+    { id: 'jet', when: () => P().cls === 'para' && areaT() > 4, icon: '🚀', title: 'ジェットパック', text: '空中で長押しすると燃料で上昇', keys: ['jump'] },
+    { id: 'scrap', when: () => P().cls === 'engineer' && areaT() > 4, icon: '⚙️', title: '組み立て', text: '長押しで6種の機械から選ぶ', get keys() { return ['skill' + (P().skills.findIndex((s) => s && s.id === 'sk_build') + 1)]; } },
+    { id: 'machine', when: () => P().cls === 'engineer' && areaT() > 12 && G.Engineer.list.some((m) => m.own), icon: '🔧', title: '機械', text: '見て押すと改造　しゃがんで長押しで回収', keys: ['interact'] },
     { id: 'shield', fight: true, when: () => !!seenFoe((e) => e.shield > 0), icon: '🛡️', title: 'シールド', text: '爆発と雷がよく効く' },
     { id: 'enrage', fight: true, when: () => { const E = GM().enrage; return !!(E && E.on && E.grace > 0 && E.t > 2); }, icon: '😡', title: '激化', text: '時間をかけると敵が強くなる' },
     stage('shop', '🛒', 'ショップ', '泉でHPを回復　修理台で武器を修理'),

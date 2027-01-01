@@ -12,7 +12,7 @@
 .nu .nu-chip.nc-clr > b { font: 700 var(--f20)/calc(28*var(--u)) var(--nu); }
 /* the eight */
 .nu .nc-list { position: absolute; left: calc(96*var(--u)); top: calc(148*var(--u)); width: calc(300*var(--u)); }
-.nu .nc-list .nu-row { min-height: calc(78*var(--u)); padding: calc(9*var(--u)) calc(10*var(--u)) calc(9*var(--u)) 0; border-bottom-color: transparent; }
+.nu .nc-list .nu-row { min-height: calc(63*var(--u)); padding: calc(2*var(--u)) calc(10*var(--u)) calc(2*var(--u)) 0; border-bottom-color: transparent; }
 .nu .nc-list .nu-row > i:not(.nu-lamp):not(.gx) { width: calc(36*var(--u)); height: calc(36*var(--u)); margin: 0 calc(2*var(--u)); }
 .nu .nc-list .nu-row.on .nu-row-w > b { font-size: var(--f30); line-height: calc(38*var(--u)); letter-spacing: .02em; }
 .nu .nc-list .nu-row-w > span { white-space: nowrap; }
@@ -72,6 +72,7 @@
 /* (under the list of classes: the column at the right has no room left) */
 .nu .nc-kv.nc-fit { position: absolute; left: calc((96 - 1396)*var(--u)); top: calc((800 - 104)*var(--u)); width: calc(380*var(--u)); display: block; }
 /* (more words than stand over the buttons) */
+.nu .nc-detail.tight.low.lower { --lh: calc(21*var(--u)); } .nu .nc-detail.lower .nc-name { font-size: calc(48*var(--u)); line-height: calc(54*var(--u)); } .nu .nc-detail.lower :is(.nc-say, .nc-pm-r > p, .nc-pm-r > span, .nc-kv > p, .nc-arm > span) { line-height: var(--lh); } .nu .nc-detail.lower .nc-arm > :is(.bv-gun, .nc-armi) { height: calc(54*var(--u)); } .nu .nc-detail.lower .nc-arm > p { margin-top: calc(3*var(--u)); padding-top: calc(3*var(--u)); }
 .nu .nc-detail.tight.low .nc-bag { height: calc(34*var(--u)); } .nu .nc-detail.tight.low .nc-bag > svg { height: calc(32*var(--u)); } .nu .nc-detail.tight.low .nc-pk { padding: calc(1*var(--u)) 0 calc(2*var(--u)); }
 .nu .nc-detail.tight :is(.nc-nums, .nc-kvs) { margin-top: calc(4*var(--u)); } .nu .nc-detail.tight :is(.nc-arms, .nc-sks) { margin-top: calc(9*var(--u)); } .nu .nc-detail.tight .nc-sk { padding: calc(2*var(--u)) 0; } .nu .nc-detail.tight .nc-bag { height: calc(42*var(--u)); }
 /* the branch: the points, a price to press, the way back (its page: css/nui_table.css) */

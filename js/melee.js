@@ -277,6 +277,7 @@
     }
     const maceM = isMace(def) && G.Mace ? G.Mace.mats(def, mk, sx, (c) => { const m = MMb.iron.clone(); m.color.set(c); m.envMapIntensity = 2.4; return m; }) : null;
     if (maceM) { Object.assign(MMb, maceM); root.userData.charge = maceM.charge; }
+    if (G.Wrench && G.Wrench.is(def)) Object.assign(MMb, G.Wrench.mats(def, mk, sx));
     const has = (key) => !!(NP && NP(key));
     const put = (p, key, MM) => { const d = NP(key); for (const q of d.parts) { const o = new THREE.Mesh(q.g, MM[q.m] || dark); o.position.set(q.at[0], q.at[1], q.at[2]); if (q.glow) o.userData.glow = true; p.add(o); } return d.tipY; };
     const knife = (p, len, m) => {
@@ -436,6 +437,11 @@
         if (has(def.model)) { tipY = put(wg, def.model, MMb); break; }
         cyl(wg, 0.016, 0.44, 0, 0.12, 0, mats.wood); box(wg, 0.09, 0.09, 0.09, 0, 0.4, 0, mats.steel);
         tipY = 0.47; break;
+      }
+      case 'wrench': case 'monkey': case 'chainwrench': case 'hydwrench': case 'spanner': {
+        if (has(def.model)) { tipY = put(wg, def.model, MMb); break; }
+        cyl(wg, 0.016, 0.5, 0, 0.12, 0, mats.steel); box(wg, 0.03, 0.12, 0.1, 0, 0.44, -0.01, mats.steel);
+        tipY = 0.52; break;
       }
       case 'tower': {
         // a short war hammer for the right hand
@@ -646,6 +652,7 @@
   const CORE_AT = {
     sknife: [0.0895, 0, 0.003, 0.56], knife: [0.0885, 0.002, 0.0025, 0.56], kukri: [0.1, 0.004, 0.0025, 0.56], machete: [0.0965, 0, 0.0012, 0.6], katana: [0.147, 0, 0.0022, 0.56], rapier: [0.142, 0, 0.0028, 0.44], twin: [0.108, 0.002, 0.0025, 0.52],
     mace: [0.29, 0, 0.0145, 0.75], flange: [0.27, 0, 0.0118, 0.7], mstar: [0.225, 0, 0.0145, 0.75], silvermace: [0.26, 0, 0.0128, 0.7], crozier: [0.264, 0, 0.0138, 0.7],
+    wrench: [0.098, 0, 0.0128, 0.6], monkey: [0.098, 0, 0.0116, 0.6], chainwrench: [0.17, 0, 0.0126, 0.7], hydwrench: [0.17, -0.014, 0.015, 0.6], spanner: [0.112, 0, 0.0128, 0.7],
     buckler: [0.1, 0, 0.0028, 0.6], holy: [0.14, 0, 0.003, 0.62], tower: [0.152, 0, 0.0212, 0.7], axe: [0.3, 0, 0.0135, 0.8], hammer: [0.29, 0, 0.0145, 0.85], spear: [0.72, 0, 0.0145, 0.8], scythe: [0.77, 0, 0.0155, 0.85],
   };
   // (that core by itself, its face to +x)
@@ -713,7 +720,7 @@
     if (m === 'fists') return 'fists';
     if (m === 'sknife') return 'knifetoss';
     if (m === 'knife' || m === 'frostknife' || m === 'kukri' || m === 'twin') return 'flip';
-    if (m === 'axe' || m === 'hammer' || m === 'thunder') return 'toss';
+    if (m === 'axe' || m === 'hammer' || m === 'thunder' || (G.Wrench && G.Wrench.KINDS.includes(m))) return 'toss';
     if (m === 'spear' || m === 'scythe') return 'baton';
     return 'twirl';
   };
@@ -735,8 +742,8 @@
   // green for venom, old gold for the holy blade); its width and its life go by the weapon's weight: the heavy ones (axe, hammers,
   // scythes) broad and short, the light ones (knives, the rapier, the twin fangs) thin and quick. [width at the point (m), life (s), opacity]
   const TRAIL_W = { light: [0.018, 0.065, 0.5], mid: [0.03, 0.09, 0.52], heavy: [0.06, 0.085, 0.55] };
-  const TRAIL_K = { knife: 'light', sknife: 'light', frostknife: 'light', twin: 'light', rapier: 'light', kukri: 'light', axe: 'heavy', hammer: 'heavy', thunder: 'heavy', scythe: 'heavy', tower: 'heavy', mace: 'heavy', flange: 'heavy', mstar: 'heavy', silvermace: 'heavy', crozier: 'heavy' };
-  const TRAIL_C = { hammer: 0x6a6c6a, thunder: 0x6a6c6a, tower: 0x6a6c6a, axe: 0x72757a };
+  const TRAIL_K = { knife: 'light', sknife: 'light', frostknife: 'light', twin: 'light', rapier: 'light', kukri: 'light', axe: 'heavy', hammer: 'heavy', thunder: 'heavy', scythe: 'heavy', tower: 'heavy', mace: 'heavy', flange: 'heavy', mstar: 'heavy', silvermace: 'heavy', crozier: 'heavy', wrench: 'heavy', monkey: 'heavy', chainwrench: 'heavy', hydwrench: 'heavy', spanner: 'heavy' };
+  const TRAIL_C = { hammer: 0x6a6c6a, thunder: 0x6a6c6a, tower: 0x6a6c6a, axe: 0x72757a, wrench: 0x6a6c6a, monkey: 0x6a6c6a, chainwrench: 0x6a6c6a, hydwrench: 0x6a6c6a, spanner: 0x6a6c6a };
   const TRAIL_T = { fire: 0x7a3a22, ice: 0xb8c0c4, volt: 0x8e9aac, water: 0x52687a, wind: 0x7c867a, earth: 0x7c6a46, poison: 0x58644a, holy: 0x8c7646 };
   W.trailStyle = function (def, el) {
     const k = TRAIL_W[TRAIL_K[def.model] || 'mid'], c = new THREE.Color(def.id === 'm_devour' ? 0x5c5e62 : TRAIL_C[def.model] || 0x7e8288);
@@ -879,8 +886,8 @@
     ms.ph = 'light'; ms.t = 0; ms.dur = s.swing; ms.hitDone = false; ms.combo++;
     const tok = ms.tok = {}; // (this swing's mark, info.tok: every blow that comes of it carries it - doHit, the dagger, the crescent of 飛燕 - for the boons that count a swing once)
     ms.side = ms.combo % 2 ? 1 : -1;
-    // (a mace: from the right, from the left, then brought down - begun again once it has rested a moment)
-    if (isMace(P.melee.def)) { ms.step = ms.step > 0 && ms.step < 3 && G.game.time - (ms.stepT || 0) < s.swing + 0.7 ? ms.step + 1 : 1; ms.stepT = G.game.time; ms.side = ms.step === 2 ? -1 : 1; } else ms.step = 0;
+    // (a mace or a big wrench: from the right, from the left, then brought down - begun again once it has rested a moment)
+    if (isMace(P.melee.def) || (G.Wrench && G.Wrench.is(P.melee.def))) { ms.step = ms.step > 0 && ms.step < 3 && G.game.time - (ms.stepT || 0) < s.swing + 0.7 ? ms.step + 1 : 1; ms.stepT = G.game.time; ms.side = ms.step === 2 ? -1 : 1; } else ms.step = 0;
     if (P.has('k_throw') && ms.combo % 3 === 0) setTimeout(() => W.throwDagger(s, tok), 60);
     ms.hitAt = s.swing * (kind === 'jab' ? 0.3 : kind === 'thrust' ? 0.34 : 0.36);
     G.sfx.swing(false, P.melee.def.mcat);
@@ -1012,6 +1019,7 @@
     for (const ds of G.world.destructibles) if (ds.alive && ds.pos.distanceTo(o) < range + 0.3) { const to = ds.pos.clone().sub(o).normalize(); if (to.dot(f) > 0.45) { C.damageDestructible(ds, 999, ds.pos); hit = true; } }
     if (G.Strata.doors.length) for (const dr of G.Strata.doorsNear(o, range + 0.3, f, 0.45)) { G.Strata.hitDoor(dr, dmg, 'melee'); hit = true; }
     if (G.Gim && G.Gim.list.length && G.Gim.swing(o, range + 0.3, f, 0.45, 'melee')) hit = true; // (a field's device: gimmick.js)
+    if (G.Wrench && G.Wrench.is(def) && G.Wrench.mend(o, f, range + 0.3, heavy)) hit = true;   // (an engineer's machine, mended)
     // wall impact sparks when hitting nothing
     if (!hit) { const wh = G.world.raycast(o, f, range * 0.9); if (wh) { G.fx.sparks(wh.point, wh.normal, def.mcat === 'fist' ? 0 : 6, 0xffd090, 4); G.fx.dust(wh.point, wh.normal, 0x8a8070, 2); G.sfx.impact(wh.point, wh.c.surf); } }
     // slash wave (buff): light attacks reach further
@@ -1076,6 +1084,7 @@
         if (n) { G.sfx.zap(o); G.fx.flash(o.clone().addScaledVector(f, 4), 0xc8d8ff, 40, 0.25, 14); P.addShake(0.4); }
       }
     }
+    if (G.Wrench && G.Wrench.is(def)) G.Wrench.after(s, o, f, dmg, heavy, targets, { el: G.Elem.wEl(P.melee), elBonus: G.Elem.coreDmg(P.melee), critBonus: s.critChance, ck, tok });
     if (heavy && G.Classes) G.Classes.onHeavy(o, f, dmg, tok); // 飛燕 (剣士): the heavy blow's crescent flies on
     if (heavy && W.onHeavy) W.onHeavy(o, f, dmg); // (a skill's on a heavy blow: 巨人化's 地走り, ultimates.js)
     G.sfx.meleeHit(hit, def.mcat, heavy);
@@ -1208,6 +1217,17 @@
     guard: key([0.27, -0.19, -0.43, 0.04, 0.9, -0.26, -0.6, -0.1, -0.75]),
     light: MK.chop.light.concat([[key([0.2, 0.08, -0.4, 0.05, 0.9, 0.42, 0, 0.42, -0.9]), key([0.12, -0.06, -0.48, -0.1, 0.72, -0.68, -0.1, -0.68, -0.7]), key([0.09, -0.21, -0.46, -0.08, -0.05, -1, 0, -1, 0.1])]]),
   });
+  // (a big wrench: swung flat from the right and back from the left with the jaws leading, then brought down from over the head; the heavy
+  // blow drawn back behind the shoulder and driven through)
+  MK.wrench = Object.assign({}, MK.chop, {
+    rest: key([0.21, -0.2, -0.41, 0.12, 0.9, -0.42, -0.5, 0, -0.9]),
+    light: [
+      [key([0.29, -0.03, -0.38, 0.62, 0.72, 0.05, -0.62, 0.35, -0.7]), key([0.14, -0.11, -0.47, -0.2, 0.5, -0.85, -0.95, -0.2, 0.1]), key([-0.01, -0.17, -0.42, -0.88, 0.1, -0.46, -0.45, -0.3, 0.84])],
+      [key([0.02, -0.04, -0.4, -0.62, 0.74, 0.05, 0.62, 0.35, -0.7]), key([0.12, -0.11, -0.47, 0.2, 0.5, -0.85, 0.95, -0.2, 0.1]), key([0.23, -0.17, -0.42, 0.8, 0.1, -0.6, 0.55, -0.3, 0.78])],
+      MK.mace.light[2],
+    ],
+    heavy: [key([0.3, 0.05, -0.33, 0.42, 0.74, 0.52, -0.3, 0.6, -0.75]), key([0.15, -0.08, -0.48, -0.16, 0.66, -0.73, -0.5, -0.6, -0.6]), key([0.05, -0.2, -0.45, -0.42, -0.08, -0.9, -0.4, -0.88, 0.25])],
+  });
   // (a knife: cut as a blade is; its heavy blow a short chop - raised by the right ear, the blade brought down across the middle of the
   // view point first, its edge into the mark, and on to low on the left. A stab with the blade upright, as it was, put the fist into
   // the mark and the point over it: the blow looked to be struck with the hilt)
@@ -1226,7 +1246,7 @@
   W.meleeKeys = MK;   // (for the tools that look at the motions: docs/tools)
   W.meleeVM = () => mm;
   // which motions a weapon is swung with (the scythe's own, an axe's or a hammer's; otherwise by its kind of blow)
-  W.meleeMotion = (def) => (def.model === 'twin' ? MK.twin : def.model === 'scythe' ? MK.reap : isMace(def) ? MK.mace : def.mcat === 'axe' || def.mcat === 'blunt' ? MK.chop : W.meleeKind(def) === 'thrust' ? MK.thrust : def.mcat === 'knife' ? MK.knife : MK.slash);
+  W.meleeMotion = (def) => (def.model === 'twin' ? MK.twin : def.model === 'scythe' ? MK.reap : isMace(def) ? MK.mace : G.Wrench && G.Wrench.is(def) ? MK.wrench : def.mcat === 'axe' || def.mcat === 'blunt' ? MK.chop : W.meleeKind(def) === 'thrust' ? MK.thrust : def.mcat === 'knife' ? MK.knife : MK.slash);
   W.meleeTilt = (def) => W.meleeMotion(def).tilt || 0;
   let wasStriking = false, lastR = null, lastL = null;
   // where the shield hand is (the shield's middle: [x, y, z, -, turn about y, -]): carried low at the left, an edge of it in the view;

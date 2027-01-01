@@ -761,13 +761,13 @@
   let blastGeo = null;
   // a fireball for a blast: swells to about 0.85 r (the blast hurts out to r), then cools, rises and thins to smoke. tint: a colour the flame is multiplied by (white = plain fire)
   const fbPool = [];
-  VX.fireball = function (p, r, tint) {
+  VX.fireball = function (p, r, tint, quick) { // (quick: so many times as fast, for what goes off again and again before the eye)
     // (nowhere to put it: nothing is lit. One switched on without a place stopped every effect's update from then on, 2026-12-18)
     if (!p || !isFinite(p.x + p.y + p.z)) { if (!VX._fbBad) { VX._fbBad = 1; console.error('fireball without a place', new Error().stack); } return null; }
     let o = fbPool.find((x) => !x.on);
     if (!o) { if (fbPool.length >= 14) o = fbPool[0]; else { const m = new THREE.Mesh(blastGeo, blastMat()); m.frustumCulled = false; m.renderOrder = 9; scene.add(m); o = { m }; fbPool.push(o); } }
     o.on = true; o.t = 0; o.r = r; o.pos = (o.pos || new THREE.Vector3()).set(p.x, p.y, p.z); o.m.visible = true; o.spin = Math.random() * 6.283;
-    o.m.material.uniforms.uTint.value.set(tint ?? 0xffffff); o.m.material.uniforms.uSeed.value = Math.random(); o.m.rotation.y = o.spin; o.hold = null;
+    o.m.material.uniforms.uTint.value.set(tint ?? 0xffffff); o.m.material.uniforms.uSeed.value = Math.random(); o.m.rotation.y = o.spin; o.hold = null; o.q = quick || 1;
     return o;
   };
   // a burst of light for a blast that is not fire (purple, blue, green ...): a glowing shell that swells to r and fades
@@ -796,7 +796,7 @@
     }
     for (const o of fbPool) {
       if (!o.on) continue;
-      o.t += dt; if (o.hold != null) o.t = o.hold;   // (hold: for looking at one moment of it)
+      o.t += dt * o.q; if (o.hold != null) o.t = o.hold;   // (hold: for looking at one moment of it)
       // (out in a tenth of a second; the crowns of the puffs are soot in a third of one and the creases burn for most of one; then smoke, going up)
       const k = o.t, grow = Math.min(1, k / 0.13), cool = Math.max(0, (k - 0.07) / 0.5), fade = Math.max(0, (k - 0.55) / 0.85), u = o.m.material.uniforms;
       const late = Math.min(2.6, cool), R = o.r * (0.2 + 0.5 * (1 - Math.pow(1 - grow, 3))) * (1 + late * 0.08);

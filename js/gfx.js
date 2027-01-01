@@ -3923,6 +3923,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     minigun: { y: 0, f0: 0.175, hg: 0.23, r: 0.0105, re: 0.0105, t: 0.0024, b: 0.0048, own: 0.74, mid: 0.74, long: 0.84, short: 0.6, mz: 0, d: 0.054, D: 0.056, ring: 0.035, seg: 14 },
     crossbow: { y: 0.045, f0: 0.35, hg: 0.35, r: 0.0142, re: 0.0142, t: 0.0026, b: 0.0108, own: 0.5, mid: 0.53, long: 0.62, short: 0.44, mz: 0, d: 0.0195, D: 0.02, none: 1 },
     gl: { y: 0.03, f0: 0.1, hg: 0.11, r: 0.03, re: 0.0315, t: 0.005, b: 0.0255, own: 0.39, mid: 0.41, long: 0.52, short: 0.335, mz: 0, d: 0.038, D: 0.04 },
+    carbine: { y: 0.03, f0: 0.13, hg: 0.165, r: 0.0345, re: 0.036, t: 0.005, b: 0.0285, own: 0.47, mid: 0.475, long: 0.57, short: 0.41, mz: 0, d: 0.0425, D: 0.044 },
     rail: { y: 0.02, f0: 0.2, hg: 0.2, r: 0.0135, re: 0.0135, t: 0.0025, b: 0.006, own: 0.77, mid: 0.8, long: 0.9, short: 0.64, mz: 0.01, d: 0.0225, D: 0.026, none: 1 },
     nail: { mu: 1, y: 0.03, f0: 0.14, hg: 0.15, r: 0.0138, re: 0.0125, t: 0.003, b: 0.0042, own: 0.325, mid: 0.36, long: 0.44, short: 0.255, mz: 0.015, d: 0.0175, D: 0.02 },
     harpoon: { y: 0.03, f0: 0.3, hg: 0.3, r: 0.03, re: 0.0315, t: 0.0045, b: 0.02, own: 0.455, mid: 0.48, long: 0.6, short: 0.375, mz: 0.245, d: 0.0385, D: 0.04 },
@@ -4203,6 +4204,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     smg: { y: 0.0272, z0: 0.105, z: 0.11, L: 0.197, r: 0.0157, T: 0.0245, B: -0.11, own: 1 },
     lmg: { y: 0.016, z0: 0.18, z: 0.202, L: 0.248, r: 0.016, T: 0.032, B: -0.084, pl: [0.056, 0.064, 0.014] },
     gl: { y: 0.026, z0: 0.15, z: 0.172, L: 0.228, r: 0.0155, T: 0.034, B: -0.086, pl: [0.044, 0.078, 0.016] },
+    carbine: { y: 0.006, z0: 0.162, z: 0.18, L: 0.165, r: 0.0145, T: 0.024, B: -0.082, pl: [0.044, 0.04, 0.018] },
     rail: { y: 0.018, z0: 0.15, z: 0.172, L: 0.238, r: 0.0155, T: 0.031, B: -0.084, pl: [0.048, 0.056, 0.016] },
     tesla: { y: 0.018, z0: 0.15, z: 0.172, L: 0.228, r: 0.0155, T: 0.031, B: -0.084, pl: [0.048, 0.056, 0.015] },
     shotgun: { y: 0.006, z0: 0.12, z: 0.17, L: 0.253, r: 0.0155, T: 0.03, B: -0.086, grip: 1 },
@@ -4454,7 +4456,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   // (a shotgun's: the colour of the hull, and whether a slug's nose stands out of its mouth)
   const HULL = { ball: ['#561a15'], hot: ['#8a1a13', 1], a_hollow: ['#6e4a22'], a_ap: ['#23272d', 1], a_reduced: ['#6f6b58'], a_match: ['#22364a'], a_toxic: ['#39482a'], a_sabot: ['#77766c', 1], a_explo: ['#5c1a15', 1], a_rico: ['#2f3f4a', 1], a_silver: ['#8b8a83', 1], a_slug: ['#5e2a1e', 1], a_pierce: ['#2b2b33', 1], a_bleed: ['#431719'], a_hardcore: ['#17181b', 1], a_drill: ['#4a4640', 1], a_tracer: ['#7e3414'], a_hunter: ['#36442e', 1], a_chain: ['#2a2f36', 1], a_soul: ['#1d1c20', 1] };
   // the rounds: r the case's radius, cl its length, nr the neck's radius (or none: a straight case), bl the plain nose's length
-  const RND = { rifle: { r: 0.0056, cl: 0.0415, nr: 0.0033, bl: 0.02 }, bolt: { r: 0.0064, cl: 0.0455, nr: 0.0042, bl: 0.0195 }, pistol: { r: 0.0045, cl: 0.0185, bl: 0.0105 }, revo: { r: 0.0055, cl: 0.03, bl: 0.013 }, shell: { r: 0.0104, cl: 0.06, bl: 0.009, hull: 1 }, nade: { r: 0.0185, cl: 0.04, bl: 0.044, nade: 1 } };
+  const RND = { rifle: { r: 0.0056, cl: 0.0415, nr: 0.0033, bl: 0.02 }, bolt: { r: 0.0064, cl: 0.0455, nr: 0.0042, bl: 0.0195 }, pistol: { r: 0.0045, cl: 0.0185, bl: 0.0105 }, revo: { r: 0.0055, cl: 0.03, bl: 0.013 }, shell: { r: 0.0104, cl: 0.06, bl: 0.009, hull: 1 }, nade: { r: 0.0185, cl: 0.04, bl: 0.044, nade: 1 }, rkt: { r: 0.0142, cl: 0.047, bl: 0.031, nade: 1 } };
   const oal = (K) => K.cl + K.bl;
   // one round, its base at the origin, its nose forward. seg: how many faces about it; a0, a1 as in turn; from: how much of its foot is out of sight
   const roundIn = (b, K, am, seg, a0, a1, from) => {
@@ -4551,7 +4553,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     sniper: { w: 0.0305, d: 0.0715, f: 0.02, h: -0.028, th: 0, L: 0.062, out: 0.013, rnd: 'bolt', x: 0.85, R: 0.05, nk: 0.014, can: [0.072, 0.076, 0.088] },
     autoshotgun: { w: 0.0275, d: 0.078, f: 0.08, h: -0.008, th: 0.03, k: 1.1, L: 0.1, out: 0.016, rnd: 'shell', x: 0.75, R: 0.062, nk: 0.006, can: [0.08, 0.084, 0.092] },
   };
-  STK.burst = STK.dmr = STK.rifle;
+  STK.burst = STK.dmr = STK.rifle; STK.carbine = { w: 0.0465, d: 0.094, f: 0.075, h: -0.012, th: 0.05, L: 0.166, out: 0.045, rnd: 'rkt', x: 0.4, R: 0.068, nk: 0.012, can: [0.09, 0.09, 0.1] };
   const MGZ = {
     none: (b, S, am) => { stickIn(b, S, 0, S.L, am); footIn(b, S, S.L); },
     ext: (b, S, am) => { const L = S.L * (1 + S.x); stickIn(b, S, 0, L, am); footIn(b, S, L, { t: 0.013, e: 0.0024 }); if (!am && S.L - S.out > 0.05) sleeveIn(b, S, S.L + 0.004, S.L + 0.012); },
@@ -5070,5 +5072,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     return made;
   };
   // the shapes' own tools, for the files that build more of them (js/groundlook.js)
+  // (what the guns and their rounds are put together from, and the tables they stand in: js/carbine.js)
+  X.gunKit = () => ({ GN, SHOT, gpart, tubeZ, rodG, bandZ, gripG, stockG, sPost, sRing, sPeep, sNotch, tg, tgs });
   X._kit = { ext, sec, side, rb, lathe, boxUV, circle, arcRing, rrect, loft, straight, hl, gemG, ringY, ball, spike, prism, rbx, tubeR, sheet, strip, wire, lump, brokenStone, spl, toZ };
 })();

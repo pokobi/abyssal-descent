@@ -16,6 +16,7 @@
   if (!K || !D) return;
   let GM, P, C, W, CL, EL;
   const env = () => { GM = G.game; P = G.player; C = G.combat; W = G.weapons; CL = G.Classes; EL = G.Elem; };
+  const EN = () => (G.Engineer && G.Engineer.list.length ? G.Engineer : null);
   const DEG = Math.PI / 180, r2 = (v) => Math.round(v * 100) / 100, r1 = (v) => Math.round(v * 10) / 10;
   const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), arr = (v) => [r2(v.x), r2(v.y), r2(v.z)], flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   const pickOf = (L) => L[Math.floor(Math.random() * L.length)];
@@ -33,8 +34,8 @@
     strong: { name: '強い', move: 1, shoot: 1, run: 1, react: 0.18, err: 0.85, turn: 520, lag: 0.12, head: 0.25, tap: 0.16, cut: 0.5, hop: 1, cd: 1 },
   };
   // the kinds of gun it may carry, each with how near and how far it likes to be
-  const GUNS = { pistol: [6, 18], revolver: [8, 22], smg: [4, 13], rifle: [10, 26], burst: [12, 28], dmr: [18, 38], sniper: [22, 50], shotgun: [2.5, 8], autoshotgun: [2.5, 8], lmg: [10, 26], crossbow: [12, 30], rocket: [12, 30], gl: [9, 22] };
-  const BLADES = ['m_knife', 'm_kukri', 'm_katana', 'm_rapier', 'm_axe', 'm_hammer', 'm_spear', 'm_scythe', 'm_holy'];
+  const GUNS = { pistol: [6, 18], revolver: [8, 22], smg: [4, 13], rifle: [10, 26], burst: [12, 28], dmr: [18, 38], sniper: [22, 50], shotgun: [2.5, 8], autoshotgun: [2.5, 8], lmg: [10, 26], crossbow: [12, 30], rocket: [12, 30], gl: [9, 22], carbine: [8, 24] };
+  const BLADES = ['m_knife', 'm_kukri', 'm_katana', 'm_rapier', 'm_axe', 'm_hammer', 'm_spear', 'm_scythe', 'm_holy', 'm_monkey', 'm_chainwrench'];
   const O = { ai: 'normal', w: 'auto', ar: 'same', n: 1, at: 'hall' };
   const fits = { ai: (v) => !!LV[v], w: (v) => v === 'auto' || v === 'melee' || !!GUNS[v], ar: (v) => v === 'same' || v === 'none', n: (v) => v === 1 || v === 2, at: (v) => v === 'hall' || v === 'last' };
   try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d && typeof d === 'object') for (const k in O) if (fits[k](d[k])) O[k] = d[k]; } catch (e) { /* storage unavailable */ }
@@ -212,7 +213,7 @@
     const P0 = b.pos, v = b.vel;
     K.hear(b.id, {
       t: 'p', i: b.id, x: r2(P0.x), y: r2(P0.y), z: r2(P0.z), vx: r1(v.x), vy: r1(v.y), vz: r1(v.z), yaw: r2(b.yaw), pt: r2(b.pit), hp: Math.round(b.hp), mx: Math.round(b.max), d: b.dead ? 1 : 0, r: 0,
-      g: b.gnd ? 1 : 0, c: b.cr ? 1 : 0, rv: 0, s: b.run && !b.dead ? 1 : 0, a: Math.round((b.ads || 0) * 10), w: b.w ? b.w.id : '', m: b.mm ? 1 : 0, rl: b.rl > 0 ? 1 : 0, sw: b.sw > 0 ? 1 : 0, gd: 0, pl: 0, gr: 0, bl: 0, hk: 0, ha: 0,
+      g: b.gnd ? 1 : 0, c: b.cr ? 1 : 0, rv: 0, s: b.run && !b.dead ? 1 : 0, a: Math.round((b.ads || 0) * 10), w: b.w ? b.w.id : '', m: b.mm ? 1 : 0, rl: b.rl > 0 ? 1 : 0, em: !b.mm && b.mag <= 0 && b.w && b.w.arch === 'carbine' ? (b.rl > 0 && b.rl < b.s.reload * 0.55 ? 1 : 2) : undefined, sw: b.sw > 0 ? 1 : 0, gd: 0, pl: 0, gr: 0, bl: 0, hk: 0, ha: 0,
       ps: (b.burn ? 1 : 0) | (b.psn ? 2 : 0) | (b.slT > 0 ? 8 : 0) | (b.fz > 0 ? 64 : 0), tb: '', k: b.cls, bz: 0, sf: 0, ub: 0, wa: 0, ch: b.cast ? (b.cast.id === 'wave' ? 2 : 1) : 0, mb: 0, ar: O.ar === 'same' && G.ArmorLook ? G.ArmorLook.code(P.equip) : '',
     });
     if (inBout(b) && b.ph !== 'none') K.hear(b.id, { t: 'vsp', i: b.id, n: b.n, h: b.dead ? 0 : r2(b.hp), m: r2(b.max), o: 0, s: r2(Math.max(b.stun, b.root, 0)) });
@@ -485,10 +486,11 @@
     K.hear(b.id, { t: 'vsh', n: b.n, to: b.a === b.id ? b.b : b.a, i: b.id, h, c });
   }
   // a round in the air: the picture of it that a friend's screen gets (fxsync.js), watched along its way; hit(where, what it met or null)
-  function launch(b, m, hit) {
+  // (v: what it does to a machine of 技師 it meets)
+  function launch(b, m, hit, v) {
     const n0 = C.projectiles.length; look(b, [['p', Object.assign({ who: b.id }, m, { pos: at(m.pos), vel: at(m.vel) })]]);
     const p = C.projectiles.length > n0 ? C.projectiles[C.projectiles.length - 1] : null; if (!p) return;
-    p.life = m.life; const q = { b, p, n: b.n, at: p.pos.clone(), hit, done: false }; B.shots.push(q);
+    p.life = m.life; const q = { b, p, n: b.n, at: p.pos.clone(), hit, v, done: false }; B.shots.push(q);
     if (m.explode) p.onDetonate = (x) => { if (q.done) return; q.done = true; if (B && b.n === q.n) hit(x.pos.clone(), null); };
   }
   function rounds() {
@@ -496,17 +498,19 @@
     for (let i = L.length - 1; i >= 0; i--) {
       const q = L[i], p = q.p, up = C.projectiles.includes(p), d = p.pos.clone().sub(q.at), l = d.length();
       if (!q.done && q.n === q.b.n && l > 1e-4) {
-        const g = K.boutHits(q.b.id, q.at, d.divideScalar(l), l, null, p.radius || 0.12);
+        const g = K.boutHits(q.b.id, q.at, d.divideScalar(l), l, null, p.radius || 0.12), m = EN() && EN().inWay(q.at, d, g.length ? g[0].t : l);
+        if (m) { const at = q.at.clone().addScaledVector(d, Math.max(0, m.t - 0.05)); q.done = true; p.onDetonate = null; if (up) C.dropProjectile(p); if (!p.explode) EN().struck(m, q.v || 0, at, d); else if (m.plate || m.m.k === 'wall') EN().struck(m, 0, at, d); q.hit(at, null); L.splice(i, 1); continue; }
         if (g.length) { const w = q.at.clone().addScaledVector(d, g[0].t); q.done = true; p.onDetonate = null; if (up) C.dropProjectile(p); q.hit(w, g[0]); }
       }
       q.at.copy(p.pos); if (!up || q.done || p.stuck) L.splice(i, 1);
     }
   }
   // a blast on the one it fights: as combat.js C.explode has it for a foe (half as much at the edge, a push away)
-  function blast(b, o, r, dmg, key, el) {
-    const f = K.boutFoe(b.id); if (!f || b.dead) return;
+  // (k: the share of it this one takes, for a small rocket: all of it struck, proj.rim of it near)
+  function blast(b, o, r, dmg, key, el, k) {
+    const f = K.boutFoe(b.id); if (!f || b.dead) return; if (EN()) EN().blasted(o, r, dmg);
     const c = f.centerPos(), d = c.distanceTo(o); if (d >= r + 0.6) return;
-    strike(b, dmg * (1 - 0.5 * Math.min(1, Math.max(0, d - 0.45) / r)), 'explosion', key, el);
+    strike(b, dmg * (k || 1 - 0.5 * Math.min(1, Math.max(0, d - 0.45) / r)), 'explosion', key, el);
     const x = f.pos.x - o.x, z = f.pos.z - o.z, l = Math.hypot(x, z) || 1; b.c.push(['kn', r2(x / l * 5.4), 1.5, r2(z / l * 5.4)]);
   }
   function shot(b) {
@@ -516,14 +520,16 @@
       const dir = W.coneDir(fwd, (sp + (i ? 0.6 : 0)) * DEG), wh = w.raycast(e, dir, 200), far = wh ? wh.t : 200;
       if (s.proj) {
         const pj = s.proj, aimAt = e.clone().addScaledVector(dir, Math.min(far, 200)), v = aimAt.sub(a).normalize(); if (far < 2) v.copy(dir);
-        const m = { kind: pj.kind, pos: far < 0.9 ? e : a, vel: v.multiplyScalar(pj.speed), grav: pj.grav || 0, radius: pj.kind === 'rocket' ? 0.25 : 0.12, life: 6 };
+        const m = { kind: pj.kind, pos: far < 0.9 ? e : a, vel: v.multiplyScalar(pj.speed), grav: pj.grav || 0, radius: pj.kind === 'rocket' ? 0.25 : pj.kind === 'minirocket' ? 0.15 : 0.12, life: 6 };
         if (pj.explode) m.explode = pj.explode; if (pj.fuse) { m.fuse = pj.fuse; m.bounce = !!pj.bounce; }
         launch(b, m, (o, g) => {
-          if (pj.explode) { look(b, [['f', 'explosion', [at(o), pj.explode, 0xff9a40]]]); blast(b, o, pj.explode, s.dmg * crit(), key, el); }
+          if (pj.explode) { look(b, [['f', 'explosion', [at(o), pj.explode, 0xff9a40].concat(pj.kind === 'minirocket' ? [{ quick: 2.4 }] : [])]]); blast(b, o, pj.explode, s.dmg * crit(), key, el, pj.rim ? (g ? 1 : pj.rim) : 0); }
           else if (g) { const hd = g.part === 'head'; strike(b, s.dmg * (hd ? s.headMul : 1) * crit(), 'bullet', key, el, hd); }
-        });
+        }, s.dmg);
       } else {
-        const g = K.boutHits(b.id, e, dir, far, null, 0)[0]; if (!end) end = e.clone().addScaledVector(dir, g ? g.t : Math.min(far, 90));
+        let g = K.boutHits(b.id, e, dir, far, null, 0)[0]; const q0 = EN() && EN().inWay(e, dir, g ? g.t : far); // (技師: a machine of yours in its way)
+        if (q0) { g = null; const at0 = e.clone().addScaledVector(dir, q0.t); if (!end) end = at0; EN().struck(q0, s.dmg * Math.max(0.45, Math.min(1, 1 - (q0.t / s.range - 1) * 0.55)), at0, dir); }
+        if (!end) end = e.clone().addScaledVector(dir, g ? g.t : Math.min(far, 90));
         if (g) {
           const hd = g.part === 'head', q = W.FALLOFF && W.FALLOFF[b.w.arch], t = g.t / s.range; let k = t > 1 ? Math.max(0.45, 1 - (t - 1) * 0.55) : 1;
           if (q) k = Math.min(k, 1 - (1 - q[1]) * U.clamp((t - q[0]) / (1 - q[0]), 0, 1));

@@ -95,6 +95,10 @@
       melee: [K('knife', 'ナイフ', ['m_basic', 'm_kukri', 'm_frost'])], skill: ['mines', 'toxic'], gren: ['g_fire', 'g_cryo'], gren_n: 3, optic: OPT, armor: 'leather' },
     priest: { gun: [K('pistol', 'ハンドガン', ['p_viper', 'p_hornet', 'p_ember']), K('revolver', 'リボルバー', [null, 'r_judge', null])],
       melee: [K('mace', '盾＆メイス', ['m_mace', 'm_flange', 'm_mstar'])], skill: ['healaura', 'ult_sanctuary'], optic: OPT, armor: 'cloth' },
+    engineer: { gun: [K('smg', 'サブマシンガン', ['s_wasp', 's_vector', 's_ghost']), K('shotgun', 'ショットガン', ['g_breacher', 'g_brute', 'g_dragon'])],
+      melee: [K('wrench', '大型レンチ', ['m_wrench', 'm_monkey', 'm_chainwrench'])], skill: ['mines', 'ult_armory'], optic: OPT, armor: 'leather' },
+    para: { gun: [K('carbine', 'ロケットカービン', ['para_carbine', 'para_condor', 'para_napalm']), K('gl', 'グレネードランチャー', [null, 'q_thumper', 'q_frost'])],
+      melee: [K('knife', 'ナイフ', ['m_basic', 'm_kukri', 'm_frost'])], skill: ['emp', 'ult_barrage'], optic: OPT, armor: 'leather' },
   };
   const CLS = () => G.Classes;
   const tree = (id) => M.TREE[id] || M.TREE.soldier;

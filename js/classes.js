@@ -27,12 +27,20 @@
     // 擲弾兵: the grenade launcher and the fragmentation grenades that never run out (CL.infFrag); low base health
     { id: 'grenadier', name: '擲弾兵', icon: '💣', col: '#d9d05a', gun: 'q_thumper', melee: 'm_basic', skill: 'magnet', ult: 'ult_bandolier', grapple: 18, hp: 80, stars: ['blast', 'dmg', 'hp', 'cdr'],
       mods: { explosionRadius: 0.25 }, plus: '手榴弾が減らない・爆発の半径+25%・自分の爆発で傷つかない', minus: '基礎HPが低い', favName: 'グレネードランチャー・ロケットランチャー、投擲物、投擲・爆発の加護',
-      fav: (o) => (o.kind === 'weapon' && (o.arch === 'gl' || o.arch === 'rocket' || o.trait === 'explosiveRounds' || o.trait === 'cluster')) || (o.kind === 'item' && o.cat === 'grenade'),
+      fav: (o) => (o.kind === 'weapon' && (o.arch === 'gl' || o.arch === 'rocket' || o.arch === 'carbine' || o.trait === 'explosiveRounds' || o.trait === 'cluster')) || (o.kind === 'item' && o.cat === 'grenade'),
       look: '肩から斜めに掛けた弾帯、厚手の防爆の上着、煤けた顔、腰に並べたグレネード', role: '爆発で群れを崩す' },
     // 神官: 信仰 instead of a cooldown for its own skill's four rites (js/priest.js), shield and mace; one draught of the flask
     { id: 'priest', name: '神官', icon: '✝', col: '#f0dc9a', gun: 'p_viper', melee: 'm_mace', skill: 'sk_sacrament', ult: 'ult_miracle', grapple: 18, hp: 100, stars: ['heal', 'hp', 'def', 'dmg'],
       mods: {}, plus: '魔法にクールタイムなし・蘇生の時間-40%', minus: '薬瓶が3回から1回になる', favName: '盾・盾＆メイス、回復・防御・支援の加護',
       fav: (o) => o.kind === 'melee' && (o.mcat === 'mace' || (!!o.guard && o.guard[0] >= 0.75)), look: '生成りの祭服に金の縁取り、胸に銀の十字、フードと首掛け', role: '味方を癒し敵を弱らせる' },
+    // 技師: スクラップ instead of a cooldown for the six machines it sets up (js/engineer.js), the great wrench (js/wrench.js)
+    { id: 'engineer', name: '技師', icon: '🔧', col: '#d8893a', gun: 's_wasp', melee: 'm_wrench', skill: 'sk_build', ult: 'ult_robot', grapple: 18, hp: 100, stars: ['dmg', 'hp', 'reload', 'skill'],
+      mods: {}, plus: '機械を設置できる・スクラップを次のエリアへ持ち越せる', minus: '不意打ちと機械の届かない遠くの敵に弱い', favName: 'サブマシンガン・大型レンチ、リロードと防御の加護',
+      fav: (o) => (o.kind === 'weapon' && o.arch === 'smg') || (o.kind === 'melee' && o.id === 'm_wrench'), look: '油の染みた作業服に革の前掛け、額にゴーグル、背中に道具箱', role: '機械を置いて陣地を築く' },
+    // 空挺兵: the jet pack and its fuel (js/para.js), the rocket carbine (js/carbine.js)
+    { id: 'para', name: '空挺兵', icon: '🪂', col: '#3fcfe0', gun: 'para_carbine', melee: 'm_basic', skill: 'sk_missile', ult: 'ult_bombrun', grapple: 18, hp: 100, stars: ['dmg', 'reload', 'crit', 'move'],
+      mods: {}, plus: '空中に長くとどまり、隠れた敵を上から撃てる', minus: '空中にいる間、被ダメージ+20%・天井の低い場所では高く飛べない', favName: 'ロケットカービン・グレネードランチャー、機動とリロードの加護',
+      fav: (o) => o.kind === 'weapon' && (o.arch === 'carbine' || o.arch === 'gl'), look: '軽い飛行服に胸の固定帯、背中に2本の筒のジェットパック', role: '空から敵を撃つ' },
   ];
   // ---------------- the class's own effect (固有効果): what every run starts with ----------------
   // rows: [what, how much] - what the class gains, at its most where it grows (the notes say so); notes: the rule and its numbers in words
@@ -53,6 +61,10 @@
       notes: ['手榴弾は持っていなくても投げられる。グレネードランチャーでも撃てる。'] },
     priest: { name: '信仰', icon: '🙏', short: '祈りと撃破で信仰をため、クールタイムなしで4つの魔法を使う', rows: [['信仰の最大', '100'], ['撃破', '+5'], ['祈り', '毎秒+1'], ['蘇生の時間', '-40%']],
       notes: ['しゃがんだまま1.5秒静止すると祈りが始まる。動く・撃つ・構える・被弾で終わる。', '信仰は次のエリアへ持ち越す。', '拾ったスキルとアルティメットは信仰を使わない。'] },
+    engineer: { name: 'スクラップ', icon: '⚙️', short: '撃破でスクラップを集め、クールタイムなしで6種の機械を設置する', rows: [['スクラップの最大', '200'], ['開始時', '100'], ['撃破', '+10'], ['精鋭・強敵の撃破', '+30'], ['樽・箱の破壊', '+2']],
+      notes: ['機械が敵を倒してもスクラップが増える。', '機械を回収すると使ったスクラップの50%が戻る。次のエリアへ進む時は自動で回収。', 'スクラップは次のエリアへ持ち越す。', '拾ったスキルとアルティメットはスクラップを使わない。'] },
+    para: { name: 'ジェットパック', icon: '🚀', short: '空中でジャンプを長押しすると、燃料を使って上昇し続ける', rows: [['燃料の最大', '100'], ['上昇できる高さ', '8m'], ['上昇の消費', '毎秒40'], ['地上での回復', '毎秒40'], ['空中での撃破', '+30']],
+      notes: ['高さは足元の床から数える。上限に着くとその高さで浮き、消費は毎秒20になる。', '空中にいる間は被ダメージ+20%。'] },
   };
   for (const c of CL.LIST) c.pas = PAS[c.id];
   // ---------------- 秘伝: after a guardian falls, one of two. The first guardian: 一の巻 (the numbers of the class grow), the second: 二の巻
@@ -75,6 +87,10 @@
       [PK('grenadier_2a', 'クラスター弾', '🎆', '投擲物・グレネードランチャーの弾・アルティメットで投げた投擲物が爆発すると、同じ種類の子爆弾を3個撒く（ダメージ35%・半径55%）。'), PK('grenadier_2b', '爆風', '🧱', '爆発が敵に与えるノックバック+100%。壁に当たった敵は1秒スタン・追加で50%のダメージ。ボスと強敵には無効。')]],
     priest: [[PK('priest_1a', '慈悲', '💗', '治癒の回復量が最大HPの10%から15%になる。'), PK('priest_1b', '広域ブレイク', '🔥', 'アーマーブレイクの半径が6mから9m、被ダメージが+20%から+35%になる。')],
       [PK('priest_2a', '深い信仰', '🙏', '信仰の最大が100から150になる。'), PK('priest_2b', '守護', '🛡️', '治癒した全員が8秒間、最大HPの15%のオーバーシールドを得る。')]],
+    engineer: [[PK('engineer_1a', '量産', '⚙️', '銃座を2台まで置ける。銃座1台のダメージは-25%。'), PK('engineer_1b', '最高傑作', '🏆', '銃座のダメージ+40%・HP+100%。')],
+      [PK('engineer_2a', '自走式', '🚶', '銃座が歩いて付いてくる。'), PK('engineer_2b', '合体', '🔗', '機械を別の機械に重ねて置くと1台に合体する。組み合わせは6種。')]],
+    para: [[PK('para_1a', '大型タンク', '🔋', '燃料の最大が100から150になる。'), PK('para_1b', '全開噴射', '🚀', '上昇の速さが2倍、上昇できる高さが8mから14mになる。')],
+      [PK('para_2a', '急加速', '💨', '空中でダッシュすると、燃料15を使って入力した方向へ14m突き進む。'), PK('para_2b', '滑走', '🏃', '地上のダッシュが、床すれすれを滑る滑走になる。速さはダッシュの1.6倍で、滑りながら撃てる。燃料を毎秒20消費。')]],
   };
   CL.PERKS = PERKS; CL.PERK = {};
   for (const cls in PERKS) PERKS[cls].forEach((pair, t) => pair.forEach((pk, k) => { Object.assign(pk, { cls, tier: t + 1, slot: k ? 'B' : 'A' }); CL.PERK[pk.id] = pk; }));
@@ -100,6 +116,8 @@
     P.skills[0].kit = true; P.skills[1].kit = true;
     P._cs = null; // (the class effect's stacks and gauges)
     if (G.Priest && P === G.player) G.Priest.reset();
+    if (G.Engineer && P === G.player) G.Engineer.reset();
+    if (G.Para && P === G.player) G.Para.reset();
     if (CL.shells) CL.shells.length = 0; // (追加砲撃's shells on their way)
     P.perks = []; // (秘伝: chosen after the guardians)
   };
@@ -133,8 +151,8 @@
   // the running state (stacks, gauges, timers), kept on the player and cleared with the kit
   const S = () => { const P = G.player; return P._cs || (P._cs = { blade: 0, bladeT: 0, focus: 0, ironT: 0 }); };
   CL.state = S;
-  // all of it as at a start (a lantern's restart, a bout) but what was chosen: the 神官's rite
-  CL.fresh = function () { const P = G.player, r = P._cs && P._cs.rite; P._cs = null; if (r) S().rite = r; };
+  // all of it as at a start (a lantern's restart, a bout) but what was chosen: the 神官's rite, the 技師's machine
+  CL.fresh = function () { const P = G.player, r = P._cs && P._cs.rite, m = P._cs && P._cs.mach; P._cs = null; if (r) S().rite = r; if (m) S().mach = m; };
   // What of it is written down with what the player carries (game.js GM.playerSnap: an area's checkpoint, the save midway, what is kept of
   // a player in a shared game): the seconds left of 不屈's wait and of a broken shield's, and the shield's durability - seconds left and
   // never the moment they are up, the clock begins again with the page. The rest only falls to nothing with a page closed (the stacks and
@@ -144,6 +162,9 @@
     const s = G.player._cs, t = now(), o = {}; if (!s) return undefined;
     if (s.faith !== undefined) o.fa = r2(s.faith);
     if (s.rite) o.ri = s.rite;
+    if (s.scrap !== undefined) o.sc = r2(s.scrap); if (s.mach) o.ma = s.mach; if (s.enA !== undefined) o.ea = s.enA;
+    { const m = G.Engineer && s.scrap !== undefined ? G.Engineer.keep() : null; if (m) o.en = m; }
+    if (s.fuel !== undefined) o.fu = r2(s.fuel); if (s.emT > t) o.em = r2(s.emT - t);
     if (s.gritT > t) o.grit = r2(s.gritT - t);
     if (s.shBrokeT > t) o.broke = r2(s.shBrokeT - t); else if (s.shHp != null && s.shHp < CL.shMax()) o.sh = r2(s.shHp);
     return Object.keys(o).length ? o : undefined;
@@ -154,6 +175,9 @@
     const s = S(), t = now(), sec = (v, top) => t + Math.max(0, Math.min(top, +v || 0) - (gone || 0));
     if (o.fa !== undefined) s.faith = Math.max(0, +o.fa || 0);
     if (o.ri) s.rite = String(o.ri);
+    if (o.sc !== undefined) s.scrap = Math.max(0, +o.sc || 0); if (o.ma) s.mach = String(o.ma); if (o.ea !== undefined) s.enA = o.ea;
+    if (o.en && G.Engineer) G.Engineer.back(o.en);
+    if (o.fu !== undefined) s.fuel = Math.max(0, +o.fu || 0); if (o.em) s.emT = sec(o.em, 60);
     if (o.grit) s.gritT = sec(o.grit, GRIT);
     if (o.broke) { s.shHp = 0; s.shBrokeT = sec(o.broke, SHUT); } else if (o.sh !== undefined) s.shHp = Math.max(0, +o.sh || 0);
   };
@@ -439,9 +463,11 @@
   }
   // a kill by the player (C.killEnemy): 血の昂り, 追加砲撃
   CL.onKill = function (e, info) {
-    const P = G.player; if (!P || !e || (info && (info.enemy || info.remote !== undefined))) return;
+    const P = G.player; if (!P || !e || (info && (info.enemy || info.remote !== undefined || info.others))) return; // (others: a team-mate's kill, js/coop/client.js K.makeQuietKill)
     if (CL.has('soldier_2a') && !(info && info.src === 'clear')) mortarCall(e);
     if (is('priest') && !(info && info.src === 'clear')) G.Priest.onKill();
+    if (is('engineer') && G.Engineer && !(info && (info.src === 'clear' || info.others))) G.Engineer.onKill(e, info);
+    if (is('para') && G.Para && !(info && info.src === 'clear')) G.Para.onKill();
     if (is('assault') && !P.dead && !(info && info.src === 'clear')) { const g = CL.has('assault_2b') ? 1 : CL.dash() + DASH.kill; dashFill(g); S().dashHold = now() + DASH.hold; } // 全力疾走, 畳みかけ
     if (CL.has('assault_1b') && !P.dead) {
       const hp0 = P.hp; G.combat.heal(5, true); const healed = Math.round(P.hp - hp0);
@@ -529,6 +555,8 @@
     slashTick(dt);
     if (is('assault')) dashTick(dt);
     if (G.Priest) G.Priest.tick(dt);
+    if (G.Engineer && G.Engineer.tick) G.Engineer.tick(dt);
+    if (G.Para) G.Para.tick(dt);
     if (shells.length) mortarTick(dt);
     qsTick();
     if (CL.has('heavy_2a')) {
@@ -564,7 +592,7 @@
   // live: the status screen's, with what one has now in place of what the class begins with
   CL.pasHTML = function (c, live) {
     const p = c.pas; if (!p) return '';
-    const now = live && c.id === 'priest' && G.Priest ? G.Priest.now() : {};
+    const now = live && c.id === 'priest' && G.Priest ? G.Priest.now() : live && c.id === 'engineer' && G.Engineer ? G.Engineer.now() : live && c.id === 'para' && G.Para ? G.Para.now() : {};
     return `<div class="cls-pas"><div class="cls-pas-h">${p.icon} <b>${esc(p.name)}</b></div>
       <table>${p.rows.map((r) => `<tr><td>${esc(r[0])}</td><td class="on">${esc(now[r[0]] || r[1])}</td></tr>`).join('')}</table>
       ${p.notes.map((n) => `<div class="cls-pas-n">${esc(n)}</div>`).join('')}</div>`;
@@ -646,6 +674,7 @@
   // boons that suit the class turn up more often within their rarity (the rarity itself is not touched): [weight, test]
   const M = (b, ks) => !!b.mods && ks.some((k) => (b.mods[k] || 0) > 0);
   const BOON = {
+    para: [1.5, (b) => b.cat === 'mobility' || M(b, ['reloadSpeed', 'moveSpeed', 'critChance'])],
     assault: [1.5, (b) => b.cat === 'mobility' || M(b, ['fireRate', 'reloadSpeed', 'magSize', 'moveSpeed'])],
     sniper: [2, (b) => M(b, ['headMul', 'critChance', 'critMul', 'range', 'adsSpeed'])],
     blade: [1.5, (b) => b.cat === 'melee' || M(b, ['meleeDmg', 'meleeCd', 'meleeRange', 'meleeRecover', 'guardHp'])],
@@ -653,6 +682,7 @@
     mage: [1.3, (b) => b.cat === 'attr' || b.cat === 'element' || b.cat === 'skill' || M(b, ['elMastery', 'skillDmg', 'skillCd'])],
     grenadier: [1.5, (b) => M(b, ['explosionDmg', 'explosionRadius', 'grenadeDmg', 'throwPow']) || ['g_cluster', 'g_refund', 'g_radius', 'e_bandolier'].indexOf(b.id) >= 0],
     priest: [1.4, (b) => b.cat === 'defense' || b.id.startsWith('pr_') || M(b, ['healMul', 'maxHp', 'maxHpPct', 'guardHp'])],
+    engineer: [1.4, (b) => b.id.startsWith('en_') || M(b, ['reloadSpeed', 'magSize', 'skillDmg', 'maxHp'])],
   };
   CL.boonFav = (b, cls) => { const x = BOON[cls || (G.player && G.player.cls)]; return !!x && !!b && b.cat !== 'curse' && !b.skill && x[1](b); };
   CL.boonW = (b) => (CL.boonFav(b) ? BOON[G.player.cls][0] : 1);

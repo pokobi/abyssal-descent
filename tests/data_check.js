@@ -125,9 +125,9 @@ if (G.U && G.U.descHTML) {
 {
   const T = G.MOVE_TIER || {};
   const GUN = { smg: 0.95, pistol: 0.9, revolver: 0.9, nail: 0.9, rifle: 0.85, burst: 0.85, shotgun: 0.85, crossbow: 0.85, harpoon: 0.85, tesla: 0.85,
-    dmr: 0.8, autoshotgun: 0.8, gl: 0.8, flame: 0.8, sniper: 0.75, rail: 0.75, rocket: 0.75, lmg: 0.75, minigun: 0.65 };
+    carbine: 0.85, dmr: 0.8, autoshotgun: 0.8, gl: 0.8, flame: 0.8, sniper: 0.75, rail: 0.75, rocket: 0.75, lmg: 0.75, minigun: 0.65 };
   const MEL = { light: 'm_basic fists m_knife m_kukri m_frost m_venom m_rapier m_midas', normal: 'm_machete m_katana m_ember m_kusanagi m_holy m_spear m_abyss',
-    heavy: 'm_axe m_scythe m_devour m_woodshield m_buckler m_mace m_flange m_mstar m_silvermace m_crozier', vheavy: 'm_hammer m_thunder m_ram m_tower' };
+    heavy: 'm_axe m_scythe m_devour m_woodshield m_buckler m_mace m_flange m_mstar m_silvermace m_crozier m_wrench m_monkey m_chainwrench m_hydwrench m_spanner', vheavy: 'm_hammer m_thunder m_ram m_tower' };
   const MV = { light: 1.0, normal: 0.97, heavy: 0.94, vheavy: 0.9 };
   for (const [k, v] of Object.entries(MV)) if (T[k] !== v) fail(`MOVE_TIER.${k} is ${T[k]}, expected ${v}`);
   for (const [a, v] of Object.entries(GUN)) { const A = (G.WEAPON_ARCH || {})[a]; if (!A) fail(`no gun type ${a}`); else if (A.moveMul !== v) fail(`gun type ${a} moves x${A.moveMul}, its tier is x${v}`); }

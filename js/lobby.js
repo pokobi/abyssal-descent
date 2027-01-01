@@ -24,7 +24,7 @@
     // face it reaches each way (where it may be used from: L.consider)
     stations: {
       stele: { x: -6.5, z: -11.5, w: 1.8, d: 0.8, h: 2.8, face: 'pz', name: '難易度の碑', icon: '🗿' },
-      armory: { x: -16.5, z: -2, w: 1.2, d: 7.0, h: 2.2, face: 'px', name: 'クラス選びの台', icon: '⚔️', span: 2.6 },
+      armory: { x: -16.5, z: -2, w: 1.2, d: 8.7, h: 2.2, face: 'px', name: 'クラス選びの台', icon: '⚔️', span: 3.4 },
       merit: { x: -16.5, z: 7, w: 1.4, d: 1.4, h: 1.2, face: 'px', name: '功績の台', icon: '🏅' },
       codex: { x: 16.5, z: 7.5, w: 1.0, d: 1.0, h: 1.25, face: 'nx', name: '図鑑の書見台', icon: '📖' },
       training: { x: -10, z: 14, w: 2.6, d: 0.6, h: 3.0, face: 'nz', name: '手引きの台', icon: '📘' },
@@ -515,7 +515,7 @@
         this.hp = this.maxHp; this.shield = this.maxShield; this.last = this.hp + this.shield; this.fallT = 0.9;
         G.fx.dmgNum(this.centerPos().add(V(0, 0.9, 0)), '撃破', 'shield');
         G.sfx.impact && G.sfx.impact(this.centerPos(), 'wood');
-        if (GM().time - Math.max(DUMMY_DEF[0].blowT || -99, DUMMY_DEF[1].blowT || -99) > CHAIN_T) { if (G.Priest && G.Priest.is()) G.Priest.onKill(); return false; } // (信仰 hands nothing on: every fall gives it)
+        if (GM().time - Math.max(DUMMY_DEF[0].blowT || -99, DUMMY_DEF[1].blowT || -99) > CHAIN_T) { if (G.Priest && G.Priest.is()) G.Priest.onKill(); if (G.Engineer && G.Engineer.is()) G.Engineer.gain(G.Engineer.killGain()); return false; } // (信仰 hands nothing on: every fall gives it)
         this.alive = false;
         return true;
       },

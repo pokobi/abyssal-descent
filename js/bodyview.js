@@ -871,6 +871,8 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       if (k === key && (!job || job.k === k) && PICS.has(k)) { want = k; if (job && job.k !== k) job = null; return 'same'; }
       if (k === want && job) return 'wait'; want = k;
       const pic = PICS.get(k); if (pic) { job = null; PICS.delete(k); PICS.set(k, pic); show(pic, k); return 'same'; }
+      // (never another class's figure in the meantime: nothing until its own can be seen)
+      if (key && key.split('|')[0] !== kit.cls) { key = ''; for (const c of [FIGC, DIMC]) if (c) c.getContext('2d').clearRect(0, 0, c.width, c.height); }
       start(kit, px, k); return 'wait';
     } catch (e) { fail('the body', e); job = null; return BV.ok() ? 'wait' : 'off'; }
   };
@@ -976,8 +978,8 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     try {
       const GM = G.game, P = G.player; if (open || !want || !FIGC || !GM || !/^(playing|paused|modal)$/.test(GM.state) || !GM.run || GM.transitioning || GM._warming || !P || P.dead || document.hidden || !BV.ok()) return;
       const k = kitTag(BV.kitOf(P)), t = performance.now(), worn = (s) => s.split('|').slice(0, 2).join('|'); if (k !== was) { was = k; since = t; }
-      // (another class, chosen in the hall: a figure of its own, made behind the black of its first area)
-      if (k.split('|')[0] !== want.split('|')[0]) return;
+      // (another class, chosen in the hall: a figure of its own, begun at once, a little at a time, and ready before the bag is first opened)
+      if (k.split('|')[0] !== want.split('|')[0]) { BV.sync(); return; }
       const kept = t - since >= HOLD && G.game.time - Math.max(P.lastShotT || 0, P.lastHurtT || 0) > HOLD / 1000; if (!want.startsWith(k + '|') && (kept || worn(k) !== worn(want))) BV.sync(); else if (kept && !job) arms(P);
     } catch (e) { fail('looking after it', e); }
   }, 400);

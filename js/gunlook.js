@@ -33,7 +33,7 @@
   const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   const CUT_T = 0.12, CUT_FIRE = 0.08;
   // how heavy each kind of gun is in the hands (1: a rifle): its breath, its spring
-  const WT = { pistol: 0.5, revolver: 0.7, smg: 0.7, nail: 0.85, rifle: 1, burst: 1, crossbow: 1, shotgun: 1.1, dmr: 1.1, harpoon: 1.2, tesla: 1.2, autoshotgun: 1.3, sniper: 1.35, flame: 1.4, gl: 1.4, rail: 1.5, rocket: 1.8, lmg: 1.8, minigun: 2.4 };
+  const WT = { pistol: 0.5, revolver: 0.7, smg: 0.7, nail: 0.85, rifle: 1, burst: 1, crossbow: 1, shotgun: 1.1, dmr: 1.1, harpoon: 1.2, tesla: 1.2, autoshotgun: 1.3, sniper: 1.35, flame: 1.4, gl: 1.4, carbine: 1.15, rail: 1.5, rocket: 1.8, lmg: 1.8, minigun: 2.4 };
   const WTM = { fists: 0.4, knife: 0.4, twin: 0.45, blade: 0.8, rapier: 0.6, axe: 1.3, hammer: 1.8, spear: 1.1, scythe: 1.4, shield: 1.6 };
   GL.wtOf = (def) => WT[(def.base || def).arch || def.arch] || 1;
   GL.WTM = WTM;

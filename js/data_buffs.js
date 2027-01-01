@@ -643,6 +643,20 @@
     add('pr_candle', 'キャンドル', ic('candle', '🕯️'), 'uncommon', 'skill', '祈りでたまる信仰が毎秒1から1.5になる。', { flag: true, need: pr });
     add('pr_beads', 'ロザリオ', ic('beads', '📿'), 'rare', 'skill', '敵を倒した時にたまる信仰が5から8になる。', { flag: true, need: pr });
     add('pr_oil', '聖油', ic('oil', '🧴'), 'epic', 'melee', '信仰10につき盾＆メイスのダメージ+3%（最大+30%）。', { need: pr, hooks: { preHit(c) { const d = P.melee && P.melee.def; if (c.src === 'melee' && d && d.mcat === 'mace') c.bonus += G.Priest.oil(); } } }); }
+  // the 技師's own (js/engineer.js reads them)
+  { const en = () => !!P && P.cls === 'engineer', add5 = (id, name, icon, r, d) => add(id, name, icon, r, 'skill', d, { flag: true, need: en });
+    add5('en_salvage', '廃品回収', '♻️', 'uncommon', '敵を倒した時のスクラップが10から14になる。');
+    add5('en_thrift', '節約', '🪙', 'uncommon', '機械の消費-25%。');
+    add5('en_rack', '大型荷台', '📦', 'uncommon', 'スクラップの最大が200から300になる。取った時、スクラップ+100。');
+    add5('en_strip', '分解上手', '🔩', 'rare', '回収で戻るスクラップが50%から80%になる。');
+    add5('en_stock', '朝の仕入れ', '🌅', 'epic', 'エリアに入った時、スクラップ+60。'); }
+  // the 空挺兵's own (js/para.js reads them)
+  { const pa = () => !!P && P.cls === 'para', add5 = (id, name, icon, r, d, o) => add(id, name, icon, r, 'skill', d, Object.assign({ need: pa }, o || { flag: true }));
+    add5('jp_light', '軽量化', '🪶', 'uncommon', 'ジェットパックの燃料の消費-20%。');
+    add5('jp_pump', '急速補給', '🔋', 'uncommon', '地上での燃料の回復速度+50%。');
+    add5('jp_tank', '予備燃料', '📦', 'rare', '燃料の最大+50。');
+    add5('jp_shot', '空中射撃', '🎯', 'rare', '空中にいる間、銃の与ダメージ+20%。', { hooks: { preHit(c) { if (!c.proc && (c.src === 'bullet' || (c.src === 'explosion' && c.weapon)) && G.Para.airborne()) c.bonus += 0.2; } } });
+    add5('jp_emerg', '緊急噴射', '🚨', 'epic', 'HPが30%を切ると燃料が最大まで回復し、3秒間、被ダメージ-40%（60秒に1回）。'); }
   // 砕きの祈り: offered only at a shrine (祈りの祠, areas.js sets G.Areas.shrineOffer while its choice is up); it lasts through the next
   // area entered (the shrine itself has no foes), then leaves on its own
   add('sh_crush', '砕きの祈り', '🙏', 'rare', 'offense', '次に入るエリアの間、防御無視+20%。', { mods: { defIgnore: 0.2 }, shrine: true, hooks: { onAreaStart(c, n, s) {

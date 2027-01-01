@@ -120,6 +120,8 @@
     ['spikes', '針の山', '⛰️', 'rare', 3200, 10, '前方一直線に石の棘を突き出して敵を打ち上げる。', { len: 18, dmg: 130 }],
     ['berserk', '狂戦士', '😡', 'epic', 4100, 30, '8秒間、与ダメージ+50%・連射速度+30%。', { dur: 8 }],
     ['barrier', '石壁', '🛡️', 'uncommon', 3000, 20, '照準地点に投射物を防ぐ石壁を10秒間立てる。', { dur: 10 }],
+    // (the 技師's own: js/engineer.js; own as the priest's, below)
+    ['sk_build', '組み立て', '🔧', 'uncommon', 2600, 0, 'スクラップを使って銃座・電気柵・補給機・ジャンプ台・防壁・引き寄せ機のどれかを設置。長押しで選択。', {}],
     ['sk_sacrament', '神聖魔法', '📿', 'uncommon', 2600, 0, '信仰を使って治癒・祝福・アーマーブレイク・サンバーストのどれかを発動。長押しで選択。', { r: 15 }],
     ['decoy', 'デコイ', '🎭', 'uncommon', 2600, 20, '範囲内の敵を10秒間引きつける囮を生み出す。消滅時に爆発。', { dur: 10, dmg: 120, r: 15 }],
     ['sk_rapid', '連続射撃', '🎳', 'uncommon', 2600, 10, '6秒間、構えた銃から専用の弾を5発まで連射できる。残弾を使わず、腰だめでも拡散なし。ヘッドショットは2倍。', { dur: 6, dmg: 88.25, n: 5 }],
@@ -161,9 +163,14 @@
     // (skillnew_b.js)
     ['sk_net', '投網', '🥅', 'uncommon', 2800, 12, '照準地点へ半径3mの網を投げて敵を2秒足止め。飛行中の敵は落下。ボスと強敵は足止めの代わりに動きが30%遅くなる。', { r: 3, dur: 2, dmg: 41 }],
     ['sk_rail', 'レールガン', '🪡', 'legendary', 5100, 14, '射程80mの鉄弾を放ち、一直線の敵を全て貫く。', { dmg: 224 }],
+    // (空挺兵's: js/para.js. n: how many it looses, per: at most at one foe)
+    ['sk_missile', '誘導ミサイル', '🚀', 'uncommon', 2600, 10, '押している間に捉えた敵を最大6体まで狙い、離すと誘導ミサイルを6発撃つ。1体に2発まで。1発164.7ダメージ。', { n: 6, per: 2, range: 40, dmg: 164.7 }],
   ];
   G.SKILLS = SK.map(([id, name, icon, rarity, price, cd, desc, p]) => ({ id, name, icon, rarity, price, cd, desc, p, kind: 'skill' }));
   // (own: a class's alone - no stand, shop or stone has it)
   G.SKILLS.find((s) => s.id === 'sk_sacrament').own = 'priest';
+  G.SKILLS.find((s) => s.id === 'sk_build').own = 'engineer';
+  // (what such a skill takes, as the cards say it)
+  G.ownCost = (d) => (d && d.own === 'engineer' ? G.Engineer.COST : G.Priest.COST);
   G.SKILL_BY_ID = Object.fromEntries(G.SKILLS.map((s) => [s.id, s]));
 })();

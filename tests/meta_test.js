@@ -67,7 +67,7 @@ const KEY = 'abyssal_descent_save_v1';
     await p.running(null, 90000);
     const SNAP = "(() => { const P = G.player; return JSON.stringify({ w: P.weapons.map((w) => [w.id, w.atts]), m: P.melee.id, s: P.skills.map((s) => s && [s.id, s.lv]), e: Object.keys(P.equip || {}).sort().map((k) => P.equip[k] && P.equip[k].id), inv: P.inv, gr: P.grenades, hp: P.stats.maxHp, c: G.game.run.coins }); })()";
     const base = {};
-    for (const id of ['soldier', 'assault', 'sniper', 'blade', 'heavy', 'mage', 'grenadier', 'priest']) {
+    for (const id of ['soldier', 'assault', 'sniper', 'blade', 'heavy', 'mage', 'grenadier', 'priest', 'para', 'engineer']) {
       const r = await J(p, `const P = G.player, k0 = G.Meta.kit; P.cls = '${id}';
         G.Meta.kit = () => {}; P.resetRun(); const off = ${SNAP}; G.Meta.kit = k0; P.resetRun(); const on = ${SNAP};
         const c = G.Classes.BY['${id}'];

@@ -100,7 +100,7 @@
   function nuTip(N, o, extra) {
     const NP = G.NuPick, E = G.Elem, el = E && (o.kind === 'weapon' || o.kind === 'melee') && E.BY[o.el], tg = !el && E && E.tagOf(o);
     const kind = o.kind === 'buff' ? NP.kindWord(o) : o.kind === 'attachment' ? `アタッチメント（${G.ATT_SLOTS[o.slot].name}）` : o.kind === 'skill' ? (o.ult ? 'アルティメット' : 'スキル') : o.kind === 'item' ? G.ITEM_CAT[o.cat].name : G.ARMOR_BY_ID[o.id] ? G.ARMOR_SLOT_BY_ID[o.slot].name : o.cat || '';
-    const cd = o.kind !== 'skill' ? '' : o.own ? `<div>消費 ${G.Priest.COST}</div>` : `<div>クールタイム ${Math.round(o.cd * (o.ult ? 1 : G.abilities.SKILL_CD_MUL))}秒</div>`;
+    const cd = o.kind !== 'skill' ? '' : o.own ? `<div>消費 ${G.ownCost(o)}</div>` : `<div>クールタイム ${Math.round(o.cd * (o.ult ? 1 : G.abilities.SKILL_CD_MUL))}秒</div>`;
     const tr = o.kind === 'weapon' || o.kind === 'melee' ? (G.NuTag || G.SP.NT).effect(o) : null, own = tr && tr.text ? `<div>${tr.name ? `<b>${U.esc(tr.name)}</b>　` : ''}${U.descHTML(tr.text)}</div>` : '', more = tr ? tr.more.map((p) => `<div>${U.descHTML(p.t)}</div>`).join('') : '';
     const say = o.kind === 'skill' ? G.abilities.saysOf(o) : o.kind === 'buff' ? NP.descOf(o) : tr ? tr.desc : o.desc;
     return N.tipHTML(o.name, [N.rarName(o.rarity), kind, el ? `${el.name}属性` : ''].filter(Boolean).join('・'), own + more + (say ? U.descHTML(say) : '') + (tg ? `<div>${E.chip(tg)}</div>` : '') + cd + (extra || ''));
@@ -762,7 +762,7 @@
       const sk = P.skills[i], el = UI.abEls[i];
       if (!sk) { sClass(el, 'empty', true); UI.setIc(el, '·'); UI.setEl(el, null); setCd(el, 0, 0, false); sText(el._cnt || (el._cnt = el.querySelector('.cnt')), ''); if (el.hasAttribute('data-tip')) el.removeAttribute('data-tip'); continue; }
       sClass(el, 'empty', false);
-      const face = G.Priest && G.Priest.face(sk); // (神聖魔法: the rite chosen)
+      const face = (G.Priest && G.Priest.face(sk)) || (G.Engineer && G.Engineer.face(sk)); // (神聖魔法: the rite chosen)
       UI.setIc(el, face ? face.icon : sk.def.icon); UI.setEl(el, sk.def);
       const ready = G.abilities.ready(sk);
       sClass(el, 'active-on', !!(G.SkillCast && G.SkillCast.ending(sk))); // (its key again: its last blow - skillcast.js)
@@ -813,7 +813,7 @@
         { const rows = Math.max(3, Math.floor((innerHeight - (UI._bTop || 170) - 230) / 38)); const cols = Math.max(4, Math.ceil(P.buffs.size / rows)); e.buffs.style.gridTemplateColumns = `repeat(${cols}, 34px)`; }
       }
       // temp effects
-      sHtml(e.tempfx, [...P.temps].filter(([id, t]) => t.t < 999 && !id.startsWith('regen_')).map(([, t]) => t).map((t) => `<div class="tfx">${t.icon}<span>${Math.ceil(t.t)}s</span></div>`).join('') + (P.os > 0 ? `<div class="tfx">💠${UI.hpN(P.os)}</div>` : '') + (G.ArmorSet ? G.ArmorSet.hud() : ''));
+      sHtml(e.tempfx, [...P.temps].filter(([id, t]) => t.t < 999 && !id.startsWith('regen_')).map(([, t]) => t).map((t) => `<div class="tfx">${t.icon}${t.aura ? '' : `<span>${Math.ceil(t.t)}s</span>`}</div>`).join('') + (P.os > 0 ? `<div class="tfx">💠${UI.hpN(P.os)}</div>` : '') + (G.ArmorSet ? G.ArmorSet.hud() : ''));
       // coins & meta
       sText(e.coinVal, U.fmt(G.game.run.coins));
       const r = G.game.run;

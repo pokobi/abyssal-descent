@@ -54,7 +54,7 @@
 .nu .nb-merc.off { color: var(--dim2); cursor: default; border-color: var(--hair); } .nu .nb-merc.off > .nb-pi { opacity: .38; } .nu .nb-mercs > p { min-height: calc(24*var(--u)); margin-top: calc(10*var(--u)); }
 /* ---- a class's page (js/nuiclass.js NC.tree): the seven, what the one chosen carries in each slot, and the slot chosen ---- */
 .nu.nc-tree .nu-veil { background: linear-gradient(90deg, rgba(6,5,5,.985), rgba(6,5,5,.955) 60%, rgba(6,5,5,.975)); }
-.nu.nc-tree .nc-list { top: calc(132*var(--u)); width: calc(300*var(--u)); } .nu.nc-tree .nc-list .nu-row { min-height: calc(76*var(--u)); } .nu.nc-tree .nc-list .nu-row:not(.on) .nu-row-w > span { display: none; }
+.nu.nc-tree .nc-list { top: calc(132*var(--u)); width: calc(300*var(--u)); } .nu.nc-tree .nc-list .nu-row { min-height: calc(74*var(--u)); } .nu.nc-tree .nc-list .nu-row:not(.on) .nu-row-w > span { display: none; }
 .nu .nb-slots { position: absolute; left: calc(444*var(--u)); top: calc(132*var(--u)); width: calc(336*var(--u)); height: calc(788*var(--u)); display: grid; grid-auto-rows: 1fr; gap: calc(12*var(--u)); }
 .nu .nb-sl { position: relative; display: flex; align-items: center; gap: calc(14*var(--u)); min-height: 0; padding: 0 calc(14*var(--u)) 0 calc(10*var(--u)); text-align: left; background: linear-gradient(90deg, rgba(244,239,228,.055), rgba(244,239,228,.025)); transition: background-color .12s linear; }
 .nu .nb-sl:hover { background-color: rgba(244,239,228,.07); } .nu .nb-sl.on { background-color: rgba(233,180,92,.12); }

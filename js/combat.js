@@ -823,10 +823,13 @@
     if (!info.enemy && !info.flat) r *= 1 + P.stats.explosionRadius; // (info.flat: just as wide as it says, and as strong at its rim as in its middle)
     // a gun's own round going off (info.shot: a rocket, a launcher's round and what they scatter; weapons.js W.fireProjectile): it crits as a
     // shot does, by the gun's chance and yours, and takes the gun's boons. Drawn once a blast (r): a crit on every foe in it or on none
+    // (info.rim: a small rocket's. The foe it struck - struck - takes all of it, every other that share however near: js/carbine.js. One
+    // struck by a rocket of 爆撃 takes all of it too: js/para.js)
+    const struck = info.struck || null; delete info.struck;
     info.blast = info.shot && !info.proc && !info.enemy ? { r: Math.random(), crit: false, n: 0 } : null;
     if (!info.noFx) {
       if (info.small) { G.fx.explosion(pos, r * 0.7, info.color || 0xff9a40, { noSmoke: false, decal: false }); G.sfx.explosion(pos, 0.4); }
-      else { G.fx.explosion(pos, r, info.color || 0xff9a40); G.sfx.explosion(pos, r / 4); }
+      else { G.fx.explosion(pos, r, info.color || 0xff9a40, info.quick ? { quick: info.quick } : undefined); G.sfx.explosion(pos, r / 4); }
     }
     const d = P.pos.distanceTo(pos);
     G.player.addShake(Math.max(0, (info.shake ?? (info.small ? 0.25 : 0.7)) * (1 - d / (r * 4))), pos); // (thrown away from the blast; info.shake: its own strength, 追加砲撃's shell)
@@ -846,11 +849,12 @@
     if ((info.grenade || info.launcher) && !info.pile && !info.remoteViz && !info.ally) C.selfKnock(pos, r, info);
     // 爆風 (擲弾兵): the blast throws twice as hard, and a foe it throws into a wall is struck by half the blast again (slamWatch)
     const kb = (info.knock ?? 6) * (G.Classes ? G.Classes.blastKnockK() : 1), slam = !!(G.Classes && G.Classes.slam()) && kb > 0;
-    for (const e of G.enemies.inRadius(pos, r + 0.6)) {
+    const near = G.enemies.inRadius(pos, r + 0.6); if (struck && struck.alive && !near.includes(struck)) near.push(struck); // (struck on the head of something tall: its middle lies out of a small blast)
+    for (const e of near) {
       if (info.los && !C.pileLos(pos, e)) continue;
       if (G.Shrine && G.Shrine.cut(pos, e.pos)) continue; // (a blast does not spread through the shrine's veil)
       const dd = Math.max(0, e.pos.distanceTo(pos) - e.radius);
-      const k = info.flat ? 1 : 1 - 0.5 * Math.min(1, dd / r);
+      const k = e === struck ? 1 : info.rim ? info.rim : info.flat ? 1 : 1 - 0.5 * Math.min(1, dd / r);
       const dir = e.pos.clone().sub(pos).setY(0); dir.y = 0.5; dir.normalize();
       C.damageEnemy(e, dmg * k, Object.assign({}, info, { pos: e.centerPos(), dir, knock: kb, slam: slam ? dmg * k * 0.5 : 0, noMarker: true }));
     }
@@ -1051,9 +1055,12 @@
     if (iron > 0) armor = Math.min(0.85, 1 - (1 - armor) * (1 - iron));
     const press = !info.fixed && G.ArmorSet ? G.ArmorSet.red() : 0; // (four of 板金: its own factor too, under the same 85%)
     if (press > 0) armor = Math.min(0.85, 1 - (1 - armor) * (1 - press));
+    const jet = !info.fixed && G.Para ? G.Para.takenK() : 1; // (空挺兵: more in the air, less under 空中装甲 / 緊急噴射)
+    if (jet !== 1) armor = Math.min(0.85, 1 - (1 - armor) * jet);
     let dmg = amount * (1 - armor);
     // (what the guard took counts as damage taken too: the run's figure, and each one's on the team's board. So does the shield's: classes.js)
     if (G.weapons.guardAbsorb && !fall) { const d0 = dmg; dmg = G.weapons.guardAbsorb(dmg, info); if (d0 > dmg && G.game.run) G.game.run.dmgTaken = (G.game.run.dmgTaken || 0) + (d0 - dmg); }
+    if (G.EngRobot && !fall) dmg = G.EngRobot.absorb(dmg, info); // (作業用ロボット: it is the machine that is struck)
     if (G.Classes && !fall) dmg = G.Classes.shieldAbsorb(dmg, info); // 防弾盾 (重装兵): the shield raised with the sights
     if (P.has('d_iron') && !fall) dmg = Math.min(dmg, P.stats.maxHp * 0.25);
     // 生贄: the foes around you take the blow instead (x3: their health runs on a bigger scale). Nobody there to take it: it is yours
@@ -1149,7 +1156,7 @@
     const SG = !SG_OWN[kind] && G.GFX && G.GFX.shotGeo ? G.GFX.shotGeo(kind) : null;
     if (SG) {
       for (const q of SG) { const mm = add(q.g, pmat(q.m, mats), 1, 1, 1); mm.castShadow = true; }
-      if (kind === 'rocket') glow(0xffa050, 0.6).position.z = 0.35; else if (kind === 'spear') (g.userData.halo = glow(0xffe0a0, 0.5)).position.z = -1;
+      if (kind === 'rocket') glow(0xffa050, 0.6).position.z = 0.35; else if (kind === 'pa_rocket') glow(0xffa050, 0.34).position.z = 0.36; else if (kind === 'pa_missile') glow(0xffa858, 0.2).position.z = 0.27; else if (kind === 'minirocket') glow(0xffa858, 0.3).position.z = 0.16; else if (kind === 'spear') (g.userData.halo = glow(0xffe0a0, 0.5)).position.z = -1;
       else if (kind === 'acid') { const rim = new THREE.Mesh(SG[0].g, G.vfx.shellMat(0x56621c, 0x76862a, 'ice')); rim.scale.setScalar(1.02); g.add(rim); glow(0x9ad040, 0.45); } // (only its rim glows, faintly)
       else if (kind === 'sickle') glow(0xff8030, 0.5);
       g.userData.kind = kind; G.scene.add(g); return g;
@@ -1289,7 +1296,7 @@
   // the shapes that have a point (gfx.js shotGeo, and the rods of projMesh), all with it to -z: the number is how much of the drawn
   // shape lies ahead of its middle less how deep its point goes in when it sticks in a wall (the middle is where it met the wall: the
   // drawing is drawn back by this along its own length, so that only the point is in; a nail goes in nearly to its head)
-  const NOSE_FWD = { rocket: 0, grenade: 0, icespear: 0, web: 0, spit: 0, acid: 0, bolt: 0.31, arrow: 0.31, nail: -0.035, harpoon: 0.42, spear: 1.0 };
+  const NOSE_FWD = { rocket: 0, pa_missile: 0, pa_rocket: 0, pa_bomb: 0, minirocket: 0, grenade: 0, icespear: 0, web: 0, spit: 0, acid: 0, bolt: 0.31, arrow: 0.31, nail: -0.035, harpoon: 0.42, spear: 1.0 };
   // the drawn way of a shot off the hand (spawnProjectile): from the hand, onto its own way, smoothly (at its own speed from the first)
   const VIS_K = { spear: [1.6, 1], harpoon: [1.25, 1], icespear: [1.5, 0.75], fireball: [1.15, 0.3], waterorb: [1.0, 0.45], darkorb: [1.0, 0.45], mine: [1.5, 0.45], def: [0.9, 1] };
   function visStep(p) {
@@ -1301,12 +1308,15 @@
   }
   function visEnd(p) { p.vis = null; if (p.mesh.userData.visS) { p.mesh.scale.setScalar(p.swell || 1); p.mesh.userData.visS = p.swell > 1; } }
   function trail(p, dt) {
-    if (p.look) { G.GrenFX.trail(p, dt); return; }
+    if (p.look) { if (!(G.ParaFx && G.ParaFx.trail(p, dt))) G.GrenFX.trail(p, dt); return; } // (空挺兵's: parafx.js)
     const pos = p.vis ? p.mesh.position : p.pos;   // (what it sheds is shed where it is seen)
     // a player's projectile with an element leaves a trail of its colour
     if (p.owner === 'player' && p.info && p.info.el && G.Elem && G.Elem.BY[p.info.el] && Math.random() < 0.8) { const c = G.fx.tone ? G.fx.tone(G.Elem.BY[p.info.el].hex) : new THREE.Color(G.Elem.BY[p.info.el].hex); G.fx.add.spawn(pos.x, pos.y, pos.z, U.rand(-0.3, 0.3), U.rand(-0.3, 0.3), U.rand(-0.3, 0.3), 0.32, 0.22, 0.02, c.r, c.g, c.b, 0.9, 0, 1); }
     switch (p.kind) {
       case 'rocket': G.fx.norm.spawn(pos.x, pos.y, pos.z, U.rand(-0.3, 0.3), U.rand(0, 0.5), U.rand(-0.3, 0.3), 1.2, 0.2, 1.0, 0.5, 0.48, 0.45, 0.5, -0.3, 1); G.fx.flame.spawn(pos.x, pos.y, pos.z, 0, 0, 0, 0.08, 0.35, 0.1, 1.5, 0.9, 0.4, 1, 0, 0); break;
+      case 'minirocket': { // (a thin line of smoke unbroken at its speed, the flame of its nozzle)
+        const n = Math.min(4, Math.max(1, Math.round(p.vel.length() * dt / 0.45))); for (let i = 0; i < n; i++) { const b = -dt * i / n - 0.004; G.fx.norm.spawn(pos.x + p.vel.x * b, pos.y + p.vel.y * b, pos.z + p.vel.z * b, U.rand(-0.15, 0.15), U.rand(0, 0.3), U.rand(-0.15, 0.15), U.rand(0.45, 0.75), 0.07, 0.34, 0.52, 0.5, 0.48, 0.34, -0.2, 1); }
+        G.fx.flame.spawn(pos.x, pos.y, pos.z, p.vel.x * 0.5, p.vel.y * 0.5, p.vel.z * 0.5, 0.05, 0.17, 0.05, 1.5, 0.9, 0.4, 1, 0, 0); break; }
       case 'flare': if (G.vfx.flareTrail) G.vfx.flareTrail(p, dt); break; // (its fire and smoke, tumbling end over end: vfx.js)
       case 'fireball': case 'bigfire': G.fx.flameLick(pos.x, pos.y - 0.1, pos.z, p.kind === 'bigfire' ? 2.5 : 1.0); break;
       case 'phoenix': { // (it opens out as it leaves the hands, and sheds flame and embers along its wings)
@@ -1459,7 +1469,7 @@
         p.hit.add(e);
         const hp = p.pos.clone().addScaledVector(tmpD, enemyHit.t);
         if (p.sticky) { p.stuck = true; p.stuckTo = e; p.stuckOff = hp.clone().sub(e.centerPos()); p.pos.copy(hp); G.sfx.bounce(hp, 4); return false; }
-        if (p.explode) { p.pos.copy(hp); detonate(p); done = true; }
+        if (p.explode) { p.pos.copy(hp); p.struck = e; detonate(p); done = true; }
         else {
           const info = Object.assign({ src: 'bullet', head: enemyHit.part === 'head', headMul: p.headMul || 2, dir: tmpD.clone(), pos: hp, part: enemyHit.part, weapon: p.weapon }, p.info || {});
           if (p.preHitEnemy) p.preHitEnemy(e, info); // (the shooter's say before the blow lands: a sure crit)
@@ -1580,7 +1590,10 @@
   }
   function blowUp(p, info) {
     if (p.onDetonate) { p.onDetonate(p); return; }
+    if (info.rim && p.struck) info.struck = p.struck;
+    if (p.kind === 'minirocket') info.quick = 2.4; // (one after another at the same foe: out of the way before the next)
     C.explode(p.pos, p.explode, p.dmg, info);
+    if (p.onBlown) p.onBlown(p); // (gone off: 八艘, js/carbine.js)
     if (p.cluster) for (let i = 0; i < p.cluster; i++) C.spawnProjectile({ kind: 'grenade', pos: p.pos.clone().add(V(0, 0.4, 0)), vel: V(U.rand(-6, 6), U.rand(5, 9), U.rand(-6, 6)), grav: 18, owner: 'player', dmg: p.dmg * (p.clusterK || 0.4), explode: p.explode * 0.6, fuse: U.rand(0.5, 1.0), bounce: true, info: Object.assign({}, info, { small: true, isCluster: true }) });
   }
 

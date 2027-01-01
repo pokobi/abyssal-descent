@@ -2886,6 +2886,7 @@
     if (G.Lobby) G.Lobby.consider(consider); // (the stations of the hall of descent, lobby.js)
     if (G.Arsenal) G.Arsenal.consider(consider); // (the three plinths of the armoury, arsenal.js)
     if (G.Casino) G.Casino.consider(consider); // (the casino's machines, casino.js)
+    if (G.Engineer) G.Engineer.consider(consider); // (a machine of your own: engineer.js)
     if (G.Arena2) G.Arena2.consider(consider); // (a beacon of a defense to mend, arena2.js)
     if (GM.shop) {
       for (const o of GM.shop.offers) if (!o.sold) { consider(o.pos, 0.6, { type: 'offer', o }); retag(o); }
@@ -3003,13 +3004,13 @@
   GM.CHEST_NAMES = ['古びた宝箱', '上等な宝箱', '装飾された宝箱', '守護者の秘宝箱'];
   // whether a chest, a body or a cell's gate opens on the key now (one press: nothing to hold). Not with the hands taken (the pile
   // driver's slam); a hook may hold one back (returns false)
-  GM.mayOpen = (it) => !P.handsBlocked();
+  GM.mayOpen = (it) => !P.handsBlocked() || !!(G.EngRobot && G.EngRobot.mayOpen(it)); // (作業用ロボット: a door, no more)
   // (a chest that is someone else's: their name, else nothing - a shared game's: coop/sync.js)
   GM.chestOf = () => '';
   // ---------------- timed use (the fields' devices, gimmick.js): one press, keep looking at it ----------------
   GM.search = null;
   GM.startSearch = function (it, pos, base, icon, onDone, label) {
-    if (P.handsBlocked()) return; // (both hands go into it: not in the pile driver's slam; a reload, an item ... are put down, player.js stopActions)
+    if (P.handsBlocked()) { if (G.EngRobot) G.EngRobot.mayOpen(); return; } // (both hands go into it: not in the pile driver's slam; a reload, an item ... are put down, player.js stopActions)
     P.beginHands('search');
     GM.search = { it, pos: pos.clone(), t: 0, dur: base, icon, onDone, label: label || '探索中…', pryT: 0 };
     G.sfx.mech('boltBack', 0, 0.8);
@@ -3090,7 +3091,7 @@
       cat = `🌟 アルティメット [${G.input.skillKey(0)}] · クールタイム ${ob.cd}秒`;
       const cur = P.skills[0]; note = cur && cur.id === ob.id ? '習得済み' : cur ? `⚠ 現在の ${cur.def.icon} ${cur.def.name} と入れ替え` : `${G.input.skillKey(0)}に装備`;
     } else if (o.kind === 'skill') {
-      cat = `🔮 スキル [${G.input.skillKeys().join('/')}] · ${ob.own ? `消費 ${G.Priest.COST}` : `クールタイム ${Math.round(ob.cd * G.abilities.SKILL_CD_MUL)}秒`}`;
+      cat = `🔮 スキル [${G.input.skillKeys().join('/')}] · ${ob.own ? `消費 ${G.ownCost(ob)}` : `クールタイム ${Math.round(ob.cd * G.abilities.SKILL_CD_MUL)}秒`}`;
       const free = P.freeSkill();
       if (P.skills.some((s) => s && s.id === ob.id)) note = '習得済み';
       else if (!free) note = '⚠ スキル枠が満杯：購入時に交換する枠を選択';
@@ -3346,7 +3347,7 @@
     if (G.Haul) G.Haul.settle(); // (what was on its way to you is put away as you fall: haul.js)
     if (G.SkillCast) G.SkillCast.putAway(); if (G.WallAim) G.WallAim.putAway(); G.abilities.flareAway(); // (a skill in hand, and what it showed on the floor; a flare burning in it)
     // (a wheel held open as you fall, the items' or the rites': it would stay up under the lantern's prompt)
-    { const A = G.abilities; if (A.press) { if (A.press.wheel) G.ui.itemWheelClose(); A.press = null; } if (G.Priest) G.Priest.letGo(); }
+    { const A = G.abilities; if (A.press) { if (A.press.wheel) G.ui.itemWheelClose(); A.press = null; } if (G.Priest) G.Priest.letGo(); if (G.Engineer) G.Engineer.letGo(); }
     GM.state = 'dead';
     // (felled with the bag open by something off the world's own beat - a body going off: it would stay up under the lantern's prompt)
     if (G.InvUI && G.InvUI.isOpen()) G.InvUI.close();

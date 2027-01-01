@@ -285,7 +285,7 @@
     effects(B, rp, dt);
     const J = B.J, k = Math.min(1, dt * 12), t = G.game.time;
     const sp = Math.hypot(rp.vel.x, rp.vel.z), amp = Math.min(1, sp / 5.5), air = !rp.gnd && Math.abs(rp.vel.y) > 0.5;
-    holdModel(B, rp);
+    holdModel(B, rp); if (B.hold && !rp.mm) { const M = GUN.get(B.hold); if (M && M.tips) G.Carbine.show(M, 2 - (rp.em || 0)); } // (the rocket carbine run dry: none in its mouth)
     // (石壁 in the hands: the gun put away while they are out, wallArms)
     // (down, or both hands on one down: the gun out of the hands too)
     if (B.hold) B.hold.visible = !(rp.dead || (G.PriestFx && G.PriestFx.kneeling(rp)) || (rp.rvg && !rp.dead) || rp.mb || rp.wa === 1 || (B.waT !== undefined && B.waT < WS_T));
@@ -322,6 +322,7 @@
       J.legs.forEach((l, i) => { rot(l.hip, -0.2 - i * 0.3, 0, 0, k); rot(l.kn, 0.4 + i * 0.6, 0, 0, k); });
       return;
     }
+    if (G.EngRobot && G.EngRobot.other(rp, B, J, dt)) return;   // (作業用ロボット: sat in it - engrobot.js)
     if (rp.rvg && !rp.dead) { kneel(B, rp, dt, J, k, t); return; }
     B.rvYaw = null;
     // (祈り: down on one knee where they are, nothing else laid on it - priestfx.js)
@@ -351,6 +352,7 @@
       rot(J.legs[0].hip, base + s0 * 0.75 * a, 0, 0, k); rot(J.legs[0].kn, flex + Math.max(0, -Math.sin(B.ph - 0.9)) * 1.1 * a, 0, 0, k);
       rot(J.legs[1].hip, base + s1 * 0.75 * a, 0, 0, k); rot(J.legs[1].kn, flex + Math.max(0, -Math.sin(B.ph + Math.PI - 0.9)) * 1.1 * a, 0, 0, k);
     }
+    if (G.ParaFx) G.ParaFx.pose(J, rp, dt); // (ジェットパック: parafx.js)
     // arms
     const R = J.arms[1], L = J.arms[0]; let up = false;
     if (wallArms(B, rp, dt, J, R, L, k, t)) { /* (石壁 in the hands, or hauled up) */ } else if (rp.mb) {
@@ -385,6 +387,7 @@
     castArms(B, rp, dt, J, R, L); bandolierArms(B, rp, dt, J, R, L);
     rot(J.head, rp.sp ? -0.2 : -pitch * 0.5, 0, 0, k);
     if (PX && PX.acting(rp)) { PX.pose(J, rp, dt); up = false; }   // (神官's rites)
+    if (G.EngFx && G.EngFx.acting(rp)) { G.EngFx.pose(J, rp, dt); up = false; }   // (技師: a machine set down, made better)
     gunUp(B, rp, dt, J, up, pitch);
     standing(B, rp, dt, sp, air);
     turnRound(B, rp, dt);
@@ -456,6 +459,14 @@
   }
   // (held in ice: the pose it had)
   function gunKeep(B) { const s = B.gu; if (!s || !(s.w > 0)) return; for (let i = 0; i < s.L.length; i++) { s.was[i].copy(s.L[i].quaternion); s.L[i].quaternion.copy(s.now[i]); } s.on = true; }
+  // the same for your own figure in the air (parafx.js own). B: what is remembered of it; rp: what is held, as a mate's says it (w, gx, rl, ads, shT).
+  // up: the gun is up. gunOff: before the figure takes its pose of this frame
+  G.avatar.gunOff = (B) => gunUndo(B); G.avatar.attCode = (a) => K.attCode(a) || '';
+  G.avatar.gunOn = function (B, J, rp, dt, up, pitch) {
+    if (B.J !== J) { if (B.hold && B.hold.parent) B.hold.parent.remove(B.hold); for (const k in B) delete B[k]; B.J = J; }
+    if (up) { holdModel(B, rp); const M = B.hold && GUN.get(B.hold); if (M && M.tips) G.Carbine.show(M, 2 - (rp.em || 0)); }
+    gunUp(B, rp, dt, J, up, pitch); if (B.hold) B.hold.visible = up; return up && !!B.hold;
+  };
   function gunUp(B, rp, dt, J, up, pitch) {
     const AV = G.avatar, QM = AV.QM, M = !rp.mm && B.hold && GUN.get(B.hold), g = M && B.hold.children[0], d = Math.max(0, dt), bi = J.bi;
     const s = B.gu || (B.gu = { L: aimJoints(J), was: aimJoints(J).map(() => new THREE.Quaternion()), now: aimJoints(J).map(() => new THREE.Quaternion()), w: 0, p: pitch, a: 0, r: 0, l: 0, lt: 0, fw: 0, on: false });
@@ -649,10 +660,12 @@
       root.position.copy(L.root).addScaledVector(L.up, lift); root.rotation.set(L.rx, L.ry, 0, 'YXZ');
     } else root.rotation.set(-Math.PI / 2, root.rotation.y, 0, 'YXZ');
     J.body.position.y += (0.95 - J.body.position.y) * k;
-    rot(J.body, 0, 0, 0, k); rot(J.chest, 0, 0, 0, k); rot(J.head, -0.05, 0.5, 0.1, k);
-    J.arms.forEach((a, i) => { rot(a.sh, 0.2, 0, (i ? 1 : -1) * 0.2, k); rot(a.el, -0.12, 0, 0, k); rot(a.hand, 0, 0, 0, k); });
-    rot(J.legs[0].hip, -0.3, 0, 0.05, k); rot(J.legs[0].kn, 0.55, 0, 0, k);
-    rot(J.legs[1].hip, -0.04, 0, -0.08, k); rot(J.legs[1].kn, 0.06, 0, 0, k);
+    // (on a pack the chest lies high: the legs, the arms and the head hang down from it to the ground)
+    const up = L ? Math.min(0.4, L.lift || 0) : 0, lg = Math.asin(up / 0.86), am = Math.asin(up / 0.62) * 0.85;
+    rot(J.body, 0, 0, 0, k); rot(J.chest, 0, 0, 0, k); rot(J.head, -0.05 - Math.min(0.5, up * 2), 0.5, 0.1, k);
+    J.arms.forEach((a, i) => { rot(a.sh, 0.2 + am, 0, (i ? 1 : -1) * 0.2, k); rot(a.el, -0.12, 0, 0, k); rot(a.hand, 0, 0, 0, k); });
+    rot(J.legs[0].hip, lg - 0.3, 0, 0.05, k); rot(J.legs[0].kn, 0.55, 0, 0, k);
+    rot(J.legs[1].hip, lg - 0.04, 0, -0.08, k); rot(J.legs[1].kn, 0.06, 0, 0, k);
   }
   // an arm put so that its hand is at a point of the world (the hand's joint): the shoulder turned forward / out and the elbow bent as
   // much as the distance needs (the upper arm and the forearm 0.3 each; out of reach, straight towards it)

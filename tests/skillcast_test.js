@@ -32,7 +32,7 @@ const PARTS = NAMED.length ? NAMED : ONLY.length ? ['skills', 'ults', 'leak'] : 
 
 // The plan (docs/skill_cast_spec.md, 2026-12-23). n: what its number is at each step; run: how far it goes (m); flat: its strength stays
 const PLAN = {
-  charge: 'spear icespear fireball waterbolt magnet sk_pile chain chain2 shockwave emp frostnova holynova drain harvest quake groundpound anchorstorm sk_shieldrush sk_net sk_rail ult_judgement ult_cryo ult_execution ult_mark ult_bandolier',
+  charge: 'spear icespear fireball waterbolt magnet sk_pile chain chain2 shockwave emp frostnova holynova drain harvest quake groundpound anchorstorm sk_shieldrush sk_net sk_rail ult_judgement ult_cryo ult_execution ult_mark ult_bandolier sk_missile',
   place: 'firestorm toxic sk_acid arrowrain whirlpool grasp gravity meteor healaura turret decoy summon mines spikes sk_rift sk_mortar sk_wire ult_meteor ult_blackhole ult_sanctuary ult_legion ult_tsunami ult_orbital ult_train',
   peek: 'blink leap',
   finish: 'ult_inferno ult_bladestorm ult_bloodstorm ult_phoenix ult_bastion ult_bell',
@@ -41,7 +41,7 @@ const KIND = {}; for (const k in PLAN) for (const id of PLAN[k].split(' ')) KIND
 const OPTS = {
   n: { chain: [5, 6, 8], chain2: [10, 12, 15], anchorstorm: [6, 7, 9] },
   run: { sk_shieldrush: [8, 9.5, 12] },
-  flat: ['harvest', 'sk_net', 'ult_execution', 'ult_mark', 'ult_bandolier'],
+  flat: ['harvest', 'sk_net', 'ult_execution', 'ult_mark', 'ult_bandolier', 'sk_missile'],
 };
 
 function setup(OPT) {

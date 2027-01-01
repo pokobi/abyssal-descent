@@ -1354,7 +1354,7 @@
   // helm, a shield, a blade or a staff), the class's own gun stood beside it, the class's banner over it on the wall, its name painted
   // on the cloth. The class worn is marked: its banner lit and a glow on the dais at its foot (userData.setCur(id)). Its back to the wall
   // at z = +1.5
-  const ARM = { zb: 1.5, n: 8, dx: 0.87, z: 0.78, yk: 1.4, pier: 3.75, lint: 4.3, dais: 0.16 };
+  const ARM = { zb: 1.5, n: 10, dx: 0.87, z: 0.78, yk: 1.4, pier: 4.62, lint: 4.3, dais: 0.16 };
   const CLASS_GEAR = {
     soldier: { cuirass: [0.74, 0.72, 0.7], helm: 1 },
     assault: { cuirass: [0.6, 0.52, 0.46] },
@@ -1364,6 +1364,8 @@
     mage: { cape: [0.3, 0.22, 0.4], staff: 1 },
     grenadier: { cuirass: [0.62, 0.6, 0.5], pouch: 1 },
     priest: { cape: [2.5, 2.2, 1.65], shield: 1, stole: 1 },
+    engineer: { apron: [0.95, 0.62, 0.4], wrench: 1 },
+    para: { jet: [2.3, 2.1, 1.7] },
   };
   // a class's banner: the cloth in the class's colour, darkened and worn, its name across it, a band of old gold at the head and the hem
   const classBannerTex = (c) => canvasTex('lobby_clsban_' + c.id, 192, 384, (g, w, h) => {
@@ -1436,6 +1438,20 @@
         const st = [], ends = [];
         for (const sx of [-1, 1]) { const x = ax + sx * 0.115; st.push(cb(0.09, 0.8, 0.012, 0.004, x, y0 + yk - 0.36, az - 0.058), cb(0.09, 0.012, 0.13, 0.004, x, y0 + yk + 0.04, az)); ends.push(cb(0.094, 0.018, 0.016, 0.004, x, y0 + yk - 0.66, az - 0.059), cb(0.094, 0.045, 0.016, 0.004, x, y0 + yk - 0.735, az - 0.059), cb(0.02, 0.1, 0.016, 0.003, x, y0 + yk - 0.55, az - 0.06), cb(0.06, 0.02, 0.016, 0.003, x, y0 + yk - 0.535, az - 0.06)); }
         B.geo('cloth2', boxUV(merge(st), 3), new THREE.Matrix4(), { tint: [2.2, 0.42, 0.4] }); B.geo('cloth2', boxUV(merge(ends), 3), new THREE.Matrix4(), { tint: [3, 2, 0.7] });
+      }
+      // (a leather apron hung from the yoke by its two straps, a pocket on it, a belt with two pouches; a big pipe wrench leant by it)
+      if (G0.apron) {
+        const z = az - 0.07, y = y0 + yk;
+        B.geo('leather', boxUV(merge([cb(0.32, 0.4, 0.014, 0.005, ax, y - 0.32, z), cb(0.5, 0.5, 0.014, 0.005, ax, y - 0.74, z - 0.004), cb(0.18, 0.13, 0.02, 0.006, ax, y - 0.34, z - 0.012)]), 3), new THREE.Matrix4(), { tint: G0.apron });
+        B.geo('leather', boxUV(merge([-1, 1].flatMap((sx) => [cb(0.045, 0.2, 0.012, 0.004, ax + sx * 0.13, y - 0.07, z - 0.006), cb(0.045, 0.012, 0.14, 0.004, ax + sx * 0.13, y + 0.036, az), cb(0.12, 0.13, 0.07, 0.015, ax + sx * 0.21, y - 0.62, z - 0.04)]).concat([cb(0.54, 0.055, 0.03, 0.006, ax, y - 0.55, z - 0.008)])), 3), new THREE.Matrix4(), { tint: [0.55, 0.4, 0.28] });
+      }
+      if (G0.wrench) B.geo('iron', boxUV(merge([cb(0.045, 0.72, 0.026, 0.008, 0, 0.36, 0), cb(0.07, 0.16, 0.04, 0.008, 0, 0.76, 0), cb(0.13, 0.05, 0.036, 0.008, 0.045, 0.86, 0), cb(0.1, 0.05, 0.036, 0.008, 0.06, 0.755, 0)]), 3), M4(ax - 0.3, y0 + 0.02, az - 0.12, 1, 0.12, 0, 0.06), { tint: [0.8, 0.42, 0.3] });
+      // (two tanks on a frame of iron hung on the yoke, a nozzle under each, the harness's two straps over it)
+      if (G0.jet) {
+        const y = y0 + yk, z = az - 0.16;
+        B.geo('iron', boxUV(merge([-1, 1].map((sx) => lathe([[0.0005, -0.72], [0.06, -0.71], [0.088, -0.66], [0.092, -0.6], [0.092, -0.2], [0.085, -0.13], [0.05, -0.08], [0.02, -0.07], [0.02, -0.03], [0.0005, -0.03]], 14).translate(ax + sx * 0.1, y, z))), 2), new THREE.Matrix4(), { tint: G0.jet });
+        B.geo('iron', boxUV(merge([-1, 1].flatMap((sx) => [cy(0.095, 0.03, [ax + sx * 0.1, y - 0.24, z], [0, 0, 0], 14), cy(0.095, 0.03, [ax + sx * 0.1, y - 0.6, z], [0, 0, 0], 14), lathe([[0.03, -0.71], [0.035, -0.77], [0.026, -0.8], [0.058, -0.93], [0.05, -0.93], [0.0005, -0.82]], 12).translate(ax + sx * 0.1, y, z)]).concat([cb(0.3, 0.05, 0.05, 0.01, ax, y - 0.4, az - 0.05)])), 2), new THREE.Matrix4(), { tint: [0.4, 0.38, 0.36] });
+        B.geo('leather', boxUV(merge([-1, 1].flatMap((sx) => [cb(0.05, 0.8, 0.012, 0.004, ax + sx * 0.24, y - 0.36, az - 0.05), cb(0.05, 0.012, 0.12, 0.004, ax + sx * 0.24, y + 0.036, az)]).concat([cb(0.54, 0.05, 0.014, 0.004, ax, y - 0.75, az - 0.05)])), 3), new THREE.Matrix4(), { tint: [0.6, 0.42, 0.3] });
       }
       // (what is set on its post's top and leant against it)
       if (G0.helm) { const hl = foe('helm'); if (hl) borrow(gear, hl, [ax, y0 + yk + 0.12, az + 0.02], [0, Math.PI, 0], 0.9); }
@@ -2438,7 +2454,7 @@
     // the stele: its plinth, the stone, the brazier at its corner
     stele: [[-1.0, -0.72, 1.0, 0.72, 0.38], [-0.7, -0.36, 0.7, 0.36, 3.0], [-1.5, 0.68, -0.7, 1.32, 1.2]],
     // the class stands: the stands on their dais with what leans on them, the dais before them, the alcove's piers and its lintel
-    armory: [[-3.45, -1.5, 3.45, -0.3, 2.05], [-3.5, -1.5, 3.5, -0.1, 0.16], [-4.06, -1.5, -3.44, -0.84, 4.9], [3.44, -1.5, 4.06, -0.84, 4.9], [-4.1, -1.5, 4.1, -0.86, 4.9, 4.3]],
+    armory: [[-4.32, -1.5, 4.32, -0.3, 2.05], [-4.37, -1.5, 4.37, -0.1, 0.16], [-4.93, -1.5, -4.31, -0.84, 4.9], [4.31, -1.5, 4.93, -0.84, 4.9], [-4.97, -1.5, 4.97, -0.86, 4.9, 4.3]],
     // the merit table: the desk, the stool before it
     merit: [[-0.85, -0.45, 0.8, 0.4, 1.4], [-1.15, -0.35, -0.7, 0.1, 0.6]],
     // the codex: the lectern, the candle on its stand beside it, the shelves against the wall

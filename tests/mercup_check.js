@@ -3,6 +3,7 @@
 // guard, 朝日; its marks; none of it out of reach. And the faith a foe felled brings is told beside the gauge (js/rooms2.js, js/priest.js).
 //   node tests/mercup_check.js
 const H = require('./headless/game.js'), G = H.G, P = H.P, C = G.combat, R2 = G.Rooms2, PR = G.Priest;
+G.avatar.drawnIn = (g) => g; // (no screen: the bodies are not shaped, this check is of their numbers)
 let bad = 0; const check = (ok, t) => { console.log((ok ? 'ok   ' : 'FAIL ') + t); if (!ok) bad++; }, near = (a, b, e) => Math.abs(a - b) <= (e || 0.05);
 try {
   P.cls = 'priest'; H.enter(H.area(1, 'combat', H.keys[0], 7)); G.game.state = 'playing'; P.resetRun(); P.recalc(); G.game.time = 100;

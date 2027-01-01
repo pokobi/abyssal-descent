@@ -353,7 +353,7 @@
       html += `<div><span class="tag">🔑 ${G.input.skillKey(0)}</span>${way(o.id)}${(() => { const c = G.Classes && G.Classes.LIST.find((x) => x.ult === o.id); return c ? `<span class="tag">🎁 ${c.icon}${c.name}の初期装備</span><span class="tag">🪙 ${U.fmt(o.price)}</span>` : `<span class="tag">🪙 ${U.fmt(o.price)}</span>`; })()}</div>`;
     } else if (tab === 'skill') {
       html += skBars(sp, false);
-      if (o.own) html += `<div style="margin-top:6px;font-size:12px;color:var(--dim)">消費　<b style="color:var(--text)">${G.Priest.COST}</b></div>`; else { const cd = sp ? sp.cd : o.cd; html += bar('⏳', 'クールタイム', cd, 35, +cd.toFixed(1) + '秒'); }
+      if (o.own) html += `<div style="margin-top:6px;font-size:12px;color:var(--dim)">消費　<b style="color:var(--text)">${G.ownCost(o)}</b></div>`; else { const cd = sp ? sp.cd : o.cd; html += bar('⏳', 'クールタイム', cd, 35, +cd.toFixed(1) + '秒'); }
       html += `<div><span class="tag">🔑 ${G.input.skillKeys().join(' / ')}</span>${way(o.id)}${o.p.charges && !sp ? `<span class="tag">🔋 チャージ ${o.p.charges}</span>` : ''}${o.own ? `<span class="tag">${G.Classes.of(o.own).name}専用</span>` : `<span class="tag">🪙 ${U.fmt(o.price)}</span>`}</div>`;
     } else if (tab === 'buff') {
       html += `<div><span class="tag">${G.ui.catLabel(o.cat)}</span><span class="tag">${o.max > 1 ? '📚 最大' + o.max + '重ね' : '✨ 固有'}</span></div>`;

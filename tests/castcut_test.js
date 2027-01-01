@@ -89,6 +89,7 @@ function setup(OPT) {
   wrap(G.buffs, 'emit', function (g, a) { if (a[0] === 'onSkill' && R && a[1] && a[1].skill && a[1].skill.id === cur) R.went++; return g.apply(this, a); });
   wrap(W, 'shoot', function (g, a) { if (R) R.shots++; return g.apply(this, a); });
   wrap(W, 'rapidShot', function (g, a) { if (R) R.shots++; return g.apply(this, a); }); // (its trigger's rounds are no shots of the gun, but the hand is free)
+  if (G.ParaFx) wrap(G.ParaFx, 'kick', function (g, a) { if (R) R.shots++; return g.apply(this, a); }); // (爆撃's rockets: the same)
   const cerr = console.error; console.error = function (...a) { if (R) R.errs.push(a.map((x) => (x && x.stack) || String(x)).join(' ').slice(0, 260)); else cerr.apply(console, a); };
   // (while a try is on, the wall's clock goes with the game's: what is set by it comes in its time, and is known by it)
   const st0 = window.setTimeout; let timers = [], fake = false;
@@ -104,14 +105,14 @@ function setup(OPT) {
 
   let sk = null, slot = 1, kc = '', T = null, other = 'haste';
   let cls0;
-  const paid = () => sk.cd > 0 || (cur === 'sk_sacrament' && G.Priest.faith() < G.Priest.max()); // (神聖魔法 has no cooldown: faith is what it takes)
+  const paid = () => sk.cd > 0 || (cur === 'sk_sacrament' && G.Priest.faith() < G.Priest.max()) || (cur === 'sk_build' && G.Engineer.scrap() < G.Engineer.max()); // (神聖魔法 has no cooldown: faith is what it takes)
   const clean = (id, o) => {
     o = o || {}; R = null; cur = ''; cut = false; Math.random = seeded(4711);
     I.clear(); SC.putAway(); CA.stop(); if (GM.state !== 'playing') { G.ui.clearScreen(); GM.state = 'playing'; } if (G.InvUI.isOpen()) G.InvUI.close();
     A.clearUltAuras(); for (const z of C.zones.slice()) { try { G.vfx.zoneEnd(z); } catch (e) { /* none */ } } C.clear(); G.fx.clear(); if (G.GrenHold) G.GrenHold.putAway(true); if (G.ItemAnim && G.ItemAnim.abort) G.ItemAnim.abort(); if (G.Elem) { if (P.elFrozen > 0) G.Elem.thawPlayer(true); }
     GM.slows.length = 0; GM.chronoT = 0; GM.objective = null; GM.waves = null; if (GM.run) GM.run.arrOut = true; GM.transitioning = false; GM.rewardPending = null; GM.areaCleared = false; GM.deathFrozen = false; GM.dev = { god: true, speed: 1 };
     P.dead = false; P.flask = G.Flask.max(); P.bladesT = 0; P.bladesUlt = false; P.leap = P.lunge = null; P.glideT = 0; P.invulnT = 0; P.os = 0; if (P.tShields) P.tShields.length = 0; P.pileState = null; P.elFrozen = 0; P.frzGrace = 0; P.dragT = 0; P.liftLock = P.duelLock = false; P.grapple.state = 'none'; P.st = {};
-    if (cls0 === undefined) cls0 = P.cls; P.cls = id === 'sk_sacrament' ? 'priest' : cls0; if (P.cls === 'priest') G.Priest.add(999); // (神聖魔法 is a priest's alone, and wants faith)
+    if (cls0 === undefined) cls0 = P.cls; P.cls = id === 'sk_sacrament' ? 'priest' : id === 'sk_build' || id === 'ult_robot' ? 'engineer' : cls0; if (G.Engineer) { G.Engineer.reset(); G.Engineer.add(999); } if (G.Para) G.Para.reset(); if (P.cls === 'priest') G.Priest.add(999); // (神聖魔法 is a priest's alone, and wants faith)
     P.temps.clear(); P.buffs.clear(); for (const [k, n] of buffs0) P.buffs.set(k, n);
     if (o.augs) for (const b of G.SKILL_AUGS || []) if (b.skill === id && !/_(cd|dmg|charges|elCd)$/.test(b.id)) P.buffs.set(b.id, 1);
     P._skm = null; P.recalc(); P._skm = null; P.hp = P.stats.maxHp * 0.6;
@@ -130,7 +131,7 @@ function setup(OPT) {
   const off = (full, dt) => {
     const k = T && T.k, Q = T && T.pts; dt = dt || HZ;
     if (sk.id === 'ult_barrage') { press(kc, 0.05, dt); run(0.9, dt); btn(0, true); run(0.05, dt); btn(0, false); run(0.15, dt); return; }
-    if (!T || k === 'finish') { key(kc, true); run(0.05, dt); key(kc, false); if (sk.id === 'sk_sacrament') run(dt, dt); if (G.WallAim.active()) { run(0.4, dt); btn(0, true); run(0.05, dt); btn(0, false); } return; }
+    if (!T || k === 'finish') { key(kc, true); run(0.05, dt); key(kc, false); if (sk.id === 'sk_sacrament') run(dt, dt); if (sk.id === 'sk_build') { run(0.3, dt); btn(0, true); run(0.05, dt); btn(0, false); } if (G.WallAim.active()) { run(0.4, dt); btn(0, true); run(0.05, dt); btn(0, false); } return; }
     const s = k === 'charge' && full ? SC.steps(sk.id, true) : null, t = s ? s[s.length - 1] + 0.15 : k === 'charge' ? 0.05 : 0.3;
     for (let j = 0, n = Q ? Q.min : 1; j < n; j++) { if (j) { P.yaw += 0.35; run(0.1, dt); } key(kc, true); run(t, dt); key(kc, false); run(dt, dt); }
     if (Q && Q.max > Q.min) run((Q.idle || 0) + 0.1, dt, () => !!SC.now());
@@ -163,7 +164,7 @@ function setup(OPT) {
     if (A.rush || A.charge) say.push(`${what}: a rush still on`);
     if (P.meleeMode) W.switchTo(0); const w0 = P.weapon, n0 = R.shots, m0 = w0.mag; for (const x of P.weapons) if (x.reloading) x.reloadT = 0.001;
     let n = 0; while (n++ < 100 && R.shots === n0 && w0.mag === m0) { btn(0, n % 14 < 7); run(HZ); } btn(0, false);
-    if (n >= 100) say.push(`${what}: the gun does not fire (switch ${W.switchT.toFixed(2)}, throw ${W.anim.throwT.toFixed(2)}, ${CA.current() ? CA.current().id : 'no motion'}, state ${GM.state})`);
+    if (n >= 100 && !(G.EngRobot && G.EngRobot.riding())) say.push(`${what}: the gun does not fire (switch ${W.switchT.toFixed(2)}, throw ${W.anim.throwT.toFixed(2)}, ${CA.current() ? CA.current().id : 'no motion'}, state ${GM.state})`);
   };
   const uniq = (l) => { const m = new Map(); for (const x of l) m.set(x, (m.get(x) || 0) + 1); return [...m].map(([k, n]) => (n > 1 ? `${k} x${n}` : k)).slice(0, 6).join(', '); };
   const WHEN = [['on its way', (full) => { off(full); }], ['a moment after', (full) => { off(full); gone(0.12); }]];
@@ -180,7 +181,7 @@ function setup(OPT) {
       const s = stands(); if (s.length) say.push(`${when}: there in the next area: ${s.join(', ')}`);
       const cd = sk.cd; run(0.05); run(2.6, 1 / 30);
       if (R.late.length) (about(id) ? notes : say).push(`${when}: done in the next area: ${uniq(R.late)}`);
-      if (!w && (R.went || paid())) say.push(`${when}: it had not gone off, and its cooldown is begun in the next area`); if (cur === 'sk_sacrament') { if (!w) say.push(`${when}: it was not begun`); if (when === 'on its way' && paid()) say.push(`${when}: cut short, and its faith is not given back`); } else if (w && !R.free && !(paid() || sk.maxCharges)) say.push(`${when}: no cooldown (${cd})`);
+      if (!w && (R.went || paid())) say.push(`${when}: it had not gone off, and its cooldown is begun in the next area`); if (cur === 'sk_sacrament' || cur === 'sk_build') { if (!w) say.push(`${when}: it was not begun`); if (when === 'on its way' && paid()) say.push(`${when}: cut short, and what it took is not given back`); } else if (w && !R.free && !(paid() || sk.maxCharges)) say.push(`${when}: no cooldown (${cd})`);
       if (Math.hypot(P.pos.x - home.x, P.pos.z - home.z) > 1.2 && !about(id)) say.push(`${when}: moved ${Math.hypot(P.pos.x - home.x, P.pos.z - home.z).toFixed(1)} m in the next area`);
       tail(id, say, notes, when); hand(say, when);
     }

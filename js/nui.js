@@ -85,7 +85,7 @@
   const thingIcon = (v) => /^(att|armor|item):/.test((v && G.Icons && G.Icons.keyOf(String(v))) || ''); // (a thing: N.thing)
   // ---- a part that goes on a few guns only (data_weapons.js ATTACHMENTS[].only): those guns' shapes on a plate at the foot of its square,
   // and with the words in its card. Brass while a weapon carried takes it, grey while none does ----
-  const ARCH_OF = { スナイパーライフル: 'sniper', ショットガン: 'shotgun', 火炎放射器: 'flame', SMG: 'smg', LMG: 'lmg', ガトリング: 'minigun', ネイルガン: 'nail', グレネードランチャー: 'gl', レールガン: 'rail', リボルバー: 'revolver', '1発ずつ撃つ武器': 'single', 連射する武器: 'auto', 連射の遅い武器: 'slow' };
+  const ARCH_OF = { スナイパーライフル: 'sniper', ショットガン: 'shotgun', 火炎放射器: 'flame', SMG: 'smg', LMG: 'lmg', ガトリング: 'minigun', ネイルガン: 'nail', グレネードランチャー: 'gl', ロケットカービン: 'carbine', レールガン: 'rail', リボルバー: 'revolver', '1発ずつ撃つ武器': 'single', 連射する武器: 'auto', 連射の遅い武器: 'slow' };
   const LV = {}, shapes = (a) => LV[a.only] || (LV[a.only] = a.only.split('・').map((w) => (ARCH_OF[w] && G.Icons && G.Icons.level(ARCH_OF[w])) || '').join(''));
   N.fitsHand = (a) => { const p = G.player; return !p || !p.weapons || !!p.weapons.some((w) => w && G.attOk(a, w)); };
   N.only = (a, plain) => (a && a.only ? `<span class="nu-only${plain || N.fitsHand(a) ? '' : ' no'}">${shapes(a)}</span>` : '');

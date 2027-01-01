@@ -859,6 +859,8 @@
     // (launched, not fired: the transient of the launch itself; the rest - the rocket's motor going away, the chain - after it)
     rocket: { fc: 2600, fl: 0.45, ft: 0.002, nw: 0, nd: 0, fw: 0.6, fT: 0.0014, bf: 900, bl: 0.75, b1: 0.02, b2: 0.12, hold: 0.4, dr: 2.2, bb: 0.8, bbf: 200, bb1: 0.03, bb2: 0.12, bo: 60, bg: 0.6, bd: 0.07, act: 'tube', ag: 0.45, rv: 0, rr: 1, er: 0.3, ech: 0.4, tail: 1.2, tl: 0.35, len: 0.5, lv: 0.55, wet: 0.3 },
     gl: { fc: 2000, fl: 0.3, ft: 0.002, nw: 0, nd: 0, fw: 0.65, fT: 0.002, bf: 650, bl: 0.5, b1: 0.012, b2: 0.04, dr: 1.8, bb: 0.7, bbf: 230, bb1: 0.02, bb2: 0.07, bo: 95, bg: 0.55, bd: 0.05, act: 'breech', ag: 0.55, rv: 0, rr: 1, er: 0.3, ech: 0.3, tail: 0.7, tl: 0.2, len: 0.3, lv: 0.56, wet: 0.25 },
+    // (the rocket carbine: the launcher's thump made short and sharp, the small motor catching after it)
+    carbine: { fc: 2700, fl: 0.42, ft: 0.0017, nw: 0, nd: 0, fw: 0.55, fT: 0.0012, bf: 980, bl: 0.52, b1: 0.009, b2: 0.036, hold: 0.1, dr: 2.1, bb: 0.68, bbf: 245, bb1: 0.016, bb2: 0.042, bo: 88, bg: 0.5, bd: 0.034, act: 'carrier', ag: 0.5, rv: 0, rr: 1, er: 0.26, ech: 0.3, tail: 0.6, tl: 0.17, len: 0.26, lv: 0.6, wet: 0.2 },
     rail: { fc: 5500, fl: 0.6, ft: 0.0012, nw: 0.9, nd: 0.0005, fw: 0.4, fT: 0.0007, bf: 2500, bl: 0.5, b1: 0.006, b2: 0.05, dr: 2.5, bb: 0.6, bbf: 260, bb1: 0.015, bb2: 0.08, bo: 60, bg: 0.6, bd: 0.08, sat: 2.3, act: 'rails', ag: 0.6, rv: 0, rr: 1, er: 0.35, ech: 0.45, tail: 1.5, tl: 0.4, len: 0.6, lv: 1, wet: 0.3 },
     harpoon: { fc: 2500, fl: 0.35, ft: 0.0016, nw: 0, nd: 0, fw: 0.4, fT: 0.001, bf: 900, bl: 0.5, b1: 0.01, b2: 0.03, dr: 1.8, bb: 0.4, bbf: 300, bb1: 0.012, bb2: 0.04, bo: 120, bg: 0.35, bd: 0.04, act: 'spring', ag: 0.7, rv: 0, rr: 1, er: 0.3, ech: 0.2, tail: 0.5, tl: 0.12, len: 0.4, lv: 0.65, wet: 0.2 },
     nail: { fc: 5200, fl: 0.25, ft: 0.001, nw: 0, nd: 0, fw: 0.12, fT: 0.0004, bf: 2600, bl: 0.22, b1: 0.004, b2: 0.022, dr: 1.2, bb: 0.3, bbf: 380, bb1: 0.006, bb2: 0.02, bo: 165, bg: 0.16, bd: 0.014, act: 'piston', ag: 0.8, rv: 0, rr: 1, er: 0.2, ech: 0.15, tail: 0.3, tl: 0.04, len: 0.16, lv: 0.65, wet: 0.12 },
@@ -1168,6 +1170,7 @@
     // (what is launched: the launch given weight - not pulled down round it, as a friend's launch cannot be told from your own)
     rocket: { 2: (p) => O(lowB(p, 0.9, 0.12), { bo: p.bo, pcut: 0.3, lvl: 1 }) },
     gl: { 2: (p) => O(lowB(p, 0.8, 0.08), { bo: p.bo, lvl: 1 }) },
+    carbine: { 2: (p) => O(lowB(p, 0.75, 0.065), { bo: p.bo, lvl: 0.7 }) },
     rail: { 2: (p) => O(lowB(p, 1.1, 0.12), { bo: p.bo, pcut: 0.3, lvl: 1.5 }) },
     harpoon: { 2: (p) => O(lowB(p, 0.5, 0.05), { lvl: 0.5 }) },
     nail: { 2: (p) => O(lowB(p, 0.3, 0.03), { pcut: 0.08, lvl: 0, duck: [-4, 0.02, 0.05] }) },
@@ -1214,6 +1217,7 @@
   r4B('minigun', (q) => O(q, lit('B', { brx: 1.6, brt2: 0.004, brc: 0.012, airx: 0, clip: 4 }), { lvl: q.lvl + 0.5 }));
   r4B('rocket', (q) => O(q, lit('B', { brx: 1.2, brt2: 0.012, brc: 0.035, airx: 0.1, airt: 0.06, clip: 4 }), { lvl: q.lvl + 0.5 }));
   r4B('gl', (q) => O(q, lit('B', { brx: 1.2, brt2: 0.008, brc: 0.022, airx: 0.05, clip: 4 }), { lvl: q.lvl + 0.5 }));
+  r4B('carbine', (q) => O(q, lit('B', { brx: 1.4, brt2: 0.007, brc: 0.02, airx: 0.07, clip: 4 }), { lvl: q.lvl + 0.5 }));
   r4B('rail', (q) => O(q, lit('B', { brx: 2, brt: 0.001, brs: 0.7, airx: 0.1, airt: 0.05, clip: 4 }), { lvl: q.lvl + 0.5 }));
   r4B('harpoon', (q) => O(q, lit('B', { brx: 0.6, airx: 0.03, clip: 3 }), { lvl: q.lvl + 0.3 }));
   r4B('nail', (q) => O(q, lit('B', { brx: 0.8, brt2: 0.004, brc: 0.012, airx: 0, clip: 3 }), { lvl: q.lvl + 0.3 }));
@@ -1224,6 +1228,7 @@
   r4C('minigun', (q) => O(q, lit('C', { brx: 2.2, brt2: 0.004, brc: 0.012, airx: 0.05, airt: 0.015, clip: 5 }), { lvl: q.lvl + 1.2 }));
   r4C('rocket', (q) => O(q, lit('C', { brx: 1.7, brt2: 0.014, brc: 0.04, airx: 0.16, airt: 0.08, clip: 5 }), { lvl: q.lvl + 1.2 }));
   r4C('gl', (q) => O(q, lit('C', { brx: 1.7, brt2: 0.009, brc: 0.026, airx: 0.09, clip: 5 }), { lvl: q.lvl + 1.2 }));
+  r4C('carbine', (q) => O(q, lit('C', { brx: 1.9, brt2: 0.008, brc: 0.024, airx: 0.11, clip: 5 }), { lvl: q.lvl + 1 }));
   r4C('rail', (q) => O(q, lit('C', { brx: 2.8, brt: 0.001, brs: 0.7, airx: 0.16, airt: 0.07, clip: 5 }), { lvl: q.lvl + 1.2 }));
   r4C('harpoon', (q) => O(q, lit('C', { brx: 0.85, airx: 0.05, clip: 4 }), { lvl: q.lvl + 0.7 }));
   r4C('nail', (q) => O(q, lit('C', { brx: 1.1, brt2: 0.004, brc: 0.012, airx: 0, clip: 4 }), { lvl: q.lvl + 0.7 }));
@@ -1299,12 +1304,12 @@
     };
   });
   // (the version each kind is played at in the game, where it is not its B or its 2)
-  const GDEF = { shotgun: 'K', sniper: 'K', revolver: 'K', lmg: 'K', dmr: 'C', minigun: 'C', rocket: 'C', gl: 'C', rail: 'C', harpoon: 'C', nail: 'C' };
+  const GDEF = { shotgun: 'K', sniper: 'K', revolver: 'K', lmg: 'K', dmr: 'C', minigun: 'C', rocket: 'C', gl: 'C', carbine: 'C', rail: 'C', harpoon: 'C', nail: 'C' };
   // (the published take's loudness, K-weighted energy of its first 300 ms in dB at 48 kHz, by kind and place: the mean of 60 takes made
   // with the recordings, written down here so that a plan's take is set to it without published takes being made first)
   const KPUB = { 'pistol:in': 23.7, 'pistol:out': 23.5, 'revolver:in': 25.3, 'revolver:out': 25.2, 'smg:in': 22.7, 'smg:out': 23, 'rifle:in': 24.6, 'rifle:out': 24.6, 'dmr:in': 24.8, 'dmr:out': 24.9,
     'sniper:in': 25.7, 'sniper:out': 25.7, 'shotgun:in': 25.4, 'shotgun:out': 25.4, 'shotgun:a:in': 27, 'shotgun:a:out': 27.2, 'lmg:in': 24.7, 'lmg:out': 24.6, 'minigun:in': 22.6, 'minigun:out': 22.5,
-    'rocket:in': 27.9, 'rocket:out': 28.2, 'gl:in': 25.9, 'gl:out': 26, 'rail:in': 25.7, 'rail:out': 25.7, 'harpoon:in': 24.1, 'harpoon:out': 24.1, 'nail:in': 22, 'nail:out': 21.8 };
+    'rocket:in': 27.9, 'rocket:out': 28.2, 'gl:in': 25.9, 'gl:out': 26, 'carbine:in': 25, 'carbine:out': 25.1, 'rail:in': 25.7, 'rail:out': 25.7, 'harpoon:in': 24.1, 'harpoon:out': 24.1, 'nail:in': 22, 'nail:out': 21.8 };
   // (a take's peaks after its gain kept under this, its level and GUNV in: the master's limiter starts at -1.5 dBFS and the game plays at
   // 0.8, so that a shot's own peak stays under it with a little room for the place's sound laid on it; SHAVE: dB the peaks may be taken down)
   const TOP = 1.15, SHAVE = 3;
@@ -1799,7 +1804,7 @@
     }
     shotFill();
   }
-  const LAUNCH = new Set(['rocket', 'gl', 'rail', 'harpoon', 'crossbow']);
+  const LAUNCH = new Set(['rocket', 'gl', 'carbine', 'rail', 'harpoon', 'crossbow']);
   // (a gun come into the hands any way at all - taken from the ground or bought straight into a free hand, not only changed to with
   // its click (mech 'switch'): weapons.js equip asks, and the takes of the guns now held are queued for the time the page has to spare,
   // once for each set of guns and place. Their first shot wrote its first take on the spot: 10 - 50 ms)
@@ -1976,6 +1981,7 @@
       const t = ctx.currentTime, out = dest(pos || null, 0.5);
       if (kind === 'rocket') { nz({ t: t + 0.01, buf: 'pink', f: [['bandpass', 1500, 0.7, 500, 0.6]], g: 0.45, a: 0.04, d: 0.55, to: out }); nz({ t, f: [['bandpass', 900, 1.2, 2500, 0.5]], g: 0.35, a: 0.05, d: 0.5, to: out }); }
       else if (kind === 'gl') A.mech('click', 0.3);
+      else if (kind === 'carbine') { nz({ t: t + 0.012, buf: 'pink', f: [['bandpass', 2300, 0.8, 900, 0.24]], g: 0.3, a: 0.018, d: 0.22, to: out }); }
       else if (kind === 'rail') { nz({ t, f: [['bandpass', 1800, 1.5]], g: 0.3, d: 0.12, to: out }); tn({ t, f0: 3400, f1: 900, d: 0.35, g: 0.05, to: out, type: 'sine' }); }
       else if (kind === 'harpoon') A.chain(0.5, 0.25);
       return;
@@ -2033,16 +2039,17 @@
     let lfo = null;
     if (kind === 'flame') { f.type = 'lowpass'; f.frequency.value = NEW() ? 2600 : 1400; f.Q.value = 0.5; }
     else if (kind === 'slide') { f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = 0.7; }
+    else if (kind === 'jet') { f.type = 'lowpass'; f.frequency.value = 900; f.Q.value = 1.1; const h = ctx.createBufferSource(), hf = ctx.createBiquadFilter(), hg = ctx.createGain(); h.buffer = white; h.loop = true; hf.type = 'bandpass'; hf.frequency.value = 2300; hf.Q.value = 0.6; hg.gain.value = 0.11; h.connect(hf); hf.connect(hg); hg.connect(g); h.start(); lfo = h; }   // (空挺兵: a low roar, a hiss of gas over it)
     else if (kind === 'spin') { f.type = 'bandpass'; f.frequency.value = 300; f.Q.value = 4; }
     else if (kind === 'wind') { f.type = 'bandpass'; f.frequency.value = 600; f.Q.value = 0.8; }
     src.connect(f); f.connect(g); g.connect(out);
     src.start();
-    const target = { flame: 0.45, slide: 0.18, spin: 0.25, wind: 0.0 }[kind] || 0.2;
+    const target = { flame: 0.45, slide: 0.18, spin: 0.25, wind: 0.0, jet: 0.3 }[kind] || 0.2;
     g.gain.setTargetAtTime(target, ctx.currentTime, 0.04);
     return {
       thin: th && th.set,
       set(v, freq) { g.gain.setTargetAtTime(Math.max(0.0001, target * v), ctx.currentTime, 0.05); if (freq) f.frequency.setTargetAtTime(freq, ctx.currentTime, 0.05); },
-      stop() { g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.06); setTimeout(() => { try { src.stop(); } catch (e) {} }, 400); if (lfo) lfo.stop(); },
+      stop() { g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.06); setTimeout(() => { try { src.stop(); } catch (e) {} }, 400); if (lfo) setTimeout(() => { try { lfo.stop(); } catch (e) {} }, 400); },
     };
   };
 
@@ -2056,7 +2063,7 @@
   // grenade launcher, the crossbow, the harpoon, the rail gun, the arc thrower, the flamethrower), the reload is the synthesized
   // steps as before. A part is set to the level the synthesized step it stands for had (RLV: its energy made that step's, by
   // docs/tools/snd_reloadlv.js) - as loud as the reload was.
-  const RLC = { pistol: 'p', revolver: 'c', smg: 's', rifle: 'r', burst: 'r', nail: 'r', dmr: 'd', autoshotgun: 'd', lmg: 'h', minigun: 'h', sniper: 'b', shotgun: 'g', rocket: 't' };
+  const RLC = { pistol: 'p', revolver: 'c', smg: 's', rifle: 'r', burst: 'r', nail: 'r', dmr: 'd', autoshotgun: 'd', carbine: 'd', lmg: 'h', minigun: 'h', sniper: 'b', shotgun: 'g', rocket: 't' };
   // (the reload a kind's plan is for: a kind loaded otherwise keeps its synthesized steps)
   const RLSEQ = { p: 'mag', s: 'mag', r: 'mag', d: 'mag', h: 'box', b: 'bolt', c: 'cyl', t: 'tube', g: 'shells' };
   const RLPLAN = {
@@ -2146,7 +2153,7 @@
   };
   const MECHV = { magOut: 0.245, magIn: 0.32, boltBack: 0.3, boltFwd: 0.31, pump: 0.23, shell: 0.2, click: 0.22, empty: 0.16, cylinder: 0.12, switch: 0.18, cell: 0.14, grab: 0.05 };
   // how heavy the gun in your hands is (its parts lower and harder), and whether its frame and magazine are polymer
-  const WT = { pistol: 0.75, revolver: 0.85, smg: 0.85, rifle: 1, burst: 1, dmr: 1.05, sniper: 1.1, shotgun: 1.15, autoshotgun: 1.15, lmg: 1.25, minigun: 1.3, crossbow: 0.9, rocket: 1.2, gl: 1.1, flame: 1.1, rail: 1.15, nail: 0.8, harpoon: 1, tesla: 0.9 };
+  const WT = { pistol: 0.75, revolver: 0.85, smg: 0.85, rifle: 1, burst: 1, dmr: 1.05, sniper: 1.1, shotgun: 1.15, autoshotgun: 1.15, lmg: 1.25, minigun: 1.3, crossbow: 0.9, rocket: 1.2, gl: 1.1, carbine: 1.05, flame: 1.1, rail: 1.15, nail: 0.8, harpoon: 1, tesla: 0.9 };
   const POLY = { pistol: 1, smg: 1, nail: 1, tesla: 1 };
   const handArch = () => { const P = G.player, w = P && P.weapons && P.weapons[P.wIdx]; return (w && w.def && w.def.arch) || 'rifle'; };
   const mechSets = {}, mechLast = {};
@@ -5295,6 +5302,30 @@
     }
   };
 
+  // ---------- 空挺兵 (parafx.js) ----------
+  // ignite: gas caught with a soft thump; burst: the burners wide open for a moment; dry: they cough, nothing left; fuel: a valve and gas
+  // running in; launch / rocket: a tube let off, thin / thick; hit: a small hard burst; lift: a heavy column of gas on the ground;
+  // bombEnd: the empty rack thrown clear; nuke: one crack, a very deep stroke, the roll of it far away
+  A.para = function (kind, pos) {
+    if (!ctx) return; const t = ctx.currentTime + 0.004, at = pos || null;
+    const hot = (out, h, g, d, lo, hi) => { nz({ t: h, buf: 'brown', f: [['lowpass', hi, 0.7, lo, d]], g, a: 0.006, d, to: out }); nz({ t: h, buf: 'pink', f: [['bandpass', hi * 2.2, 0.6, lo * 2.5, d]], g: g * 0.42, a: 0.004, d: d * 0.85, to: out }); };
+    if (kind === 'ignite') { if (!voice(0.5)) return; const out = dest(at, 0.2); out.gain.value *= 0.5; hot(out, t, 0.6, 0.26, vr(260, 0.1), 1200); tn({ t, f0: 120, f1: 58, d: 0.16, g: 0.35, to: out }); return; }
+    if (kind === 'burst') { if (!voice(1)) return; const out = dest(at, 0.35); out.gain.value *= 0.8; hot(out, t, 0.95, 0.55, 220, vr(2000, 0.08)); tn({ t, f0: 170, f1: 42, d: 0.3, g: 0.6, to: out }); nz({ t: t + 0.03, f: [['highpass', 3800]], g: 0.12, a: 0.01, d: 0.34, to: out }); return; }
+    if (kind === 'dry') { if (!voice(0.5)) return; const out = dest(at, 0.15); out.gain.value *= 0.5; [0, 0.09, 0.2].forEach((d, i) => nz({ t: t + d, buf: 'pink', f: [['bandpass', vr(760 - i * 130, 0.1), 1.2]], g: 0.4 - i * 0.1, a: 0.003, d: 0.05, to: out })); strike(t + 0.24, out, [[1300, 0.2, 0.05], [2150, 0.1, 0.04]], { g: 0.05, hp: 1500 }); return; }
+    if (kind === 'fuel') { if (!voice(0.5)) return; const out = dest(at, 0.2); out.gain.value *= 0.32; strike(t, out, [[1700, 0.22, 0.06], [2900, 0.12, 0.04]], { g: 0.06, hp: 1600 }); nz({ t: t + 0.03, f: [['bandpass', 1500, 1.2, 3200, 0.3]], g: 0.2, a: 0.03, d: 0.26, to: out }); return; }
+    if (kind === 'launch' || kind === 'rocket') {
+      if (!voice(0.9)) return; const big = kind === 'rocket', out = dest(at, 0.35); out.gain.value *= big ? 0.75 : 0.4;
+      nz({ t, f: [['bandpass', big ? 900 : 1500, 0.7]], g: 0.8, a: 0.001, d: 0.035, to: out }); hot(out, t + 0.01, 0.8, big ? 0.5 : 0.32, big ? 200 : 420, vr(big ? 1700 : 2600, 0.08)); tn({ t, f0: big ? 150 : 210, f1: big ? 48 : 90, d: big ? 0.2 : 0.1, g: big ? 0.55 : 0.25, to: out }); return;
+    }
+    if (kind === 'hit') { if (!voice(0.9)) return; const out = dest(at, 0.4); out.gain.value *= 0.65; nz({ t, f: [['lowpass', 5200, 0.7, 500, 0.16]], g: 0.9, a: 0.001, d: 0.14, to: out }); hot(out, t, 0.85, 0.42, 120, vr(1100, 0.1)); tn({ t, f0: vr(130, 0.06), f1: 40, d: 0.26, g: 0.7, to: out }); return; }
+    if (kind === 'lift') { if (!voice(1.4)) return; const out = dest(at, 0.4); out.gain.value *= 0.75; hot(out, t, 0.9, 0.9, 180, 1500); tn({ t, f0: 110, f1: 40, d: 0.5, g: 0.6, to: out }); nz({ t: t + 0.05, buf: 'pink', f: [['bandpass', 520, 0.6, 1500, 0.6]], g: 0.3, a: 0.12, d: 0.7, to: out }); return; }
+    if (kind === 'bombEnd') { if (!voice(0.6)) return; const out = dest(at, 0.25); out.gain.value *= 0.5; strike(t, out, [[420, 0.4, 0.12], [980, 0.25, 0.09], [1730, 0.14, 0.06]], { g: 0.14, hp: 700 }); strike(t + 0.11, out, [[620, 0.3, 0.1], [1500, 0.16, 0.06]], { g: 0.08, hp: 900 }); nz({ t: t + 0.04, f: [['highpass', 2600]], g: 0.12, a: 0.01, d: 0.24, to: out }); return; }
+    if (kind === 'nuke') {
+      if (!voice(3.4)) return; const out = dest(at, 0.7); out.gain.value *= 1.1; nz({ t, f: [['lowpass', 9000, 0.7, 700, 0.2]], g: 1, a: 0.001, d: 0.18, to: out }); tn({ t, f0: 92, f1: 24, d: 1.2, g: 1, to: out }); hot(out, t + 0.02, 1, 1.5, 70, 900);
+      nz({ t: t + 0.3, buf: 'brown', f: [['lowpass', 260, 0.7, 60, 2.2]], g: 0.8, a: 0.3, d: 2.3, to: out }); for (let i = 0; i < 12; i++) nz({ t: t + 0.5 + Math.random() * 1.5, buf: 'pink', f: [['bandpass', vr(700, 0.6), 1.4]], g: 0.05 + Math.random() * 0.1, a: 0.002, d: 0.05, to: out });
+    }
+  };
+
   // ---------- 神官 (priestfx.js) ----------
   // No voice and no choir in any of it: small bronze and glass, cloth, air, iron. heal: a warm low swell and three soft glass notes going
   // up; bless: a small bell struck and light drawn in to it; ban: iron struck, a chain torn,
@@ -5489,7 +5520,7 @@
   const MY = {
     y_midas: { f: 520, tone: 'gold' }, y_echo: { f: 300, tone: 'air' }, y_maw: { f: 70, tone: 'void' }, y_hive: { f: 180, tone: 'buzz' },
     y_ruin: { f: 48, tone: 'void' }, y_eternal: { f: 240, tone: 'heat' }, y_moon: { f: 1480, tone: 'glass' }, y_crown: { f: 330, tone: 'gold' },
-    y_tide: { f: 140, tone: 'water' }, y_storm: { f: 90, tone: 'crack' }, m_devour: { f: 110, tone: 'air' }, m_midas: { f: 120, tone: 'crack' },
+    y_hasso: { f: 392, tone: 'gold' }, y_tide: { f: 140, tone: 'water' }, y_storm: { f: 90, tone: 'crack' }, m_devour: { f: 110, tone: 'air' }, m_midas: { f: 120, tone: 'crack' },
     m_kusanagi: { f: 2350, tone: 'glass' }, m_abyss: { f: 55, tone: 'void' },
   };
   A.mythic = function (kind, pos, o) {
@@ -5646,6 +5677,7 @@
           nz({ t, buf: 'brown', f: [['lowpass', 160, 0.8, 90, 2.8]], g: 0.55, a: 0.5, d: 2.4, to: out });
           break;
         }
+        case 'y_hasso': strike(t, out, [[784, 0.16, 0.3], [1960, 0.09, 0.2], [3420, 0.05, 0.12]], { g: 0.05, hp: 1800 }); nz({ t, buf: 'pink', f: [['bandpass', 1500, 1, 2600, 0.14]], g: 0.16, a: 0.015, d: 0.16, to: out }); break;   // (a plank struck as it leaps, the air after it)
         case 'y_moon': ringOf(t, out, 0.7, 2.2, 1180); tn({ t, f0: 2360, f1: 2350, d: 1.6, g: 0.03, to: out, type: 'sine' }); break;
         case 'y_crown': {
           // a toll: low, slow, regal

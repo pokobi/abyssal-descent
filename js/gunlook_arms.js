@@ -110,6 +110,8 @@
       snd: [[0.1, 'sw', 0.14, 0.22], [1.45, 'sw', 0.1, 0.2], [2.4, 'click', 0.22], [2.52, 'click', 0.16], [2.7, 'click', 0.2], [3.2, 'sw', 0.12, 0.22]] };
   };
   const MACES = ['mace', 'flange', 'mstar', 'silvermace', 'crozier']; for (const m of MACES) D[m] = D.buckler;
+  // (a big wrench: laid in the left palm, the thumb run over its jaws - then weighed and swung up again, as the hammer is)
+  const WREN = ['wrench', 'monkey', 'chainwrench', 'hydwrench', 'spanner']; for (const m of WREN) D[m] = m === 'wrench' || m === 'spanner' || m === 'hydwrench' ? D.hammer : D.axe;
   D.sknife = D.frostknife = D.knife; D.thunder = D.hammer;
 
   // ------------------------------------------------ idle hands (o: away from how it is carried - x, y, z, and its three turns)
@@ -141,7 +143,7 @@
   R.knife = R.sknife = R.frostknife = [roll, light, sink, turn]; R.kukri = [heft, roll, light]; R.machete = [light, sink, turn, heft];
   R.twin = [two(roll), two(light), two(sink)]; R.katana = R.emberblade = [light, sink, turn]; R.holy = [light, lean, sink, turn];
   R.rapier = [dip, roll, sink]; R.axe = [lean, heft, turn, sink]; R.hammer = R.thunder = [lean, heft, sink]; R.spear = [plant, dip, sink]; R.scythe = [lean, turn, sink];
-  R.buckler = [hitch, knock, both]; R.tower = [hitch, both, heft]; R.fists = [wrists, bump, loose]; for (const m of MACES) R[m] = [hitch, knock, both, heft];
+  R.buckler = [hitch, knock, both]; R.tower = [hitch, both, heft]; R.fists = [wrists, bump, loose]; for (const m of MACES) R[m] = [hitch, knock, both, heft]; for (const m of WREN) R[m] = [lean, heft, turn, sink];
 
   // ------------------------------------------------ one turn of it, on the move
   // turn.by: [axis in the weapon's space, how far up the blade it turns about, [[t, turns, ease]]]. FL: end over end, the edge leading (-1:
@@ -186,6 +188,8 @@
   // the haft rolled round in the palm, the heavy head going about
   S.hammer = () => ({ dur: 1.2, R: [[0], [0.24, key([0.18, -0.19, -0.46, -0.15, 0.93, -0.35, -0.6, 0, -0.8])], [0.78, key([0.175, -0.16, -0.47, -0.15, 0.93, -0.35, -0.6, 0, -0.8])], [1.2]],
     turn: { by: [once(LG, 0.0, 0.2, 0.78, 1)] }, open: letgo(0.18, 0.8, 1), hits: [[0.78, 'tw', 0.9]], snd: [[0.24, 'sw', 0.24, 0.26], [0.78, 'grab', 0.28]] });
+  // (the wrenches: the light ones tossed over once by the handle, the great ones rolled round in the palm)
+  for (const m of WREN) S[m] = m === 'spanner' || m === 'hydwrench' ? S.hammer : S.axe;
   // the hammer of thunder: whirled round before you by the end of its haft
   S.thunder = () => ({ dur: 1.2, R: [[0], [0.22, key([0.17, -0.12, -0.54, 0.3, 0.94, -0.1, -0.05, 0, -1])], [0.5, key([0.13, -0.15, -0.55, 0.0, 0.98, -0.1, -0.05, 0, -1])], [0.78, key([0.16, -0.14, -0.54, 0.1, 0.98, -0.1, -0.05, 0, -1])], [1.2]],
     turn: { by: [once(FA, 0.0, 0.18, 0.74, 1)] }, open: letgo(0.16, 0.76, 0.5), hits: [[0.74, 'dn', 1.0]], snd: [[0.2, 'sw', 0.34, 0.3], [0.74, 'grab', 0.26]] });
@@ -273,7 +277,7 @@
     heavy: { p: 1.7, c0: 0.28, f: 0.45, g: 2.4, ov: 0.045, om: 18, la: 10, lean: 0.03, dr: 0.01, wr: 0.3, up: 0.03, pull: 0.04, sink: 0.045, sk: 0.075 },
     fists: { p: 1.7, c0: 0.2, f: 0.6, g: 1.2, wr: 0, up: 0, pull: 0, sink: 0.022, sk: 0.045 },
   };
-  const FEEL_OF = { sknife: 'light', knife: 'light', frostknife: 'light', twin: 'light', kukri: 'light', rapier: 'light', axe: 'heavy', hammer: 'heavy', thunder: 'heavy', mace: 'heavy', flange: 'heavy', mstar: 'heavy', silvermace: 'heavy', crozier: 'heavy', spear: 'long', scythe: 'long', fists: 'fists' };
+  const FEEL_OF = { sknife: 'light', knife: 'light', frostknife: 'light', twin: 'light', kukri: 'light', rapier: 'light', axe: 'heavy', hammer: 'heavy', thunder: 'heavy', mace: 'heavy', flange: 'heavy', mstar: 'heavy', silvermace: 'heavy', crozier: 'heavy', wrench: 'heavy', monkey: 'heavy', chainwrench: 'heavy', hydwrench: 'heavy', spanner: 'heavy', spear: 'long', scythe: 'long', fists: 'fists' };
   // (how far round at u of the way, 0-1)
   const NC = 32, curve = (F) => { if (F.c) return F.c; const c = [0]; for (let i = 1; i <= NC; i++) { const u = (i - 0.5) / NC; c.push(c[i - 1] + Math.min(1, 0.4 + u / 0.08) * (F.f + (F.p - F.f) * Math.exp(-Math.pow((u - F.c0) / 0.3, 2)) + F.g * Math.pow(u, 9))); } return (F.c = c.map((v) => v / c[NC])); };
   // one plain turn (from a to b, n of them) made such a one
@@ -300,7 +304,7 @@
   GL.turnSpec = (def) => { if (!def || def.model === 'fists') return null; let s = TS.get(def.id); if (!s) { const C = W.meleeRest(def); TS.set(def.id, (s = GL.turnFor(def)(0.4, C.R, C.L, def))); } return s; };
 
   // ------------------------------------------------ in play
-  const wtOf = (m) => { const t = GL.WTM; return m === 'fists' ? t.fists : m === 'twin' ? t.twin : /knife/.test(m) || m === 'kukri' ? t.knife : m === 'rapier' ? t.rapier : m === 'axe' ? t.axe : m === 'hammer' || m === 'thunder' ? t.hammer : m === 'spear' ? t.spear : m === 'scythe' ? t.scythe : W.isShield(m) ? t.shield : t.blade; };
+  const wtOf = (m) => { const t = GL.WTM; return m === 'fists' ? t.fists : m === 'twin' ? t.twin : /knife/.test(m) || m === 'kukri' ? t.knife : m === 'rapier' ? t.rapier : m === 'axe' ? t.axe : m === 'hammer' || m === 'thunder' || WREN.includes(m) ? t.hammer : m === 'spear' ? t.spear : m === 'scythe' ? t.scythe : W.isShield(m) ? t.shield : t.blade; };
   GL.wtArm = (def) => wtOf(def.model);
   let lastRest = -1;
   GL.startArm = function (kind, i) {

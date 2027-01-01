@@ -1,7 +1,7 @@
 'use strict';
 // The wear of the weapons (js/durability.js, js/wearlook.js) and the chests (js/chest.js) in a run, solo. The numbers by themselves:
 // durability_check.js (node only). Sound off.
-//  1. a new gun: whole, its line under its name; foes shot down wear it by 1.5% each, the blade not; the line and the surface follow
+//  1. a new gun: whole, its line under its name; foes shot down wear it by 3% each, the blade not; the line and the surface follow
 //  2. from a quarter down: the warning once, the line blinking from a tenth, broken with half the damage, wire and tape on it, sparks and
 //     no error when it is fired; mended: its own shape again
 //  3. the blade: the same, by its own blows
@@ -49,9 +49,9 @@ const PORT = +process.env.COOP_PORT || 9871, OUT = process.env.OUT || '';
     check(r.k === 1 && r.line && r.line.on && r.line.k === 1, `a new gun: whole, its line under its name (${JSON.stringify(r.line)})`);
     check(r.look.n > 0 && !r.look.wire, `its surface can wear, nothing bound on it (${JSON.stringify(r.look)})`);
     await shot('gun_100');
-    await p.eval('DT.fell(20); 1'); await sleep(400);
+    await p.eval('DT.fell(10); 1'); await sleep(400);
     r = await J('return { k: G.weapons.durOf(G.player.weapon), m: G.weapons.durOf(G.player.melee), line: DT.line() };');
-    check(near(r.k, 0.7, 1e-6) && r.m === 1, `twenty foes: 30% gone, the blade as it was (${r.k} / ${r.m})`);
+    check(near(r.k, 0.7, 1e-6) && r.m === 1, `ten foes: 30% gone, the blade as it was (${r.k} / ${r.m})`);
     check(near(r.line.k, 0.7, 0.006) && near(r.line.w, 0.7, 0.05), `the line follows (${JSON.stringify(r.line)})`);
     await p.eval('G.Dur.set(G.player.weapon, 0.6); G.Dur.hud(); 1'); await p.frames(4); await shot('gun_60');
 

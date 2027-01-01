@@ -48,25 +48,25 @@ try {
   const shot = { src: 'bullet', weapon: gun };
 
   // ---- what a foe costs ----
-  check(DU.LOSS.foe === 0.015 && DU.LOSS.strong === 0.05 && DU.LOSS.boss === 0.15 && DU.BROKEN === 0.5, 'a foe 1.5%, a great foe 5%, a guardian 15%; broken: half');
-  check(near(cost(gun, foe, 200, shot), 0.015) && near(cost(gun, foe, 50, shot), 0.015 / 4) && near(cost(gun, foe, 5000, shot), 0.015), 'by what it takes off its health, no more than the whole of it');
+  check(DU.LOSS.foe === 0.03 && DU.LOSS.strong === 0.1 && DU.LOSS.boss === 0.3 && DU.BROKEN === 0.5, 'a foe 3%, a great foe 10%, a guardian 30%; broken: half');
+  check(near(cost(gun, foe, 200, shot), 0.03) && near(cost(gun, foe, 50, shot), 0.03 / 4) && near(cost(gun, foe, 5000, shot), 0.03), 'by what it takes off its health, no more than the whole of it');
   { const keep = G.bosses.ownerOf; let b = { maxHp: 9000, hpPart: 1 }; G.bosses.ownerOf = () => b; const e = { multiPart: true, boss: true, maxHp: 9000 };
     const one = cost(gun, e, 9000, shot); b = { maxHp: 9000, hpPart: 0.5 }; const two = cost(gun, e, 9000, shot); b = { maxHp: 9000, hu: {} }; const hu = cost(gun, e, 9000, shot); G.bosses.ownerOf = keep;
-    check(near(one, 0.15) && near(two, 0.075) && near(hu, 0.05), `a guardian ${one.toFixed(3)}, one of two ${two.toFixed(3)}, one of the elite hunt ${hu.toFixed(3)}`); }
+    check(near(one, 0.3) && near(two, 0.15) && near(hu, 0.1), `a guardian ${one.toFixed(3)}, one of two ${two.toFixed(3)}, one of the elite hunt ${hu.toFixed(3)}`); }
   check([{ src: 'skill', sk: 'dash' }, { src: 'dot', elem: 'fire' }, { src: 'explosion', grenade: true, gid: 'g_frag' }].every((i) => cost(gun, foe, 200, i) === 0), 'a skill, a burn and a thrown thing wear nothing');
   check(cost(P.melee, foe, 200, { src: 'melee', proc: true, noWear: true }) === 0 && ['abilities', 'ultimates'].every((f) => /noWear: true/.test(read('js/' + f + '.js'))), 'nor do a skill\'s shadows and the giant\'s throw and rift, done with the weapon\'s damage');
-  check(near(cost(P.melee, foe, 200, { src: 'melee' }), 0.015) && W.durOf(gun) === 1, 'a blade\'s blow wears the blade, not the gun');
-  GM.yieldK = 0.4; check(near(cost(gun, foe, 200, shot), 0.006), 'an area of many more foes: less by its own share'); GM.yieldK = 1;
+  check(near(cost(P.melee, foe, 200, { src: 'melee' }), 0.03) && W.durOf(gun) === 1, 'a blade\'s blow wears the blade, not the gun');
+  GM.yieldK = 0.4; check(near(cost(gun, foe, 200, shot), 0.012), 'an area of many more foes: less by its own share'); GM.yieldK = 1;
   GM.bout = true; check(cost(gun, foe, 200, shot) === 0, 'a match between players wears nothing'); GM.bout = false;
   check(cost(gun, { maxHp: 200, lobbyDummy: true }, 200, shot) === 0, 'a dummy of the hall wears nothing');
   { const b = G.BUFF_BY_ID.e_upkeep; check(b && b.name === '手入れ' && b.rarity === 'uncommon' && b.max === 2 && b.mods.armWear === 0.2, 'the boon: uncommon, a fifth less, twice');
-    P.stats.armWear = 0.4; const k = cost(gun, foe, 200, shot); P.stats.armWear = 0; check(near(k, 0.009), `... twice: ${k}`); }
-  { let n = 0; DU.set(gun, 1); while (W.durOf(gun) > 0 && n < 500) { DU.wear(foe, 200, shot, 'w:a_ranger'); n++; } check(n === 67, `a new gun is broken after ${n} foes`); DU.set(gun, 1); }
+    P.stats.armWear = 0.4; const k = cost(gun, foe, 200, shot); P.stats.armWear = 0; check(near(k, 0.018), `... twice: ${k}`); }
+  { let n = 0; DU.set(gun, 1); while (W.durOf(gun) > 0 && n < 500) { DU.wear(foe, 200, shot, 'w:a_ranger'); n++; } check(n === 34, `a new gun is broken after ${n} foes`); DU.set(gun, 1); }
 
-  // ---- taken on the guard: a whole gauge of it 3% of the hand weapon, none of the gun (the real melee.js guardAbsorb) ----
+  // ---- taken on the guard: a whole gauge of it 6% of the hand weapon, none of the gun (the real melee.js guardAbsorb) ----
   { const m = P.melee, g = m.def.guard, k = (f) => { DU.set(m, 1); f(); const v = 1 - W.durOf(m); DU.set(m, 1); return v; };
-    check(DU.GUARD === 0.03 && near(k(() => DU.guard(1)), 0.03) && near(k(() => DU.guard(0.5)), 0.015) && near(k(() => DU.guard(9)), 0.03) && k(() => DU.guard(0)) === 0 && W.durOf(gun) === 1, 'a whole gauge of the guard: 3% of the blade, half of it half');
-    P.stats.armWear = 0.4; check(near(k(() => DU.guard(1)), 0.018), 'less with the boon'); P.stats.armWear = 0;
+    check(DU.GUARD === 0.06 && near(k(() => DU.guard(1)), 0.06) && near(k(() => DU.guard(0.5)), 0.03) && near(k(() => DU.guard(9)), 0.06) && k(() => DU.guard(0)) === 0 && W.durOf(gun) === 1, 'a whole gauge of the guard: 6% of the blade, half of it half');
+    P.stats.armWear = 0.4; check(near(k(() => DU.guard(1)), 0.036), 'less with the boon'); P.stats.armWear = 0;
     GM.bout = true; check(k(() => DU.guard(1)) === 0, 'nothing in a match between players'); GM.bout = false; GM.run.lobby = true; check(k(() => DU.guard(1)) === 0, 'nor in the hall'); GM.run.lobby = false;
     const was = P.melee; P.melee = W.makeMelee(G.BARE_MELEE || 'fists'); let e = ''; try { DU.guard(1); } catch (x) { e = String(x); } check(!e && P.melee.dur === undefined, 'bare hands do not wear'); P.melee = was;
     said.length = 0; DU.set(m, 0.01); DU.guard(1); check(W.durOf(m) === 0 && said.length === 1 && /破損/.test(said[0]), `broken on the guard, it is said (${said.join()})`); DU.guard(1); check(said.length === 1, '... once'); DU.set(m, 1); said.length = 0;

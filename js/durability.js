@@ -10,8 +10,8 @@
   const W = G.weapons, U = G.U, DU = (G.Dur = {});
   const P = () => G.player, GM = () => G.game;
   // the share that goes with one foe's whole health: a common foe, a great foe of the elite hunt, a guardian
-  DU.LOSS = { foe: 0.015, strong: 0.05, boss: 0.15 };
-  DU.GUARD = 0.03;      // a whole gauge of the guard taken up by blows (melee.js): that share of the hand weapon
+  DU.LOSS = { foe: 0.03, strong: 0.1, boss: 0.3 };
+  DU.GUARD = 0.06;      // a whole gauge of the guard taken up by blows (melee.js): that share of the hand weapon
   DU.BROKEN = 0.5;      // the damage a broken weapon still does
   DU.LOW = 0.2;         // the warning; the line under the weapon's name is red from here down (yellow from half)
   DU.FIX = 0.4;         // mending from nothing to whole: this share of the weapon's price

@@ -148,7 +148,7 @@
         this.stT += dt;
         const k = Math.min(1, this.stT / 1.1);
         this.pos.y = this.from.y * (1 - k * k); this.yaw += dt * 2;
-        if (k >= 1) { this.pos.y = 0; this.state = 'ground'; this.crashed = true; this.groundT = 11; this.cd = 4; G.sfx.explosion(this.pos, 2); G.fx.dust(this.pos, V(0, 1, 0), 0x6a5a48, 30); P.addShake(0.8); this.area(() => { if (this.playerDistH() < 6) this.hurtPlayer(30, 'aoe'); }); }
+        if (k >= 1) { this.pos.y = 0; this.state = 'ground'; this.crashed = true; this.groundT = 11; this.cd = 4; G.sfx.explosion(this.pos, 2); G.fx.dust(this.pos, V(0, 1, 0), 0x6a5a48, 30); P.addShake(0.8); this.area(() => { if (this.playerDistH() < 6 && P.pos.y < 2.6) this.hurtPlayer(30, 'aoe'); }); }
       } else if (this.state === 'ground') {
         this.groundT -= dt;
         if (!this.act) {
@@ -283,7 +283,7 @@
         this.mouthOpen = true;
         if (a.t > 0.5 && !a.hit) {
           a.hit = true; G.sfx.monster(this.pos, 'roar', 0.4, 1.5); P.addShake(0.5); G.vfx.nova(this.pos.clone().setY(0), 10, 0.12, { style: 'shout', ground: 0x9fd8ff }); // (as far as it throws you)
-          this.area(() => { if (this.playerDistH() < 10) { const d = P.pos.clone().sub(this.pos).setY(0).normalize(); P.vel.x += d.x * 16; P.vel.z += d.z * 16; P.vel.y = 4; this.hurtPlayer(12, 'aoe'); } });
+          this.area(() => { if (Math.hypot(this.playerDistH(), P.pos.y - Math.max(0, this.pos.y)) < 10) { const d = P.pos.clone().sub(this.pos).setY(0).normalize(); P.vel.x += d.x * 16; P.vel.z += d.z * 16; P.vel.y = 4; this.hurtPlayer(12, 'aoe'); } });
         }
         if (a.t > 1.3) end();
       }
@@ -829,9 +829,9 @@
         if (a.t < 4.5) {
           const d = P.pos.clone().sub(vc).setY(0), L = d.length(); let near = L; // (near: how far the one it goes for was before it drew them this step)
           if (L > 0.5 && L < 40) { const f = 30 * (1 - Math.min(1, L / 40)) + 11; P.vel.x -= d.x / L * f * dt; P.vel.z -= d.z / L * f * dt; }
-          this.area(() => { const d2 = near ?? distH(P.pos, vc); near = null; if (d2 < 4.5) { a.tick = (a.tick || 0) - dt; if (a.tick <= 0) { a.tick = 0.4; this.hurtPlayer(14, 'aoe', vc); } } }, a, 0, { tick: 0 });
+          this.area(() => { const d2 = near ?? distH(P.pos, vc); near = null; if (d2 < 4.5 && P.pos.y < 2.6) { a.tick = (a.tick || 0) - dt; if (a.tick <= 0) { a.tick = 0.4; this.hurtPlayer(14, 'aoe', vc); } } }, a, 0, { tick: 0 });
           if (Math.random() < dt * 40) { const an = Math.random() * 6.28, r = U.rand(5, 24); G.fx.add.spawn(vc.x + Math.cos(an) * r, 0.4, vc.z + Math.sin(an) * r, -Math.cos(an) * r * 0.6, 0.3, -Math.sin(an) * r * 0.6, 1.2, 0.15, 0.02, 0.6, 0.2, 1, 0.8, 0, 0); }
-        } else { G.scene.remove(a.ring); G.fx.explosion(vc.clone().setY(1), 5, 0xa040ff); this.area(() => { if (distH(P.pos, vc) < 5) this.hurtPlayer(24, 'aoe', vc); }); end(); }
+        } else { G.scene.remove(a.ring); G.fx.explosion(vc.clone().setY(1), 5, 0xa040ff); this.area(() => { if (Math.hypot(distH(P.pos, vc), P.pos.y) < 5) this.hurtPlayer(24, 'aoe', vc); }); end(); }
       }
     }
     // --------------------------------------------------------- echoes of the fallen guardians

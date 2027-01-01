@@ -776,8 +776,8 @@
     const bl = document.getElementById('hud-bl'); if (!bl) return false;
     if (el && el.isConnected) return true;
     el = document.createElement('div'); el.id = 'scrap';
-    el.innerHTML = '<div class="sp-top"><span class="sp-name">スクラップ</span><b class="sp-n"></b><span class="sp-mx"></span></div><div class="sp-bar"><b class="sp-fill"></b><b class="sp-new"></b></div><b class="sp-up"></b><div class="sp-ms">' + '<span class="sp-m"><em class="ic"></em><u></u><b class="sp-hp"><b></b></b></span>'.repeat(CHIPS) + '</div>';
-    const q = (s) => el.querySelector(s); el._n = q('.sp-n'); el._mx = q('.sp-mx'); el._fill = q('.sp-fill'); el._new = q('.sp-new'); el._up = q('.sp-up'); el._seq = upSeq;
+    el.innerHTML = '<div class="sp-top"><span class="sp-name">スクラップ</span><b class="sp-n"></b><span class="sp-mx"></span></div><div class="sp-bar"><b class="sp-fill"></b><b class="sp-pay"></b><b class="sp-new"></b></div><b class="sp-up"></b><div class="sp-ms">' + '<span class="sp-m"><em class="ic"></em><u></u><b class="sp-hp"><b></b></b></span>'.repeat(CHIPS) + '</div>';
+    const q = (s) => el.querySelector(s); el._n = q('.sp-n'); el._mx = q('.sp-mx'); el._fill = q('.sp-fill'); el._new = q('.sp-new'); el._pay = q('.sp-pay'); el._up = q('.sp-up'); el._seq = upSeq;
     el._ms = [...el.querySelectorAll('.sp-m')].map((e) => ({ e, i: e.children[0], u: e.children[1], h: e.children[2].firstChild, bar: e.children[2] }));
     bl.appendChild(el); return true;
   }
@@ -795,7 +795,10 @@
     const f = EN.scrap(), mx = EN.max(), c = EN.cost(EN.cur().id), low = f < c;
     noteT = Math.max(0, noteT - dt);
     cls(el, 'on', true); cls(el, 'low', low); cls(el, 'warn', noteT > 0); cls(el, 'full', f >= mx);
-    txt(el._n, String(Math.floor(f + 1e-6))); txt(el._mx, '/ ' + mx); wid(el._fill, f / mx * 100); costTag(c, low);
+    txt(el._n, String(Math.floor(f + 1e-6))); wid(el._fill, f / mx * 100); costTag(c, low);
+    // (while a place is being chosen: what the machine takes, darker at the end of the bar, and what is left after it)
+    const pay = held() && c > 0 && !low; cls(el, 'pay', pay); txt(el._mx, pay ? '> ' + Math.floor(f - c + 1e-6) : '/ ' + mx);
+    if (pay) { const x = ((f - c) / mx * 100).toFixed(1) + '%'; if (el._pay._x !== x) { el._pay._x = x; el._pay.style.left = x; } wid(el._pay, c / mx * 100); }
     upAge += dt;
     if (el._seq !== upSeq) { el._seq = upSeq; txt(el._up, '+' + Math.round(upN)); el._new.style.left = (upFrom / mx * 100).toFixed(1) + '%'; el._new.style.width = ((f - upFrom) / mx * 100).toFixed(1) + '%'; const a = !el._alt; el._alt = a; cls(el, 'upa', a); cls(el, 'upb', !a); } else if (upAge > 1.4) { cls(el, 'upa', false); cls(el, 'upb', false); }
     const own = list.filter((m) => m.own);

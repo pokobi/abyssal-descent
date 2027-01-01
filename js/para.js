@@ -31,7 +31,10 @@
   PA.backRate = () => FUEL.back * (boon('jp_pump') ? 1.5 : 1);
   const free = () => !!((G.Lobby && G.Lobby.active && G.Lobby.range().nocd) || (G.game.dev && G.game.dev.noCd));
   PA.add = function (v) { if (PA.is()) S().fuel = U.clamp(PA.fuel() + v, 0, PA.max()); };
-  const spend = (v) => { if (!free()) { PA.add(-v * PA.useK()); J.rest = 0; } };
+  // (the warning as it runs low: once each as 30%, 20% and 10% of the tank are passed on the way down, higher every time; another as it is out)
+  const LOW = (PA.LOW = [0.3, 0.2, 0.1]), under = () => { const k = PA.fuel() / PA.max(); return LOW.filter((q) => k <= q).length; };
+  const spend = (v) => { if (free()) return; const n = under(); PA.add(-v * PA.useK()); J.rest = 0; const m = under(); if (m > n && PA.fuel() > 0 && FX()) FX().snd('low' + m); };
+  const out = () => { if (FX()) { FX().snd('dry'); FX().snd('empty'); } };
   // (what comes in at one stroke is shown beside the gauge; several within a second as one number)
   let upN = 0, upFrom = 0, upAge = 9, upSeq = 0;
   PA.gain = function (v, big) {
@@ -112,8 +115,8 @@
         const v = y > top + 0.4 ? -2.2 : U.clamp(Math.min((top - y) * 5, Math.sqrt(Math.max(0, top - y) * 36)), 0, up), roof = J.got > 0.6 && p.vel.y + (p._gN || 0) * dt < 0.01, rise = v > 0.6 && !roof; // (held up under a ceiling: it hangs)
         lift(p, v, has('para_1b') ? 70 : 48, dt); J.got = p.vel.y;
         spend((rise ? FUEL.rise : FUEL.hold) * dt); mode = rise ? 1 : 2;
-        if (PA.fuel() <= 0) { mode = 0; if (FX()) FX().snd('dry'); }
-      } else if (!J.told) { J.told = true; if (FX()) FX().snd('dry'); }
+        if (PA.fuel() <= 0) { mode = 0; J.told = true; out(); }
+      } else if (!J.told) { J.told = true; out(); }
     } else J.got = 0;
     if (!down) J.told = false;
     if (J.burst && !mode && p.vel.y < 0) { p.vel.y += (p._gN || 0) * dt * (1 - U.clamp((J.burst.t - BURST.push) / (BURST.T - BURST.push), 0, 1)); mode = 4; }
@@ -136,19 +139,34 @@
   // ---------------- 滑走 ----------------
   // (asked as the run is decided: Player.update. While it goes the run is off to everything else, and its speed is PA.glideK runs)
   PA.gliding = () => J.glide;
-  PA.glideTick = function (p, dt, wl, crouchHit, ads) {
+  // Begun by the sprint pressed again in a run, ended by it pressed once more: a run is what it goes back to. With the run held rather than
+  // tapped (settings) it is the key let go and pressed again at once, and it lasts as long as that is held; on a phone the stick let go and
+  // pushed all the way again. A jump out of it does not end it: it goes on as you land.
+  PA.glideTick = function (p, dt, wl, crouchHit) {
     if (p !== P()) return;
+    glide(p, dt, wl, crouchHit);
+    J.ran = p.sprinting; if (J.ran) { J.ranT = now(); J.still = false; } else if (!(wl > 0)) J.still = true;
+  };
+  function glide(p, dt, wl, crouchHit) {
     const on = J.glide, W = G.weapons, st = G.save.data.settings;
-    if (!PA.is() || !has('para_2b')) { J.glide = false; return; }
+    if (!PA.is() || !has('para_2b')) { J.glide = J.keep = false; return; }
+    const ph = PA.phone(), hold = ph || (!st.autoSprint && st.sprintTap === false), hit = I.hit('sprint');
     const can = freeBody(p) && (p.grounded || p.coyote > 0) && !p.sliding && !p.crouching && wl > 0 && !(W.guarding && W.guarding()) && !(p.st.shock > 0) && !B && !(G.abilities.slowUse && G.abilities.slowUse());
     if (J.dry && PA.fuel() >= Math.min(FUEL.dry, PA.max())) J.dry = false;
-    if (!on) { if (can && p.sprinting && !J.dry && PA.fuel() > 1) { J.glide = true; if (FX()) FX().glide(p.pos.clone()); } else return; }
-    else if (!can) J.glide = false;
+    if (!on) {
+      const again = hit && can && (ph ? J.still && now() - J.ranT < 0.4 : J.ran || (hold && now() - J.ranT < 0.35)), on2 = J.keep && can && p.sprinting;
+      if (J.keep && (p.grounded ? !p.sprinting : !(wl > 0))) J.keep = false;
+      if (!again && !on2) return;
+      J.keep = false; if (again && !st.autoSprint) { p.sprintToggle = true; p.sprinting = true; p._spCancel = false; }
+      if (J.dry || PA.fuel() <= 1) { if (again && FX()) FX().snd('dry'); return; }
+      J.glide = true; J.offT = 0; if (FX()) FX().glide(p.pos.clone());
+    } else if (!can) { J.glide = false; J.keep = !p.grounded && p.coyote <= 0 && wl > 0; if (J.keep) p.sprintToggle = true; }
     else if (crouchHit) { J.glide = false; p.sprinting = true; return; } // (a slide out of it, as out of a run)
-    else if (st.autoSprint ? I.down('sprint') : st.sprintTap === false ? !I.down('sprint') : I.hit('sprint')) { J.glide = false; p.sprintToggle = false; p.sprinting = false; p._spCancel = true; return; }
+    else if (hold) { J.offT = I.down('sprint') ? 0 : (J.offT || 0) + dt; if (J.offT > (ph ? 0.15 : 0)) { J.glide = false; return; } }
+    else if (hit) { J.glide = false; if (!st.autoSprint) { p.sprintToggle = p.sprinting = true; p._spCancel = false; } return; }
     if (!J.glide) return;
     spend(FUEL.glide * dt);
-    if (PA.fuel() <= 0) { J.glide = false; J.dry = true; p.sprintToggle = true; if (FX()) FX().snd('dry'); return; }
+    if (PA.fuel() <= 0) { J.glide = false; J.dry = true; p.sprintToggle = true; out(); return; }
     p.sprinting = false; p.sprintToggle = true;
   };
   PA.glideK = () => GLIDE;
@@ -374,7 +392,7 @@
     PA.hud(dt); PA.rack(); PA.lockUi();
   };
   PA.onKill = function () { if (PA.airborne()) PA.gain(FUEL.kill, true); };
-  PA.reset = function () { B = null; Object.assign(J, { rest: 9, h: 9, need: 0.05, base: null, burst: null, burstT: -9, glide: false, dry: false, told: false, tap: false, got: 0 }); upAge = 9; const p = P(); if (p) { p.jet = 0; if (p.temps) p.temps.delete(UL); } };
+  PA.reset = function () { B = null; Object.assign(J, { rest: 9, h: 9, need: 0.05, base: null, burst: null, burstT: -9, glide: false, keep: false, ran: false, ranT: -9, still: false, dry: false, told: false, tap: false, got: 0 }); upAge = 9; const p = P(); if (p) { p.jet = 0; if (p.temps) p.temps.delete(UL); } };
 
   // ---------------- the gauge: under the health, and a thin one by the sights while the pack is at work ----------------
   let el = null, eg = null, seenT = 0;
@@ -394,7 +412,7 @@
   PA.hud = function (dt) {
     if (!PA.is()) { if (el) cls(el, 'on', false); if (eg) cls(eg, 'on', false); return; }
     if (!build()) return;
-    const p = P(), f = PA.fuel(), mx = PA.max(), low = f < Math.max(FUEL.burst, mx * 0.2), work = p.jet > 0;
+    const p = P(), f = PA.fuel(), mx = PA.max(), low = f <= mx * LOW[0], work = p.jet > 0;
     cls(el, 'on', true); cls(el, 'low', low); cls(el, 'work', work); cls(el, 'wait', !work && J.rest < FUEL.wait && f < mx - 0.01);
     txt(el._n, String(Math.floor(f + 1e-6))); txt(el._mx, '/ ' + mx); wid(el._fill, f / mx * 100);
     upAge += dt;

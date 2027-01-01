@@ -599,6 +599,7 @@ html.nh #hud #scrap.on { display: block; order: 5; position: relative; flex: non
   .sp-name { color: #7fd9a8; } .sp-n { font: 700 calc(26*var(--u))/calc(26*var(--u)) var(--nu); color: #cff5e0; } .sp-mx { font: 600 calc(17*var(--u))/1 var(--nu); color: var(--ash); margin-left: calc(-2*var(--u)); }
   .sp-bar { position: relative; height: calc(8*var(--u)); background: rgba(12,11,10,.62); box-shadow: 0 0 0 1px rgba(244,239,228,.3), 0 0 0 2px rgba(0,0,0,.35); }
   .sp-fill { position: absolute; left: 0; top: 0; bottom: 0; background: #34c07c; transition: width .18s ease-out; } .sp-new { position: absolute; top: 0; bottom: 0; opacity: 0; background: #effff6; }
+  .sp-pay { position: absolute; top: 0; bottom: 0; display: none; background: #1F5A3E; } &.pay .sp-pay { display: block; } &.pay .sp-mx { font: 700 calc(26*var(--u))/calc(26*var(--u)) var(--nu); color: #cff5e0; margin-left: 0; }
   .sp-up { position: absolute; left: calc(100% + 12*var(--u)); top: calc(18*var(--u)); opacity: 0; font: 700 calc(24*var(--u))/calc(26*var(--u)) var(--nu); color: #cff5e0; white-space: nowrap; }
   &.low .sp-fill { background: #A8553A; } &.low .sp-n { color: #FF9C84; } &.warn .sp-n { color: #FF6A50; } &.warn .sp-bar { box-shadow: 0 0 0 calc(2*var(--u)) #FF6A50; } &.full .sp-n { color: #FFF0DC; }
   &.upa .sp-up { animation: faUpA 1.3s ease-out both; } &.upb .sp-up { animation: faUpB 1.3s ease-out both; } &.upa .sp-new { animation: faNewA 1s ease-out both; } &.upb .sp-new { animation: faNewB 1s ease-out both; }

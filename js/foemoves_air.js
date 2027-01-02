@@ -7,18 +7,27 @@
   const FX = () => G.fx, HB = E._.HB, UP = V(0, 1, 0), lerp = (a, b, k) => a + (b - a) * k, size = (e) => e.model.scale || 1, mk = (pos, T, v, f) => G.sfx.make(pos, T, v, f);
   const AIR = (MV.AIRMOVE = {});
   // gap: seconds between two of one foe's
-  const reg = (key, m) => { if (!MV.T[key]) return; m.k = 'a'; m.w = 1; m.blind = true; const can = m.can; m.can = (e, t, toT, d) => (e._airNow ? can(e, t, toT, d) : null); m.i = MV.T[key].push(m); AIR[key] = m; const up = m.update; m.update = function (e) { const r = up.apply(this, arguments); if (!e.attackState && e._airLeft > 0) e.atkCd = Math.min(e.atkCd, 0.1); return r; }; };   // (the next of a row comes at once)
+  const reg = (key, m, to) => { if (!MV.T[key]) return; m.k = 'a'; m.w = 1; m.blind = true; const can = m.can; m.can = (e, t, toT, d) => (e._airNow ? can(e, t, toT, d) : null); m.i = MV.T[key].push(m); (to || AIR)[key] = m; const up = m.update; m.update = function (e) { const r = up.apply(this, arguments); if (!e.attackState && e._airLeft > 0) e.atkCd = Math.min(e.atkCd, 0.1); return r; }; };   // (the next of a row comes at once)
   // (how many of it one after another, and how much harder than the foe's own number each strikes: to be told of one up there at all)
   const ROW = (AIR.ROW = {}), UPK = (AIR.UPK = {}), row = (e) => ROW[MV.keyOf(e.def)] || 3;
   const more = (e) => e._airLeft > 0 && !A_.rested(e, A_.GAP.foe * 1.6);
   const hit = (e, t, k, o) => H.hit(e, t, t.isPlayer ? A_.most(e.dmg * k * (UPK[MV.keyOf(e.def)] || 1), 1) / e.dmg : k, o);
   const try0 = EP.tryAttack, OWN = { divebomb: 1, gust: 1, shadowpass: 1, hook: 1, smite: 1 };   // (longer on their way; told: counted already - fieldfoes.js, fieldfoes_b.js)
+  // Those with something to throw besides (MORE: foe_throw.js): that seven times in ten, three running at the most, and the other never twice running. What is
+  // settled on is waited for some seconds where it cannot be done yet
+  const MORE = (MV.AIRMORE = {});
+  const pick = (e, key) => {
+    const a = AIR[key], b = MORE[key]; if (!b) return a; const l = e._airL || { m: null, n: 0 }, now = A_.clock(); let q = e._airQ;
+    if (!q || now - q.t > 9) q = e._airQ = { m: l.m === a || (!(l.m === b && l.n >= 3) && Math.random() < 0.7) ? b : a, t: now }; else if (now - q.t > 2.5) q.m = (e._airAlt = !e._airAlt) ? a : b; return q.m;
+  };
+  const took = (e, m) => { const l = e._airL; e._airL = l && l.m === m ? { m, n: l.n + 1 } : { m, n: 1 }; e._airQ = null; };
   EP.tryAttack = function (tgt, toT, d) {
-    const m = AIR[MV.keyOf(this.def)], s = this._mv;
-    if (m && s && !this.attackState && (!(this.atkCd > 0) || more(this)) && this.state !== 'spawn' && (!s.force || s.force === m.id) && A_.can(this, tgt, more(this) ? 0.01 : m.gap || A_.GAP.foe, true) && A_.room(1.2, false, 0.4)) {
-      const b = this.burrowed; if (more(this)) this.atkCd = 0; this._airNow = true; s.force = m.id; if (b) this.burrowed = false;
+    const key = MV.keyOf(this.def), has = AIR[key], s = this._mv;
+    if (has && s && !this.attackState && (!(this.atkCd > 0) || more(this)) && this.state !== 'spawn' && (!s.force || s.force === has.id || (MORE[key] && s.force === MORE[key].id)) && A_.can(this, tgt, more(this) ? 0.01 : has.gap || A_.GAP.foe, true) && A_.room(1.2, false, 0.4)) {
+      const m = s.force ? (s.force === has.id ? has : MORE[key]) : pick(this, key);
+      const b = (this._ftUnder = !!this.burrowed); if (more(this)) this.atkCd = 0; this._airNow = true; s.force = m.id; if (b) this.burrowed = false;
       try { try0.call(this, tgt, toT, d); } finally { this._airNow = false; s.force = null; if (b) this.burrowed = true; }
-      if (this.attackState) return;
+      if (this.attackState) { took(this, m); return; }
     }
     // (one that hunts up there - skyhunt.js: whatever it does is counted with the rest, and not begun while enough of them are on their way)
     const sky = this._sky > 0 && !this.attackState && MV.aloft(tgt); if (sky && !(A_.room(0.6, false, 0.6) && A_.room(1.2, false, 0.6))) return;
@@ -32,6 +41,8 @@
   MV.aloft = (t) => { if (!t || !t.isPlayer || t.probe || t.sheltered || A_.disabled) return false; const s = A_.stateOf(MV.who()); return !!s && s.t > 0; };
   // the mark of one, aimed at once (later: when it is told), let go of if the blow is broken off
   const marks = [];
+  // (the older kinds of attack are not shown to the other screens as they run, foemoves.js aloud: the mark is, whoever it is of)
+  for (const n of ['aim', 'lock', 'drop']) { const f = A_[n]; A_[n] = (...a) => MV.mirror(() => f(...a)); }
   MV.airMark = (e, S, tgt, o) => { const n = A_.aim(tgt, o); if (!o.later) A_.lock(n, A_.chest(tgt), o.T, o.from); marks.push({ e, S, n, end: A_.clock() + o.T + (o.later ? 0.5 : 0) }); return n; };
   const eu = E.update;
   E.update = function () { const r = eu.apply(this, arguments); for (let i = marks.length - 1; i >= 0; i--) { const m = marks[i]; if (A_.clock() >= m.end) marks.splice(i, 1); else if (!m.e.alive || m.e.attackState !== m.S) { marks.splice(i, 1); A_.drop(m.n); } } return r; };
@@ -57,7 +68,10 @@
     return o;
   };
   // whoever it has come by since a frame ago (r: how near their body)
-  const pass = (e, A, tgt, o, s, r, k, h) => { const s1 = Math.min(s, o.te), s0 = A.s0 || 0; if (s1 <= s0) return; A.s0 = s1; const a = way(o, s0), b = way(o, s1); MV.each(tgt, (t) => { if (A_.nearLine(a, b, t) < r && MV.once(A, t)) hit(e, t, k, h); }); };
+  // (and nothing of the walls between where it goes by and who is there; looked at from a little before it, as it may lie on a wall by now)
+  const near1 = (a, b, p) => { const d = b.clone().sub(a), l = d.lengthSq() || 1e-6; return a.clone().addScaledVector(d, c01(new THREE.Vector3(p.x, p.y + 1, p.z).sub(a).dot(d) / l)); };
+  const free = (a, b, p, q) => { const d = a.clone().sub(b), m = d.length(); if (m > 1e-4) p = p.clone().addScaledVector(d, 0.25 / m); d.set(q.x, q.y + 1, q.z).sub(p); const l = d.length(); return l < 0.3 || !G.world.raycast(p, d.multiplyScalar(1 / l), l - 0.2); };
+  const pass = (e, A, tgt, o, s, r, k, h) => { let got = false; const s1 = Math.min(s, o.te), s0 = A.s0 || 0; if (s1 <= s0) return false; A.s0 = s1; const a = way(o, s0), b = way(o, s1); MV.each(tgt, (t) => { if (A_.nearLine(a, b, t) < r && free(a, b, near1(a, b, t.pos), t.pos) && MV.once(A, t)) { hit(e, t, k, h); got = true; } }); return got; };
   const COL = {}, rgb = (h) => COL[h] || (COL[h] = new THREE.Color(h));
   const puff = (x, y, z, vx, vy, vz, life, s0, s1, col, a, g, dr) => { const c = rgb(col); FX().norm.spawn(x, y, z, vx, vy, vz, life, s0, s1, c.r, c.g, c.b, a, g === undefined ? -0.1 : g, dr === undefined ? 1.6 : dr); };
 
@@ -96,8 +110,8 @@
       end(p) { const r = GOB.r; FX().flash(p, 0xff8030, 22, 0.25, 9); FX().fireBurst(p, r * 0.5); MV.S.airGob(p, 1); for (let i = 0; i < 46; i++) { const u = R(-1, 1), a = R(0, TAU), q = Math.sqrt(1 - u * u), v = R(0.55, 1) * r / 0.2; FX().drops.spawn(p.x, p.y, p.z, q * cos(a) * v, u * v, q * sin(a) * v, R(0.35, 1.1), R(0.03, 0.065), 2.6, 0.85, 0.2, 8, 3.4, 0.03); } for (let i = 0; i < 6; i++) puff(p.x + R(-0.5, 0.5), p.y + R(-0.4, 0.4), p.z + R(-0.5, 0.5), R(-0.5, 0.5), R(0.4, 1.2), R(-0.5, 0.5), 1.3, 0.5, 1.7, 0x211c1a, 0.4, -0.25, 1.4); },
     },
   };
-  MV.V.airThrow = (k, a, v, g, te, wall) => { const K = THROW[k], o = { a, v, g }, m = K.make(a) || lump(rockGeo(), G.world.mats.rock, 0.12), p = V(), q = V(); m.position.copy(a); out(m, function (dt, t) { way(o, Math.min(t, te), p); this.g.position.copy(p); K.fly(this, p, q.set(v.x, v.y - g * t, v.z), dt); if (t < te) return true; K.end(p, wall); return false; }); };
-  const send = (k, o) => MV.show('airThrow', k, o.a, o.v, o.g, o.te, o.wall ? 1 : 0);
+  MV.V.airThrow = (k, a, v, g, te, wall, id) => { const K = THROW[k], o = { a, v, g }, m = K.make(a) || lump(rockGeo(), G.world.mats.rock, 0.12), p = V(), q = V(); m.position.copy(a); const w = out(m, function (dt, t) { way(o, Math.min(t, this.te), p); this.g.position.copy(p); K.fly(this, p, q.set(v.x, v.y - g * t, v.z), dt); if (t < this.te) return true; K.end(p, wall && this.te === te); return false; }, id); w.te = te; };
+  const send = (k, o, id) => MV.show('airThrow', k, o.a, o.v, o.g, o.te, o.wall ? 1 : 0, id);
   const DOWN = V(0, -1, 0);
 
   // ------------------------------------------------ the limbs of the bodies of fieldbody_*.js, laid over what they do (foemoves_f.js has the same): k how far
@@ -128,23 +142,29 @@
   // ================================================================ the pikeman: his half-pike thrown up, overarm; another of the kind comes to his hand out of the mist he is made of
   const PP = { L1: 0.45, L2: 0.44, ank: 0.074, T: 0.49, A1: 0.32, A2: 0.28, gripY: 0.098 };
   const pikeOf = (e) => { const K = e.model, J = K.J; if (K._pike === undefined) K._pike = J.spine.children.find((o) => !o.isMesh && o !== J.head && !J.arms.some((a) => a.sh === o) && o.children.length === 2 && o.children[0].isMesh && o.children[1].isMesh) || null; return K._pike; };
+  const NEAR = 0.44, SWIFT = 1.3;   // (it is never there in less than NEAR s: softer at one close by)
   const TH = { W: 0.95, v: 26, r: 0.55, back: 1.25, all: 1.75 };
-  const fly = (a, P, v, lo) => Math.max(A_.HOLD + 0.03, a.distanceTo(P) / (v * 1.8));
+  const fly = (a, P, v) => Math.max(NEAR, a.distanceTo(P) / (v * SWIFT));
   MV.S.airHeave = (pos, v) => mk(pos, 0.5, v || 0.9, (k) => { k.nz({ buf: 'pink', f: [['bandpass', 480, 1, 1900, 0.14]], g: 1, a: 0.03, d: 0.16 }); k.nz({ t: k.t + 0.02, buf: 'brown', f: [['lowpass', 420]], g: 0.7, a: 0.01, d: 0.14 }); });
   MV.S.airKnock = (pos) => mk(pos, 0.4, 0.9, (k) => { k.nz({ f: [['bandpass', 620, 2]], g: 0.9, a: 0.001, d: 0.06 }); k.tn({ type: 'triangle', f0: 410, f1: 250, g: 0.5, a: 0.001, d: 0.1 }); });
-  // one that throws (plain: with no mark about the one it is meant for - what is in its hands is the warning): o { id, W, v, r, g, k, kind, all, from(e), lo, R (how far off), hit }
+  // (what is thrown, s after it was let go; where it met a body it is no more, and it goes with the one who threw it)
+  const sentOut = [], struck = (id) => MV.mirror(() => MV.show('airThrowHit', id));
+  MV.V.airThrowHit = (id) => { const o = live.find((x) => x.id === id && x.te); if (o) o.te = o.t; };
+  const eu2 = E.update;
+  E.update = function () { const r = eu2.apply(this, arguments); for (let i = sentOut.length - 1; i >= 0; i--) { const q = sentOut[i]; if (A_.clock() > q.end || q.A.over) sentOut.splice(i, 1); else if (!q.e.alive) { sentOut.splice(i, 1); q.A.over = true; struck(q.A.n); } } return r; };
+  // one that throws (plain: with no mark about the one it is meant for - what is in its hands is the warning): nothing marks who it is for, the body and what is in its hand tell of it. o { id, W, v, r, g, k, kind, all, from(e), lo, R (how far off), hit }
   const wnd = (e, W) => Math.max(A_.WIND, W * (more(e) ? 0.66 : 0.9));   // (the wind-up of the first of a row, and of each after it)
   const thrower = (o) => ({
     id: o.id, gap: o.gap, stop, away: (A) => !!A.fl, pose: o.pose, fx: o.fx, own: o.own,
     can: (e, t, toT, d) => (d < (o.R || 24) && A_.open(o.from(e, e.yaw), A_.chest(t)) ? wnd(e, o.W) : null),
-    begin(e, A, t) { take(e, A, { t, from: o.from(e, e.yaw), T: wnd(e, o.W), r: o.mark || o.r + 0.3, col: o.col, all: o.all, plain: o.plain }); G.sfx.monster(e.pos, e.def.sound, e.def.pitch, 0.8); if (o.begin) o.begin(e, A); },
+    begin(e, A, t) { take(e, A, { t, from: o.from(e, e.yaw), T: wnd(e, o.W), plain: true, all: o.all }); G.sfx.monster(e.pos, e.def.sound, e.def.pitch, 0.8); if (o.begin) o.begin(e, A); },
     update(e, A, dt, tgt) {
       turnTo(e, A, dt); if (!A.on) return MV.STAND;
-      if (!A.fl) { const P0 = A_.chest(tgt), T = fly(o.from(e, e.yaw), P0, o.v), P = A_.lead(T, 1, tgt), a = o.from(e, Math.atan2(P.x - e.pos.x, P.z - e.pos.z)); if (!aimed(e, A, tgt, T, a, P)) return MV.STAND; A.T = T; A.fl = thrown(a, A.P, T, o.g || 0, o.burst ? T : 2.4); A.f0 = A.s; send(o.kind, A.fl); MV.sound('airHeave', a, 1); if (o.sent) o.sent(e, A, a); }
+      if (!A.fl) { const P0 = A_.chest(tgt), T = fly(o.from(e, e.yaw), P0, o.v), P = A_.lead(T, 1, tgt), a = o.from(e, Math.atan2(P.x - e.pos.x, P.z - e.pos.z)); if (!aimed(e, A, tgt, T, a, P)) return MV.STAND; A.T = T; A.fl = thrown(a, A.P, T, o.g || 0, o.burst ? T : 2.4); A.f0 = A.s; A.n = newId(); send(o.kind, A.fl, A.n); sentOut.push({ e, A, end: A_.clock() + A.fl.te }); MV.sound('airHeave', a, 1); if (o.sent) o.sent(e, A, a); }
       const s = A.s - A.f0;
-      if (!o.burst) pass(e, A, tgt, A.fl, s, o.r + 0.35, o.k || 1, Object.assign({ src: 'ranged', from: A.fl.a, shake: 0.35 }, o.hit));
+      if (!o.burst) { if (!A.over && pass(e, A, tgt, A.fl, s, o.r + 0.35, o.k || 1, Object.assign({ src: 'ranged', from: A.fl.a, shake: 0.35 }, o.hit))) { A.over = true; struck(A.n); } }
       else if (!A.over && s >= A.fl.te) { A.over = true; const c = way(A.fl, A.fl.te); MV.each(tgt, (t) => { if (A_.near(c, t) < o.r + 0.3 && A_.open(c, t.eye)) hit(e, t, o.k || 1, Object.assign({ src: 'aoe', from: c, shake: 0.35 }, o.hit)); }); }
-      if (A.s > Math.max(o.all - o.W, A.fl.te + A.f0)) MV.end(e); return MV.STAND;
+      if (A.s > Math.max(o.all - o.W, (A.over ? 0 : Math.min(A.fl.te, A.T + 0.6)) + A.f0)) MV.end(e); return MV.STAND;
     },
   });
   reg('ff_pikeman', thrower({
@@ -166,7 +186,7 @@
   const PM = { L1: 0.445, L2: 0.42, ank: 0.07, T: 0.47, A1: 0.305, A2: 0.265, gripY: 0.09 }, MA = { W: 1.0, back: 1.15 };
   MV.S.airUnarm = (pos) => mk(pos, 0.6, 0.95, (k) => { for (let i = 0; i < 4; i++) k.nz({ t: k.t + i * 0.07, f: [['bandpass', k.vr(900 + 180 * i, 0.1), 6]], g: 0.5, a: 0.01, d: 0.05 }); k.nz({ t: k.t + 0.3, f: [['bandpass', 480, 2]], g: 1, a: 0.001, d: 0.06 }); k.tn({ t: k.t + 0.3, type: 'triangle', f0: 330, f1: 210, g: 0.5, a: 0.001, d: 0.1 }); });
   reg('ff_mannequin', thrower({
-    id: 'airarm', kind: 'arm', W: MA.W, v: 22, r: 0.5, g: 6, all: MA.W + MA.back + 0.4, k: 1, from: (e, y) => V(e.pos.x + sin(y) * 0.3, e.pos.y + 1.9 * size(e), e.pos.z + cos(y) * 0.3), begin: (e) => MV.sound('airUnarm', e.centerPos()),
+    id: 'airarm', kind: 'arm', W: MA.W, v: 24, r: 0.62, g: 6, all: MA.W + MA.back + 0.4, k: 1, from: (e, y) => V(e.pos.x + sin(y) * 0.3, e.pos.y + 1.9 * size(e), e.pos.z + cos(y) * 0.3), begin: (e) => MV.sound('airUnarm', e.centerPos()),
     pose(e, J, q) {
       const w = q.w, D = J.arms[1], g = q.ph ? 0 : ease(w / 0.34), off = q.ph ? 1 : ease((w - 0.4) / 0.14), up = q.ph ? 1 : ease((w - 0.5) / 0.3), th = q.ph ? 0.2 + 0.8 * ease(q.k / 0.11) : 0.2 * ease((w - 0.9) / 0.1), m = q.ph ? 1 - ease((q.k - MA.back) / 0.3) : ease(w * 6), jerk = q.ph ? 0 : 0.014 * sin(q.gt * 63) * bump(w, 0.2, 0.34, 0.4, 0.46), b = up * (1 - th);
       turn3(q, J.hips, 0, -0.25 * b + 0.2 * th, 0, m); turn3(q, J.spine, -0.3 * b + 0.34 * th + 0.1 * g * (1 - up), 0.3 * g * (1 - up) - 0.35 * b + 0.3 * th + jerk, 0, m); turn3(q, J.head, -0.55 * Math.max(up, 0.3 * g), 0.3 * b + 0.3 * g * (1 - up), 0.16, m);
@@ -302,7 +322,7 @@
     begin(e, A, t) { take(e, A, { t, from: tipAt(e, e.yaw), T: wnd(e, CB.W), r: CB.r + 0.3, col: 0x9fbcff, all: 2.2 }); MV.sound('airCable', e.centerPos(), 0); },
     update(e, A, dt, tgt) {
       turnTo(e, A, dt); if (!A.on) return MV.STAND;
-      if (!A.fl) { const P0 = A_.chest(tgt), T = fly(tipAt(e, e.yaw), P0, CB.v), P = A_.lead(T, 1, tgt), a = tipAt(e, Math.atan2(P.x - e.pos.x, P.z - e.pos.z)); if (!aimed(e, A, tgt, T, a, P)) return MV.STAND; const b = A_.wayTo(a, A.P, 2.5), v = a.distanceTo(A.P) / T; A.fl = { a, v: A.P.clone().sub(a).multiplyScalar(1 / T), g: 0, te: a.distanceTo(b) / v }; A.id = newId(); MV.show('airCable', A.id, a, b, v); MV.sound('airCable', a, 1); }
+      if (!A.fl) { const P0 = A_.chest(tgt), T = Math.max(A_.HOLD + 0.03, tipAt(e, e.yaw).distanceTo(P0) / (CB.v * 1.8)), P = A_.lead(T, 1, tgt), a = tipAt(e, Math.atan2(P.x - e.pos.x, P.z - e.pos.z)); if (!aimed(e, A, tgt, T, a, P)) return MV.STAND; const b = A_.wayTo(a, A.P, 2.5), v = a.distanceTo(A.P) / T; A.fl = { a, v: A.P.clone().sub(a).multiplyScalar(1 / T), g: 0, te: a.distanceTo(b) / v }; A.id = newId(); MV.show('airCable', A.id, a, b, v); MV.sound('airCable', a, 1); }
       const s1 = Math.min(A.s, A.fl.te), s0 = A.s0 || 0;
       if (s1 > s0 && !A.got) { A.s0 = s1; const p = way(A.fl, s0), q = way(A.fl, s1); MV.each(tgt, (t) => { if (A.got || A_.nearLine(p, q, t) >= CB.r + 0.3 || !MV.once(A, t)) return; A.got = true; const n = hit(e, t, 1, { src: 'shock', from: A.fl.a, shake: 0.35 }); if (t.isPlayer) { const who = MV.who(); MV.mirror(() => MV.show('airHaul', A.id, who)); } }); }
       if (A.s > Math.max(1.15, A.fl.te + 0.5)) MV.end(e); return MV.STAND;
@@ -387,8 +407,8 @@
     make: offcut, fly(o, p, v, dt) { o.g.rotation.y = Math.atan2(v.x, v.z); o.g.rotation.x += dt * 11; o.g.rotation.z += dt * 3; if (Math.random() < dt * 45) FX().drops.spawn(p.x, p.y, p.z, R(-0.4, 0.4), R(-0.2, 0.5), R(-0.4, 0.4), R(0.3, 0.6), 0.02, 2.6, 1.0, 0.3, 9, 0.6, 0.03); if (Math.random() < dt * 22) puff(p.x, p.y, p.z, 0, R(0.1, 0.4), 0, 0.6, 0.06, 0.24, 0x4a4642, 0.35); },
     end(p, wall) { clank(p, wall); for (let i = 0; i < 16; i++) FX().drops.spawn(p.x, p.y, p.z, R(-3, 3), R(-1, 3), R(-3, 3), R(0.3, 0.7), 0.025, 2.6, 0.95, 0.25, 9.8, 0.5, 0.03); },
   };
-  reg('ff_rigger', thrower({ id: 'airspanner', kind: 'spanner', plain: true, W: 0.95, v: 21, r: 0.45, g: 7, all: 1.9, from: handAt(1), begin: (e) => MV.sound('airHeft', e.centerPos()), pose: overarm({ P: PRG, s: 1, y: 0.925, at: [0.2, 0.98, 0.06], one: true }), fx: held(1, 'airspanner', spanner) }));
-  reg('ff_welder', thrower({ id: 'airoffcut', kind: 'offcut', plain: true, W: 1.05, v: 20.5, r: 0.56, g: 8, all: 2.05, from: handAt(1), begin: (e) => MV.sound('airHeft', e.centerPos()), pose: overarm({ P: PWD, s: 1, y: 0.895, at: [0.24, 1.0, 0.1], one: true }), fx: held(1, 'airoffcut', offcut) }));
+  reg('ff_rigger', thrower({ id: 'airspanner', kind: 'spanner', W: 0.95, v: 21, r: 0.45, g: 7, all: 1.9, from: handAt(1), begin: (e) => MV.sound('airHeft', e.centerPos()), pose: overarm({ P: PRG, s: 1, y: 0.925, at: [0.2, 0.98, 0.06], one: true }), fx: held(1, 'airspanner', spanner) }));
+  reg('ff_welder', thrower({ id: 'airoffcut', kind: 'offcut', W: 1.05, v: 20.5, r: 0.56, g: 8, all: 2.05, from: handAt(1), begin: (e) => MV.sound('airHeft', e.centerPos()), pose: overarm({ P: PWD, s: 1, y: 0.895, at: [0.24, 1.0, 0.1], one: true }), fx: held(1, 'airoffcut', offcut) }));
 
   // ================================================================ the ogre: down on its haunches, and up after you, the club brought over on top of you
   const LE = { W: 0.9, reach: 2.55, r: 1.35 };
@@ -457,7 +477,7 @@
   const bm0 = EP.burrowMove;
   EP.burrowMove = function (tgt, toT, d, dt, out) {
     if (this.burrowed && !this.erupt && !this.attackState && (!(this.atkCd > 0) || more(this)) && A_.can(this, tgt, more(this) ? 0.01 : A_.GAP.foe, true)) {
-      if (d < 4.5) { this.tryAttack(tgt, toT, d); if (this.attackState) { out.x = out.z = 0; return out; } }
+      if (d < 4.5 || (MORE.worm && d < 17)) { this.tryAttack(tgt, toT, d); if (this.attackState) { out.x = out.z = 0; return out; } }
     }
     const r = bm0.call(this, tgt, toT, d, dt, out);
     if (this.burrowed && !this.erupt && r && r.speed > 0 && MV.aloft(tgt)) r.speed = Math.max(r.speed, BR.run);   // (one that drifts off overhead is kept up with)
@@ -465,7 +485,7 @@
   };
   // (the foes of a field's own file, read before this one, whose blow at one up there stands with the rest of theirs. plain: thrown by hand, no mark)
   for (const f of MV.AIRLATE || []) f({ reg, take, aimed, stop, turnTo, wnd, hit, thrower, THROW, lump });
-  MV.airLive = live;
+  MV.airLive = live; MV.airKit = { reg: (k, m) => reg(k, m, MORE), thrower, take, aimed, turnTo, wnd, THROW, lump, rough, rockGeo, iceGeo, iceMat, puff, armTo, tool, grip, foot, turn3, hipsAt, partOf, size, more, DUST, SUN, ARC, PS, PI_ };
 
   // (what each is called where it is told what struck you, and in the book of foes: blame.js)
   MV.AIRNAME = { brute: ['airleap', '跳び叩き'], worm: ['airbreach', '噛み上げ'], ff_sentinel: ['airray', '陽光の反射'], ff_slag: ['airgob', '溶鉄弾'], ff_icewarden: ['airice', '氷柱'], ff_pikeman: ['airpike', '投げ槍'], ff_rockwarden: ['airrock', '投岩'], ff_rover: ['aircable', '電撃ケーブル'], ff_mannequin: ['airarm', '腕投げ'], ff_halfman: ['airchunk', '欠片投げ'], ff_block: ['airblocks', 'ブロックの連射'], ff_rigger: ['airspanner', 'スパナ投げ'], ff_welder: ['airoffcut', '鉄板投げ'] };

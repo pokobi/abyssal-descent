@@ -73,7 +73,7 @@
     ff_sporeman: { rake: '腕の薙ぎ払い', puff: '胞子玉', run: '菌糸の走り' }, ff_toad: { tongue: '長い舌', pounce: 'のしかかり', bite: '噛みつき' },
     ff_halfman: { reach: '伸びる腕', sweep: '腕の薙ぎ払い', slam: '両腕の叩きつけ' }, ff_block: { roll: '転がり', drop: '跳び乗り', blocks: 'ブロック飛ばし' },
   };
-  { const N = (G.FoeMoves && G.FoeMoves.AIRNAME) || {}; for (const k in N) FOE[k] = Object.assign(FOE[k] || {}, { [N[k][0]]: N[k][1] }); }   // (foemoves_air.js)
+  { const N = (G.FoeMoves && G.FoeMoves.AIRNAME) || {}; for (const k in N) for (let i = 0; i < N[k].length; i += 2) (FOE[k] = FOE[k] || {})[N[k][i]] = N[k][i + 1]; }   // (foemoves_air.js, foe_throw.js)
   B.FOE = FOE;
   // the names of all a foe of this kind does, in its list's order, once each (the codex)
   B.moves = function (d) {

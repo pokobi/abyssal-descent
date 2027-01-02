@@ -11,6 +11,7 @@ const H = require('./headless/game.js'), { G, P, K } = H, C = G.combat, BS = G.b
 { const Q = H.THREE.Vector3.prototype; if (!Q.clampLength) Q.clampLength = function (a, b) { const l = this.length() || 1; return this.multiplyScalar(Math.max(a, Math.min(b, l)) / l); }; }
 let bad = 0; const SUM = { side: [0, 0], turn: [0, 0], drop: [0, 0] }; const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) bad++; };
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(G.AirBoss), N = 3, UP = 8, DT = 1 / 60;
+A.only = 'B';   // (of one that has both, what is not thrown: for that, bossthrow_check.js)
 P.cls = 'para'; G.game.stage = 'boss'; let hits = 0; C.damagePlayer = (a) => { if (a > 0) hits++; return a; };
 for (const id of ids) {
   const f = id.slice(3), w = H.area(7, 'boss', f, 7001, {}), GM = G.game, AD = w.arenaD || w.D; H.enter(w); GM.state = 'playing'; GM.bossEngaged = true;

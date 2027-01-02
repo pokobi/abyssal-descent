@@ -10,6 +10,7 @@
 //  - It lands at the point it was aimed at (where they would be by then, going on as they were) and nowhere on the way there: who turns is out of it. What
 //    stands between stops it.
 //  - The pictures (HA.P) are drawn by each page for itself, from three words: wound up, let go, landed.
+//  - Those marked thr are things thrown or spat: hunt_throw.js carries them out, with what it adds to most of the others (HA.TH), and says which comes next.
 (function () {
   const H = G.Hunt, BS = G.bosses, A = G.Air, MV = G.FoeMoves, U = G.U, V = U.V, R = U.rand, sin = Math.sin, cos = Math.cos, TAU = Math.PI * 2;
   if (!H || !BS || !A || !MV || !H.shape) return;
@@ -23,16 +24,16 @@
   // ------------------------------------------------ the blow, the same for all: wound up, aimed, landed, one after another
   const busy = [];                                                // (the strong foes at it now: no two of them begin within a second)
   function begin(b) {
-    const D = HA.T[b.def.id]; if (!D || (G.Duel && G.Duel.authority === false)) return null;
-    const u = A.up(null); if (!u || u.h > (D.top || 99)) return null;
-    const s = A.can(b, null, D.every || A.GAP.elite); if (!s) return null;
+    const D0 = HA.T[b.def.id]; if (!D0 || (G.Duel && G.Duel.authority === false)) return null;
+    const u = A.up(null); if (!u || !A.can(b, null, D0.every || A.GAP.elite)) return null;
     const now = A.clock(); for (let i = busy.length - 1; i >= 0; i--) if (busy[i].b.dead || busy[i].b._gone || busy[i].b.act !== busy[i].a || now - busy[i].t > 20) busy.splice(i, 1);
-    if (busy.length > 1 || busy.some((q) => now - q.t < 1) || !A.room(D.W * Q.W + 0.4)) return null;
-    const c = A.chest(), f = D.from(b, 0), d = Math.hypot(c.x - b.pos.x, c.z - b.pos.z);
-    if (d > (D.far || 24) || !A.open(f, c) || (D.body && !D.body.go(b, {}, { at: c }, true))) return null;
-    const n = typeof D.n === 'function' ? D.n(b) : D.n, T = D.W + D.H + (n - 1) * ((D.W2 || 0.75) + (D.lap || 0) + D.H) + HA.REC;
+    if (busy.length > 1 || busy.some((q) => now - q.t < 1) || !A.room(D0.W * Q.W + 0.4)) return null;
+    const c = A.chest(), d = Math.hypot(c.x - b.pos.x, c.z - b.pos.z);
+    const D = (HA.order ? HA.order(b) : [D0]).find((x) => u.h <= (x.top || 99) && d <= (x.far || 24) && A.open(x.from(b, 0), c) && !(x.body && !x.body.go(b, {}, { at: c }, true))); if (!D) return null;
+    if (HA.took) HA.took(b, D);
+    const n = typeof D.n === 'function' ? D.n(b) : D.n, T = D.W + (D.H || 0.5) + (n - 1) * ((D.W2 || 0.75) + (D.lap || 0) + (D.H || 0.5)) + HA.REC;
     A.start(b, T);
-    const a = { k: 'air', id: 'air', t: 0, step: 0, s: 0, D, n, i: -1, next: 0, st: null, fn: run7, cd: 0.6, recCd: 0.6, who: MV.who(), fx: [] };
+    const a = { k: 'air', id: D.thr ? 'airt' : 'air', t: 0, step: 0, s: 0, D, n, i: -1, next: 0, st: null, fn: run7, cd: 0.6, recCd: 0.6, who: MV.who(), fx: [] };
     busy.push({ b, a, t: now }); return a;
   }
   const run7 = function (a, dt) { return act(this, a, dt); };
@@ -74,7 +75,7 @@
   }
   const room = (D) => { let r = true; H.really(() => { r = A.room(Math.max(A.WIND, (D.W2 || 0.75) * Q.W2) + 0.4); }); return r; };
   function act(b, a, dt) {
-    const D = a.D; a.s += dt; b.mv = 0;
+    const D = a.D; a.s += dt; b.mv = 0; if (D.thr) return HA.thrown(b, a, dt);
     if (a.i < 0) { wind(b, a); if (b.J.anim) b.pose = { n: null, k: 0 }; else b.pose = D.pose7 || 'idle'; }
     let on = false;
     for (const st of a.live) {
@@ -130,7 +131,8 @@
   // q: the blow it is at: a (0..1 wound up), h (0..1 on its way), s (since it landed, -1 before), e (how far up it looks, rad), t a clock, i which one
   function stand(b) {
     strip(b); const a = b.act; let q = null;
-    if (a && a.k === 'air' && a.st) {
+    if (a && a.k === 'air' && a.st && a.D.thr) { q = b._haQ = HA.standing(b, a); b._haT = 0.25; g = q.g; }
+    else if (a && a.k === 'air' && a.st) {
       const st = a.st, c = st.to || A.chest(), d = Math.hypot(c.x - b.pos.x, c.z - b.pos.z);
       q = b._haQ = { a: st.on ? 1 : c01(st.t / st.W), h: st.on === 1 ? c01(st.t / st.H) : st.on > 1 ? 1 : 0, s: st.on === 2 ? st.t : -1, e: Math.atan2(Math.max(0, c.y - H.tall(b) * 0.6 - (b.y || 0)), Math.max(0.5, d)), t: a.s, i: st.i, w: st.on ? 9 : st.t, up: a.up, down: !!st.down };
       b._haT = 0.25; g = st.i ? 1 : ease(a.s / 0.2);
@@ -141,7 +143,7 @@
     const S = b.J.anim ? null : (b.S = Object.assign({}, b.S)), f = S ? S.anim : b.J.anim, D = HA.T[b.def.id]; b._haL = [];
     const an = function (bb, dt) {
       const q = stand(bb); f.call(this, bb, dt); if (!q) return; if (!(bb.act && bb.act.k === 'air')) bb._haT -= dt;
-      if (!bb.dead && D.pose) { L = bb._haL; D.pose(bb, bb.J, q, dt); } L = null; g = 1;
+      const F = q.D || D; if (!bb.dead && F.pose) { L = bb._haL; F.pose(bb, bb.J, q, dt); } L = null; g = 1;
     };
     if (S) S.anim = an; else b.J.anim = an;
   }
@@ -155,7 +157,7 @@
     const r = shape0.apply(this, arguments), id = b.def.id, D = HA.T[id]; if (!D || b._haL) return r;
     wear(b); const ch = b.choose;
     b.choose = function () { const a = begin(this); if (!a) return ch.apply(this, arguments); this.act = a; this.mv = 0; };
-    const N = G.Blame && G.Blame.BOSS; if (N) (N[id] = N[id] || {}).air = D.name;
+    const N = G.Blame && G.Blame.BOSS; if (N) Object.assign((N[id] = N[id] || {}), { air: D.name, airt: (HA.TH && HA.TH[id] ? HA.TH[id] : D).name });
     return r;
   };
 
@@ -203,7 +205,7 @@
   G.vfx.update = function (dt) { up0.apply(this, arguments); for (let i = live.length - 1; i >= 0; i--) { const o = live[i]; let on = false; try { on = draw(o, dt); } catch (e) { console.error(e); } if (!on) { live.splice(i, 1); done(o); } } };
   G.vfx.clear = function () { clr0.apply(this, arguments); for (const o of live) done(o); live.length = 0; };
   HA.live = live;
-  MV.WARM.push(() => { const a = grp(); for (const id in HA.P) if (HA.P[id].make) { const o = { g: grp(a) }; HA.P[id].make(o); } return a; });
+  MV.WARM.push(() => { const a = grp(); for (const id in HA.P) if (HA.P[id].make && !HA.T[id].thr) { const o = { g: grp(a) }; HA.P[id].make(o); } return a; });
 
   // ================================================================ the hound: it crouches, leaps up at you jaws first, bites in the air and drops
   const QS = (b) => b.J.bodyY / 1.7;                                // (a beast's measure: bosses4.js rigQuad s)
@@ -311,21 +313,20 @@
   // ================================================================ the madman: a hook on a chain whirled over its head and thrown; it drags down whoever it takes
   const chained = (o, a, b, r, sag) => { o.ch = o.ch && !o.ch.gone ? o.ch : G.vfx.ray('chain'); o.ch.set(a, b, r, sag); };
   HA.T.madman = {
-    name: '鎖の鉤', n: 3, W: 0.95, W2: 0.75, lap: 0.45, H: 0.56, r: 1.2, dmg: 20, every: 5, far: 24,
-    from: (b) => handAt(b, 1, -0.1), cry: (b, i) => { G.sfx.chain(0.8, 0.5); if (!i) G.sfx.monster(b.pos, 'screech', 1.1, 0.8); }, loose: () => { G.sfx.whoosh(0.35, 1.3); G.sfx.chain(0.5, 0.5); }, sound: (b, c) => G.sfx.impact(c, 'metal'),
+    name: '鎖の鉤', thr: true, n: 3, W: 0.95, W2: 0.72, v: 32, T: 0.41, r: 0.85, tether: 5, dmg: 20, every: 5, far: 24,
+    from: (b) => handAt(b, 1, -0.1), cry: (b, i) => { G.sfx.chain(0.8, 0.5); if (!i) G.sfx.monster(b.pos, 'screech', 1.1, 0.8); }, loose: () => { G.sfx.whoosh(0.35, 1.3); G.sfx.chain(0.5, 0.5); },
     pose(b, J, q) {
-      const w = q.t * 13, f = q.s >= 0 ? 1 - ease(q.s / 0.4) : 1, th = ease(q.h * 4);
+      const w = q.t * 13, f = q.s >= 0 ? 1 - ease(q.s / 0.4) : 1, th = q.wh;
       arm(J, 1, lerp(1.35 + 0.16 * sin(w), q.e - 0.1, th), f, 0.15 + 0.2 * cos(w) * (1 - th)); arm(J, 0, -0.5 + 0.4 * th, f, 0.7); to(J.torso.rotation, 'y', lerp(0.3 * sin(w), -0.7, th), f); to(J.torso.rotation, 'x', lerp(-0.1, 0.35, th), f); to(J.head.rotation, 'x', -q.e * 0.7 - 0.2, f); add(J.hips.position, 'y', -0.15 * ease(q.a) * f);
       if (q.s >= 0) { const y = Math.sin(c01(q.s / 0.3) * Math.PI); add(J.torso.rotation, 'x', -0.5 * y); add(J.arms[1].sh.rotation, 'x', 0.9 * y); }
     },
   };
   HA.P.madman = {
-    make(o) { o.hk = grp(o.g); const tor = new THREE.TorusGeometry(0.24, 0.055, 7, 14, 4.1); m3(o.hk, tor, iron(), 1, 1, 1, 0, 0.1, 0, 0, 0, 2.3); m3(o.hk, PG().cone, iron(), 0.075, 0.26, 0.075, -0.24, 0.22, 0, 0, 0, 0.25); m3(o.hk, PG().cyl8, iron(), 0.05, 0.4, 0.05, 0, -0.3, 0); },
-    wind(o, k, dt) { const p = hand(o), a = o.t * 13, r = 0.9 + 0.5 * k; o.hk.position.set(p.x + cos(a) * r, p.y + 0.5, p.z + sin(a) * r); face(o.hk, V(cos(a), 0.15, sin(a))); chained(o, p, o.hk.position, 0.045, 0.05); },
-    let(o) { o.p = o.hk.position.clone(); },
-    go(o, u) { const p = hand(o), e = Math.pow(u, 1.5); o.hk.position.lerpVectors(o.p, o.at, e); face(o.hk, v0.copy(o.at).sub(o.p)); chained(o, p, o.hk.position, 0.045, 0.5 * (1 - e)); },
-    hit(o, s) { o.s = s; spark(o.at, [1.3, 0.9, 0.5], s ? 16 : 6, 5, 0.06); if (s) FX().debris(o.at, iron(), 4, 0.07, 3); },
-    after(o, t) { const p = hand(o), k = ease(t / 0.38); o.hk.position.lerpVectors(o.at, p, k); if (o.s) o.hk.position.y -= 1.2 * sin(k * Math.PI); chained(o, p, o.hk.position, 0.045, 0.3 * k); return t < 0.38; },
+    make(o) { o.hk = grp(o.g); o.ms = [o.hk]; const tor = new THREE.TorusGeometry(0.24, 0.055, 7, 14, 4.1); m3(o.hk, tor, iron(), 1, 1, 1, 0, 0.1, 0, 0, 0, 2.3); m3(o.hk, PG().cone, iron(), 0.075, 0.26, 0.075, -0.24, 0.22, 0, 0, 0, 0.25); m3(o.hk, PG().cyl8, iron(), 0.05, 0.4, 0.05, 0, -0.3, 0); },
+    hold(o, x, j, k, dt, p) { const a = o.t * 13, r = 0.9 + 0.5 * k; x.position.set(p.x + cos(a) * r, p.y + 0.5, p.z + sin(a) * r); face(x, V(cos(a), 0.15, sin(a))); chained(o, p, x.position, 0.045, 0.05); },
+    fly(o, x, j, p, v) { const h = o.hand(); face(x, v0.copy(p).sub(h)); chained(o, h, p, 0.045, 0.5 * (1 - c01(o.t / 0.3))); },
+    land(o, x, p, how) { o.s = how === 2; if (how) { spark(p, [1.3, 0.9, 0.5], o.s ? 16 : 8, 5, 0.06); FX().debris(p, iron(), 4, 0.07, 3); G.sfx.impact(p, 'metal'); } return 0.4; },
+    after(o, x, p, t) { const h = o.hand(), k = ease(t / 0.4); x.position.lerpVectors(p, h, k); x.position.y -= 1.2 * sin(k * Math.PI); chained(o, h, x.position, 0.045, 0.3 * k); },
   };
 
   // ================================================================ the great skeleton: its arm comes apart at the joints, goes up as a row of bones, and the hand claps down on you
@@ -385,66 +386,63 @@
   };
 
   // ================================================================ the behemoth: it digs its horns in and heaves a boulder up at you; it breaks where you were
-  const lob = (o, k, h) => { v0.copy(o.p || o.from).lerp(o.at, k); v0.y += 4 * h * k * (1 - k); return v0; };
   const crown = (b) => at(b.J.heads[0].head, 0, 0.75 * QS(b), 0.5 * QS(b));
   HA.T.behemoth = {
-    name: '岩の放り上げ', n: 3, W: 1.05, W2: 0.9, lap: 0.35, H: 0.64, r: 1.4, dmg: 34, every: 5, far: 24,
-    from: crown, cry: (b, i) => { if (!i) G.sfx.monster(b.pos, 'roar', 0.25, 0.9); G.sfx.impact(b.pos, 'stone'); }, loose: () => G.sfx.whoosh(0.5, 0.5), sound: (b, c) => { G.sfx.impact(c, 'stone'); G.sfx.explosion(c, 0.5); },
+    name: '岩の放り上げ', thr: true, n: 3, W: 1.1, W2: 0.9, v: 21, g: 9, T: 0.54, r: 1.1, dmg: 34, every: 5, far: 24,
+    from: (b) => crown(b), cry: (b, i) => { if (!i) G.sfx.monster(b.pos, 'roar', 0.25, 0.9); G.sfx.impact(b.pos, 'stone'); }, loose: () => G.sfx.whoosh(0.5, 0.5),
     pose(b, J, q) {
-      const s = QS(b), n = J.heads[0], dig = Math.sin(c01(q.a / 0.55) * Math.PI / 2) * (1 - ease((q.a - 0.55) / 0.45)), up = ease((q.a - 0.55) / 0.45), th = ease(q.h * 3.3), f = q.s >= 0 ? 1 - ease(q.s / 0.5) : 1;
+      const s = QS(b), n = J.heads[0], dig = Math.sin(c01(q.a / 0.45) * Math.PI / 2) * (1 - ease((q.a - 0.42) / 0.35)), up = ease((q.a - 0.42) / 0.35), th = q.wh, f = q.s >= 0 ? 1 - ease(q.s / 0.5) : 1;
       to(J.body.rotation, 'x', lerp(lerp(0, 0.3, dig), lerp(0.08, -0.42, th), up), f); add(J.body.position, 'y', -0.3 * s * dig * f); to(n.neck.rotation, 'x', lerp(0.95 * dig, lerp(0.5, -0.85, th), up), f); add(n.neck.rotation, 'y', 0.25 * sin(q.t * 11) * dig * f); to(n.jaw.rotation, 'x', 0.15 + 0.6 * th * f, f); legs4(J, lerp(-0.45, 0.25, th), lerp(0.3, 0.45, th), lerp(0.7, 0, th), -0.3, f * ease(q.a * 3));
     },
   };
   HA.P.behemoth = {
-    make(o) { const ge = new THREE.IcosahedronGeometry(1, 1), p = ge.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = Math.sin(Math.round(x * 20) * 12.9 + Math.round(y * 20) * 78.2 + Math.round(z * 20) * 37.7) * 43758.5, f = 0.82 + 0.3 * (n - Math.floor(n)); p.setXYZ(i, x * f, y * f * 0.85, z * f); } ge.computeVertexNormals(); o.r = m3(o.g, ge, rock(), 0.85, 0.85, 0.85); },
-    wind(o, k, dt) { const p = hand(o), fy = o.b ? o.b.root.position.y : p.y - 2, e = ease((k - 0.35) / 0.5); o.r.position.set(p.x, lerp(fy - 0.6, p.y + 0.45, e), p.z); o.r.rotation.set(o.seed + 0.15 * sin(o.t * 30), o.seed * 2, k); o.r.scale.setScalar(0.85 * ease(k * 3)); if (k < 0.7 && Math.random() < dt * 40) { puff(V(p.x, fy + 0.15, p.z), [0.5, 0.44, 0.38], 1, 1.4, 0.3); FX().debris(V(p.x, fy + 0.2, p.z), rock(), 1, 0.14, 4); } },
-    let(o) { o.p = o.r.position.clone(); },
-    go(o, u, dt) { o.r.position.copy(lob(o, u < 0.12 ? 0 : Math.pow((u - 0.12) / 0.88, 1.15), 0.5)); o.r.rotation.x += dt * 7; o.r.rotation.z += dt * 4; if (dt && Math.random() < 0.6) puff(o.r.position, [0.5, 0.46, 0.42], 1, 0.4, 0.2); },
-    hit(o) { FX().debris(o.at, rock(), 20, 0.34, 7); puff(o.at, [0.52, 0.48, 0.43], 14, 2.8, 0.45); o.g.visible = false; },
-    after: (o, t) => t < 0.1,
+    make(o) { const ge = new THREE.IcosahedronGeometry(1, 1), p = ge.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = Math.sin(Math.round(x * 20) * 12.9 + Math.round(y * 20) * 78.2 + Math.round(z * 20) * 37.7) * 43758.5, f = 0.82 + 0.3 * (n - Math.floor(n)); p.setXYZ(i, x * f, y * f * 0.85, z * f); } ge.computeVertexNormals(); o.r = grp(o.g); m3(o.r, ge, rock(), 0.72, 0.72, 0.72); o.ms = [o.r]; },
+    // (dug out from under its horns, and lying between them from then on)
+    hold(o, x, j, k, dt, p) { const fy = o.b ? o.b.root.position.y : p.y - 2, e = ease((k - 0.25) / 0.35); x.position.set(p.x, lerp(fy - 0.6, p.y + 0.3, e), p.z); x.rotation.set(o.seed + 0.1 * sin(o.t * 30) * (1 - e), o.seed * 2, 0.6 * e); x.scale.setScalar(Math.max(0.01, ease(k * 4))); if (k < 0.55 && Math.random() < dt * 40) { puff(V(p.x, fy + 0.15, p.z), [0.5, 0.44, 0.38], 1, 1.4, 0.3); FX().debris(V(p.x, fy + 0.2, p.z), rock(), 1, 0.14, 4); } },
+    fly(o, x, j, p, v, dt) { x.rotation.x += dt * 5; x.rotation.z += dt * 2.6; if (dt && Math.random() < dt * 36) puff(p, [0.5, 0.46, 0.42], 1, 0.4, 0.2); },
+    land(o, x, p) { FX().debris(p, rock(), 18, 0.3, 6); puff(p, [0.52, 0.48, 0.43], 12, 2.4, 0.42); G.sfx.impact(p, 'stone'); G.sfx.explosion(p, 0.35); x.visible = false; },
   };
 
   // ================================================================ the weaver: its abdomen swings up over its back and spits balls of thread that open into nets
   HA.T.weaver = {
-    name: '糸の網', n: 6, W: 0.95, W2: 0.7, lap: 0.12, H: 0.58, r: 1.3, dmg: 22, every: 5, far: 24,
-    from: (b) => at(b.J.abd, 0, -0.1 * b.J.bodyY / 1.5, -2.9 * b.J.bodyY / 1.5), cry: (b, i) => { if (!i) G.sfx.monster(b.pos, 'screech', 1.2, 0.8); else G.sfx.spit(b.pos); }, loose: (b) => G.sfx.spit(b.pos), sound: (b, c) => G.sfx.whoosh(0.25, 1.6),
-    pose(b, J, q) { const t = ease(q.i ? 1 : q.a), f = q.s >= 0 && q.i === 3 ? 1 - ease(q.s / 0.5) : 1, k = q.h > 0 && q.h < 1 ? Math.sin(c01(q.h * 2.2) * Math.PI) : 0; to(J.abd.rotation, 'x', 1.75 + 0.3 * (1 - q.e) + 0.3 * k - 0.12 * ease(q.a) * (q.h ? 0 : 1), t * f); add(J.abd.position, 'y', 0.5 * t * f); to(J.body.rotation, 'x', 0.28, t * f); add(J.body.position, 'y', (-0.15 - 0.2 * k) * t * f); J.fangs.forEach((x, i) => to(x.rotation, 'z', (i ? -1 : 1) * 0.45, t * f)); if (J.torso) { to(J.torso.rotation, 'x', -0.45, t * f); } },
+    name: '糸の網', thr: true, n: 6, W: 0.95, W2: 0.68, v: 26, g: 3, T: 0.47, r: 1.08, dmg: 22, every: 5, far: 24,
+    from: (b) => at(b.J.abd, 0, -0.1 * b.J.bodyY / 1.5, -2.9 * b.J.bodyY / 1.5), cry: (b, i) => { if (!i) G.sfx.monster(b.pos, 'screech', 1.2, 0.8); else G.sfx.spit(b.pos); }, loose: (b) => G.sfx.spit(b.pos),
+    pose(b, J, q) { const t = ease(q.i ? 1 : q.a), f = q.s >= 0 && q.last ? 1 - ease(q.s / 0.5) : 1, k = q.h > 0 && q.h < 1 ? Math.sin(c01(q.h * 2.2) * Math.PI) : 0; to(J.abd.rotation, 'x', 1.75 + 0.3 * (1 - q.e) + 0.3 * k - 0.12 * ease(q.a) * (q.h ? 0 : 1), t * f); add(J.abd.position, 'y', 0.5 * t * f); to(J.body.rotation, 'x', 0.28, t * f); add(J.body.position, 'y', (-0.15 - 0.2 * k) * t * f); J.fangs.forEach((x, i) => to(x.rotation, 'z', (i ? -1 : 1) * 0.45, t * f)); if (J.torso) { to(J.torso.rotation, 'x', -0.45, t * f); } },
   };
   HA.P.weaver = {
     make(o) {
-      const sk = () => mat('silk', 0xe8e6dc, { roughness: 0.9, emissive: 0x38382f }); o.ball = m3(o.g, PG().sph, sk(), 0.26, 0.26, 0.26); o.net = grp(o.g);
+      const sk = () => mat('silk', 0xe8e6dc, { roughness: 0.9, emissive: 0x38382f }); o.ball = m3(o.g, PG().sph, mat('silkb', 0xcbc8bb, { roughness: 1, emissive: 0x2c2c25 }), 0.26, 0.26, 0.26); for (let i = 0; i < 9; i++) m3(o.ball, PG().torus, sk(), 1, 1, 0.5, 0, 0, 0, i * 1.3, i * 2.1, 0); o.net = grp(o.g);
       for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; m3(o.net, PG().cyl8, sk(), 0.014, 1.3, 0.014, cos(a) * 0.65, 0, sin(a) * 0.65, Math.PI / 2, 0, 0).rotation.set(0, -a, Math.PI / 2); for (let r = 1; r <= 4; r++) { const b = a + TAU / 16, l = 2 * r * 0.32 * Math.sin(TAU / 16); m3(o.net, PG().cyl8, sk(), 0.011, l, 0.011, cos(b) * r * 0.32 * 0.96, 0, sin(b) * r * 0.32 * 0.96).rotation.set(0, -b - Math.PI / 2, Math.PI / 2); } }
-      o.th = m3(o.g, PG().cyl8, sk(), 0.012, 1, 0.012);
+      o.ms = [grp(o.g)]; o.ms[0].add(o.ball, o.net); o.th = m3(o.g, PG().cyl8, sk(), 0.012, 1, 0.012);
     },
     start(o) { o.net.visible = o.th.visible = false; o.ball.visible = true; },
-    wind(o, k, dt) { const p = hand(o); o.ball.position.copy(p); o.ball.scale.setScalar(0.26 * ease(k) + 0.02 * sin(o.t * 30)); if (Math.random() < dt * 20) FX().norm.spawn(p.x + R(-0.4, 0.4), p.y + R(-0.4, 0.4), p.z + R(-0.4, 0.4), 0, 0, 0, 0.4, 0.03, 0.02, 0.9, 0.9, 0.85, 0.8, 0, 0); },
-    let(o) { o.p = o.ball.position.clone(); o.th.visible = true; },
-    go(o, u) { const e = Math.pow(u, 1.3); o.ball.position.lerpVectors(o.p, o.at, e); v0.copy(o.ball.position).sub(o.p); const L = v0.length(); if (L > 0.05) { o.th.position.copy(o.p).addScaledVector(v0, 0.5); face(o.th, v0); o.th.scale.set(0.012, L, 0.012); } if (u > 0.78) this.open(o, (u - 0.78) / 0.22, o.ball.position); },
-    open(o, k, p) { o.net.visible = true; o.net.position.copy(p); face(o.net, o.dir); o.net.scale.setScalar(Math.max(0.05, ease(k) * 1.02)); o.ball.visible = k < 0.6; },
-    hit(o) { this.open(o, 1, o.at); o.th.visible = false; puff(o.at, [0.85, 0.85, 0.8], 5, 1, 0.15, 0.4); },
-    after(o, t) { o.net.position.y = o.at.y - 5 * t * t - 0.4 * t; o.net.scale.set(1 - t * 0.5, 1, 1 - t * 0.5); return t < 0.6; },
+    hold(o, x, j, k, dt, p) { x.position.copy(p); x.quaternion.identity(); o.ball.scale.setScalar(Math.max(0.01, 0.26 * ease(k) + 0.02 * sin(o.t * 30))); if (Math.random() < dt * 20) FX().norm.spawn(p.x + R(-0.4, 0.4), p.y + R(-0.4, 0.4), p.z + R(-0.4, 0.4), 0, 0, 0, 0.4, 0.03, 0.02, 0.9, 0.9, 0.85, 0.8, 0, 0); },
+    // (it spreads as it goes, and goes on spread: a thread behind it to begin with)
+    fly(o, x, j, p, v) { face(x, v); const k = ease((o.t - 0.12) / 0.22), h = o.hand(); v0.copy(p).sub(h); const L = v0.length(); o.th.visible = o.t < 0.35 && L > 0.05; if (o.th.visible) { o.th.position.copy(h).addScaledVector(v0, 0.5); face(o.th, v0); o.th.scale.set(0.012, L, 0.012); } o.net.visible = k > 0; o.net.scale.set(Math.max(0.05, k), 1, Math.max(0.05, k)); o.net.rotation.y = o.t * 2.5; o.net.children.forEach((c) => { c.position.y = -0.35 * k * Math.hypot(c.position.x, c.position.z); }); o.ball.visible = k < 0.6; },
+    // (stuck to what it met, and sagging off it)
+    land(o, x, p, how) { o.th.visible = false; o.ball.visible = false; o.net.visible = true; puff(p, [0.85, 0.85, 0.8], 5, 1, 0.15, 0.4); G.sfx.whoosh(0.2, 1.6); if (how === 1 && o.nrm) { face(x, o.nrm); x.position.copy(p).addScaledVector(o.nrm, 0.06); o.net.children.forEach((c) => { c.position.y = 0; }); return 1.6; } return 0.5; },
+    after(o, x, p, t, T) { x.position.y = p.y - (T > 1 ? 0.15 * t * t : 5 * t * t); x.scale.setScalar(Math.max(0.01, 1 - ease((t - T + 0.4) / 0.4))); },
   };
 
   // ================================================================ the warden: the ball on its chain, whirled at its side and hurled up, and hauled back
   const ballAt = (b) => b.J.end.getWorldPosition(V());
   HA.T.warden = {
-    name: '鉄球の投げ上げ', n: 3, W: 1.0, W2: 0.85, lap: 0.45, H: 0.6, r: 1.35, dmg: 34, every: 5, far: 20,
-    from: (b) => handAt(b, 1, -0.3), cry: (b, i) => { G.sfx.chain(0.9, 0.6); if (!i) G.sfx.monster(b.pos, 'roar', 0.5, 0.8); }, loose: () => { G.sfx.whoosh(0.5, 0.6); G.sfx.chain(0.5, 0.6); }, sound: (b, c) => G.sfx.impact(c, 'metal'),
+    name: '鉄球の投げ上げ', thr: true, n: 3, W: 1.0, W2: 0.82, v: 27, T: 0.46, r: 0.9, tether: 4, dmg: 34, every: 5, far: 20,
+    from: (b) => handAt(b, 1, -0.3), cry: (b, i) => { G.sfx.chain(0.9, 0.6); if (!i) G.sfx.monster(b.pos, 'roar', 0.5, 0.8); }, loose: () => { G.sfx.whoosh(0.5, 0.6); G.sfx.chain(0.5, 0.6); },
     pose(b, J, q) {
-      const w = q.t * 11, f = q.s >= 0 ? 1 - ease(q.s / 0.5) : 1, th = ease(q.h * 3.5);
+      const w = q.t * 11, f = q.s >= 0 ? 1 - ease(q.s / 0.5) : 1, th = q.wh;
       arm(J, 1, lerp(-0.5 + 0.35 * sin(w), q.e + 0.2, th), f, lerp(0.55, 0.05, th)); arm(J, 0, -0.1, f, 0.3); to(J.torso.rotation, 'y', lerp(0.55 + 0.15 * cos(w), -0.75, th), f * ease(q.a * 4)); to(J.torso.rotation, 'x', lerp(0.18, -0.2, th), f); to(J.head.rotation, 'x', -q.e * 0.6, f); add(J.hips.position, 'y', -0.25 * ease(q.a) * (1 - th) * f);
       if (q.s >= 0) add(J.arms[1].sh.rotation, 'x', 0.7 * Math.sin(c01(q.s / 0.4) * Math.PI));
     },
   };
   HA.P.warden = {
-    make(o) { o.bl = grp(o.g); m3(o.bl, PG().sph, iron(), 0.58, 0.58, 0.58); for (let i = 0; i < 14; i++) { const y = 1 - (i + 0.5) / 7, r = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.4, c = m3(o.bl, PG().cone, iron(), 0.11, 0.38, 0.11, cos(a) * r * 0.68, y * 0.68, sin(a) * r * 0.68); face(c, V(cos(a) * r, y, sin(a) * r)); } },
+    make(o) { o.bl = grp(o.g); o.ms = [o.bl]; m3(o.bl, PG().sph, iron(), 0.58, 0.58, 0.58); for (let i = 0; i < 14; i++) { const y = 1 - (i + 0.5) / 7, r = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.4, c = m3(o.bl, PG().cone, iron(), 0.11, 0.38, 0.11, cos(a) * r * 0.68, y * 0.68, sin(a) * r * 0.68); face(c, V(cos(a) * r, y, sin(a) * r)); } },
     own(o, on) { if (o.b && o.b.J.end) o.b.J.end.visible = on; },
-    wind(o, k, dt) { const p = hand(o), a = o.t * 11, r = 1.25, y = o.b ? o.b.yaw : 0; this.own(o, false); o.bl.position.set(p.x + sin(y) * cos(a) * r, p.y + sin(a) * r + 0.2, p.z + cos(y) * cos(a) * r); o.bl.rotation.x = a; chained(o, p, o.bl.position, 0.07, 0); if (dt) mote(o.bl.position, [0.35, 0.3, 0.25], 0.12, 0.18, 0.2); },
-    let(o) { o.p = o.bl.position.clone(); },
-    go(o, u, dt) { const p = hand(o), e = Math.pow(u, 1.25); this.own(o, false); o.bl.position.lerpVectors(o.p, o.at, e); o.bl.rotation.x += dt * 12; chained(o, p, o.bl.position, 0.07, 0.5 * (1 - e)); },
-    hit(o) { spark(o.at, [1.4, 0.9, 0.45], 18, 6, 0.07); puff(o.at, [0.5, 0.48, 0.45], 6, 2, 0.25); },
-    after(o, t) { const p = hand(o), k = ease(t / 0.48); o.bl.position.lerpVectors(o.at, p, k); o.bl.position.y -= 1.4 * sin(k * Math.PI); chained(o, p, o.bl.position, 0.07, 0.4 * sin(k * Math.PI)); return t < 0.48; },
-    off(o) { this.own(o, !live.some((x) => x !== o && x.b === o.b && x.b)); },
+    hold(o, x, j, k, dt, p) { const a = o.t * 11, r = 1.25, y = o.b ? o.b.yaw : 0; this.own(o, false); x.position.set(p.x + sin(y) * cos(a) * r, p.y + sin(a) * r + 0.2, p.z + cos(y) * cos(a) * r); x.rotation.x = a; chained(o, p, x.position, 0.07, 0); if (dt) mote(x.position, [0.35, 0.3, 0.25], 0.12, 0.18, 0.2); },
+    fly(o, x, j, p, v, dt) { this.own(o, false); x.rotation.x += dt * 12; chained(o, o.hand(), p, 0.07, 0.5 * (1 - c01(o.t / 0.3))); },
+    land(o, x, p, how) { if (how) { spark(p, [1.4, 0.9, 0.45], 18, 6, 0.07); puff(p, [0.5, 0.48, 0.45], 6, 2, 0.25); G.sfx.impact(p, 'metal'); if (how === 1) FX().debris(p, G.world.mats.rock, 6, 0.14, 4); } return 0.5; },
+    after(o, x, p, t) { const h = o.hand(), k = ease(t / 0.5); this.own(o, false); x.position.lerpVectors(p, h, k); x.position.y -= 1.4 * sin(k * Math.PI); chained(o, h, x.position, 0.07, 0.4 * sin(k * Math.PI)); },
+    off(o) { this.own(o, !HA.flying.some((x) => x !== o && x.b === o.b && x.b)); },
   };
 
   // ================================================================ the arbiter: three sparks stand about you and discharge into one another
@@ -466,25 +464,25 @@
 
   // ================================================================ the minotaur: one cleaver and then the other, thrown end over end
   HA.T.minotaur = {
-    name: '斧投げ', n: 3, W: 0.95, W2: 0.78, lap: 0.25, H: 0.6, r: 1.35, dmg: 34, every: 5, far: 24,
-    from: (b, i) => handAt(b, i % 2 ? 0 : 1, 0), cry: (b, i) => { if (!i) G.sfx.monster(b.pos, 'roar', 0.55, 0.9); G.sfx.attackWind(b.pos, true); }, loose: () => G.sfx.whoosh(0.5, 0.8), sound: (b, c) => G.sfx.impact(c, 'metal'),
+    name: '斧投げ', thr: true, n: 3, W: 1.0, W2: 0.75, v: 26, g: 5, T: 0.45, r: 0.95, dmg: 34, every: 5, far: 24,
+    from: (b, i) => handAt(b, i % 2 ? 0 : 1, 0), cry: (b, i) => { if (!i) G.sfx.monster(b.pos, 'roar', 0.55, 0.9); G.sfx.attackWind(b.pos, true); }, loose: () => G.sfx.whoosh(0.5, 0.8),
     pose(b, J, q) {
-      const i = q.i % 2 ? 0 : 1, sd = i ? 1 : -1, t = ease(q.a), th = ease(q.h * 4), f = q.s >= 0 ? 1 - ease(q.s / 0.4) : 1;
+      const i = q.i % 2 ? 0 : 1, sd = i ? 1 : -1, t = ease(q.a), th = q.wh, f = q.s >= 0 ? 1 - ease(q.s / 0.4) : 1;
       arm(J, i, lerp(2.0 * t, q.e - 0.5, th), f, lerp(0.35, 0, th)); to(J.arms[i].hand.rotation, 'x', lerp(-0.7 * t, 0.6, th), f); arm(J, 1 - i, lerp(0.3, -1.3, th), t * f, 0.5); to(J.torso.rotation, 'y', sd * lerp(0.8 * t, -0.8, th), f); to(J.torso.rotation, 'x', lerp(-0.25 * t, 0.6, th), f); to(J.head.rotation, 'x', -q.e * 0.7 - 0.3, f); to(J.legs[i].rotation, 'x', lerp(0.35 * t, -0.3, th), f); to(J.legs[1 - i].rotation, 'x', -0.35 * t, f);
     },
   };
   HA.P.minotaur = {
-    make(o) { o.x = grp(o.g); const wd = mat('haft', 0x3a281a, { map: tx('planks').map || null, roughness: 0.9 }), bl = mat('blade', 0x7a7a7e, { map: tx('metal').map || null, metalness: 0.9, roughness: 0.4 }); m3(o.x, PG().cyl8, wd, 0.055, 1.0, 0.055, 0, -0.2, 0); m3(o.x, PG().cyl8, iron(), 0.07, 0.1, 0.07, 0, -0.72, 0); const s = new THREE.Shape(); s.moveTo(-0.06, -0.3); s.quadraticCurveTo(0.35, -0.3, 0.62, -0.52); s.quadraticCurveTo(0.78, 0, 0.62, 0.52); s.quadraticCurveTo(0.35, 0.3, -0.06, 0.3); const ge = new THREE.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.03, bevelSegments: 1, steps: 1 }); ge.translate(0, 0, -0.025); m3(o.x, ge, bl, 1, 1, 1, 0, 0.3, 0); m3(o.x, PG().cone, iron(), 0.07, 0.3, 0.07, -0.2, 0.3, 0, 0, 0, 1.57); },
-    start(o) { o.x.visible = false; },
+    make(o) { o.x = grp(o.g); o.ms = [o.x]; const wd = mat('haft', 0x3a281a, { map: tx('planks').map || null, roughness: 0.9 }), bl = mat('blade', 0x7a7a7e, { map: tx('metal').map || null, metalness: 0.9, roughness: 0.4 }); m3(o.x, PG().cyl8, wd, 0.055, 1.0, 0.055, 0, -0.2, 0); m3(o.x, PG().cyl8, iron(), 0.07, 0.1, 0.07, 0, -0.72, 0); const s = new THREE.Shape(); s.moveTo(-0.06, -0.3); s.quadraticCurveTo(0.35, -0.3, 0.62, -0.52); s.quadraticCurveTo(0.78, 0, 0.62, 0.52); s.quadraticCurveTo(0.35, 0.3, -0.06, 0.3); const ge = new THREE.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.03, bevelSegments: 1, steps: 1 }); ge.translate(0, 0, -0.025); m3(o.x, ge, bl, 1, 1, 1, 0, 0.3, 0); m3(o.x, PG().cone, iron(), 0.07, 0.3, 0.07, -0.2, 0.3, 0, 0, 0, 1.57); },
     // (the one in its hand is gone from there while it flies)
     own(o, on) { const h = o.b && o.b.J.arms[o.i % 2 ? 0 : 1].hand, c = h && h.children[h.children.length - 1]; if (c) c.visible = on; },
-    wind(o, k, dt) { const p = hand(o); if (Math.random() < dt * 20 * k) spark(p, [1.3, 0.5, 0.2], 1, 1.5, 0.06); },
-    let(o) { o.x.visible = true; this.own(o, false); o.ax = Math.atan2(o.dir.x, o.dir.z); },
-    turn(o, a) { o.x.rotation.order = 'YXZ'; o.x.rotation.set(0, o.ax - Math.PI / 2, -a); },
-    go(o, u, dt) { const e = Math.pow(u, 1.15); o.x.position.copy(o.from).addScaledVector(o.dir, o.L * e); this.turn(o, o.t * 24); if (dt) FX().norm.spawn(o.x.position.x, o.x.position.y, o.x.position.z, 0, 0, 0, 0.16, 0.5, 0.55, 0.6, 0.6, 0.62, 0.18, 0, 0); },
-    hit(o) { spark(o.at, [1.4, 1, 0.6], 20, 7, 0.06); o.v = o.dir.clone().multiplyScalar(7); this.own(o, true); },
-    after(o, t, dt) { o.v.y -= 22 * dt; o.x.position.addScaledVector(o.v, dt); this.turn(o, 12 + t * 14); const k = 1 - ease((t - 0.25) / 0.3); o.x.scale.setScalar(Math.max(0.01, k)); return t < 0.55; },
-    off(o) { o.x.scale.setScalar(1); this.own(o, true); },
+    start(o) { o.x.visible = false; this.own(o, true); },
+    hold(o, x, j, k, dt, p) { x.position.copy(p); if (Math.random() < dt * 20 * k) spark(p, [1.3, 0.5, 0.2], 1, 1.5, 0.06); },
+    let(o) { o.x.visible = true; this.own(o, false); o.ax = Math.atan2(o.v[0].x, o.v[0].z); o.x.rotation.order = 'YXZ'; },
+    // (end over end; the hand has the next out of the belt by the time it is down there)
+    fly(o, x, j, p, v, dt) { x.rotation.set(0, o.ax - Math.PI / 2, -o.t * 17); if (o.t > 0.5) this.own(o, true); if (dt) FX().norm.spawn(p.x, p.y, p.z, 0, 0, 0, 0.14, 0.45, 0.5, 0.6, 0.6, 0.62, 0.14, 0, 0); },
+    land(o, x, p, how) { spark(p, [1.4, 1, 0.6], 18, 6, 0.06); G.sfx.impact(p, 'metal'); if (how === 1) { x.rotation.set(0, o.ax - Math.PI / 2, -1.9); return 1.5; } o.dv = o.v[0].clone().multiplyScalar(-0.15).setY(2); return 0.7; },
+    after(o, x, p, t, T) { if (T < 1) { x.position.set(p.x + o.dv.x * t, p.y + o.dv.y * t - 11 * t * t, p.z + o.dv.z * t); x.rotation.z = -t * 14; } x.scale.setScalar(Math.max(0.01, 1 - ease((t - T + 0.3) / 0.3))); if (t > 0.5) this.own(o, true); },
+    off(o) { this.own(o, true); },
   };
 
   // ================================================================ the priest of ashes: a hoop of blue fire draws in about you and goes up in the middle
@@ -563,17 +561,15 @@
   // the clockwork doll: a shell out of each arm that opens as a flower of fire
   const FLOW = [[1.6, 0.5, 0.25], [1.5, 1.15, 0.35], [0.5, 1.3, 0.7]];
   HA.T.karakuri = {
-    name: '仕掛け花火', n: 2, W: 0.95, W2: 0.75, lap: 0.25, H: 0.58, r: 1.3, dmg: 14, every: 9, top: 12, far: 24, pose7: 'wind',
-    from: (b, i) => b.J.arms[i % 2].hand.getWorldPosition(V()), cry: (b) => { G.sfx.mech('click', 0, 0.8); G.sfx.chain(0.5, 0.3); }, loose: (b, st) => { G.sfx.whoosh(0.3, 1.9); }, sound: (b, c) => G.sfx.explosion(c, 0.4),
+    name: '仕掛け花火', thr: true, n: 2, W: 0.95, W2: 0.7, v: 29, g: 3, T: 0.4, r: 1.5, fuse: true, dmg: 14, every: 9, top: 12, far: 24, pose7: 'wind',
+    from: (b, i) => b.J.arms[i % 2].hand.getWorldPosition(V()), cry: (b) => { G.sfx.mech('click', 0, 0.8); G.sfx.chain(0.5, 0.3); }, loose: () => { G.sfx.whoosh(0.3, 1.9); },
     pose(b, J, q) { const i = q.i % 2, t = ease(q.a * 1.5), k = q.h > 0 && q.s < 0 ? Math.sin(c01(q.h * 3) * Math.PI) : 0, f = q.s >= 0 ? 1 - ease(q.s / 0.3) : 1, A1 = J.arms[i], A2 = J.arms[1 - i]; to(A1.sh.rotation, 'x', -1.57 - q.e + 0.5 * k, t * f); to(A1.sh.rotation, 'z', 0, t * f); to(A1.el.rotation, 'x', 0.3 * k, t * f); to(A1.hand.rotation, 'x', Math.PI / 2, t * f); to(A2.sh.rotation, 'x', -1.1, t * f); to(A2.el.rotation, 'x', -0.9, t * f); to(J.torso.rotation, 'x', -0.3 - 0.2 * k, t * f); to(J.torso.rotation, 'y', (i ? 1 : -1) * 0.35, t * f); to(J.head.rotation, 'x', -q.e * 0.7, t * f); J.key && add(J.key.rotation, 'z', q.t * 9 * (1 - q.h)); },
   };
   HA.P.karakuri = {
-    make(o) { o.s = grp(o.g); const pa = mat('paper', 0x8a2a1c, { roughness: 0.9 }), br = mat('brass', 0xa88038, { metalness: 0.9, roughness: 0.4 }); m3(o.s, PG().sph, pa, 0.17, 0.17, 0.17); m3(o.s, PG().torus, br, 0.17, 0.17, 0.12, 0, 0, 0, Math.PI / 2); m3(o.s, PG().torus, br, 0.17, 0.17, 0.12); m3(o.s, PG().cyl8, br, 0.03, 0.12, 0.03, 0, -0.2, 0); },
-    wind(o, k, dt) { const p = hand(o); o.s.position.copy(p).addScaledVector(v1.copy(body0(o)).sub(p).normalize(), 0.25); o.s.scale.setScalar(Math.max(0.01, ease(k * 2))); if (Math.random() < dt * (20 + 60 * k)) spark(o.s.position, [1.6, 1.0, 0.4], 1, 2, 0.05, 0.25); },
-    let(o) { o.p = o.s.position.clone(); },
-    go(o, u, dt) { const e = Math.pow(u, 1.2); o.s.position.lerpVectors(o.p, o.at, e); o.s.position.x += 0.12 * sin(u * 26) * (1 - u); face(o.s, o.dir); if (dt) { spark(o.s.position, [1.7, 1.1, 0.45], 3, 1.2, 0.07, 0.4); FX().norm.spawn(o.s.position.x, o.s.position.y, o.s.position.z, 0, 0.1, 0, 0.6, 0.1, 0.35, 0.5, 0.48, 0.45, 0.35, 0, 1); } },
-    hit(o) { const c = FLOW[(o.seed + o.i) % 3], n = 46; for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + 0.5) / n, r = Math.sqrt(1 - y * y), a = i * 2.4; FX().add.spawn(o.at.x, o.at.y, o.at.z, cos(a) * r * 6, y * 6, sin(a) * r * 6, 0.6, 0.12, 0.03, c[0], c[1], c[2], 1, 2, 2.6); } spark(o.at, [1.6, 1.4, 1], 14, 3, 0.08); FX().flash(o.at, 0xffc070, 34, 0.25, 11); o.g.visible = false; },
-    after: (o, t) => t < 0.1,
+    make(o) { o.s = grp(o.g); o.ms = [o.s]; const pa = mat('paper', 0x8a2a1c, { roughness: 0.9 }), br = mat('brass', 0xa88038, { metalness: 0.9, roughness: 0.4 }); m3(o.s, PG().sph, pa, 0.17, 0.17, 0.17); m3(o.s, PG().torus, br, 0.17, 0.17, 0.12, 0, 0, 0, Math.PI / 2); m3(o.s, PG().torus, br, 0.17, 0.17, 0.12); m3(o.s, PG().cyl8, br, 0.03, 0.12, 0.03, 0, -0.2, 0); },
+    hold(o, x, j, k, dt, p) { x.position.copy(p).addScaledVector(v1.copy(o.you()).sub(p).normalize(), 0.2); x.scale.setScalar(Math.max(0.01, ease(k * 2))); if (Math.random() < dt * (20 + 60 * k)) spark(x.position, [1.6, 1.0, 0.4], 1, 2, 0.05, 0.25); },
+    fly(o, x, j, p, v, dt) { x.rotation.x += dt * 9; if (dt) { spark(p, [1.7, 1.1, 0.45], 2, 1.2, 0.07, 0.4); FX().norm.spawn(p.x, p.y, p.z, 0, 0.1, 0, 0.6, 0.1, 0.35, 0.5, 0.48, 0.45, 0.35, 0, 1); } },
+    land(o, x, at) { const c = FLOW[(o.seed + o.i) % 3], n = 46; for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + 0.5) / n, r = Math.sqrt(1 - y * y), a = i * 2.4; FX().add.spawn(at.x, at.y, at.z, cos(a) * r * 6, y * 6, sin(a) * r * 6, 0.6, 0.12, 0.03, c[0], c[1], c[2], 1, 2, 2.6); } spark(at, [1.6, 1.4, 1], 14, 3, 0.08); FX().flash(at, 0xffc070, 34, 0.25, 11); G.sfx.explosion(at, 0.4); x.visible = false; },
   };
 
   // the imp of storms: up to your height, drumming, and straight at you
@@ -593,6 +589,7 @@
 
   // how many one after another, and how much each takes (times its own number), as measured on one who keeps turning
   const TUNE = { houndlord: [10, 1.2], boneking: [6, 1.1], warlock: [7, 1.1], cerberus: [7, 1.1], madman: [10, 1.2], ossuary: [7, 1.2], hollowknight: [10, 1.2], lich: [5, 1], behemoth: [9, 1.2], weaver: [10, 1.2], warden: [8, 1.2], arbiter: [6, 1.2], minotaur: [7, 1.2], cinderpriest: [10, 1.2], ashdrake: [9, 1.2], oboro: [10, 1.2], foxfire: [9, 1.2], karakuri: [8, 1.2], stormimp: [9, 1.2] };
-  for (const k in TUNE) if (HA.T[k]) { HA.T[k].n = TUNE[k][0]; HA.T[k].pow = TUNE[k][1]; }
+  for (const k in TUNE) if (HA.T[k]) { HA.T[k].n = HA.T[k].thr ? Math.min(5, TUNE[k][0]) : TUNE[k][0]; HA.T[k].pow = TUNE[k][1]; }
+  HA.kit = { arm, to, add, legs4, mouth, QS, handAt, headAt, ORB, pj, at, sc, off, out, low, ease, lerp, c01, chained, m3, grp, face, spark, mote, gather, puff, glow, mat, tx, bone, iron, rock, ice, PG, owner };
   HA.T.stormimp.hold = 0.31; HA.T.oboro.hold = 0.33;   // (quick ones)
 })();

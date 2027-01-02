@@ -256,10 +256,10 @@ const MAP = [
   [/^js\/(inventory|invui|pawn|data_armor)\.js$|^tests\/turn_check\.js$/, ['turn', 'grid']], // (a thing in the bag turned all the way round; node only, and on the screen)
   [/^js\/(armorset|data_armor|inventory|autowear|player|combat|weapons|element)\.js$|^tests\/armorset_check\.js$/, ['armorset']], // (two and four pieces of one material; node only)
   [/^js\/(world|levelgen|fieldgen\w*|field_\w+|fields|terrain|strata|props|graves|gimmick\w*|shrine|arena2|hunt\w*|bosses\d?|abilities)\.js$|^tests\/(fieldgen_check|headless\/\w+)\.js$/, ['fieldgen']], // (every field with all that is stood in it: gates, chests, where foes come in, the trial's, a crucible, a strong foe; node only, a minute)
-  [/^js\/(field_station|runplan)\.js$|^tests\/station_check\.js$/, ['station']], // (the station laid out seed by seed and walked: its walls, its weight, its ways, its gates; node only)
+  [/^js\/(field_station|fieldage|runplan)\.js$|^tests\/station_check\.js$/, ['station']], // (the station laid out seed by seed and walked: its walls, its weight, its ways, its gates; node only)
   [/^js\/(field_mall|world|levelgen)\.js$|^tests\/mall_check\.js$/, ['mall']], // (the mall: every storey reached, nobody held in anything, its escalators; node only)
   [/^js\/(field_backroom|runplan)\.js$|^tests\/backroom_check\.js$/, ['backroom']], // (the backrooms laid out seed by seed: every place reached, its lamps, its boxes; node only)
-  [/^js\/(field_library|fieldgen|world)\.js$|^tests\/library_check\.js$/, ['library']], // (the library seed by seed: every place reached wherever its moving cases are, nobody pressed into anything by one; node only)
+  [/^js\/(field_library|fieldage|fieldgen|world)\.js$|^tests\/library_check\.js$/, ['library']], // (the library seed by seed: every place reached wherever its moving cases are, nobody pressed into anything by one; node only)
   [/^js\/forge\.js$/, ['shop_free', 'coop_minishop']],
   [/^js\/duel\.js$/, ['duel', 'coop_duel']],
   [/^js\/(combat|player|element|classes|melee|runlog|blame|bosses6)\.js$|^js\/coop\/(versus|core|fxsync|team)\.js$|^tests\/coop\/versus_test\.js$/, ['coop_versus']], // (a fight between players after a clear: asked for, the blows and what holds the other, the bouts, the scores, one leaving)

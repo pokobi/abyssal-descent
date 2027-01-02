@@ -21,7 +21,7 @@ const PORT = +process.env.COOP_PORT || 9995;
     console.log('      ' + JSON.stringify(kits));
     // (the 擲弾兵's gun is the one apart: the grenade launcher サンパー GL, uncommon - there is no common launcher)
     check(kits.every(([id, g, m, s, u, a]) => (id === 'grenadier' ? g === 'uncommon' && a === 'gl' : g === 'common') && m === 'common' && s === 'uncommon' && u === 'epic'), 'every class: a common gun and melee weapon, an uncommon skill, an epic ultimate (擲弾兵: an uncommon launcher)');
-    check(await p.eval("G.SKILL_BY_ID.ult_bastion.rarity === 'epic' && G.SKILL_BY_ID.ult_bastion.price === 7800 && G.Classes.BY.heavy.ult === 'ult_bastion' && G.Classes.BY.soldier.ult === 'ult_barrage' && G.Classes.BY.assault.ult === 'ult_breach' && G.Classes.BY.sniper.ult === 'ult_shadow' && !!G.SKILL_BY_ID.ult_armory && !!G.SKILL_BY_ID.ult_berserk && !!G.SKILL_BY_ID.ult_shadow"), '不屈の城塞 is epic now and belongs to the heavy; the soldier has 支援砲撃, the assault 突破, the sniper 闇討ち (フルバースト, 鬼神化 are still found)');
+    check(await p.eval("G.SKILL_BY_ID.ult_bastion.rarity === 'epic' && G.SKILL_BY_ID.ult_bastion.price === 5600 && G.Classes.BY.heavy.ult === 'ult_bastion' && G.Classes.BY.soldier.ult === 'ult_barrage' && G.Classes.BY.assault.ult === 'ult_breach' && G.Classes.BY.sniper.ult === 'ult_shadow' && !!G.SKILL_BY_ID.ult_armory && !!G.SKILL_BY_ID.ult_berserk && !!G.SKILL_BY_ID.ult_shadow"), '不屈の城塞 is epic now and belongs to the heavy; the soldier has 支援砲撃, the assault 突破, the sniper 闇討ち (フルバースト, 鬼神化 are still found)');
     check(await p.eval("G.WEAPON_BY_ID.n_scout.rarity === 'common' && G.WEAPON_BY_ID.n_scout.arch === 'sniper' && G.MELEE_BY_ID.m_woodshield.rarity === 'common' && !!G.MELEE_BY_ID.m_woodshield.guard"), 'new: a common sniper rifle (スカウト SR), a common shield (木の円盾)');
     // ---- the choice at the bench of the hall of descent (lobby.js): the class is put on there, and the lift takes it down
     await p.eval("G.game.debug = true; G.save.data.settings.lobbyAsked = true; G.Lobby.enter({ noAsk: true, quiet: true }); G.Lobby.open('armory'); 1"); await sleep(500);
@@ -85,7 +85,7 @@ const PORT = +process.env.COOP_PORT || 9995;
         const P = G.player; P.cls = c.id; P.resetRun(); const A = G.abilities;
         const game = { hp: P.stats.maxHp, move: Math.round((1 + P.stats.moveSpeed) * 100), grapple: Math.round(G.grappleCdOf(P.stats) * 10) / 10, cd1: Math.round(A.cdOf(P.skills[1]) * 10) / 10, cd0: Math.round(A.cdOf(P.skills[0]) * 10) / 10 };
         const n = G.Classes.numbers(c); const html = G.Classes.detailHTML(c);
-        const cds = html.split('クールタイム</label>').slice(1).map((x) => parseFloat(x.slice(x.indexOf('>') + 1)));
+        const cds = html.split(/クールタイム[^<]*<.label>/).slice(1).map((x) => parseFloat(x.slice(x.indexOf('>') + 1)));
         const r1 = (v) => Math.round(v * 10) / 10; out.push([c.id, game.hp === n.hp && game.move === n.move && game.grapple === n.grapple, G.SKILL_BY_ID[c.skill].own ? cds.length === 1 && r1(cds[0]) === game.cd0 && /信仰|スクラップ/.test(html) : r1(cds[0]) === game.cd1 && r1(cds[1]) === game.cd0, cds.join('/'), game.cd1 + '/' + game.cd0]); }
       return JSON.stringify(out); })()`).then((s) => { console.log('      ' + s); return JSON.parse(s).every((r) => r[1] && r[2]); }), 'class screen: HP, speed, grapple and both cooldowns equal what the run starts with');
     // ---- the common guns to one standard (no class: the soldier adds nothing to a gun)

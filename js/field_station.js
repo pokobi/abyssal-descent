@@ -6,6 +6,9 @@
 // opens on another. Every wall of every room is then a row of bays (panel, locker, rack, screen, window) laid along what the plan left
 // of it: the boxes that stop you are the same planes the bays are drawn on. A window is let in only where nothing stands outside of it.
 // Nothing leads out: outside of the walls there is no ground, and no way to it.
+// Nobody has kept it for ten or fifteen years (fieldage.js has the dirt): the white is still white, but half of the lamps are out, most of the
+// screens are dead, boards have come off walls and ceilings and lie where they fell, the glasshouse has dried up in parts. What light is left
+// where is one thing for all that is drawn in a room (lightsOf): the lamps that burn, the light they give and the tint of what stands under them.
 // Also here: the merchant's hall, the rooms, the way to the guardian and its hall, the lift, all of the same make; the sky and the planet.
 (function () {
   const ST = (G.Station = {});
@@ -16,7 +19,7 @@
   const hsh = (x, z, k) => { let h = Math.imul(Math.round(x * 97) | 0, 374761393) ^ Math.imul(Math.round(z * 89) | 0, 668265263) ^ Math.imul((k | 0) + 1, 1442695041); h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 
   G.Tex.BIOMES.station = {
-    name: '宇宙ステーション', stone: '#c9ced4', stone2: '#8d959e', floor: '#5a626b', trim: '#dfe3e7', rock: '#767e87', wood: '#8b939c', fog: '#0a0f17', fogD: 0.0035, hemiS: '#dfeaf6', hemiG: '#4c5561', amb: 0.62, hemiI: 0.95,
+    name: '宇宙ステーション', stone: '#c9ced4', stone2: '#8d959e', floor: '#5a626b', trim: '#dfe3e7', rock: '#767e87', wood: '#8b939c', fog: '#0a0f17', fogD: 0.0035, hemiS: '#dfeaf6', hemiG: '#4c5561', amb: 0.55, hemiI: 0.83,
     moon: '#fff4e2', moonI: 1.5, sunDir: [0.92, 0.5, -0.36], torch: '#cfe6ff', flame: '#9fd0ff', cloth: '#2c5f8c', accent: 'bones', floorTex: 'earth', mood: { c: '#a8c8e8', vig: 0.3, p: 0, dread: 0.05, moon: 0.2, edge: '#0b1624' },
   };
   if (G.Run && G.Run.NO_BLUE) G.Run.NO_BLUE.add('station');   // (white light and a blue world outside of it: neither is turned)
@@ -129,6 +132,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){ 
   const SIGN = { lab: 0, green: 1, hangar: 2, live: 3, store: 4, power: 5, hub: 6, dock: 7, gate: 8, ring: 9, spine: 10, shop: 11, n1: 12, n2: 13, n3: 14, n4: 15, left: 16, right: 17, up: 18, air: 19, volt: 20, water: 21, low: 22, eye: 23 };
   const ACC = { lab: '#3fb8e8', green: '#58c878', hangar: '#ff9a3c', live: '#e8c25a', store: '#8fa6c0', power: '#ff5a44', hub: '#5aa2ff', dock: '#5aa2ff', gate: '#5aa2ff', ring: '#5aa2ff', spine: '#5aa2ff', shop: '#e8c25a' };
   function signSheet(g) {
+    const rs = (() => { let q = 77; return () => ((q = (q * 16807) % 2147483647) / 2147483647); })();
     g.fillStyle = '#10161e'; g.fillRect(0, 0, 1024, 1024);
     const at = (i, fn) => { g.save(); g.translate((i % 4) * 256, ((i / 4) | 0) * 128); g.beginPath(); g.rect(0, 0, 256, 128); g.clip(); fn(); g.restore(); };
     const bg = (c, a) => { g.fillStyle = c; g.fillRect(0, 0, 256, 128); if (a) { g.fillStyle = a; g.fillRect(0, 0, 14, 128); } };
@@ -160,6 +164,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){ 
     at(23, () => { bg('#18202a'); g.strokeStyle = '#ff5a44'; g.lineWidth = 7; g.beginPath(); g.arc(128, 64, 40, 0, 7); g.stroke(); g.fillStyle = '#ff5a44'; g.beginPath(); g.arc(128, 64, 15, 0, 7); g.fill(); });
     // (24 .. 31: the letters stencilled on containers and tanks)
     for (let i = 0; i < 4; i++) at(24 + i, () => { bg('#f2f4f6'); odd('crate' + i, 128, 64, 66, '#3a4652', 210, 3 + i % 2); });
+    if (G.Aged) for (let i = 0; i < 28; i++) at(i, () => G.Aged.worn(g, 0, 0, 256, 128, rs, i < 12 ? 0.9 : 1.15));
   }
   function screenSheet(g) {
     g.fillStyle = '#02060a'; g.fillRect(0, 0, 1024, 1024); let s = 7; const R = () => ((s = (s * 16807) % 2147483647) / 2147483647);
@@ -178,7 +183,9 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){ 
   }
 
   // ================================================================ the materials
-  const MK = ['stPanel', 'stPlain', 'stDeck', 'stDark', 'stCeil', 'stGrate', 'stSteel', 'stFoil', 'stPad', 'stHull', 'stSolar', 'stSoil', 'stLeaf', 'stBlack', 'stLamp', 'stSign', 'stScreen', 'stGlassy'];
+  const MK = ['stPanel', 'stPlain', 'stDeck', 'stDark', 'stCeil', 'stGrate', 'stSteel', 'stFoil', 'stPad', 'stHull', 'stSolar', 'stSoil', 'stLeaf', 'stBlack', 'stLamp', 'stSign', 'stScreen', 'stGlassy', 'stDec'];
+  // what the years did to each (fieldage.js); the hull and the cells are outside, where there is no dust
+  const AGED = { stPanel: 'wall', stPlain: 'wall', stDeck: 'floor', stDark: 'metal', stCeil: 'ceil', stGrate: 'metal', stSteel: 'metal', stFoil: 'metal', stPad: 'cloth', stBlack: 'wall', wall: 'wall', block: 'wall', trim: 'wall', rock: 'metal', floor: 'floor', cobble: 'floor', wood: 'wall', woodDark: 'wall', iron: 'metal', cloth2: 'wall' };
   function mats(w) {
     const M = G.Tex.materials('station');
     if (!M.stPanel) {
@@ -195,12 +202,14 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){ 
         stLamp: new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }),
         stSign: new THREE.MeshStandardMaterial({ map: sheet(signSheet), roughness: 0.55, metalness: 0 }),
         stScreen: new THREE.MeshBasicMaterial({ map: sheet(screenSheet), fog: false }),
+        stDec: G.Aged.decal(),
       };
       for (const k of MK) { const m = L[k]; m.name = k; if (k === 'stLeaf' || k === 'stBlack') m.envMapIntensity = 0.35; M[k] = m; const c = m.clone(); c.vertexColors = true; M.vc[k] = c; }
       // the stone, the flags and the timber of what every field shares (the merchant's stalls, an altar, the forge), in what this place is made of
       const as = (k, from, color) => { const m = L[from].clone(); if (color) m.color.set(color); M[k] = m; const c = m.clone(); c.vertexColors = true; M.vc[k] = c; };
       as('wall', 'stPanel'); as('block', 'stPlain', '#cfd6dd'); as('trim', 'stPlain'); as('rock', 'stDark', '#c8d0d8'); as('floor', 'stDeck'); as('cobble', 'stDeck'); as('wood', 'stPlain', '#aab6c2'); as('woodDark', 'stPlain', '#69747f'); for (const m of [M.woodDark, M.vc.woodDark]) { m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -2; }   // (a stall's posts lie in one plane with the ends of its walls: levelgen.js LG.shop)
       as('iron', 'stSteel', '#c4ccd4'); as('cloth2', 'stPlain', '#8c9196'); for (const m of [M.cloth2, M.vc.cloth2]) m.side = THREE.DoubleSide;
+      for (const k in AGED) for (const m of [M[k], M.vc[k]]) if (m && m.isMeshStandardMaterial) G.Aged.age(m, AGED[k]);
     }
     if (w && w.mats && w.mats.vc && w.mats.vc !== M.vc) for (const k of MK) if (!w.mats.vc[k]) w.mats.vc[k] = M.vc[k];
     return M;
@@ -247,19 +256,32 @@ void main(){
   }
 
   // ================================================================ drawing (into the world's batch; LUM: the light of the room being drawn, in its colours)
-  let B = null, LUM = [1, 1, 1];
-  const mul = (c, k) => [c[0] * k, c[1] * k, c[2] * k], tm = (c) => (c ? [c[0] * LUM[0], c[1] * LUM[1], c[2] * LUM[2]] : LUM);
+  let B = null, LUM = [1, 1, 1], LITE = null;
+  const mul = (c, k) => [c[0] * k, c[1] * k, c[2] * k], tm = (c) => (c ? [c[0] * LUM[0], c[1] * LUM[1], c[2] * LUM[2]] : LUM), tl = (c, x, z) => (LITE ? mul(tm(c), LITE(x, z)) : tm(c));
+  // which of a room's lamps still burn: a grid over it, the same the lights themselves are set by (ceilOf). In it a place is as light as what
+  // burns near it. (A dark room's few lamps are its own affair: R.lum)
+  const LT = new WeakMap();
+  function lightsOf(R) {
+    let q = LT.get(R); if (q) return q; const W = R.x1 - R.x0, D = R.z1 - R.z0, lx = W >= D, L = lx ? W : D, X = lx ? D : W, g = R.h > 9 ? 11 : 8, nu = Math.max(1, Math.round(L / g)), nv = Math.max(1, Math.round(X / g)), n = nu * nv, on = [], k = [];
+    const share = R.kind === 'boss' ? 0.72 : R.kind === 'shop' ? 0.66 : 0.52; for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const v = hsh(R.x0 + i * 7 + L, R.z0 + j * 5 + X, 211); k.push(v); on.push(v < share); }
+    { const need = Math.ceil(n * (share - 0.06)); while (on.filter(Boolean).length < need) { let b = -1; for (let i = 0; i < n; i++) if (!on[i] && (b < 0 || k[i] < k[b])) b = i; on[b] = true; } }
+    const lo = R.lum > 0.7 ? (R.kind === 'boss' ? 0.74 : 0.56) : 0.9, hi = R.lum > 0.7 ? 0.95 : 1;
+    q = { nu, nv, on, lx, cell: (x, z) => { const u = Math.min(nu - 1, Math.max(0, Math.floor((lx ? x - R.x0 : z - R.z0) / L * nu))), v = Math.min(nv - 1, Math.max(0, Math.floor((lx ? z - R.z0 : x - R.x0) / X * nv))); return on[u * nv + v]; },
+      at: (x, z) => { const u = Math.min(nu - 1, Math.max(0, (lx ? x - R.x0 : z - R.z0) / L * nu - 0.5)), v = Math.min(nv - 1, Math.max(0, (lx ? z - R.z0 : x - R.x0) / X * nv - 0.5)), i = Math.min(nu - 1, Math.floor(u)), j = Math.min(nv - 1, Math.floor(v)), i1 = Math.min(nu - 1, i + 1), j1 = Math.min(nv - 1, j + 1), a = u - i, b = v - j, f = (p, r) => (on[p * nv + r] ? hi : lo); return (f(i, j) * (1 - a) + f(i1, j) * a) * (1 - b) + (f(i, j1) * (1 - a) + f(i1, j1) * a) * b; } };
+    LT.set(R, q); return q;
+  }
+  const liteOf = (w) => { let last = null; return (x, z) => { const P = w._stP; if (!P) return 1; const inn = (r, m) => x > r.x0 - m && x < r.x1 + m && z > r.z0 - m && z < r.z1 + m; if (!last || !inn(last, 1.1)) { last = P.rooms.find((r) => inn(r, 0)) || P.rooms.find((r) => inn(r, 1.1)) || null; if (!last) return 1; } return lightsOf(last).at(x, z); }; };
   const lin = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
   const WHITE = [1, 1, 1], GREY = [0.62, 0.65, 0.69], DIM = [0.34, 0.37, 0.41], LAMP = [2.1, 2.35, 2.7];
   // a face of four corners, turned to n; t: one tint or four; its uv four pairs
   function quad(mk, p, n, uv, t, glow) {
     const G0 = B._grp(mk), b = G0.p.length / 3, a = p[0], c = p[1], d = p[2], ux = c[0] - a[0], uy = c[1] - a[1], uz = c[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
     const flip = (uy * vz - uz * vy) * n[0] + (uz * vx - ux * vz) * n[1] + (ux * vy - uy * vx) * n[2] < 0, many = Array.isArray(t[0]);
-    for (let i = 0; i < 4; i++) { const k = glow ? (many ? t[i] : t) : tm(many ? t[i] : t); G0.p.push(p[i][0], p[i][1], p[i][2]); G0.n.push(n[0], n[1], n[2]); G0.u.push(uv[i][0], uv[i][1]); G0.c.push(k[0], k[1], k[2]); }
+    for (let i = 0; i < 4; i++) { const k = glow ? (many ? t[i] : t) : tl(many ? t[i] : t, p[i][0], p[i][2]); G0.p.push(p[i][0], p[i][1], p[i][2]); G0.n.push(n[0], n[1], n[2]); G0.u.push(uv[i][0], uv[i][1]); G0.c.push(k[0], k[1], k[2]); }
     if (flip) G0.i.push(b, b + 2, b + 1, b, b + 3, b + 2); else G0.i.push(b, b + 1, b + 2, b, b + 2, b + 3);
   }
   const cellUV = (i) => { const [a, b, c, d] = cell(i); return [[a, b], [c, b], [c, d], [a, d]]; };
-  const box = (mk, x0, y0, z0, x1, y1, z1, t, o) => { if (x1 < x0) [x0, x1] = [x1, x0]; if (z1 < z0) [z0, z1] = [z1, z0]; B.flat(mk, x0, y0, z0, x1, y1, z1, Object.assign({ uv: 2, grad: false, tint: o && o.glow ? t : tm(t) }, o)); };
+  const box = (mk, x0, y0, z0, x1, y1, z1, t, o) => { if (x1 < x0) [x0, x1] = [x1, x0]; if (z1 < z0) [z0, z1] = [z1, z0]; B.flat(mk, x0, y0, z0, x1, y1, z1, Object.assign({ uv: 2, grad: false, tint: o && o.glow ? t : tl(t, (x0 + x1) / 2, (z0 + z1) / 2) }, o)); };
   // a box with its edges taken off (c: how much), so that its corners catch the light; s: metres a tile
   function cham(mk, x0, y0, z0, x1, y1, z1, c, t, s) {
     if (x1 < x0) [x0, x1] = [x1, x0]; if (z1 < z0) [z0, z1] = [z1, z0]; c = Math.min(c, (x1 - x0) * 0.45, (y1 - y0) * 0.45, (z1 - z0) * 0.45);
@@ -274,9 +296,9 @@ void main(){
   const M4 = (x, y, z, rx, ry, rz, sx, sy, sz) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx || 0, ry || 0, rz || 0, 'YXZ')), V(sx ?? 1, sy ?? sx ?? 1, sz ?? sx ?? 1));
   const UP = V(0, 1, 0);
   // a round bar from a to b
-  function rod(mk, a, b, r, t, n, glow) { const d = V(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = d.length(); if (L < 0.001) return; const m = new THREE.Matrix4().compose(V((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), new THREE.Quaternion().setFromUnitVectors(UP, d.divideScalar(L)), V(r, L, r)); B.geo(mk, cylG(n || 8), m, { tint: glow ? t : tm(t || WHITE), su: Math.max(1, Math.round(r * 6)), sv: Math.max(0.5, L / 2) }); }
-  const pipe = (mk, pts, r, t, n) => { for (let i = 0; i < pts.length - 1; i++) { rod(mk, pts[i], pts[i + 1], r, t, n || 10); if (i) B.geo(mk, sphG(10), M4(...pts[i], 0, 0, 0, r * 1.12), { tint: tm(t || WHITE) }); } };
-  const cyl = (mk, x, y0, z, r, y1, t, n, glow, r2) => { B.geo(mk, r2 === undefined ? cylG(n || 20) : gk('con' + (r2 / r).toFixed(2) + (n || 20), () => new THREE.CylinderGeometry(r2 / r, 1, 1, n || 20, 1)), M4(x, (y0 + y1) / 2, z, 0, 0, 0, r, y1 - y0, r), { tint: glow ? t : tm(t || WHITE), su: Math.max(1, Math.round(r * 3)), sv: Math.max(0.5, (y1 - y0) / 2) }); };
+  function rod(mk, a, b, r, t, n, glow) { const d = V(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = d.length(); if (L < 0.001) return; const m = new THREE.Matrix4().compose(V((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), new THREE.Quaternion().setFromUnitVectors(UP, d.divideScalar(L)), V(r, L, r)); B.geo(mk, cylG(n || 8), m, { tint: glow ? t : tl(t || WHITE, (a[0] + b[0]) / 2, (a[2] + b[2]) / 2), su: Math.max(1, Math.round(r * 6)), sv: Math.max(0.5, L / 2) }); }
+  const pipe = (mk, pts, r, t, n) => { for (let i = 0; i < pts.length - 1; i++) { rod(mk, pts[i], pts[i + 1], r, t, n || 10); if (i) B.geo(mk, sphG(10), M4(...pts[i], 0, 0, 0, r * 1.12), { tint: tl(t || WHITE, pts[i][0], pts[i][2]) }); } };
+  const cyl = (mk, x, y0, z, r, y1, t, n, glow, r2) => { B.geo(mk, r2 === undefined ? cylG(n || 20) : gk('con' + (r2 / r).toFixed(2) + (n || 20), () => new THREE.CylinderGeometry(r2 / r, 1, 1, n || 20, 1)), M4(x, (y0 + y1) / 2, z, 0, 0, 0, r, y1 - y0, r), { tint: glow ? t : tl(t || WHITE, x, z), su: Math.max(1, Math.round(r * 3)), sv: Math.max(0.5, (y1 - y0) / 2) }); };
   // what glows: brighter than its room, the same in every one of them
   const lamp = (x0, y0, z0, x1, y1, z1, c) => box('stLamp', x0, y0, z0, x1, y1, z1, c || LAMP, { glow: true });
 
@@ -291,6 +313,30 @@ void main(){
   // (a flat piece on the wall, its picture upright and read from the room)
   const splane = (S, u0, y0, u1, y1, d, mk, uv, t, glow) => { const f = S.ax === 'x' ? S.n > 0 : S.n < 0, a = f ? u0 : u1, b = f ? u1 : u0; quad(mk, [PT(S, a, y0, d), PT(S, b, y0, d), PT(S, b, y1, d), PT(S, a, y1, d)], NR(S, 0, 0, 1), uv, t || WHITE, glow); };
   const tile = (u0, y0, u1, y1, s) => [[u0 / s, y0 / s], [u1 / s, y0 / s], [u1 / s, y1 / s], [u0 / s, y1 / s]];
+  // ---- marks (fieldage.js DEC): on a wall, u by y, w by h (f: turned left to right); on a floor or a ceiling, s across, turned by a
+  const DK = (k, f) => { const c = G.Aged.cell(k); return f ? [c[1], c[0], c[3], c[2]] : c; };
+  const wdec = (S, u, y, w, h, k, f, d, t) => splane(S, u - w / 2, y, u + w / 2, y + h, d ?? -0.095, 'stDec', DK(k, f), t || WHITE);
+  const hdec = (x, y, z, s, k, a, up, t) => { const c = Math.cos(a) * s / 2, q = Math.sin(a) * s / 2, P = (i, j) => [x + i * c - j * q, y, z + i * q + j * c]; quad('stDec', [P(-1, 1), P(1, 1), P(1, -1), P(-1, -1)], [0, up, 0], DK(k), t || WHITE); };
+  // a board off its place, leaning on a wall or hung by an edge: u0 .. u1, from (y0, d0) to (y1, d1), th thick; k: how far its upper edge has slid along
+  function slab(S, u0, u1, y0, d0, y1, d1, th, mk, t, s, k) {
+    k = k || 0; const L = Math.hypot(y1 - y0, d1 - d0), ny = -(d1 - d0) / L, nd = (y1 - y0) / L, P = (u, e, o) => PT(S, u + (e ? k : 0), (e ? y1 : y0) + ny * o, (e ? d1 : d0) + nd * o), W = u1 - u0;
+    for (const o of [th, 0]) quad(mk, [P(u0, 0, o), P(u1, 0, o), P(u1, 1, o), P(u0, 1, o)], NR(S, 0, o ? ny : -ny, o ? nd : -nd), [[0, 0], [W / s, 0], [W / s, L / s], [0, L / s]], o ? t : mul(t, 0.5));
+    for (const [u, n] of [[u0, -1], [u1, 1]]) quad(mk, [P(u, 0, 0), P(u, 0, th), P(u, 1, th), P(u, 1, 0)], NR(S, n, 0, 0), [[0, 0], [0.02, 0], [0.02, 1], [0, 1]], mul(t, 0.7));
+    for (const [e, n] of [[0, -1], [1, 1]]) quad(mk, [P(u0, e, 0), P(u1, e, 0), P(u1, e, th), P(u0, e, th)], NR(S, 0, n * nd, -n * ny), [[0, 0], [1, 0], [1, 0.02], [0, 0.02]], mul(t, 0.85));
+  }
+  // a cable through the points of L, r thick
+  const CABLE = ['#15171a', '#15171a', '#6e2018', '#a8841e', '#23415e'];
+  const cable = (L, r, k) => { const c = lin(CABLE[(k * 5) | 0]); for (let i = 0; i < L.length - 1; i++) rod('stBlack', L[i], L[i + 1], r, c, 5); };
+  // (hanging from a by its own weight, len long, its end drifted by k)
+  const strand = (a, len, r, k) => { const L = [a], q = k * 6.283; for (let i = 1; i <= 4; i++) { const f = i / 4; L.push([a[0] + Math.cos(q) * 0.16 * f * f, a[1] - len * f, a[2] + Math.sin(q) * 0.16 * f * f]); } cable(L, r, (k * 7.3) % 1); };
+  // a screen by its number: most are dead, some hang on the last thing they showed, a few still run. v: how bright one that runs is
+  const SCR = (k, v) => { const q = (k * 53.71) % 1; return !R_ON || q < 0.58 ? null : q < 0.83 ? mul([1, 0.95, 0.88], v * 0.27) : mul(WHITE, v * 0.8); }, DEAD = [0.035, 0.04, 0.05];
+  const pane = (S, u0, y0, u1, y1, d, k, v) => { const t = SCR(k, v); if (t) splane(S, u0, y0, u1, y1, d, 'stScreen', cellUV((k * 97 | 0) % 32), t, true); else splane(S, u0, y0, u1, y1, d, 'stBlack', tile(u0, y0, u1, y1, 2), DEAD); };
+  // a flat face with pieces left out of it, [u0, u1, y0, y1] each; t(y): its tint by height
+  function cutPlane(S, u0, y0, u1, y1, d, mk, s, t, HL) {
+    const U1 = [u0, u1], Y1 = [y0, y1]; for (const q of HL) { for (const v of [q[0], q[1]]) if (v > u0 + 0.001 && v < u1 - 0.001) U1.push(v); for (const v of [q[2], q[3]]) if (v > y0 + 0.001 && v < y1 - 0.001) Y1.push(v); } const o = (a, b) => a - b; U1.sort(o); Y1.sort(o);
+    for (let i = 0; i < U1.length - 1; i++) for (let j = 0; j < Y1.length - 1; j++) { const a = U1[i], b = U1[i + 1], c = Y1[j], e = Y1[j + 1]; if (b - a < 0.001 || e - c < 0.001 || HL.some((q) => (a + b) / 2 > q[0] && (a + b) / 2 < q[1] && (c + e) / 2 > q[2] && (c + e) / 2 < q[3])) continue; splane(S, a, c, b, e, d, mk, tile(a, c, b, e, s), [t(c), t(c), t(e), t(e)]); }
+  }
 
   // ================================================================ the plan
   // R: { id, x0, z0, x1, z1 (the inside), h, kind, tube }; two of them that share an edge open on each other there. The walls, a metre thick,
@@ -370,7 +416,7 @@ void main(){
     });
   }
   const DOOR = 5.2;   // how high the ways out are
-  const ledc = (k) => (k < 0.55 ? [0.15, 1.9, 0.7] : k < 0.85 ? [0.2, 0.9, 2.4] : [2.6, 0.7, 0.08]);
+  const ledc = (k) => ((k * 137.3) % 1 < 0.62 ? [0.03, 0.034, 0.036] : k < 0.55 ? [0.15, 1.9, 0.7] : k < 0.85 ? [0.2, 0.9, 2.4] : [2.6, 0.7, 0.08]);
 
   // ---- one bay of a wall, u0 .. u1, t its make. T1: where the line of light runs
   const BAY = {
@@ -384,7 +430,7 @@ void main(){
     },
     locker(S, u0, u1, T1) {
       const n = Math.max(2, Math.round((u1 - u0 - 0.4) / 0.95)), s = (u1 - u0 - 0.4) / n, top = Math.min(T1 - 0.25, 3.5);
-      for (let i = 0; i < n; i++) { const a = u0 + 0.2 + i * s + 0.02, b = a + s - 0.04, k = hsh(a, S.at, 31); scham(S, a, 0.34, -0.1, b, top, -0.012, 'stPlain', 0.03, mul(WHITE, 0.86 + 0.14 * k)); sbox(S, b - 0.16, 1.15, -0.012, b - 0.1, 1.65, 0, 'stDark', GREY); sbox(S, a + 0.12, top - 0.55, -0.012, b - 0.12, top - 0.3, -0.006, 'stBlack', mul(DIM, 0.5)); lampS(S, a + 0.1, top - 0.2, -0.012, a + 0.2, top - 0.17, -0.004, ledc(k)); }
+      for (let i = 0; i < n; i++) { const a = u0 + 0.2 + i * s + 0.02, b = a + s - 0.04, k = hsh(a, S.at, 31), st = lockState(S, a, i, n); if (st) { lockerOpen(S, a, b, top, k); if (st > 1) scham(S, b + 0.06, 0.36, -0.006, Math.min(u1 - 0.22, b + s - 0.02), top - 0.02, 0.016, 'stPlain', 0.008, mul(WHITE, 0.8)); continue; } scham(S, a, 0.34, -0.1, b, top, -0.012, 'stPlain', 0.03, mul(WHITE, 0.86 + 0.14 * k)); sbox(S, b - 0.16, 1.15, -0.012, b - 0.1, 1.65, 0, 'stDark', GREY); sbox(S, a + 0.12, top - 0.55, -0.012, b - 0.12, top - 0.3, -0.006, 'stBlack', mul(DIM, 0.5)); lampS(S, a + 0.1, top - 0.2, -0.012, a + 0.2, top - 0.17, -0.004, ledc(k)); }
       sbox(S, u0 + 0.2, top, -0.1, u1 - 0.2, T1 - 0.04, -0.05, 'stDark', GREY, { uv: 2 });
     },
     rack(S, u0, u1, T1) {
@@ -392,11 +438,11 @@ void main(){
       sbox(S, a0 - 0.02, 0.28, -0.36, a0 + 0.05, T1, -0.02, 'stPlain', GREY); sbox(S, a1 - 0.05, 0.28, -0.36, a1 + 0.02, T1, -0.02, 'stPlain', GREY); sbox(S, a0, T1 - 0.12, -0.36, a1, T1, -0.02, 'stPlain', GREY); sbox(S, a0, 0.28, -0.36, a1, 0.36, -0.02, 'stPlain', GREY);
       for (let i = 0; i < n; i++) { const p = a0 + i * s; if (i) sbox(S, p - 0.03, 0.36, -0.34, p + 0.03, T1 - 0.12, -0.03, 'stSteel', GREY); let y = 0.42, q = 0; while (y < T1 - 0.4) { const k = hsh(p, y * 7 + S.at, 33), hh = Math.min(T1 - 0.18 - y, k < 0.3 ? 0.22 : k < 0.7 ? 0.42 : 0.66); if (hh < 0.12) break;
         const b0 = p + 0.05, b1 = p + s - 0.05; if (k > 0.16) { const t = k < 0.45 ? mul(WHITE, 0.72) : k < 0.8 ? GREY : lin('#33506e'); scham(S, b0, y, -0.33, b1, y + hh - 0.04, -0.045, k > 0.6 ? 'stDark' : 'stPlain', 0.012, t, 1);
-          if (hh > 0.36 && k < 0.55) splane(S, b0 + 0.08, y + 0.07, b1 - 0.3, y + hh - 0.11, -0.0445, 'stScreen', cellUV((k * 97 | 0) % 32), R_ON ? mul(WHITE, 1.1) : [0.03, 0.03, 0.03], true); else for (let j = 0; j < 4; j++) lampS(S, b0 + 0.08 + j * 0.09, y + hh / 2 - 0.03, -0.045, b0 + 0.12 + j * 0.09, y + hh / 2 - 0.005, -0.04, hsh(p + j, y, 34) < 0.7 ? ledc(hsh(p + j, y, 35)) : [0.03, 0.03, 0.03]);
+          if (hh > 0.36 && k < 0.55) pane(S, b0 + 0.08, y + 0.07, b1 - 0.3, y + hh - 0.11, -0.0445, k, 1.1); else for (let j = 0; j < 4; j++) lampS(S, b0 + 0.08 + j * 0.09, y + hh / 2 - 0.03, -0.045, b0 + 0.12 + j * 0.09, y + hh / 2 - 0.005, -0.04, hsh(p + j, y, 34) < 0.7 ? ledc(hsh(p + j, y, 35)) : [0.03, 0.03, 0.03]);
           const e = PT(S, b1 - 0.1, y + 0.06, -0.03), f = PT(S, b1 - 0.1, y + hh - 0.1, -0.03); rod('stSteel', e, f, 0.012); } y += hh; if (++q > 12) break; } }
     },
     screen(S, u0, u1, T1) {
-      const m = (u0 + u1) / 2, hw = Math.min(1.35, (u1 - u0) / 2 - 0.3), k = hsh(m, S.at, 41); scham(S, m - hw, 1.35, -0.1, m + hw, 1.35 + hw + 0.12, -0.03, 'stBlack', 0.03, DIM); splane(S, m - hw + 0.06, 1.41, m + hw - 0.06, 1.35 + hw + 0.06, -0.0285, 'stScreen', cellUV((k * 97 | 0) % 32), R_ON ? mul(WHITE, 1.25) : [0.03, 0.03, 0.03], true);
+      const m = (u0 + u1) / 2, hw = Math.min(1.35, (u1 - u0) / 2 - 0.3), k = hsh(m, S.at, 41); scham(S, m - hw, 1.35, -0.1, m + hw, 1.35 + hw + 0.12, -0.03, 'stBlack', 0.03, DIM); pane(S, m - hw + 0.06, 1.41, m + hw - 0.06, 1.35 + hw + 0.06, -0.0285, k, 1.25);
       scham(S, m - hw, 0.75, -0.1, m + hw, 1.2, -0.02, 'stPlain', 0.03, GREY); for (let i = 0; i < 9; i++) lampS(S, m - hw + 0.18 + i * 0.16, 0.95, -0.02, m - hw + 0.28 + i * 0.16, 1.01, -0.012, hsh(m + i, S.at, 42) < 0.6 ? ledc(hsh(m, i, 43)) : [0.04, 0.04, 0.05]);
     },
     pipes(S, u0, u1, T1) {
@@ -405,6 +451,34 @@ void main(){
     },
     pad(S, u0, u1, T1, R) { void R; const n = 2, s = (u1 - u0 - 0.3) / n; for (let i = 0; i < n; i++) { const a = u0 + 0.15 + i * s + 0.015; for (const [y0, y1] of [[0.34, T1 * 0.48], [T1 * 0.48 + 0.03, T1 - 0.06]]) scham(S, a, y0, -0.1, a + s - 0.03, y1, -0.015, 'stPad', 0.05, WHITE, 1.2); } },
   };
+  // ---- a board gone from a wall: one of the two a tile has (the joints of stPanel), over the dado or next to the line of light. Behind it the run of pipes and
+  // cable the wall is full of; the board itself leans under the hole, or hangs on by a corner
+  const openAt = (S, u0, u1, T1) => { const c = []; for (let a = Math.ceil((u0 + 0.16) / 1.2) * 1.2; a + 1.2 < u1 - 0.14; a += 1.2) c.push(a); if (!c.length) return null; const a = c[(hsh(u0, S.at, 222) * c.length) | 0], up = hsh(u0, S.at, 223) < 0.3 && T1 > 3.6; return [a, a + 1.2, up ? 2.4 : 1.06, up ? T1 : 2.4]; };
+  function inner(S0, a, b, y0, y1, D, t) {
+    const S = Object.assign({}, S0, { dk: 1 }); splane(S, a, y0, b, y1, -D, 'stDark', tile(a, y0, b, y1, 2), mul(DIM, t || 0.8)); for (const [u, k] of [[a, 1], [b, -1]]) quad('stDark', [PT(S, u, y0, -0.1), PT(S, u, y0, -D), PT(S, u, y1, -D), PT(S, u, y1, -0.1)], NR(S, k, 0, 0), tile(0, y0, D, y1, 2), [GREY, DIM, DIM, GREY]);
+    for (const [y, k] of [[y0, 1], [y1, -1]]) quad('stDark', [PT(S, a, y, -0.1), PT(S, b, y, -0.1), PT(S, b, y, -D), PT(S, a, y, -D)], [0, k, 0], tile(a, 0, b, D, 2), [GREY, GREY, DIM, DIM]); return S;
+  }
+  BAY.open = (S0, u0, u1, T1) => {
+    const q = openAt(S0, u0, u1, T1); if (!q) return; const [a, b, y0, y1] = q, k = hsh(a, S0.at, 224), S = inner(S0, a, b, y0, y1, 0.42), H1 = y1 - y0, kind = (k * 3) | 0;
+    for (const [p, e, c, d] of [[a, b, y0, y0 + 0.035], [a, b, y1 - 0.035, y1], [a, a + 0.035, y0, y1], [b - 0.035, b, y0, y1]]) sbox(S, p, c, -0.135, e, d, -0.104, 'stSteel', GREY);   // (the lip it was screwed to)
+    if (kind !== 1) for (let i = 0; i < 3; i++) { const y = y0 + H1 * (0.2 + 0.22 * i), r = [0.05, 0.032, 0.042][i]; rod(i === 1 ? 'stFoil' : 'stPlain', PT(S, a, y, -0.33), PT(S, b, y, -0.33), r, [GREY, WHITE, lin('#7c5a2c')][i], 8); const u = a + 0.25 + 0.5 * hsh(a + i, y0, 225); rod('stDark', PT(S, u, y, -0.33), PT(S, u + 0.07, y, -0.33), r * 1.35, GREY, 8); }
+    if (kind === 1) { scham(S, a + 0.14, y0 + 0.2, -0.41, a + 0.7, y1 - 0.24, -0.27, 'stPlain', 0.02, GREY); for (let i = 0; i < 2; i++) for (let j = 0; j < 4; j++) { const u = a + 0.2 + j * 0.12, y = y0 + 0.34 + i * 0.36; sbox(S, u, y, -0.27, u + 0.085, y + 0.17, -0.25, 'stBlack', DIM); sbox(S, u + 0.03, y + (hsh(u, y, 226) < 0.5 ? 0.02 : 0.1), -0.25, u + 0.055, y + 0.07 + (hsh(u, y, 226) < 0.5 ? 0 : 0.08), -0.232, 'stPlain', WHITE); } }
+    if (kind === 2) { for (let i = 0; i < 3; i++) scham(S, a + 0.05 + i * 0.37, y0 + H1 * 0.74, -0.41, a + 0.4 + i * 0.37, y1 - 0.04 - 0.1 * (i % 2), -0.25, 'stFoil', 0.05, mul(WHITE, 0.8), 1); }
+    // (cable tied in a loom across the back of it, some of it pulled out over the lip)
+    for (let i = 0; i < 5; i++) { const y = y0 + H1 * 0.9 - i * 0.03 - (kind === 2 ? 0.3 : 0), L = []; for (let j = 0; j <= 5; j++) L.push(PT(S, a + (b - a) * j / 5, y - 0.07 * Math.sin(j / 5 * PI) - 0.02 * hsh(i, j, 227), -0.25 + 0.012 * (i % 3))); cable(L, 0.013, hsh(a + i, S.at, 228)); }
+    const n = 2 + ((hsh(a, S.at, 229) * 3) | 0); for (let i = 0; i < n; i++) { const v = hsh(a + i, S.at, 230), u = a + 0.2 + (b - a - 0.4) * ((i + 0.5) / n + 0.1 * (v - 0.5)), e = Math.max(0.35, y0 - 0.3 - v * 0.8), o = 0.02 + 0.03 * v; cable([PT(S, u - 0.1, y0 + H1 * 0.8, -0.26), PT(S, u, y0 + 0.24, -0.2), PT(S, u + 0.02, y0 + 0.03, -0.1), PT(S, u + 0.03, y0 - 0.1, o * 0.4), PT(S, u + 0.05 * (v - 0.5), e, o), PT(S, u + 0.16 * (v - 0.5), e - 0.07, o + 0.02)], 0.011, v); }
+    const w1 = hsh(a, S.at, 231), o = (w1 - 0.5) * 0.7, p0 = Math.max(u0 + 0.16, Math.min(u1 - 1.36, a + o)); if (w1 < 0.62) slab(S0, p0, p0 + 1.17, 0.012, 0.13, 0.012 + Math.min(1.33, H1), -0.05, 0.022, 'stPanel', mul(WHITE, 0.94), 2.4, 0.05 * (w1 - 0.3)); else if (y0 > 2) { const c = Math.cos(0.34), e = Math.sin(0.34) * (w1 > 0.8 ? 1 : -1), px = w1 > 0.8 ? a + 0.05 : b - 0.05, Q = (i, j, d) => PT(S0, px + (w1 > 0.8 ? 1 : -1) * i * c * 1.15 - j * e * 0 + e * j * 0.9, y1 - 0.06 - j * c * 0.9 - i * Math.abs(e) * 1.15, d); for (const d of [-0.05, -0.072]) quad('stPanel', [Q(0, 1, d), Q(1, 1, d), Q(1, 0, d), Q(0, 0, d)], NR(S0, 0, 0, d > -0.06 ? 1 : -1), [[0, 0], [0.5, 0], [0.5, 0.4], [0, 0.4]], WHITE); }
+  };
+  // ---- a locker left open (1), its door flat against the next one (2): what its owner did not come back for
+  const lockState = (S, a, i, n) => { const q = (j) => hsh(a * 3 + j, S.at, 241) < 0.24; void n; return q(0) ? (i + 1 < n && hsh(a, S.at, 242) < 0.6 ? 2 : 1) : 0; };
+  const lockHoles = (S, u0, u1, T1) => { const n = Math.max(2, Math.round((u1 - u0 - 0.4) / 0.95)), s = (u1 - u0 - 0.4) / n, top = Math.min(T1 - 0.25, 3.5), L = []; for (let i = 0; i < n; i++) { const a = u0 + 0.2 + i * s + 0.02; if (lockState(S, a, i, n)) L.push([a, a + s - 0.04, 0.34, top]); } return L; };
+  function lockerOpen(S0, a, b, top, k) {
+    const S = inner(S0, a, b, 0.34, top, 0.5, 1.1), m = (a + b) / 2, y2 = top - 0.5; sbox(S, a, y2, -0.49, b, y2 + 0.03, -0.11, 'stSteel', GREY); rod('stSteel', PT(S, a, y2 - 0.1, -0.3), PT(S, b, y2 - 0.1, -0.3), 0.014, WHITE, 6);
+    const C = ['#5d6f7e', '#8a5a34', '#77756a', '#34506a', '#6d3f34']; if (k > 0.25) for (let i = 0; i < (k > 0.7 ? 2 : 1); i++) { const c = lin(C[((k * 31) | 0) % 5 ^ i]), u = m - 0.16 + i * 0.26, w1 = 0.2, L = 1.1 + 0.3 * k, n = 5; rod('stSteel', PT(S, u, y2 - 0.1, -0.3), PT(S, u, y2 - 0.18, -0.3), 0.007, WHITE, 5);   // (a coverall on its hook, in folds)
+      for (let j = 0; j < n; j++) { const e0 = u - w1 + 2 * w1 * j / n, e1 = e0 + 2 * w1 / n, d0 = -0.24 - (j % 2) * 0.06, d1 = -0.24 - ((j + 1) % 2) * 0.06, sh = (e) => y2 - 0.17 - Math.abs(e - u) * 0.5; quad('stPad', [PT(S, e0 - (u - e0) * 0.15, y2 - 0.2 - L, d0), PT(S, e1 - (u - e1) * 0.15, y2 - 0.2 - L, d1), PT(S, e1, sh(e1), d1 - 0.02), PT(S, e0, sh(e0), d0 - 0.02)], NR(S, 0, 0, 1), tile(e0, 0, e1, L, 1.2), [mul(c, j % 2 ? 0.45 : 0.8), mul(c, j % 2 ? 0.8 : 0.45), mul(c, j % 2 ? 1 : 0.6), mul(c, j % 2 ? 0.6 : 1)]); } }
+    if ((k * 7) % 1 < 0.7) { const c = lin(C[((k * 53) | 0) % 5]); scham(S, a + 0.08, 0.35, -0.46, b - 0.12, 0.62, -0.16, 'stPad', 0.09, c, 0.8); sbox(S, m - 0.05, 0.36, -0.462, m, 0.625, -0.158, 'stBlack', DIM); } else for (const e of [-0.11, 0.07]) { scham(S, m + e, 0.345, -0.4, m + e + 0.1, 0.42, -0.14, 'stBlack', 0.03, GREY); scham(S, m + e, 0.4, -0.4, m + e + 0.1, 0.62, -0.26, 'stBlack', 0.03, GREY); }   // (a bag; or a pair of boots)
+    if (k < 0.5) scham(S, a + 0.1, y2 + 0.03, -0.44, a + 0.42, y2 + 0.2, -0.18, 'stPlain', 0.03, lin(C[((k * 17) | 0) % 5])); else for (let i = 0; i < 3; i++) sbox(S, a + 0.08, y2 + 0.03 + i * 0.05, -0.42 + i * 0.02, a + 0.44 - i * 0.03, y2 + 0.075 + i * 0.05, -0.16, 'stPad', lin(C[(i * 2 + ((k * 9) | 0)) % 5]));
+  }
   const lampS = (S, u0, y0, d0, u1, y1, d1, c) => sbox(S, u0, y0, d0, u1, y1, d1, 'stLamp', c, { glow: true });
   let R_ON = true;
   // which bays a room's walls are made of
@@ -417,7 +491,7 @@ void main(){
   // the stretch [a, b] of the side S of the room R, solid from the floor to its ceiling. win(u0, u1): may a window be there?
   function wallRun(w, R, S, a, b, win) {
     const L = b - a; if (L < 0.05) return; const TC = themeOf(R), WT = TC.wall, DD = lin(TC.dado), AC = lin(TC.accent), tw = (c) => [c[0] * WT[0], c[1] * WT[1], c[2] * WT[2]]; const h = R.h, n = Math.max(1, Math.round(L / 3.6)), s = L / n, T1 = Math.min(h - 0.95, 4.3), T2 = h - 0.7, big = R.kind === 'gate' || R.kind === 'boss';
-    const st = []; for (let i = 0; i < n; i++) { const u0 = a + i * s, u1 = u0 + s, k = hsh(u0 + u1, S.at * 3, 51); let t = MIXB[R.kind][(hsh(u0, S.at, 52) * MIXB[R.kind].length) | 0]; const may = s > 1.9 && win && win(u0, u1); if (may && k < (R.kind === 'boss' && S.ax === 'x' && S.n > 0 ? 1 : WIN[R.kind])) t = 'window'; else if (t === 'window') t = 'panel'; if (s < 1.7) t = 'plain'; st.push([u0, u1, t]); }
+    const st = []; for (let i = 0; i < n; i++) { const u0 = a + i * s, u1 = u0 + s, k = hsh(u0 + u1, S.at * 3, 51); let t = MIXB[R.kind][(hsh(u0, S.at, 52) * MIXB[R.kind].length) | 0]; const may = s > 1.9 && win && win(u0, u1); if (may && k < (R.kind === 'boss' && S.ax === 'x' && S.n > 0 ? 1 : WIN[R.kind])) t = 'window'; else if (t === 'window') t = 'panel'; if (s < 1.7) t = 'plain'; if (t === 'panel' && R.kind !== 'live' && hsh(u0 + u1, S.at, 232) < (R.kind === 'boss' ? 0.3 : 0.44) && openAt(S, u0, u1, T1)) t = 'open'; st.push([u0, u1, t]); }
     // ---- the boxes: whole lengths between windows; a window its sill, its head and its pane
     const sy = big ? 0.7 : R.kind === 'green' ? 1.0 : 0.95, hy = big ? h - 2.4 : R.kind === 'green' ? Math.min(h - 1.2, 6.2) : Math.min(T1 - 0.1, 4.2); let c0 = a - (S.c0 && a === S.a0 ? 1 : 0); const end = b + (S.c1 && b === S.a1 ? 1 : 0);   // (S.c0, S.c1: the room's own corners, filled by its north and south walls where the wall round the corner is one)
     const flat = (p, q) => { if (q - p < 0.01) return; sstop(w, S, p, -1, -1, q, h + 1, 0); splane2(S, p, -1.2, q, h + 1.2, -1.001); };
@@ -427,12 +501,16 @@ void main(){
     for (let i = 0; i < n; i++) {
       const [u0, u1, t] = st[i], pm = R.kind === 'live' ? 'stPad' : 'stPanel', wn = t === 'window';
       if (i === 0) scham(S, a, 0, -0.14, a + 0.13, T2 + 0.05, 0, 'stPlain', 0.03, GREY); scham(S, i === n - 1 ? u1 - 0.13 : u1 - 0.13, 0, -0.14, i === n - 1 ? u1 : u1 + 0.13, T2 + 0.05, 0, 'stPlain', 0.03, GREY);
-      if (!wn) { if (!NICHE.has(t)) { splane(S, u0, 0.28, u1, 0.98, -0.1, 'stPlain', tile(u0, 0.28, u1, 0.98, 2), [mul(DD, 0.78), mul(DD, 0.78), DD, DD]); splane(S, u0, 1.06, u1, T1, -0.1, pm, tile(u0, 1.06, u1, T1, pm === 'stPad' ? 1.2 : 2.4), WT); sbox(S, u0, 0.98, -0.11, u1, 1.06, -0.085, 'stPlain', AC); } else { for (const [p, q, y0, y1] of [[u0, u0 + 0.24, 0.28, T1], [u1 - 0.24, u1, 0.28, T1], [u0 + 0.24, u1 - 0.24, 0.28, t === 'galley' ? T1 : t === 'jars' || t === 'tools' ? 1.02 : 0.42], [u0 + 0.24, u1 - 0.24, T1 - 0.12, T1]]) if (t !== 'galley' || p < u0 + 0.1 || q > u1 - 0.1) splane(S, p, y0, q, y1, -0.1, 'stPlain', tile(p, y0, q, y1, 2), DD); if (t === 'galley') for (const [y0, y1] of [[0.28, 1.1], [2.2, T1]]) splane(S, u0 + 0.2, y0, u1 - 0.2, y1, -0.1, 'stPlain', tile(u0, y0, u1, y1, 2), DD); } sbox(S, u0, 0, -0.12, u1, 0.3, -0.035, 'stDark', GREY, { uv: 2, skip: { bottom: true } }); }
+      if (!wn) { if (!NICHE.has(t)) { const HL = t === 'open' ? [openAt(S, u0, u1, T1)] : t === 'locker' ? lockHoles(S, u0, u1, T1) : []; cutPlane(S, u0, 0.28, u1, 0.98, -0.1, 'stPlain', 2, (y) => mul(DD, 0.78 + 0.22 * (y - 0.28) / 0.7), HL); cutPlane(S, u0, 1.06, u1, T1, -0.1, pm, pm === 'stPad' ? 1.2 : 2.4, () => WT, HL); if (t !== 'locker') sbox(S, u0, 0.98, -0.11, u1, 1.06, -0.085, 'stPlain', AC); } else { for (const [p, q, y0, y1] of [[u0, u0 + 0.24, 0.28, T1], [u1 - 0.24, u1, 0.28, T1], [u0 + 0.24, u1 - 0.24, 0.28, t === 'galley' ? T1 : t === 'jars' || t === 'tools' ? 1.02 : 0.42], [u0 + 0.24, u1 - 0.24, T1 - 0.12, T1]]) if (t !== 'galley' || p < u0 + 0.1 || q > u1 - 0.1) splane(S, p, y0, q, y1, -0.1, 'stPlain', tile(p, y0, q, y1, 2), DD); if (t === 'galley') for (const [y0, y1] of [[0.28, 1.1], [2.2, T1]]) splane(S, u0 + 0.2, y0, u1 - 0.2, y1, -0.1, 'stPlain', tile(u0, y0, u1, y1, 2), DD); } sbox(S, u0, 0, -0.12, u1, 0.3, -0.035, 'stDark', GREY, { uv: 2, skip: { bottom: true } }); }
       if (h > 5.2 && !(wn && hy > T1)) {
-        sbox(S, u0, T1, -0.12, u1, T1 + 0.36, -0.03, 'stDark', GREY, { uv: 2 }); const on = R.lum > 0.7 || hsh(u0, S.at, 61) < 0.14; lampS(S, u0 + 0.13, T1 + 0.14, -0.05, u1 - 0.13, T1 + 0.21, -0.02, on ? mul(R.line || LAMP, 0.8) : [0.05, 0.055, 0.06]);
+        sbox(S, u0, T1, -0.12, u1, T1 + 0.36, -0.03, 'stDark', GREY, { uv: 2 }); const um = PT(S, (u0 + u1) / 2, 0, 0.5), lit = lightsOf(R).cell(um[0], um[2]), kl = hsh(u0, S.at, 61), on = R.lum > 0.7 ? (lit ? kl < 0.86 : kl < 0.1) : kl < 0.14; lampS(S, u0 + 0.13, T1 + 0.14, -0.05, u1 - 0.13, T1 + 0.21, -0.02, on ? mul(R.line || LAMP, 0.66) : [0.05, 0.055, 0.06]);
+        if (!lit && R.lum > 0.7 && hsh(u0, S.at, 233) < 0.36) { const m = (u0 + u1) / 2; scham(S, m - 0.24, T1 + 0.4, -0.1, m + 0.24, T1 + 0.6, 0, 'stDark', 0.02, WHITE); lampS(S, m - 0.19, T1 + 0.44, 0, m + 0.19, T1 + 0.56, 0.012, [2.3, 1.15, 0.32]); }   // (what is meant to burn when the rest has failed)
         if (T2 > T1 + 0.5) { const m2 = T1 + 0.36; splane(S, u0, m2, u1, T2 + 0.05, -0.1, h > 9 ? 'stPanel' : pm, tile(u0, m2, u1, T2, pm === 'stPad' ? 1.2 : 2.4), tw(mul(hsh(u0, S.at, 63) < 0.3 && h > 9 ? [0.6, 0.68, 0.78] : WHITE, 0.9))); if (h > 10) { const y = m2 + (T2 - m2) * 0.78; sbox(S, u0, y, -0.11, u1, y + 0.34, -0.085, 'stPlain', AC); } if (R.kind === 'boss') hallBay(S, u0, u1, m2, T2, R); else if (h > 8 && s > 2.6 && hsh(u0, S.at, 62) < (TH[R.kind] ? 0.2 : 0.1)) mural(S, (u0 + u1) / 2, m2 + (T2 - m2) * 0.22, Math.min(2.4, (T2 - m2) * 0.5, s - 0.7), R); else if (h > 8 && hsh(u0, S.at, 62) < 0.45) { const y = m2 + (T2 - m2) * 0.35; scham(S, u0 + 0.5, y, -0.1, u1 - 0.5, y + 1.3, -0.03, 'stDark', 0.03, WHITE); } }
       } else if (!wn) splane(S, u0, T1, u1, T2 + 0.05, -0.1, pm, tile(u0, T1, u1, T2, pm === 'stPad' ? 1.2 : 2.4), WT);
       if (wn) window_(w, S, u0, u1, sy, hy, R, T1, T2, pm); else if (BAY[t]) BAY[t](S, u0, u1, T1, R, 0);
+      // (water down it from the line of light, or from over it; dust in its foot; a web under the ceiling)
+      if (pm !== 'stPad') { const k = hsh(u0, S.at, 234), m = (u0 + u1) / 2, f = k * 50 % 1 < 0.5, sw = Math.min(s - 0.4, 1.3 + k); if ((t === 'panel' || t === 'plain' || t === 'open') && k < 0.34 && s > 1) wdec(S, m + (k - 0.17) * 2, T1 - 2.1, sw, 2.1, k < 0.13 ? 'leak' : 'run', f); if (T2 > T1 + 1.4 && h > 5.2 && !(wn && hy > T1) && k > 0.5 && k < 0.82) wdec(S, m + (k - 0.66) * 3, Math.max(T1 + 0.4, T2 - 2.6), sw, Math.min(2.6, T2 - T1 - 0.4), k < 0.62 ? 'leak' : 'run', f); }
+      if (i === 0 && a === S.a0 && hsh(a, S.at, 235) < 0.5) { const F = S.ax === 'x' ? S.n > 0 : S.n < 0; wdec(S, a + 0.62, T2 - 0.95, 1.0, 1.0, 'web', !F, -0.02); }
     }
     cove(w, S, a, b, h, R);
   }
@@ -440,16 +518,16 @@ void main(){
   const splane2 = (S, u0, y0, u1, y1, d) => { const L0 = LUM; LUM = WHITE; quad('stHull', [PT(S, u0, y0, d), PT(S, u1, y0, d), PT(S, u1, y1, d), PT(S, u0, y1, d)], NR(S, 0, 0, -1), tile(u0, y0, u1, y1, 3), [0.9, 0.92, 0.95]); LUM = L0; };
   // the guardian's hall, over a man's height: by turns a great screen, the picture of a place, louvres; a line of light up between every two bays
   function hallBay(S, u0, u1, y0, y1, R) {
-    const m = (u0 + u1) / 2, k = hsh(u0, S.at, 161), hw = Math.min(1.45, (u1 - u0) / 2 - 0.25); lampS(S, u0 - 0.035, y0 + 0.3, -0.004, u0 + 0.035, y1 - 1.1, 0.012, mul(lin(ACC.hub), 1.5)); if (hw < 0.9) return;
-    const ya = y0 + 0.75; scham(S, m - hw, ya, -0.1, m + hw, ya + hw * 1.06 + 0.16, -0.02, 'stBlack', 0.04, DIM); splane(S, m - hw + 0.09, ya + 0.08, m + hw - 0.09, ya + 0.08 + (hw - 0.09) * 1.06, -0.0185, 'stScreen', cellUV((k * 97 | 0) % 32), mul(WHITE, 1.1), true); sbox(S, m - hw, ya - 0.26, -0.1, m + hw, ya - 0.12, -0.04, 'stDark', GREY);
+    const m = (u0 + u1) / 2, k = hsh(u0, S.at, 161), hw = Math.min(1.45, (u1 - u0) / 2 - 0.25); lampS(S, u0 - 0.035, y0 + 0.3, -0.004, u0 + 0.035, y1 - 1.1, 0.012, hsh(u0, S.at, 236) < 0.55 ? mul(lin(ACC.hub), 1.2) : [0.03, 0.036, 0.045]); if (hw < 0.9) return;
+    const ya = y0 + 0.75; scham(S, m - hw, ya, -0.1, m + hw, ya + hw * 1.06 + 0.16, -0.02, 'stBlack', 0.04, DIM); pane(S, m - hw + 0.09, ya + 0.08, m + hw - 0.09, ya + 0.08 + (hw - 0.09) * 1.06, -0.0185, k, 1.0); sbox(S, m - hw, ya - 0.26, -0.1, m + hw, ya - 0.12, -0.04, 'stDark', GREY);
     mural(S, m, ya + hw * 1.06 + 0.9, Math.min(2.6, hw * 1.8), R, ['hub', 'gate', 'ring', 'spine', 'dock', 'power'][(hsh(u1, S.at, 162) * 6) | 0]);
     for (let i = 0; i < 7; i++) { const y = ya + hw * 1.06 + 4.1 + i * 0.24; if (y > y1 - 1.4) break; scham(S, m - hw, y, -0.1, m + hw, y + 0.13, -0.02, 'stDark', 0.02, GREY); }
   }
   // the sloped piece between wall and ceiling, a line of light along it; its boxes three steps behind its face
   function cove(w, S, a, b, h, R) {
-    const q = 0.7, n = Math.SQRT1_2, on = R.lum > 0.7; for (let i = 0; i < 3; i++) sstop(w, S, a, h - q + i * q / 3, 0, b, h, (i + 1) * q / 3 - 0.02, 'metal', { over: true });
-    const f = (t0, t1, mk, c, glow, off) => { const P2 = (u, t) => PT(S, u, h - q + t * q - (off || 0) * n, t * q + (off || 0) * n), p = [P2(a, t0), P2(b, t0), P2(b, t1), P2(a, t1)]; quad(mk, p, NR(S, 0, -n, n), tile(a, t0, b, t1, 2), c, glow); };
-    f(0, 0.4, 'stPlain', mul(WHITE, 0.92)); f(0.6, 1, 'stPlain', mul(WHITE, 0.82)); f(0.4, 0.6, 'stLamp', on ? mul(R.line || LAMP, 1) : [0.045, 0.05, 0.055], true);
+    const q = 0.7, n = Math.SQRT1_2; for (let i = 0; i < 3; i++) sstop(w, S, a, h - q + i * q / 3, 0, b, h, (i + 1) * q / 3 - 0.02, 'metal', { over: true });
+    const f = (t0, t1, mk, c, glow, off) => { const P2 = (u, t) => PT(S, u, h - q + t * q - (off || 0) * n, t * q + (off || 0) * n), m = Math.max(1, Math.round((b - a) / 3.6)); for (let i = 0; i < m; i++) { const e = a + (b - a) * i / m, g = a + (b - a) * (i + 1) / m, z = PT(S, (e + g) / 2, 0, 0.5); quad(mk, [P2(e, t0), P2(g, t0), P2(g, t1), P2(e, t1)], NR(S, 0, -n, n), tile(e, t0, g, t1, 2), glow ? c(z, hsh(e, S.at, 237)) : c, glow); } };
+    f(0, 0.4, 'stPlain', mul(WHITE, 0.92)); f(0.6, 1, 'stPlain', mul(WHITE, 0.82)); f(0.4, 0.6, 'stLamp', (z, k) => (R.lum > 0.7 && (lightsOf(R).cell(z[0], z[2]) ? k < 0.88 : k < 0.08) ? mul(R.line || LAMP, 0.82) : [0.045, 0.05, 0.055]), true);
   }
   function window_(w, S, u0, u1, sy, hy, R, T1, T2, pm) {
     const a = u0 + 0.2, b = u1 - 0.2, h = R.h; sbox(S, u0, 0, -0.12, u1, 0.3, -0.035, 'stDark', GREY, { uv: 2, skip: { bottom: true } }); const TC = themeOf(R); splane(S, u0, 0.28, u1, sy, -0.1, 'stPlain', tile(u0, 0.28, u1, sy, 2), lin(TC.dado));
@@ -460,6 +538,7 @@ void main(){
     const f = 0.12, fr = (p, y0, q, y1) => scham(S, p, y0, -0.44, q, y1, -0.02, 'stPlain', 0.035, WHITE); fr(a - 0.08, sy - 0.08, b + 0.08, sy + f); fr(a - 0.08, hy - f, b + 0.08, hy + 0.08); fr(a - 0.08, sy + f - 0.02, a + f, hy - f + 0.02); fr(b - f, sy + f - 0.02, b + 0.08, hy - f + 0.02);
     if (hy - sy > 4) { const y = sy + (hy - sy) * 0.42; sbox(S, a, y - 0.05, -0.36, b, y + 0.05, -0.12, 'stPlain', GREY); if (b - a > 3) { const m = (a + b) / 2; sbox(S, m - 0.05, sy, -0.36, m + 0.05, hy, -0.12, 'stPlain', GREY); } }
     glassQ(w, [PT(S, a, sy, -0.2), PT(S, b, sy, -0.2), PT(S, b, hy, -0.2), PT(S, a, hy, -0.2)], NR(S, 0, 0, 1));
+    { const nu = Math.max(1, Math.round((b - a) / 2.4)), nv = Math.max(1, Math.round((hy - sy) / 2.6)), su = (b - a) / nu, sv = (hy - sy) / nv; for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const k = hsh(a + i * 3, S.at + j, 238); if (k < 0.12 || (j > 1 && k < 0.6)) continue; wdec(S, a + (i + 0.5) * su, sy + j * sv, su, sv, 'scratch', k > 0.5, -0.19); } if (hsh(b, S.at, 243) < 0.3) wdec(S, (a + b) / 2, 0.3, 1.4, sy - 0.32, 'run', false); }
   }
   // over an opening: the wall of the higher room down to the opening's head, on the higher room's own plane
   function overRun(w, R, S, a, b, y0) {
@@ -476,7 +555,7 @@ void main(){
     for (const [a, b, k] of [[q.u0 + 0.35, q.u0 + 0.38, 1], [q.u1 - 0.38, q.u1 - 0.35, -1]]) { sbox(S, a, 0, 0.36, b, y, 0.64, 'stBlack', DIM); const u = k > 0 ? b : a; lampS(S, u - 0.004, 0.2, 0.48, u + 0.004, y - 0.2, 0.52, mul(lin(ACC.hub), l > 0.7 ? 2 : 1)); } sbox(S, q.u0 + 0.35, y - 0.03, 0.36, q.u1 - 0.35, y, 0.64, 'stBlack', DIM);
     sbox(S, q.u0 + 0.35, -0.02, 0.4, q.u1 - 0.35, 0.006, 0.6, 'stSteel', GREY, { uv: 1 });
     const far = (r, from) => { if (!r.tube) return r; const e = P.doors.filter((z) => (z.lo === r || z.hi === r) && z !== q).map((z) => (z.lo === r ? z.hi : z.lo)); return e.find((z) => z !== from) || r; };
-    const m = (q.u0 + q.u1) / 2, sg = (r, d, y0, k) => { const i = SIGN[r.kind]; if (i === undefined) return; const f = { ax: S.ax, at: S.at + S.n * d, n: d > 0.5 ? S.n : -S.n }; scham(f, m - k - 0.04, y0 - 0.04, 0, m + k + 0.04, y0 + k + 0.04, 0.05, 'stBlack', 0.015, DIM); splane(f, m - k, y0, m + k, y0 + k, 0.052, 'stSign', cellUV(i), mul(WHITE, 1.6), true); };
+    const m = (q.u0 + q.u1) / 2, sg = (r, d, y0, k) => { const i = SIGN[r.kind]; if (i === undefined) return; const f = { ax: S.ax, at: S.at + S.n * d, n: d > 0.5 ? S.n : -S.n }; scham(f, m - k - 0.04, y0 - 0.04, 0, m + k + 0.04, y0 + k + 0.04, 0.05, 'stBlack', 0.015, DIM); splane(f, m - k, y0, m + k, y0 + k, 0.052, 'stSign', cellUV(i), mul(WHITE, 1.35), true); };
     if (A.h > y + 1.7) sg(far(R, A), -0.02, y + 0.3, 1.1); else sg(far(R, A), -0.02, y + 0.13, 0.52); sg(A, 1, y + 0.13, 0.52); LUM = L0;
   }
 
@@ -484,24 +563,43 @@ void main(){
   const slabOf = (P, R) => { const e = [1, 1, 1, 1]; if (P) for (const q of P.doors) { if (q.small !== R || q.lo.h === q.hi.h) continue; e[q.ax === 'x' ? (q.hi === R ? 1 : 3) : q.hi === R ? 0 : 2] = 0; } return [R.x0 - e[0], R.z0 - e[1], R.x1 + e[2], R.z1 + e[3]]; };
   const flq = (mk, x0, z0, x1, z1, y, s, t) => quad(mk, [[x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]], [0, 1, 0], [[x0 / s, -z1 / s], [x1 / s, -z1 / s], [x1 / s, -z0 / s], [x0 / s, -z0 / s]], t);
   const clq = (mk, x0, z0, x1, z1, y, s, t, glow) => quad(mk, [[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], [0, -1, 0], [[x0 / s, z0 / s], [x1 / s, z0 / s], [x1 / s, z1 / s], [x0 / s, z1 / s]], t, glow);
+  // a rectangle in squares of no more than m: the lines it must have each way, then fn(x0, z0, x1, z1) for each
+  function gridOf(X, Z, m, fn) { const full = (L) => { L = L.slice().sort((a, b) => a - b); const o = []; for (let i = 0; i < L.length; i++) { if (i && L[i] - o[o.length - 1] < 0.002) continue; if (i) { const a = o[o.length - 1], n = Math.ceil((L[i] - a) / m - 0.001); for (let j = 1; j < n; j++) o.push(a + (L[i] - a) * j / n); } o.push(L[i]); } return o; }, A = full(X), C = full(Z); for (let i = 0; i < A.length - 1; i++) for (let j = 0; j < C.length - 1; j++) fn(A[i], C[j], A[i + 1], C[j + 1]); }
   function floorOf(w, P, R, hole) {
     const { x0, z0, x1, z1 } = R; stop(w, x0 - 1, -1, z0 - 1, x1 + 1, 0, z1 + 1, 'metal', { mk: 'stDeck' });
     const mk = R.kind === 'power' ? 'stGrate' : 'stDeck', s = R.kind === 'power' ? 1 : 2, base = R.tube ? WHITE : themeOf(R).floor, dk = mul(base, 0.62), b = 0.7;
-    // (a darker hand's width along the walls, where the light does not reach; the middle in one, or round what is left open in it)
-    const mid = (a, c, d, e) => { if (d > a && e > c) flq(mk, a, c, d, e, 0, s, base); };
-    if (hole) { const [a, c, d, e] = hole; mid(x0 + b, z0 + b, x1 - b, c); mid(x0 + b, e, x1 - b, z1 - b); mid(x0 + b, c, a, e); mid(d, c, x1 - b, e); } else mid(x0 + b, z0 + b, x1 - b, z1 - b);
-    const strip = (p, k) => quad(mk, p, [0, 1, 0], p.map((v) => [v[0] / s, -v[2] / s]), k); strip([[x0, 0, z0], [x1, 0, z0], [x1 - b, 0, z0 + b], [x0 + b, 0, z0 + b]], [dk, dk, base, base]); strip([[x0, 0, z1], [x1, 0, z1], [x1 - b, 0, z1 - b], [x0 + b, 0, z1 - b]], [dk, dk, base, base]); strip([[x0, 0, z0], [x0, 0, z1], [x0 + b, 0, z1 - b], [x0 + b, 0, z0 + b]], [dk, dk, base, base]); strip([[x1, 0, z0], [x1, 0, z1], [x1 - b, 0, z1 - b], [x1 - b, 0, z0 + b]], [dk, dk, base, base]);
+    // (a darker hand's width along the walls, where the light does not reach; in squares, each corner as light as it is there)
+    const inx = (v, a, e) => v < a + 0.01 || v > e - 0.01;
+    gridOf([x0, x0 + b, x1 - b, x1].concat(hole ? [hole[0], hole[2]] : []), [z0, z0 + b, z1 - b, z1].concat(hole ? [hole[1], hole[3]] : []), 4, (a, c, d, e) => { if (hole && a > hole[0] - 0.01 && d < hole[2] + 0.01 && c > hole[1] - 0.01 && e < hole[3] + 0.01) return; const t = (x, z) => (inx(x, x0, x1) || inx(z, z0, z1) ? dk : base); flq(mk, a, c, d, e, 0, s, [t(a, e), t(d, e), t(d, c), t(a, c)]); });
     if (!R.tube) ringLine(x0 + 0.95, z0 + 0.95, x1 - 0.95, z1 - 0.95, 0.12, lin(themeOf(R).accent));
     clq('stHull', x0 - 1, z0 - 1, x1 + 1, z1 + 1, -1.2, 3, mul(WHITE, 0.6));
     // (down a tube: a strip of grating between two threads of light)
-    if (R.tube) { const lz = R.along !== 'x', c = lz ? (x0 + x1) / 2 : (z0 + z1) / 2, hw = 0.9, a = lz ? z0 : x0, e = lz ? z1 : x1, on = R.lum > 0.7; if (lz) { flq('stGrate', c - hw, a, c + hw, e, 0.004, 1, WHITE); } else flq('stGrate', a, c - hw, e, c + hw, 0.004, 1, WHITE); for (const s1 of [-1, 1]) { const p = c + s1 * (hw + 0.05), k = on ? mul(lin(ACC.hub), 1.7) : [0.5, 0.06, 0.03]; if (lz) lamp(p - 0.02, 0, a + 1, p + 0.02, 0.006, e - 1, k); else lamp(a + 1, 0, p - 0.02, e - 1, 0.006, p + 0.02, k); } }
+    if (R.tube) { const lz = R.along !== 'x', c = lz ? (x0 + x1) / 2 : (z0 + z1) / 2, hw = 0.9, a = lz ? z0 : x0, e = lz ? z1 : x1, on = R.lum > 0.7; if (lz) { flq('stGrate', c - hw, a, c + hw, e, 0.004, 1, WHITE); } else flq('stGrate', a, c - hw, e, c + hw, 0.004, 1, WHITE); for (const s1 of [-1, 1]) { const p = c + s1 * (hw + 0.05), k = on ? mul(lin(ACC.hub), 1.5) : [0.5, 0.06, 0.03]; if (lz) lamp(p - 0.02, 0, a + 1, p + 0.02, 0.006, e - 1, k); else lamp(a + 1, 0, p - 0.02, e - 1, 0.006, p + 0.02, k); } }
+  }
+  // boards gone from a ceiling (one or two of a tile's, by their joints), clear of its beams and its lamps: over them the void with its duct and its cable, a board
+  // that hangs by an edge, loose ends. What came down lies under it, if there is room (w._stDrop: litter). Gives the holes [x0, z0, x1, z1]
+  function gone(w, R, n, s, lx, tall) {
+    const { x0, z0, x1, z1, h } = R, X = lx ? z1 - z0 : x1 - x0, out = [], rows = Math.max(1, Math.round((X - 2) / (tall ? 8 : 5))), drop = w._stDrop || (w._stDrop = []), hu = Math.min(s * 0.5 - 0.35, 1.3);
+    for (let i = Math.ceil((x0 + 1.5) / 1.2); (i + 1) * 1.2 < x1 - 1.5; i++) for (let j = Math.ceil((z0 + 1.5) / 1.2); (j + 1) * 1.2 < z1 - 1.5; j++) {
+      const a = i * 1.2, b = j * 1.2, k = hsh(a, b, 251); if (k > (R.tube ? 0.05 : R.kind === 'boss' ? 0.007 : 0.022) || out.length > 8) { if (k > 0.985) { hdec(a + 0.6, h - 0.004, b + 0.6, 2.0 + 60 * (k - 0.985), 'ring', k * 900, -1); drop.push([a + 0.6, b + 0.6, 1, k * 900 % 1]); } continue; }
+      const c = a + 1.2, d = b + ((k * 1000) % 1 < 0.45 ? 0.6 : 1.2), u0 = (lx ? a - x0 : b - z0), u1 = (lx ? c - x0 : d - z0), v0 = (lx ? b - z0 : a - x0), v1 = (lx ? d - z0 : c - x0); let ok = true;
+      for (let q = 1; q < n && ok; q++) if (u1 > q * s - 0.3 && u0 < q * s + 0.3) ok = false; for (let q = 0; q < n && ok; q++) for (let r = 0; r < rows && ok; r++) { const u = (q + 0.5) * s, v = X * (r + 0.5) / rows, e = tall ? 0.15 : hu + 0.1, f = tall ? 0.15 : 0.42; if (u1 > u - e && u0 < u + e && v1 > v - f && v0 < v + f) ok = false; } if (!ok || out.some((q) => a < q[2] + 1.3 && c > q[0] - 1.3 && b < q[3] + 1.3 && d > q[1] - 1.3)) continue;
+      out.push([a, b, c, d]); const H1 = h + 0.42, kk = (k * 4321) % 1, mx = (a + c) / 2, mz = (b + d) / 2, dk = mul(DIM, 0.5);
+      for (const [p, q, nn] of [[[a, b], [c, b], [0, 0, 1]], [[a, d], [c, d], [0, 0, -1]], [[a, b], [a, d], [1, 0, 0]], [[c, b], [c, d], [-1, 0, 0]]]) quad('stDark', [[p[0], h, p[1]], [q[0], h, q[1]], [q[0], H1, q[1]], [p[0], H1, p[1]]], nn, tile(0, 0, 1.2, 0.42, 2), [GREY, GREY, dk, dk]); clq('stDark', a, b, c, d, H1, 2, dk);
+      for (const [p, q, r, t] of [[a, b, c, b + 0.03], [a, d - 0.03, c, d], [a, b, a + 0.03, d], [c - 0.03, b, c, d]]) box('stSteel', p, h - 0.006, q, r, h + 0.03, t, GREY);
+      rod('stFoil', [a, h + 0.26, mz + 0.1 * (kk - 0.5)], [c, h + 0.26, mz + 0.1 * (kk - 0.5)], 0.11, mul(WHITE, 0.6), 9); rod('stPlain', [a + 0.3 + 0.5 * kk, h + 0.12, b], [a + 0.3 + 0.5 * kk, h + 0.12, d], 0.035, GREY, 7);
+      const m = 2 + ((kk * 3) | 0); for (let q = 0; q < m; q++) { const v = hsh(a + q, b, 252); strand([a + 0.15 + 0.9 * v, h + 0.3, b + (d - b) * (0.2 + 0.6 * hsh(b + q, a, 253))], 0.6 + 0.9 * v, 0.011, v); }
+      if (kk < 0.6) { const S = { ax: 'x', at: kk < 0.3 ? b + 0.02 : d - 0.02, n: kk < 0.3 ? 1 : -1 }; slab(S, a + 0.03, c - 0.03, h - 0.56, 0.16 + 0.2 * kk, h + 0.01, 0.01, 0.02, 'stCeil', mul(WHITE, 0.8), 2.4, 0.02); } else hdec(mx, h - 0.005, mz + (d - b) * 0.5 + 0.35, 1.3, 'ring', kk * 9, -1);
+      drop.push([mx, mz, 0, kk]);
+    }
+    return out;
   }
   function ceilOf(w, P, R) {
     const { x0, z0, x1, z1, h } = R, [a, b, c, d] = slabOf(P, R), q = stop(w, a, h, b, c, h + 1.2, d, 'metal', { mk: 'stCeil' }); q.vault = true; const at = stop(w, a, h + 2.04, b, c, h + 3.2, d); at.vault = true;
     const glass = R.kind === 'green', tall = h > 9, W = x1 - x0, D = z1 - z0, alongX = W >= D, L = alongX ? W : D, X = alongX ? D : W, n = Math.max(1, Math.round(L / (tall ? 5 : 3.6))), s = L / n, PU = (u, y, v) => (alongX ? [x0 + u, y, z0 + v] : [x0 + v, y, z0 + u]);
     const bx = (mk, u0, y0, v0, u1, y1, v1, t, o) => { const p = PU(u0, y0, v0), e = PU(u1, y1, v1); box(mk, p[0], y0, p[2], e[0], y1, e[2], t, o); }, ch = (mk, u0, y0, v0, u1, y1, v1, k, t) => { const p = PU(u0, y0, v0), e = PU(u1, y1, v1); cham(mk, p[0], y0, p[2], e[0], y1, e[2], k, t); };
     const st = (u0, y0, v0, u1, y1, v1) => { const p = PU(u0, y0, v0), e = PU(u1, y1, v1); stop(w, p[0], y0, p[2], e[0], y1, e[2], 'metal', { over: true }); };
-    if (!glass) { clq('stCeil', x0, z0, x1, z1, h, 2.4, tall ? mul(WHITE, 0.6) : mul(WHITE, 0.85)); { const L0 = LUM; LUM = WHITE; flq('stHull', a, b, c, d, h + 1.2, 3, mul(WHITE, 0.95)); LUM = L0; } }
+    if (!glass) { const HC = gone(w, R, n, s, alongX, tall); gridOf([x0, x1].concat(...HC.map((q) => [q[0], q[2]])), [z0, z1].concat(...HC.map((q) => [q[1], q[3]])), 4, (a1, b1, c1, d1) => { if (!HC.some((q) => a1 > q[0] - 0.01 && c1 < q[2] + 0.01 && b1 > q[1] - 0.01 && d1 < q[3] + 0.01)) clq('stCeil', a1, b1, c1, d1, h, 2.4, tall ? mul(WHITE, 0.6) : mul(WHITE, 0.85)); }); { const L0 = LUM; LUM = WHITE; flq('stHull', a, b, c, d, h + 1.2, 3, mul(WHITE, 0.95)); LUM = L0; } }
     const bd = tall ? 0.7 : 0.26, bw = tall ? 0.22 : 0.16, lights = [];
     for (let i = 1; i < n; i++) { const u = i * s; st(u - bw, h - bd, 0.5, u + bw, h, X - 0.5); if (tall) { ch('stPlain', u - bw, h - 0.16, 0.2, u + bw, h, X - 0.2, 0.02, GREY); ch('stPlain', u - bw, h - bd, 0.5, u + bw, h - bd + 0.14, X - 0.5, 0.02, GREY); const m = Math.round(X / 1.6); for (let j = 0; j < m; j++) { const v0 = 0.5 + (X - 1) * j / m, v1 = 0.5 + (X - 1) * (j + 1) / m; rod('stSteel', PU(u, j % 2 ? h - 0.1 : h - bd + 0.1, v0), PU(u, j % 2 ? h - bd + 0.1 : h - 0.1, v1), 0.045, GREY, 6); } } else ch('stPlain', u - bw, h - bd, 0.3, u + bw, h, X - 0.3, 0.03, mul(WHITE, 0.8)); }
     if (glass) { // (a roof of panes: bars across, and the sky)
@@ -512,13 +610,13 @@ void main(){
     // ---- the lamps: let into the boards between the beams, hung from the trusses of a high room; most of them dead in a dark one
     const rows = Math.max(1, Math.round((X - 2) / (tall ? 8 : 5)));
     for (let i = 0; i < n; i++) for (let j = 0; j < rows; j++) {
-      const u = (i + 0.5) * s, v = X * (j + 0.5) / rows, p = PU(u, h, v), k = hsh(p[0], p[2], 71), on = R.lum > 0.7 ? k < 0.94 : k < 0.3;
-      if (tall) { const y = h - (glass ? 1.4 : 1.25), g = PU(u, y, v); if ((i + j) % 2 && !glass) continue; rod('stSteel', [g[0], y + 0.2, g[2]], [g[0], h, g[2]], 0.03, GREY, 6); if (glass) { bx('stPlain', u - s * 0.36, y, v - 0.14, u + s * 0.36, y + 0.12, v + 0.14, WHITE); bx('stLamp', u - s * 0.34, y - 0.02, v - 0.09, u + s * 0.34, y, v + 0.09, on ? [2.5, 1.7, 2.6] : [0.05, 0.05, 0.05], { glow: true }); } else { cyl('stPlain', g[0], y, g[2], 0.5, y + 0.22, GREY, 20, false, 0.32); cyl('stLamp', g[0], y - 0.012, g[2], 0.44, y + 0.01, on ? mul(LAMP, 1.3) : [0.05, 0.055, 0.06], 20, true); } if (on) lights.push([g[0], y - 0.6, g[2], 1]); continue; }
-      const hu = Math.min(s * 0.5 - 0.35, 1.3), hv = 0.3; bx('stPlain', u - hu - 0.07, h - 0.05, v - hv - 0.07, u + hu + 0.07, h, v + hv + 0.07, WHITE, { skip: { top: true } }); { const f = PU(u - hu, 0, v - hv), g = PU(u + hu, 0, v + hv); clq('stLamp', Math.min(f[0], g[0]), Math.min(f[2], g[2]), Math.max(f[0], g[0]), Math.max(f[2], g[2]), h - 0.053, 1, on ? mul(R.line || LAMP, 0.95) : [0.06, 0.066, 0.075], true); } if (on) lights.push([p[0], h - 0.9, p[2], 0]);
+      const u = (i + 0.5) * s, v = X * (j + 0.5) / rows, p = PU(u, h, v), k = hsh(p[0], p[2], 71), lit = lightsOf(R).cell(p[0], p[2]), on = R.lum > 0.7 ? (lit ? k < 0.86 : k < 0.1) : k < 0.3;
+      if (tall) { const y = h - (glass ? 1.4 : 1.25), g = PU(u, y, v); if ((i + j) % 2 && !glass) continue; rod('stSteel', [g[0], y + 0.2, g[2]], [g[0], h, g[2]], 0.03, GREY, 6); if (glass) { bx('stPlain', u - s * 0.36, y, v - 0.14, u + s * 0.36, y + 0.12, v + 0.14, WHITE); bx('stLamp', u - s * 0.34, y - 0.02, v - 0.09, u + s * 0.34, y, v + 0.09, on ? [2.1, 1.4, 2.2] : [0.05, 0.05, 0.05], { glow: true }); } else { cyl('stPlain', g[0], y, g[2], 0.5, y + 0.22, GREY, 20, false, 0.32); cyl('stLamp', g[0], y - 0.012, g[2], 0.44, y + 0.01, on ? mul(LAMP, 1.05) : [0.05, 0.055, 0.06], 20, true); } if (on) lights.push([g[0], y - 0.6, g[2], 1]); continue; }
+      const hu = Math.min(s * 0.5 - 0.35, 1.3), hv = 0.3; bx('stPlain', u - hu - 0.07, h - 0.05, v - hv - 0.07, u + hu + 0.07, h, v + hv + 0.07, WHITE, { skip: { top: true } }); { const f = PU(u - hu, 0, v - hv), g = PU(u + hu, 0, v + hv); clq('stLamp', Math.min(f[0], g[0]), Math.min(f[2], g[2]), Math.max(f[0], g[0]), Math.max(f[2], g[2]), h - 0.053, 1, on ? mul(R.line || LAMP, 0.8) : [0.06, 0.066, 0.075], true); } if (!on && k > 0.9) hdec(p[0], h - 0.056, p[2], 1.5, 'soot', k * 90, -1); if (on) lights.push([p[0], h - 0.9, p[2], 0]);
     }
     if (!tall && X > 5) for (const v of [1.15, X - 1.15]) { const r = 0.16; pipe('stPlain', [PU(0.2, h - 0.5, v), PU(L - 0.2, h - 0.5, v)], r, mul(WHITE, 0.8)); rod('stFoil', PU(0.2, h - 0.42, v + (v < X / 2 ? 0.3 : -0.3)), PU(L - 0.2, h - 0.42, v + (v < X / 2 ? 0.3 : -0.3)), 0.07, WHITE, 8); for (let i = 1; i < n; i++) bx('stDark', i * s - 0.04, h - 0.7, v - 0.22, i * s + 0.04, h - 0.26, v + 0.22, GREY); }
     // (the light itself: one for every so many metres, whatever hangs there)
-    const C = R.col || '#e6f1ff'; if (R.lum > 0.7) { const g = tall ? 11 : 8, nu = Math.max(1, Math.round(L / g)), nv = Math.max(1, Math.round(X / g)); for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const p = PU(L * (i + 0.5) / nu, 0, X * (j + 0.5) / nv); w.addLight(p[0], Math.min(h - 1.2, 7), p[2], { flame: 0, emit: false, steady: true, intensity: tall ? 7 : 3.6, range: tall ? 19 : 12, color: C, prio: 0.7 }); } }
+    const C = R.col || '#e6f1ff'; if (R.lum > 0.7) { const g = tall ? 11 : 8, nu = Math.max(1, Math.round(L / g)), nv = Math.max(1, Math.round(X / g)); const Q = lightsOf(R); for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const p = PU(L * (i + 0.5) / nu, 0, X * (j + 0.5) / nv), lit = Q.on[i * nv + j]; w.addLight(p[0], Math.min(h - 1.2, 7), p[2], { flame: 0, emit: false, steady: true, intensity: (tall ? 7 : 3.6) * (lit ? 0.96 : 0.3), range: tall ? 19 : 12, color: lit ? C : '#ffcf9a', prio: 0.7 }); } }
     else for (const [x, y, z] of lights.slice(0, 3)) w.addLight(x, Math.min(y, 5), z, { flame: 0, emit: false, steady: true, intensity: 3.4, range: 10, color: C, prio: 0.8 });
   }
   // a whole room of a plan
@@ -558,26 +656,26 @@ void main(){
     // trays of green one over another, a violet lamp under each
     grow(S, u0, u1, T1) {
       const a = u0 + 0.24, b = u1 - 0.24, y0 = 0.42, y1 = T1 - 0.12, n = 4, s = (y1 - y0) / n; niche(S, a, b, y0, y1, 0.42, 'stPlain', [0.5, 0.42, 0.56]);
-      for (let i = 0; i < n; i++) { const y = y0 + i * s, kind = (hsh(u0, S.at + i, 141) * 4) | 0; sbox(S, a, y, -0.4, b, y + 0.13, -0.06, 'stPlain', WHITE); sbox(S, a + 0.03, y + 0.1, -0.38, b - 0.03, y + 0.135, -0.08, 'stSoil', WHITE, { uv: 1 }); lampS(S, a + 0.05, y + s - 0.05, -0.27, b - 0.05, y + s - 0.015, -0.19, [2.5, 0.9, 2.6]);
+      for (let i = 0; i < n; i++) { const y = y0 + i * s, kind = (hsh(u0, S.at + i, 141) * 4) | 0; sbox(S, a, y, -0.4, b, y + 0.13, -0.06, 'stPlain', WHITE); sbox(S, a + 0.03, y + 0.1, -0.38, b - 0.03, y + 0.135, -0.08, 'stSoil', WHITE, { uv: 1 }); lampS(S, a + 0.05, y + s - 0.05, -0.27, b - 0.05, y + s - 0.015, -0.19, hsh(u0 + i, S.at, 261) < 0.42 ? [2.1, 0.75, 2.2] : [0.06, 0.05, 0.06]);
         const m = Math.round((b - a) / 0.3); for (let j = 0; j < m; j++) { const p = PT(S, a + (j + 0.5) * (b - a) / m, y + 0.13, -0.22); plant(p[0], p[1], p[2], kind, hsh(p[0] + p[2], y, 142), 0.66); } }
     },
     // standing glasses of green water, lit from inside
     algae(S, u0, u1, T1) {
       const a = u0 + 0.24, b = u1 - 0.24, y0 = 0.42, y1 = T1 - 0.12; niche(S, a, b, y0, y1, 0.42, 'stDark', DIM); const n = Math.max(3, Math.round((b - a) / 0.46));
-      for (let i = 0; i < n; i++) { const p = PT(S, a + (i + 0.5) * (b - a) / n, 0, -0.22), k = hsh(p[0], p[2], 143), f = y0 + 0.3 + (y1 - y0 - 0.6) * (0.78 + 0.2 * k); cyl('stDark', p[0], y0, p[2], 0.17, y0 + 0.28, WHITE, 14); cyl('stLamp', p[0], y0 + 0.28, p[2], 0.14, f, [0.16 + k * 0.1, 0.95, 0.24], 14, true); cyl('stLamp', p[0], f, p[2], 0.14, y1 - 0.28, [0.1, 0.24, 0.16], 14, true); cyl('stDark', p[0], y1 - 0.28, p[2], 0.17, y1, WHITE, 14); }
+      for (let i = 0; i < n; i++) { const p = PT(S, a + (i + 0.5) * (b - a) / n, 0, -0.22), k = hsh(p[0], p[2], 143), f = y0 + 0.3 + (y1 - y0 - 0.6) * (0.78 + 0.2 * k); cyl('stDark', p[0], y0, p[2], 0.17, y0 + 0.28, WHITE, 14); cyl('stLamp', p[0], y0 + 0.28, p[2], 0.14, f - (k > 0.4 ? 0.5 * k : 0), k < 0.4 ? [0.14 + k * 0.1, 0.72, 0.2] : [0.035, 0.05, 0.022], 14, true); cyl('stLamp', p[0], f - (k > 0.4 ? 0.5 * k : 0), p[2], 0.14, y1 - 0.28, k < 0.4 ? [0.1, 0.24, 0.16] : [0.05, 0.055, 0.045], 14, true); cyl('stDark', p[0], y1 - 0.28, p[2], 0.17, y1, WHITE, 14); }
       for (const y of [y0 + 0.14, y1 - 0.14]) rod('stSteel', PT(S, a, y, -0.05), PT(S, b, y, -0.05), 0.03);
     },
     // what has been put in glass, shelf over shelf
     jars(S, u0, u1, T1) {
       const a = u0 + 0.24, b = u1 - 0.24, y0 = 1.02, y1 = T1 - 0.12, n = 4, s = (y1 - y0) / n; niche(S, a, b, y0, y1, 0.42, 'stPlain', [0.55, 0.72, 0.78]); scham(S, a, 0.34, -0.1, b, 0.92, -0.02, 'stPlain', 0.03, WHITE);
-      for (let i = 0; i < n; i++) { const y = y0 + i * s; sbox(S, a, y, -0.4, b, y + 0.04, -0.05, 'stSteel', WHITE); lampS(S, a + 0.05, y + s - 0.03, -0.38, b - 0.05, y + s - 0.01, -0.34, [0.9, 2.0, 2.4]); let u = a + 0.2;
-        while (u < b - 0.12) { const k = hsh(u, y + S.at, 144), r = 0.08 + k * 0.05, H1 = Math.min(s - 0.14, 0.3 + k * 0.28), p = PT(S, u, 0, -0.22), c = lin(k < 0.3 ? '#2fd8b0' : k < 0.55 ? '#48a8ff' : k < 0.8 ? '#9a78ff' : '#ffb040'); cyl('stLamp', p[0], y + 0.05, p[2], r, y + 0.04 + H1 * (0.5 + 0.35 * k), mul(c, 0.75), 12, true); cyl('stGlassy', p[0], y + 0.04, p[2], r * 1.08, y + 0.04 + H1, WHITE, 12); cyl('stPlain', p[0], y + 0.04 + H1, p[2], r * 1.1, y + 0.09 + H1, WHITE, 12); u += r * 2 + 0.14; } }
+      for (let i = 0; i < n; i++) { const y = y0 + i * s; sbox(S, a, y, -0.4, b, y + 0.04, -0.05, 'stSteel', WHITE); lampS(S, a + 0.05, y + s - 0.03, -0.38, b - 0.05, y + s - 0.01, -0.34, hsh(u0 + i, S.at, 262) < 0.45 ? [0.75, 1.65, 2.0] : [0.05, 0.06, 0.065]); let u = a + 0.2;
+        while (u < b - 0.12) { const k = hsh(u, y + S.at, 144), r = 0.08 + k * 0.05, H1 = Math.min(s - 0.14, 0.3 + k * 0.28), p = PT(S, u, 0, -0.22), c = lin(k < 0.3 ? '#2fd8b0' : k < 0.55 ? '#48a8ff' : k < 0.8 ? '#9a78ff' : '#ffb040'); { const g = (k * 91) % 1; if (g > 0.25) cyl('stLamp', p[0], y + 0.05, p[2], r, y + 0.04 + H1 * (0.16 + 0.5 * k * g), g > 0.7 ? mul(c, 0.5) : mul([0.5 * c[0] + 0.1, 0.4 * c[1] + 0.07, 0.3 * c[2] + 0.03], 0.28), 12, true); } cyl('stGlassy', p[0], y + 0.04, p[2], r * 1.08, y + 0.04 + H1, WHITE, 12); cyl('stPlain', p[0], y + 0.04 + H1, p[2], r * 1.1, y + 0.09 + H1, WHITE, 12); u += r * 2 + 0.14; } }
     },
     // the crew's own shelves: books, cups, a plant
     books(S, u0, u1, T1) {
       const a = u0 + 0.24, b = u1 - 0.24, y0 = 0.42, y1 = T1 - 0.12, n = 5, s = (y1 - y0) / n; niche(S, a, b, y0, y1, 0.4, 'stPlain', lin('#8a5a36')); const C = ['#b04a3a', '#3f6f94', '#d8a848', '#4f8a62', '#e6dcc8', '#7a5a8a'];
-      for (let i = 0; i < n; i++) { const y = y0 + i * s; sbox(S, a, y, -0.38, b, y + 0.05, -0.04, 'stPlain', lin('#a4704a')); lampS(S, a + 0.05, y + s - 0.03, -0.38, b - 0.05, y + s - 0.012, -0.35, [2.3, 1.5, 0.7]); let u = a + 0.05;
-        while (u < b - 0.3) { const k = hsh(u, y + S.at, 145); if (k < 0.14) { const p = PT(S, u + 0.14, y + 0.05, -0.2); cyl('stPlain', p[0], p[1], p[2], 0.08, p[1] + 0.14, lin('#c86a42'), 12); plant(p[0], p[1] + 0.13, p[2], 0, k * 7, 0.55); u += 0.34; } else if (k < 0.24) { const p = PT(S, u + 0.08, y + 0.05, -0.16); cyl('stPlain', p[0], p[1], p[2], 0.05, p[1] + 0.11, lin(C[(k * 50 | 0) % 6]), 10); u += 0.2; } else { const t = 0.045 + k * 0.05, hh = Math.min(s - 0.12, 0.26 + 0.2 * hsh(u * 3, y, 146)); sbox(S, u, y + 0.05, -0.34, u + t, y + 0.05 + hh, -0.1, 'stPlain', lin(C[(k * 97 | 0) % 6])); u += t + 0.006; } } }
+      for (let i = 0; i < n; i++) { const y = y0 + i * s; sbox(S, a, y, -0.38, b, y + 0.05, -0.04, 'stPlain', lin('#a4704a')); lampS(S, a + 0.05, y + s - 0.03, -0.38, b - 0.05, y + s - 0.012, -0.35, hsh(u0 + i, S.at, 263) < 0.4 ? [1.9, 1.25, 0.6] : [0.06, 0.05, 0.04]); let u = a + 0.05;
+        while (u < b - 0.3) { const k = hsh(u, y + S.at, 145); if (k < 0.14) { const p = PT(S, u + 0.14, y + 0.05, -0.2); cyl('stPlain', p[0], p[1], p[2], 0.08, p[1] + 0.14, lin('#c86a42'), 12); plant(p[0], p[1] + 0.13, p[2], 0, k * 7, 0.55); u += 0.34; } else if (k < 0.24) { const p = PT(S, u + 0.08, y + 0.05, -0.16); cyl('stPlain', p[0], p[1], p[2], 0.05, p[1] + 0.11, lin(C[(k * 50 | 0) % 6]), 10); u += 0.2; } else if (k > 0.86) { u += 0.12 + 0.2 * hsh(u, y, 264); } else if (k > 0.8) { for (let q = 0; q < 3; q++) sbox(S, u + 0.01 * q, y + 0.05 + q * 0.05, -0.34 + 0.01 * q, u + 0.3 - 0.02 * q, y + 0.096 + q * 0.05, -0.1, 'stPlain', lin(C[((k * 97 | 0) + q) % 6])); u += 0.34; } else { const t = 0.045 + k * 0.05, hh = Math.min(s - 0.12, 0.26 + 0.2 * hsh(u * 3, y, 146)); sbox(S, u, y + 0.05, -0.34, u + t, y + 0.05 + hh, -0.1, 'stPlain', lin(C[(k * 97 | 0) % 6])); u += t + 0.006; } } }
     },
     // where they cook: a counter in the wall, cupboards under and over it
     galley(S, u0, u1, T1) {
@@ -588,7 +686,7 @@ void main(){
     tools(S, u0, u1, T1) {
       const a = u0 + 0.24, b = u1 - 0.24, y0 = 1.02, y1 = T1 - 0.12; niche(S, a, b, y0, y1, 0.3, 'stPlain', lin('#d8761c')); scham(S, a, 0.34, -0.1, b, 0.92, -0.02, 'stDark', 0.03, WHITE); for (const y of [0.5, 0.7]) sbox(S, a + 0.2, y, -0.02, b - 0.2, y + 0.03, 0, 'stSteel', WHITE); lampS(S, a + 0.05, y1 - 0.05, -0.1, b - 0.05, y1 - 0.02, -0.05, [2.4, 1.9, 1.2]);
       const R1 = (p, q, r, c, mk) => rod(mk || 'stSteel', PT(S, p[0], p[1], -0.2), PT(S, q[0], q[1], -0.2), r, c || WHITE, 8); { const m = b - 0.62, y = y0 + 0.75, c = PT(S, m, y, -0.3), e = PT(S, m, y, -0.08); rod('stBlack', c, e, 0.48, DIM, 24); const e2 = PT(S, m, y, -0.05); rod('stPlain', e, e2, 0.3, lin('#c23b2e'), 20); rod('stSteel', e2, PT(S, m, y, -0.03), 0.07); }
-      const end = b - 1.3; for (let u = a + 0.2, i = 0; u < end; u += 0.28, i++) { const k = hsh(u, S.at, 147), L = 0.5 + k * 0.5, t = y1 - 0.3; R1([u, t], [u, t - L], 0.022, k < 0.4 ? lin('#c23b2e') : WHITE, k < 0.4 ? 'stPlain' : 'stSteel'); if (k < 0.3) R1([u - 0.11, t], [u + 0.11, t], 0.05, GREY); else if (k < 0.65) { for (const q of [0, L]) for (const z of [-1, 1]) R1([u, t - q], [u + z * 0.05, t - q + (q ? -0.08 : 0.08)], 0.02); } else R1([u, t - L], [u, t - L - 0.16], 0.05, lin('#2c3238'), 'stPlain'); if (i % 2) sbox(S, u - 0.13, y0 + 0.02, -0.28, u + 0.13, y0 + 0.24, -0.08, 'stPlain', lin(k < 0.5 ? '#3f6f94' : '#c23b2e')); }
+      const end = b - 1.3; for (let u = a + 0.2, i = 0; u < end; u += 0.28, i++) { const k = hsh(u, S.at, 147), L = 0.5 + k * 0.5, t = y1 - 0.3; if (hsh(u, S.at, 265) < 0.3) { R1([u - 0.02, t], [u + 0.02, t], 0.02); continue; } R1([u, t], [u, t - L], 0.022, k < 0.4 ? lin('#c23b2e') : WHITE, k < 0.4 ? 'stPlain' : 'stSteel'); if (k < 0.3) R1([u - 0.11, t], [u + 0.11, t], 0.05, GREY); else if (k < 0.65) { for (const q of [0, L]) for (const z of [-1, 1]) R1([u, t - q], [u + z * 0.05, t - q + (q ? -0.08 : 0.08)], 0.02); } else R1([u, t - L], [u, t - L - 0.16], 0.05, lin('#2c3238'), 'stPlain'); if (i % 2) sbox(S, u - 0.13, y0 + 0.02, -0.28, u + 0.13, y0 + 0.24, -0.08, 'stPlain', lin(k < 0.5 ? '#3f6f94' : '#c23b2e')); }
     },
     // windings round their cores, red hot between the plates
     coil(S, u0, u1, T1) {
@@ -598,7 +696,7 @@ void main(){
     // drawers of spare parts, a colour for each sort
     bins(S, u0, u1, T1) {
       const a = u0 + 0.24, b = u1 - 0.24, y0 = 0.42, y1 = T1 - 0.12, n = Math.max(3, Math.round((b - a) / 0.6)), m = 7, s = (b - a) / n, t = (y1 - y0) / m; niche(S, a, b, y0, y1, 0.3, 'stDark', DIM); const C = ['#c98232', '#3f6f94', '#8f9aa6', '#b8a03a'];
-      for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const k = hsh(a + i, S.at + j, 148), p = a + i * s + 0.025, q = y0 + j * t + 0.02, d = k < 0.08 ? -0.02 : -0.09; if (k > 0.94) continue; scham(S, p, q, -0.28, p + s - 0.05, q + t - 0.05, d, 'stPlain', 0.02, mul(lin(C[(j + ((k * 9) | 0 ? 0 : 1)) % 4]), 0.9)); sbox(S, p + s * 0.3, q + t * 0.55, d, p + s * 0.65, q + t * 0.68, d + 0.02, 'stSteel', WHITE); sbox(S, p + s * 0.25, q + t * 0.2, d, p + s * 0.7, q + t * 0.38, d + 0.004, 'stPlain', WHITE); }
+      for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const k = hsh(a + i, S.at + j, 148), p = a + i * s + 0.025, q = y0 + j * t + 0.02, d = k < 0.14 ? -0.012 : -0.09; if (k > 0.87) { splane(S, p - 0.02, q - 0.015, p + s - 0.03, q + t - 0.03, -0.27, 'stBlack', tile(p, q, p + s, q + t, 2), [0.05, 0.055, 0.06]); continue; } scham(S, p, q, -0.28, p + s - 0.05, q + t - 0.05, d, 'stPlain', 0.02, mul(lin(C[(j + ((k * 9) | 0 ? 0 : 1)) % 4]), 0.9)); sbox(S, p + s * 0.3, q + t * 0.55, d, p + s * 0.65, q + t * 0.68, d + 0.02, 'stSteel', WHITE); sbox(S, p + s * 0.25, q + t * 0.2, d, p + s * 0.7, q + t * 0.38, d + 0.004, 'stPlain', WHITE); }
     },
   });
   for (const k of NICHE) { const f = BAY[k]; BAY[k] = (S, u0, u1, T1, R) => f(Object.assign({}, S, { dk: 0.64 }), u0, u1, T1, R); }
@@ -611,14 +709,16 @@ void main(){
   // lines of paint on a floor, a hand wide
   const ringLine = (x0, z0, x1, z1, t, c) => { for (const [a, b, d, e] of [[x0, z0, x1, z0 + t], [x0, z1 - t, x1, z1], [x0, z0 + t, x0 + t, z1 - t], [x1 - t, z0 + t, x1, z1 - t]]) if (d > a && e > b) flq('stPlain', a, b, d, e, 0.009, 2, c); };
   const disc = (x, z, r0, r1, c, mk, y) => B.geo(mk || 'stPlain', gk('ring' + (r0 / r1).toFixed(3), () => { const g = new THREE.RingGeometry(r0 / r1, 1, 56, 1); g.rotateX(-PI / 2); return g; }), M4(x, y ?? 0.009, z, 0, 0, 0, r1), { tint: tm(c) });
+  // how dry it is at a place, 0 .. 1, by stretches of a few metres: where the water still comes things grow on, over 0.47 they are gone
+  const dryAt = (x, z) => { const q = (a, b) => hsh(a, b, 269), u = x / 3.1, v = z / 3.1, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j; return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b; };
   // a strand hanging from p, L long, leaves down it
-  function vine(x, y, z, L, k) { let p = [x, y, z]; const n = Math.max(2, Math.round(L / 0.3)), c = lin(k < 0.5 ? '#4f9a4a' : '#6fae52'); for (let i = 1; i <= n; i++) { const q = [x + Math.sin(i * 0.9 + k * 9) * 0.07, y - L * i / n, z + Math.cos(i * 0.7 + k * 7) * 0.07]; quad('stLeaf', [[p[0] - 0.012, p[1], p[2]], [p[0] + 0.012, p[1], p[2]], [q[0] + 0.012, q[1], q[2]], [q[0] - 0.012, q[1], q[2]]], [0, 0, 1], [[0, 0], [1, 0], [1, 1], [0, 1]], mul(c, 0.6)); for (const s of [0, 3.1]) leaf(q, i * 2.3 + k * 5 + s, 0.27 + 0.13 * hsh(q[0], i, 151), mul(c, 0.8 + 0.4 * hsh(i, q[2], 152)), -0.5); p = q; } }
+  function vine(x, y, z, L, k) { const dr = dryAt(x, z) + (k * 31 % 1) * 0.3 > 0.72; let p = [x, y, z]; const n = Math.max(2, Math.round(L / 0.3)), c = lin(dr ? (k < 0.5 ? '#8a6c3e' : '#9c8450') : k < 0.5 ? '#4f9a4a' : '#6fae52'); for (let i = 1; i <= n; i++) { const q = [x + Math.sin(i * 0.9 + k * 9) * 0.07, y - L * i / n, z + Math.cos(i * 0.7 + k * 7) * 0.07]; quad('stLeaf', [[p[0] - 0.012, p[1], p[2]], [p[0] + 0.012, p[1], p[2]], [q[0] + 0.012, q[1], q[2]], [q[0] - 0.012, q[1], q[2]]], [0, 0, 1], [[0, 0], [1, 0], [1, 1], [0, 1]], mul(c, 0.6)); for (const s of [0, 3.1]) { if (dr && hsh(q[0] * 3, i + s, 268) < 0.45) continue; leaf(q, i * 2.3 + k * 5 + s, (dr ? 0.19 : 0.27) + 0.13 * hsh(q[0], i, 151), mul(c, 0.8 + 0.4 * hsh(i, q[2], 152)), dr ? -1.3 : -0.5); } p = q; } }
   // a frame up to the roof, trays below and climbing green above, on both of its faces
   function trellis(w, x0, z0, x1, z1, h) {
     if (x1 - x0 > z1 - z0) { z0 += 0.2; z1 -= 0.2; } else { x0 += 0.2; x1 -= 0.2; }
     const ax = x1 - x0 > z1 - z0, L = ax ? x1 - x0 : z1 - z0, W = ax ? z1 - z0 : x1 - x0, S = { ax: ax ? 'x' : 'z', at: ax ? z0 : x0, n: 1 }, u0 = ax ? x0 : z0, m = Math.max(1, Math.round(L / 2.2)), s = L / m; stop(w, x0, 0, z0, x1, h, z1, 'metal');
     for (let i = 0; i <= m; i++) for (const d of [0.04, W - 0.04]) { const u = Math.min(u0 + L - 0.04, Math.max(u0 + 0.04, u0 + i * s)); sbox(S, u - 0.04, 0, d - 0.04, u + 0.04, h, d + 0.04, 'stPlain', WHITE); }
-    sbox(S, u0, 0, 0, u0 + L, 0.3, W, 'stPlain', lin(TH.green.dado)); for (let i = 0; i < 4; i++) { const y = 0.3 + i * 0.92, kind = (hsh(u0, S.at + i, 153) * 4) | 0; sbox(S, u0, y, 0, u0 + L, y + 0.14, W, 'stPlain', WHITE); sbox(S, u0 + 0.05, y + 0.1, 0.04, u0 + L - 0.05, y + 0.145, W - 0.04, 'stSoil', WHITE, { uv: 1 }); lampS(S, u0 + 0.1, y + 0.87, 0.1, u0 + L - 0.1, y + 0.915, W - 0.1, [2.5, 0.9, 2.6]); const n = Math.round(L / 0.36); for (let j = 0; j < n; j++) for (const d of [0.16, W - 0.16]) { const p = PT(S, u0 + (j + 0.5) * L / n, y + 0.14, d); plant(p[0], p[1], p[2], kind, hsh(p[0], p[2] + i, 154), 0.72); } }
+    sbox(S, u0, 0, 0, u0 + L, 0.3, W, 'stPlain', lin(TH.green.dado)); for (let i = 0; i < 4; i++) { const y = 0.3 + i * 0.92, kind = (hsh(u0, S.at + i, 153) * 4) | 0; sbox(S, u0, y, 0, u0 + L, y + 0.14, W, 'stPlain', WHITE); sbox(S, u0 + 0.05, y + 0.1, 0.04, u0 + L - 0.05, y + 0.145, W - 0.04, 'stSoil', WHITE, { uv: 1 }); lampS(S, u0 + 0.1, y + 0.87, 0.1, u0 + L - 0.1, y + 0.915, W - 0.1, hsh(u0 + i, S.at, 266) < 0.5 ? [2.1, 0.75, 2.2] : [0.06, 0.05, 0.06]); const n = Math.round(L / 0.36); for (let j = 0; j < n; j++) for (const d of [0.16, W - 0.16]) { const p = PT(S, u0 + (j + 0.5) * L / n, y + 0.14, d); plant(p[0], p[1], p[2], kind, hsh(p[0], p[2] + i, 154), 0.72); } }
     sbox(S, u0 + 0.05, 0.3, W / 2 - 0.015, u0 + L - 0.05, 3.98, W / 2 + 0.015, 'stPlain', [0.66, 0.5, 0.74]);   // (a white sheet down its middle, in the light of the lamps)
     sbox(S, u0, 3.98, 0, u0 + L, 4.1, W, 'stPlain', WHITE); for (const d of [0.05, W - 0.05]) { for (let y = 4.9; y < h; y += 0.9) rod('stSteel', PT(S, u0, y, d), PT(S, u0 + L, y, d), 0.014, WHITE, 5); for (let u = u0 + 0.22; u < u0 + L; u += 0.3) { const k = hsh(u, S.at + d, 155), p = PT(S, u, 0, d); vine(p[0], 4.2 + (h - 4.3) * (0.55 + 0.45 * k), p[2], (h - 4.3) * (0.55 + 0.45 * k), k); } }
   }
@@ -645,7 +745,7 @@ void main(){
   // ================================================================ what stands in the rooms
   // a thing of its own (it breaks): drawn by fn into a batch about its foot, lit as the room it is in
   const lumAt = (w, x, z) => { const P = w._stP; if (P) for (const r of P.rooms) if (x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1) return r.lum; return w._stLum ?? 0.95; };
-  function thing(w, x, y, z, ry, fn) { const B0 = B, L0 = LUM, l = lumAt(w, x, z), g = new THREE.Group(); B = new G.Batch(); LUM = [l, l, l]; try { fn(); for (const k in FOLD) if (B.g[k]) { const q = B.g[k], c = q.c.a, f = FOLD[k]; for (let i = 0; i < q.c.length; i += 3) { c[i] *= f[0]; c[i + 1] *= f[1]; c[i + 2] *= f[2]; } mergeG('stPlain', q, ID4); delete B.g[k]; } B.build(w.mats, g, true, null); } finally { B = B0; LUM = L0; } g.position.set(x, y, z); g.rotation.y = ry; return g; }
+  function thing(w, x, y, z, ry, fn) { const B0 = B, L0 = LUM, E0 = LITE, l = lumAt(w, x, z) * (w._stP ? liteOf(w)(x, z) : 1), g = new THREE.Group(); B = new G.Batch(); LUM = [l, l, l]; LITE = null; try { fn(); for (const k in FOLD) if (B.g[k]) { const q = B.g[k], c = q.c.a, f = FOLD[k]; for (let i = 0; i < q.c.length; i += 3) { c[i] *= f[0]; c[i + 1] *= f[1]; c[i + 2] *= f[2]; } mergeG('stPlain', q, ID4); delete B.g[k]; } B.build(w.mats, g, true, null); } finally { B = B0; LUM = L0; LITE = E0; } g.position.set(x, y, z); g.rotation.y = ry; return g; }
   // (small things are drawn in one cloth, its dark and its steel as tints of it: a field of crates is a call each, not six)
   const FOLD = { stDark: [0.055, 0.065, 0.08], stSteel: [0.5, 0.54, 0.58], stBlack: [0.5, 0.5, 0.5] }, ID4 = new THREE.Matrix4();
   const PR0 = {};
@@ -671,12 +771,12 @@ void main(){
   };
   // in place of what the other fields have (props.js), for the time a place of this field is made: a brand is a lamp on the wall, a brazier a lamp on a post
   const DV = { px: [1, 0], nx: [-1, 0], pz: [0, 1], nz: [0, -1] };
-  const inB = (w0, fn) => { if (w0.batch === SILENT) return; const B0 = B, L0 = LUM; B = w0.batch; try { return fn(); } finally { B = B0; LUM = L0; } };
+  const inB = (w0, fn) => { if (w0.batch === SILENT) return; const B0 = B, L0 = LUM, E0 = LITE; B = w0.batch; LITE = liteOf(w0); try { return fn(); } finally { B = B0; LUM = L0; LITE = E0; } };
   function wallLamp(w0, x, y, z, dir, noLight) { if (w0.batch === SILENT) return; inB(w0, () => { const [dx, dz] = DV[dir] || [0, 1], hx = dx ? 0.05 : 0.12, hz = dz ? 0.05 : 0.12; cham('stPlain', x - hx + dx * 0.05, y - 0.35, z - hz + dz * 0.05, x + hx + dx * 0.05, y + 0.55, z + hz + dz * 0.05, 0.02, GREY); lamp(x + dx * 0.1 - hx * 0.6, y - 0.25, z + dz * 0.1 - hz * 0.6, x + dx * 0.11 + hx * 0.6, y + 0.45, z + dz * 0.11 + hz * 0.6); }); if (!noLight) w0.addLight(x + (DV[dir] || [0, 1])[0] * 0.6, y + 0.2, z + (DV[dir] || [0, 1])[1] * 0.6, { flame: 0, emit: false, steady: true, intensity: 3, range: 10, color: '#d8eaff', prio: 0.7 }); }
   function postLamp(w0, x, z, y) { y = y || 0; inB(w0, () => { cyl('stDark', x, y, z, 0.34, y + 0.12, WHITE, 16); cyl('stPlain', x, y + 0.12, z, 0.09, y + 1.0, WHITE, 12); cyl('stLamp', x, y + 1.0, z, 0.13, y + 1.5, LAMP, 14, true); cyl('stPlain', x, y + 1.5, z, 0.17, y + 1.58, WHITE, 14); }); const c = w0.addCollider(x - 0.2, y, z - 0.2, x + 0.2, y + 1.58, z + 0.2, { surf: 'metal' }); c.vis = true; c.noFire = true; w0.addLight(x, y + 1.7, z, { flame: 0, emit: false, steady: true, intensity: 4.5, range: 12, color: '#d8eaff', prio: 0.8 }); return c; }
   // a round column, from the floor to what is over it
   function column(w0, x, z, y0, h, r) {
-    const top = Math.min(y0 + h, w0.ceilingY ?? 99); r = Math.max(0.35, r || 0.4); inB(w0, () => { const l = lumAt(w0, x, z); LUM = [l, l, l]; cyl('stPlain', x, y0, z, r, top, WHITE, 20); cyl('stDark', x, y0, z, r * 1.14, y0 + 0.35, WHITE, 20); cyl('stDark', x, top - 0.3, z, r * 1.14, top, WHITE, 20); for (const y of [2.2, 4.4, 8, 11]) if (y0 + y < top - 1) { cyl('stLamp', x, y0 + y, z, r * 1.012, y0 + y + 0.06, l > 0.7 ? mul(lin(ACC.hub), 2.4) : [0.05, 0.05, 0.06], 20, true); cyl('stDark', x, y0 + y + 0.12, z, r * 1.03, y0 + y + 0.3, WHITE, 20); } });
+    const top = Math.min(y0 + h, w0.ceilingY ?? 99); r = Math.max(0.35, r || 0.4); inB(w0, () => { const l = lumAt(w0, x, z); LUM = [l, l, l]; cyl('stPlain', x, y0, z, r, top, WHITE, 20); cyl('stDark', x, y0, z, r * 1.14, y0 + 0.35, WHITE, 20); cyl('stDark', x, top - 0.3, z, r * 1.14, top, WHITE, 20); for (const y of [2.2, 4.4, 8, 11]) if (y0 + y < top - 1) { cyl('stLamp', x, y0 + y, z, r * 1.012, y0 + y + 0.06, l > 0.7 && hsh(x + y, z, 271) < 0.5 ? mul(lin(ACC.hub), 2) : [0.05, 0.05, 0.06], 20, true); cyl('stDark', x, y0 + y + 0.12, z, r * 1.03, y0 + y + 0.3, WHITE, 20); } });
     for (const c of w0.roundCollider(x, z, r * 1.05, y0, top, { surf: 'metal' })) { c.vis = true; c.noFire = true; }
   }
   const plate = (w0, x, y, z, dir) => inB(w0, () => { const [dx, dz] = DV[dir] || [0, 1]; splane({ ax: dz ? 'x' : 'z', at: (dz ? z : x), n: dz || dx }, (dz ? x : z) - 0.7, Math.min(y, 4) - 1.2, (dz ? x : z) + 0.7, Math.min(y, 4) - 0.5, 0.03, 'stSign', cellUV(SIGN.eye), WHITE); });
@@ -690,22 +790,25 @@ void main(){
     // a desk of instruments, L along (ax), its face to n
     desk(w, x, z, ax, n, L) {
       const S = ax === 'x' ? { ax, at: z, n } : { ax, at: x, n }, m = ax === 'x' ? x : z, a = m - L / 2, b = m + L / 2; sstop(w, S, a, 0, -0.42, b, 1.05, 0.42); scham(S, a, 0.12, -0.4, b, 0.86, 0.3, 'stPlain', 0.04, mul(WHITE, 0.9)); sbox(S, a + 0.06, 0, -0.34, b - 0.06, 0.13, 0.22, 'stDark', GREY); scham(S, a - 0.02, 0.86, -0.42, b + 0.02, 0.93, 0.42, 'stDark', 0.02, WHITE);
-      const k = Math.max(1, Math.round(L / 1.1)), s = L / k; for (let i = 0; i < k; i++) { const p = a + i * s + 0.1, e = a + (i + 1) * s - 0.1, q = hsh(p, S.at, 91), y0 = 0.93, y1 = 1.05; quad('stBlack', [PT(S, p, y0 + 0.005, 0.3), PT(S, e, y0 + 0.005, 0.3), PT(S, e, y1, -0.2), PT(S, p, y1, -0.2)], NR(S, 0, 0.95, 0.3), tile(p, 0, e, 1, 2), DIM); quad('stScreen', [PT(S, n > 0 === (ax === 'x') ? p + 0.05 : e - 0.05, y0 + 0.02, 0.24), PT(S, n > 0 === (ax === 'x') ? e - 0.05 : p + 0.05, y0 + 0.02, 0.24), PT(S, n > 0 === (ax === 'x') ? e - 0.05 : p + 0.05, y1 + 0.002, -0.14), PT(S, n > 0 === (ax === 'x') ? p + 0.05 : e - 0.05, y1 + 0.002, -0.14)], NR(S, 0, 0.95, 0.3), cellUV((q * 97 | 0) % 32), mul(WHITE, 1.2), true); sbox(S, p, 0.93, -0.38, e, 1.05, -0.2, 'stPlain', GREY); }
+      const k = Math.max(1, Math.round(L / 1.1)), s = L / k; for (let i = 0; i < k; i++) { const p = a + i * s + 0.1, e = a + (i + 1) * s - 0.1, q = hsh(p, S.at, 91), y0 = 0.93, y1 = 1.05; quad('stBlack', [PT(S, p, y0 + 0.005, 0.3), PT(S, e, y0 + 0.005, 0.3), PT(S, e, y1, -0.2), PT(S, p, y1, -0.2)], NR(S, 0, 0.95, 0.3), tile(p, 0, e, 1, 2), DIM); quad(SCR(q, 1) ? 'stScreen' : 'stBlack', [PT(S, n > 0 === (ax === 'x') ? p + 0.05 : e - 0.05, y0 + 0.02, 0.24), PT(S, n > 0 === (ax === 'x') ? e - 0.05 : p + 0.05, y0 + 0.02, 0.24), PT(S, n > 0 === (ax === 'x') ? e - 0.05 : p + 0.05, y1 + 0.002, -0.14), PT(S, n > 0 === (ax === 'x') ? p + 0.05 : e - 0.05, y1 + 0.002, -0.14)], NR(S, 0, 0.95, 0.3), SCR(q, 1) ? cellUV((q * 97 | 0) % 32) : tile(0, 0, 1, 0.4, 2), SCR(q, 1.15) || DEAD, !!SCR(q, 1)); sbox(S, p, 0.93, -0.38, e, 1.05, -0.2, 'stPlain', GREY); }
+      if (hsh(a, S.at, 272) < 0.7) { const u = a + 0.3 + (L - 0.6) * hsh(b, S.at, 273), p = PT(S, u, 0, 0.36); hdec(p[0], 0.934, p[2], 0.42, 'paper2', u * 7, 1); } if (hsh(a, S.at, 274) < 0.5) { const p = PT(S, b - 0.14, 0, 0.33); cyl('stPlain', p[0], 0.93, p[2], 0.036, 1.02, lin('#b9b2a0'), 10); cyl('stBlack', p[0], 1.0, p[2], 0.031, 1.021, [0.05, 0.035, 0.02], 10); }
     },
     // a bench with glass and boxes on it
     bench(w, x, z, ax, L) {
       const S = { ax, at: ax === 'x' ? z : x, n: 1 }, m = ax === 'x' ? x : z, a = m - L / 2, b = m + L / 2; sstop(w, S, a, 0, -0.62, b, 1.0, 0.62); scham(S, a, 0.92, -0.62, b, 1.0, 0.62, 'stSteel', 0.02, WHITE, 1); for (const d of [-0.56, 0.02]) { const k = Math.max(1, Math.round(L / 0.8)), s = (L - 0.12) / k; for (let i = 0; i < k; i++) { scham(S, a + 0.06 + i * s, 0.14, d, a + 0.05 + (i + 1) * s, 0.9, d + 0.54, 'stPlain', 0.025, mul(WHITE, hsh(a + i, z + d, 92) < 0.2 ? 0.6 : 0.9)); const dd = d > 0 ? 0.565 : -0.565; sbox(S, a + 0.06 + (i + 0.3) * s, 0.72, dd - 0.012, a + 0.06 + (i + 0.7) * s, 0.75, dd + 0.012, 'stDark', GREY); } } sbox(S, a + 0.1, 0, -0.48, b - 0.1, 0.15, 0.48, 'stBlack', DIM); sbox(S, a + 0.04, 0.15, -0.53, b - 0.04, 0.91, 0.53, 'stDark', GREY);
       // (a spine of shelf along its middle, with what is under work on it: as high as the box that stops you over it)
-      sstop(w, S, a + 0.3, 1.0, -0.2, b - 0.3, 1.62, 0.2); scham(S, a + 0.3, 1.56, -0.2, b - 0.3, 1.62, 0.2, 'stPlain', 0.015, WHITE); sbox(S, a + 0.34, 1, -0.008, b - 0.34, 1.56, 0.008, 'stPlain', [0.62, 0.86, 0.92]); for (const u of [a + 0.3, b - 0.36]) sbox(S, u, 1, -0.18, u + 0.06, 1.56, 0.18, 'stPlain', GREY); lampS(S, a + 0.45, 1.545, -0.03, b - 0.45, 1.56, 0.03, mul(LAMP, 0.7));
-      let u = a + 0.45; while (u < b - 0.7) { const q = hsh(u, S.at, 93), p = PT(S, u + 0.12, 1, 0); if (q < 0.4) { cyl('stGlassy', p[0], 1.0, p[2], 0.075, 1.3, WHITE, 12); cyl('stLamp', p[0], 1.01, p[2], 0.066, 1.08 + q * 0.4, mul(lin(q < 0.13 ? '#38e0b0' : q < 0.27 ? '#58b8ff' : '#ffb44a'), 0.9), 12, true); u += 0.24; } else if (q < 0.75) { scham(S, u, 1.0, -0.16, u + 0.42, 1.36, 0.16, 'stPlain', 0.025, q < 0.55 ? WHITE : GREY); lampS(S, u + 0.05, 1.27, 0.16, u + 0.12, 1.29, 0.165, ledc(q)); splane(S, u + 0.05, 1.06, u + 0.3, 1.22, 0.163, 'stScreen', cellUV((q * 97 | 0) % 32), mul(WHITE, 1.1), true); u += 0.5; } else { cyl('stSteel', p[0], 1.0, p[2], 0.06, 1.22, WHITE, 10); u += 0.26; } }
+      sstop(w, S, a + 0.3, 1.0, -0.2, b - 0.3, 1.62, 0.2); scham(S, a + 0.3, 1.56, -0.2, b - 0.3, 1.62, 0.2, 'stPlain', 0.015, WHITE); sbox(S, a + 0.34, 1, -0.008, b - 0.34, 1.56, 0.008, 'stPlain', [0.62, 0.86, 0.92]); for (const u of [a + 0.3, b - 0.36]) sbox(S, u, 1, -0.18, u + 0.06, 1.56, 0.18, 'stPlain', GREY); lampS(S, a + 0.45, 1.545, -0.03, b - 0.45, 1.56, 0.03, hsh(a, S.at, 275) < 0.5 ? mul(LAMP, 0.6) : [0.05, 0.055, 0.06]);
+      let u = a + 0.45; while (u < b - 0.7) { const q = hsh(u, S.at, 93), p = PT(S, u + 0.12, 1, 0); if (q < 0.4) { cyl('stGlassy', p[0], 1.0, p[2], 0.075, 1.3, WHITE, 12); if ((q * 77) % 1 > 0.35) cyl('stLamp', p[0], 1.01, p[2], 0.066, 1.04 + q * 0.3, mul(lin(q < 0.13 ? '#38e0b0' : q < 0.27 ? '#58b8ff' : '#ffb44a'), (q * 77) % 1 > 0.75 ? 0.55 : 0.14), 12, true); u += 0.24; } else if (q < 0.75) { scham(S, u, 1.0, -0.16, u + 0.42, 1.36, 0.16, 'stPlain', 0.025, q < 0.55 ? WHITE : GREY); lampS(S, u + 0.05, 1.27, 0.16, u + 0.12, 1.29, 0.165, ledc(q)); pane(S, u + 0.05, 1.06, u + 0.3, 1.22, 0.163, q, 1.1); u += 0.5; } else { cyl('stSteel', p[0], 1.0, p[2], 0.06, 1.22, WHITE, 10); u += 0.26; } }
+      for (const d of [-0.42, 0.42]) { const e = a + 0.5 + (L - 1) * hsh(a + d, S.at, 276), p = PT(S, e, 0, d), k = hsh(e, S.at, 277); if (k < 0.7) hdec(p[0], 1.004, p[2], k < 0.4 ? 0.62 : 0.4, k < 0.4 ? 'paper' : 'chips', e * 5, 1); }
     },
     // a tall tank with something growing in it, from the floor to the ceiling
     tank(w, x, z, h, r, col, k) {
+      const ON = hsh(x, z, 278) < 0.5, c0 = ON ? '#6f9a78' : '#6a5c40', c1 = ON ? '#5f9f6a' : '#77683f'; if (!ON) col = [0.10 + col[0] * 0.05, 0.11 + col[1] * 0.05, 0.07 + col[2] * 0.03]; else col = mul(col, 0.8);
       for (const c of w.roundCollider(x, z, r, 0, h, { surf: 'glass' })) { c.vis = true; c.noFire = true; } cyl('stPlain', x, 0, z, r, 0.55, WHITE, 24); cyl('stDark', x, 0.55, z, r * 0.97, 0.7, WHITE, 24); const t = Math.min(3.3, h - 1.2); cyl('stDark', x, t, z, r * 0.97, t + 0.16, WHITE, 24); cyl('stPlain', x, t + 0.16, z, r, t + 0.75, WHITE, 24); cyl('stFoil', x, t + 0.75, z, r * 0.8, h, WHITE, 18);
       cyl('stLamp', x, 0.7, z, r * 0.84, 0.74, mul(col, 1.5), 24, true); cyl('stLamp', x, t - 0.03, z, r * 0.84, t, mul(col, 1.1), 24, true); for (let i = 0; i < 4; i++) { const a = i * PI / 2 + 0.4, c = Math.cos(a) * r * 0.93, s = Math.sin(a) * r * 0.93; rod('stSteel', [x + c, 0.7, z + s], [x + c, t, z + s], 0.03, WHITE); }
       // (what is in it: a stalk wound round itself)
-      let p = null; for (let i = 0; i <= 14; i++) { const f = i / 14, a = f * 7 + k * 6, q = [x + Math.cos(a) * r * 0.32 * (0.3 + f), 0.8 + f * (t - 1.2), z + Math.sin(a) * r * 0.32 * (0.3 + f)]; if (p) rod('stLeaf', p, q, 0.05 * (1.2 - f * 0.7), lin('#6f9a78'), 7); if (i > 3 && i % 2) leaf(q, a, 0.34, lin('#5f9f6a')); p = q; }
-      (w._stTank || (w._stTank = [])).push([x, 0.72, z, r * 0.9, t - 0.72, col]);
+      let p = null; for (let i = 0; i <= 14; i++) { const f = i / 14, a = f * 7 + k * 6, q = [x + Math.cos(a) * r * 0.32 * (0.3 + f), 0.8 + f * (t - 1.2), z + Math.sin(a) * r * 0.32 * (0.3 + f)]; if (p) rod('stLeaf', p, q, 0.05 * (1.2 - f * 0.7), lin(c0), 7); if (i > 3 && i % 2) leaf(q, a, ON ? 0.34 : 0.26, lin(c1), ON ? undefined : -0.9); p = q; }
+      (w._stTank || (w._stTank = [])).push([x, 0.72, z, r * 0.9, t - 0.72, ON ? col : [0.42, 0.44, 0.34]]);
     },
     // a bed of earth with what grows in it, its lamp bar over it
     bed(w, x0, z0, x1, z1, k, hh) {
@@ -715,7 +818,7 @@ void main(){
     },
     // a tower of trays up to the roof, green on every side of it
     tower(w, x, z, h, k) {
-      const r = 0.72; for (const c of w.roundCollider(x, z, r, 0, h, { surf: 'metal' })) { c.vis = true; c.noFire = true; } cyl('stPlain', x, 0, z, r, 0.5, WHITE, 20); (w._stTank || (w._stTank = [])).push([x, 0.5, z, r * 0.99, h - 0.55, [0.8, 1, 0.9]]); cyl('stPlain', x, 0.5, z, 0.24, h, mul(WHITE, 0.9), 14); let i = 0; for (let y = 0.95; y < h - 0.6; y += 0.85, i++) { cyl('stPlain', x, y, z, 0.3, y + 0.17, WHITE, 18, false, r * 0.94); for (let j = 0; j < 7; j++) { const a = j * 0.8976 + i * 0.45, q = hsh(x + j, z + i, 98); plant(x + Math.cos(a) * r * 0.66, y + 0.1, z + Math.sin(a) * r * 0.66, (k * 3 | 0), q * 0.6, 0.62); } cyl('stLamp', x, y + 0.64, z, 0.27, y + 0.67, [1.9, 1.3, 2.1], 18, true); }
+      const r = 0.72; for (const c of w.roundCollider(x, z, r, 0, h, { surf: 'metal' })) { c.vis = true; c.noFire = true; } cyl('stPlain', x, 0, z, r, 0.5, WHITE, 20); (w._stTank || (w._stTank = [])).push([x, 0.5, z, r * 0.99, h - 0.55, [0.8, 1, 0.9]]); cyl('stPlain', x, 0.5, z, 0.24, h, mul(WHITE, 0.9), 14); let i = 0; for (let y = 0.95; y < h - 0.6; y += 0.85, i++) { cyl('stPlain', x, y, z, 0.3, y + 0.17, WHITE, 18, false, r * 0.94); for (let j = 0; j < 7; j++) { const a = j * 0.8976 + i * 0.45, q = hsh(x + j, z + i, 98); plant(x + Math.cos(a) * r * 0.66, y + 0.1, z + Math.sin(a) * r * 0.66, (k * 3 | 0), q * 0.6, 0.62); } cyl('stLamp', x, y + 0.64, z, 0.27, y + 0.67, hsh(x + i, z, 267) < 0.5 ? [1.6, 1.1, 1.75] : [0.06, 0.055, 0.06], 18, true); }
     },
     // shelving up to the ceiling, cases and bags strapped in it
     shelf(w, x0, z0, x1, z1, h) {
@@ -746,16 +849,19 @@ void main(){
         // (the blanket's fall over the edge)
         { const p = Math.min(at(0.74), at(1.9)), q = Math.max(at(0.74), at(1.9)), m = 7; for (let j = 0; j < m; j++) { const e0 = p + (q - p) * j / m, e1 = p + (q - p) * (j + 1) / m, lo0 = y - 0.06 - 0.05 * hsh(j, k * 9, 173), lo1 = y - 0.06 - 0.05 * hsh(j + 1, k * 9, 173), d0 = D - 0.012 - (j % 2) * 0.014, d1 = D - 0.012 - ((j + 1) % 2) * 0.014; quad('stPad', [PT(S, e0, lo0, d0), PT(S, e1, lo1, d1), PT(S, e1, y + 0.17, D - 0.06), PT(S, e0, y + 0.17, D - 0.06)], NR(S, 0, 0.25, 1), tile(e0, 0, e1, 0.25, 0.8), [mul(c, 0.7), mul(c, 0.7), c, c]); } }
         // (a shelf at the head, a lamp on its arm; the light of it on the padding)
-        lampS(S, Math.min(at(0.14), at(0.5)), H1 - 0.17, 0.064, Math.max(at(0.14), at(0.5)), H1 - 0.135, 0.09, [2.4, 1.8, 1.05]); if (k > 0.3) { const e = at(0.95 + 0.5 * k); splane(S, e - 0.17, y + 0.36, e + 0.17, y + 0.6, 0.066, i ? 'stScreen' : 'stSign', cellUV(i ? (k * 97 | 0) % 32 : 24 + ((k * 51 | 0) & 3)), i ? mul(WHITE, 0.9) : WHITE, !!i); }
+        lampS(S, Math.min(at(0.14), at(0.5)), H1 - 0.17, 0.064, Math.max(at(0.14), at(0.5)), H1 - 0.135, 0.09, k > 0.62 ? [2.0, 1.5, 0.88] : [0.07, 0.06, 0.045]); if (k > 0.3) { const e = at(0.95 + 0.5 * k); splane(S, e - 0.17, y + 0.36, e + 0.17, y + 0.6, 0.066, 'stSign', cellUV(24 + ((k * 51 | 0) & 3)), i ? [0.30, 0.32, 0.36] : WHITE); }
+        // (what was being packed: a bag on the berth, clothes by it)
+        if (hsh(u, y + S.at, 280) < 0.55) { const c3 = lin(CL[((k * 23) | 0) & 3]); B2(1.05, 1.62, y + 0.19, 0.3, y + 0.44, 0.72, 'stPad', 0.1, mul(c3, 0.8), 0.8); B2(1.3, 1.36, y + 0.185, 0.292, y + 0.448, 0.728, 'stBlack', 0.02, DIM, 1); B2(0.62, 0.98, y + 0.2, 0.4, y + 0.25, 0.78, 'stPad', 0.02, CREAM, 0.8); B2(0.66, 0.96, y + 0.25, 0.42, y + 0.29, 0.76, 'stPad', 0.02, mul(c3, 1.3), 0.8); }
         // (the curtain on its rail, drawn from the foot)
         { rod('stSteel', PT(S, a, H1 - 0.05, D - 0.075), PT(S, b, H1 - 0.05, D - 0.075), 0.012, WHITE, 6); const w1 = 0.45 + 0.75 * hsh(u, y * 7 + S.at, 174), m = Math.round(w1 / 0.065), ft = 2.02; for (let j = 0; j < m; j++) { const v0 = at(ft - w1 * j / m), v1 = at(ft - w1 * (j + 1) / m), e0 = D - 0.055 - (j % 2) * 0.05, e1 = D - 0.055 - ((j + 1) % 2) * 0.05, t0 = mul(c2, j % 2 ? 0.55 : 1.05), t1 = mul(c2, j % 2 ? 1.05 : 0.55); quad('stPad', [PT(S, v0, y + 0.18, e0), PT(S, v1, y + 0.18, e1), PT(S, v1, H1 - 0.04, e1), PT(S, v0, H1 - 0.04, e0)], NR(S, (e0 - e1) * 8 * Math.sign(v1 - v0), 0, 1), tile(0, y, 0.08, H1, 0.8), [t0, t1, t1, t0]); } }
         if (i) { const p = Math.min(at(0.05), at(0.8)), q = Math.max(at(0.05), at(0.8)); rod('stSteel', PT(S, p, y + 0.3, D - 0.035), PT(S, q, y + 0.3, D - 0.035), 0.016, WHITE, 8); for (const e of [p, q]) rod('stSteel', PT(S, e, y, D - 0.035), PT(S, e, y + 0.3, D - 0.035), 0.014, WHITE, 6); }
       });
       { const e = hsh(u, S.at, 175) < 0.5 ? a - 0.07 : b + 0.07; for (let i = 0; i < 6; i++) { const y = 0.3 + i * 0.3; rod('stSteel', PT(S, e - 0.07, y, D + 0.03), PT(S, e + 0.07, y, D + 0.03), 0.014, WHITE, 6); for (const k of [-0.07, 0.07]) rod('stSteel', PT(S, e + k, y, D - 0.02), PT(S, e + k, y, D + 0.03), 0.012, WHITE, 5); } }
     },
-    table(w, x, z, k) { const L = 2.6, W = 1.1; solidBox(w, x - L / 2, 0, z - W / 2, x + L / 2, 0.8, z + W / 2); cham('stPlain', x - L / 2, 0.73, z - W / 2, x + L / 2, 0.8, z + W / 2, 0.03, WHITE); for (const s of [-0.8, 0.8]) cham('stDark', x + s - 0.14, 0, z - 0.3, x + s + 0.14, 0.73, z + 0.3, 0.03, WHITE); for (let i = 0; i < 4; i++) { const a = x - 0.9 + i * 0.6, q = hsh(a, z, 102); if (q < 0.35) cyl('stSteel', a, 0.8, z + (q - 0.17), 0.05, 0.92, WHITE, 10); else if (q < 0.6) box('stBlack', a - 0.16, 0.8, z - 0.12, a + 0.16, 0.815, z + 0.12, DIM); } for (const s of [-1, 1]) for (const u of [-0.75, 0.75]) { const zz = z + s * 0.98; cyl('stDark', x + u, 0, zz, 0.2, 0.04, WHITE, 14); cyl('stSteel', x + u, 0.04, zz, 0.05, 0.42, WHITE, 10); cyl('stPad', x + u, 0.42, zz, 0.24, 0.5, lin('#4c7ea6'), 18); solidBox(w, x + u - 0.22, 0, zz - 0.22, x + u + 0.22, 0.5, zz + 0.22, 'cloth'); } void k; },
+    table(w, x, z, k) { const L = 2.6, W = 1.1; solidBox(w, x - L / 2, 0, z - W / 2, x + L / 2, 0.8, z + W / 2); cham('stPlain', x - L / 2, 0.73, z - W / 2, x + L / 2, 0.8, z + W / 2, 0.03, WHITE); for (const s of [-0.8, 0.8]) cham('stDark', x + s - 0.14, 0, z - 0.3, x + s + 0.14, 0.73, z + 0.3, 0.03, WHITE); for (let i = 0; i < 4; i++) { const a = x - 0.9 + i * 0.6, q = hsh(a, z, 102); if (q < 0.35) cyl('stSteel', a, 0.8, z + (q - 0.17), 0.05, 0.92, WHITE, 10); else if (q < 0.6) box('stBlack', a - 0.16, 0.8, z - 0.12, a + 0.16, 0.815, z + 0.12, DIM); } hdec(x + 0.7 * (hsh(x, z, 281) - 0.5), 0.804, z, 0.9, hsh(z, x, 282) < 0.5 ? 'paper' : 'paper2', x * 3, 1); hdec(x - 0.6, 0.803, z + 0.1, 0.8, 'ring', z, 1); for (const s of [-1, 1]) for (const u of [-0.75, 0.75]) { const zz = z + s * 0.98; cyl('stDark', x + u, 0, zz, 0.2, 0.04, WHITE, 14); cyl('stSteel', x + u, 0.04, zz, 0.05, 0.42, WHITE, 10); cyl('stPad', x + u, 0.42, zz, 0.24, 0.5, lin('#4c7ea6'), 18); solidBox(w, x + u - 0.22, 0, zz - 0.22, x + u + 0.22, 0.5, zz + 0.22, 'cloth'); } void k; },
     // a pack of batteries on the floor, waist high
-    pack(w, x0, z0, x1, z1, k) { const h = 1.15; solidBox(w, x0, 0, z0, x1, h, z1); cham('stDark', x0, 0, z0, x1, 0.18, z1, 0.03, WHITE); cham('stPlain', x0 + 0.05, 0.18, z0 + 0.05, x1 - 0.05, h - 0.06, z1 - 0.05, 0.05, mul(WHITE, 0.8)); cham('stDark', x0, h - 0.1, z0, x1, h, z1, 0.03, WHITE); const ax = x1 - x0 > z1 - z0, L = ax ? x1 - x0 : z1 - z0, n = Math.max(2, Math.round(L / 0.6)); for (const [at, nn] of ax ? [[z0 + 0.05, -1], [z1 - 0.05, 1]] : [[x0 + 0.05, -1], [x1 - 0.05, 1]]) { const S = { ax: ax ? 'x' : 'z', at, n: nn }, a = ax ? x0 : z0; for (let i = 0; i < n; i++) { const u = a + 0.1 + i * (L - 0.2) / n, v = u + (L - 0.2) / n - 0.06; sbox(S, u, 0.26, 0, v, 0.92, 0.012, 'stDark', GREY, { uv: 1.2 }); lampS(S, u + 0.06, 0.84, 0.012, v - 0.06, 0.865, 0.018, hsh(u, at, 103) < 0.8 ? mul(lin(k), 2.2) : [0.05, 0.05, 0.05]); } } },
+    pack(w, x0, z0, x1, z1, k) { const h = 1.15; solidBox(w, x0, 0, z0, x1, h, z1); cham('stDark', x0, 0, z0, x1, 0.18, z1, 0.03, WHITE); cham('stPlain', x0 + 0.05, 0.18, z0 + 0.05, x1 - 0.05, h - 0.06, z1 - 0.05, 0.05, mul(WHITE, 0.8)); cham('stDark', x0, h - 0.1, z0, x1, h, z1, 0.03, WHITE); const ax = x1 - x0 > z1 - z0, L = ax ? x1 - x0 : z1 - z0, n = Math.max(2, Math.round(L / 0.6)); for (const [at, nn] of ax ? [[z0 + 0.05, -1], [z1 - 0.05, 1]] : [[x0 + 0.05, -1], [x1 - 0.05, 1]]) { const S = { ax: ax ? 'x' : 'z', at, n: nn }, a = ax ? x0 : z0; for (let i = 0; i < n; i++) { const u = a + 0.1 + i * (L - 0.2) / n, v = u + (L - 0.2) / n - 0.06; sbox(S, u, 0.26, 0, v, 0.92, 0.012, 'stDark', GREY, { uv: 1.2 }); lampS(S, u + 0.06, 0.84, 0.012, v - 0.06, 0.865, 0.018, hsh(u, at, 103) < 0.34 ? mul(lin(k), 1.9) : [0.05, 0.05, 0.05]); } }
+      { const k1 = hsh(x0, z0, 279), u = L * (0.25 + 0.5 * k1), x = ax ? x0 + u : (x0 + x1) / 2, z = ax ? (z0 + z1) / 2 : z0 + u; if (k1 < 0.62) hdec(x, h + 0.002, z, 0.7, k1 < 0.25 ? 'paper' : k1 < 0.45 ? 'paper2' : 'chips', k1 * 60, 1); } },
     // the pile in the middle of the power room, as high as the room is
     core(w, x, z, h) {
       const r = 2.1; for (const [p, q] of [[0.97, 0.25], [0.84, 0.54], [0.54, 0.84], [0.25, 0.97]]) for (const c of [w.addCollider(x - (r + 0.28) * p, 0, z - (r + 0.28) * q, x + (r + 0.28) * p, h, z + (r + 0.28) * q, { surf: 'metal' })]) { c.vis = true; c.noFire = true; } cyl('stDark', x, 0, z, r + 0.3, 0.5, WHITE, 36); cyl('stDark', x, h - 0.6, z, r + 0.3, h, WHITE, 36); cyl('stDark', x, 0.5, z, r - 0.06, h - 0.6, DIM, 36); const n = Math.floor((h - 1.4) / 0.95); for (let i = 0; i < n; i++) { const y = 0.75 + i * 0.95; cyl('stSteel', x, y, z, r + 0.18, y + 0.5, mul(WHITE, 0.8), 36); cyl('stLamp', x, y + 0.6, z, r - 0.02, y + 0.8, i % 3 === 1 ? [2.8, 0.55, 0.1] : [0.9, 0.2, 0.05], 36, true); }
@@ -766,7 +872,8 @@ void main(){
   // a leaf: a blade folded along its middle, out of p by the angle a
   function leaf(p, a, L, t, up) { const c = Math.cos(a), s = Math.sin(a), y = up ?? 0.35, w = L * 0.26, m = [p[0] + c * L * 0.5, p[1] + y * L * 0.8, p[2] + s * L * 0.5], e = [p[0] + c * L, p[1] + y * L * 0.55, p[2] + s * L]; for (const k of [-1, 1]) { const q = [m[0] - s * w * k, m[1] + 0.12 * L, m[2] + c * w * k]; quad('stLeaf', [p, q, e, m], [-s * 0.3 * k, 0.9, c * 0.3 * k], [[0, 0], [1, 0], [1, 1], [0, 1]], [mul(t, 0.55), t, mul(t, 1.15), mul(t, 0.7)]); } }
   function plant(x, y, z, kind, k, sc) {
-    sc = (sc || 1) * (0.75 + 0.5 * k); const G1 = [lin('#5fae4a'), lin('#3f8f4e'), lin('#8fbf4a'), lin('#4f9f7a')][kind & 3], a0 = k * 6.28;
+    sc = (sc || 1) * (0.75 + 0.5 * k); const dr = dryAt(x, z) + 0.16 * (hsh(x, z, 270) - 0.5), dead = dr > 0.47, G0 = [lin('#5fae4a'), lin('#3f8f4e'), lin('#8fbf4a'), lin('#4f9f7a')][kind & 3], D0 = [lin('#8c6f42'), lin('#6f5632'), lin('#b09a5c'), lin('#7d6a48')][kind & 3], f0 = dead ? 1 : Math.max(0, (dr - 0.26) / 0.21) * 0.75, G1 = G0.map((c, i) => c + (D0[i] - c) * f0), a0 = k * 6.28; if (dead) { if (k < 0.22) return; sc *= 0.8; }
+    if (dead && (kind & 3) !== 2) { const h = 0.5 * sc; if (kind === 1) rod('stLeaf', [x, y, z], [x + 0.05 * Math.cos(a0), y + h, z + 0.05 * Math.sin(a0)], 0.011, mul(G1, 0.7), 5); for (let i = 0; i < 5; i++) leaf([x + (kind === 1 ? 0.03 * Math.cos(a0) : 0), y + 0.05 + (kind === 1 ? h * (0.3 + 0.14 * i) : 0.03 * i), z + (kind === 1 ? 0.03 * Math.sin(a0) : 0)], a0 + i * 1.3, 0.24 * sc, mul(G1, 0.7 + 0.5 * hsh(x + i, z, 105)), kind === 1 ? -1.1 : 0.05 - 0.12 * (i % 3)); return; }   // (gone: what is left of it hangs, or lies on the earth)
     if (kind === 0) { for (let i = 0; i < 7; i++) leaf([x, y + 0.02, z], a0 + i * 0.9, 0.3 * sc, mul(G1, 0.8 + 0.4 * hsh(x + i, z, 105)), 0.5 + (i % 3) * 0.3); }   // (a head of lettuce)
     else if (kind === 1) { const h = 0.95 * sc; rod('stLeaf', [x, y, z], [x, y + h, z], 0.014, mul(G1, 0.7), 5); for (let i = 0; i < 7; i++) leaf([x, y + h * (0.2 + i * 0.12), z], a0 + i * 2.4, 0.28 * sc, G1, 0.2); for (let i = 0; i < 3; i++) if (hsh(x * 3 + i, z, 106) < 0.6) B.geo('stLeaf', sphG(8), M4(x + Math.cos(a0 + i * 2) * 0.1, y + h * (0.45 + i * 0.15), z + Math.sin(a0 + i * 2) * 0.1, 0, 0, 0, 0.045), { tint: tm(lin('#c8402a')) }); }   // (tomatoes)
     else if (kind === 2) { for (let i = 0; i < 6; i++) { const a = a0 + i * 1.05, h = 0.8 * sc * (0.8 + 0.3 * hsh(x, z + i, 107)); quad('stLeaf', [[x + Math.cos(a) * 0.03, y, z + Math.sin(a) * 0.03], [x + Math.cos(a) * 0.05 - Math.sin(a) * 0.015, y + h * 0.6, z + Math.sin(a) * 0.05 + Math.cos(a) * 0.015], [x + Math.cos(a) * 0.17, y + h, z + Math.sin(a) * 0.17], [x + Math.cos(a) * 0.05 + Math.sin(a) * 0.015, y + h * 0.6, z + Math.sin(a) * 0.05 - Math.cos(a) * 0.015]], [Math.cos(a), 0.4, Math.sin(a)], [[0, 0], [1, 0], [1, 1], [0, 1]], [mul(G1, 0.5), G1, mul(lin('#d8c46a'), 1), G1]); } }   // (corn in blade)
@@ -785,7 +892,8 @@ void main(){
     { const a = pr[3], c = lo[3]; quad('stBlack', [PT(S, Q(a[0]), a[1], -a[2]), PT(S, Q(a[0]), a[1], a[2]), PT(S, Q(c[0]), c[1], c[2]), PT(S, Q(c[0]), c[1], -c[2])], NR(S, -n, 0, 0), tile(0, 0, 1, 1, 1), DIM); } for (const s of [-0.5, 0.5]) { const a = PT(S, Q(-4.52), top + 0.01, s * 0.98), b = PT(S, Q(-5.42), 2.51, s * 0.86); rod('stPlain', a, b, 0.045, WHITE, 6); }
     // (wings, their edges orange; the engines; a door in each flank, a stripe, its number)
     for (const s of [-1, 1]) { sc(-0.2, 0.9, s * W2 * 0.96, 4.3, 1.12, s * (W2 + 2.3), 'stHull', 0.06, WHITE, 3); sc(-0.28, 0.94, s * (W2 + 0.1), -0.16, 1.08, s * (W2 + 2.26), 'stPlain', 0.03, lin('#e88a2e')); sc(2.4, 0.1, s * (W2 + 2.18), 4.3, 2.1, s * (W2 + 2.32), 'stHull', 0.05, WHITE, 3); sc(1.0, 0, s * (W2 + 1.3), 1.5, 0.9, s * (W2 + 1.6), 'stDark', 0.04, GREY); const f = { ax: S.ax, at: S.at + s * (W2 + 0.004), n: s }; sbox(f, Math.min(Q(-4.1), Q(4.4)), 1.62, 0, Math.max(Q(-4.1), Q(4.4)), 1.74, 0.006, 'stPlain', lin('#e88a2e')); sbox(f, Math.min(Q(-2.9), Q(-1.7)), 1.12, 0, Math.max(Q(-2.9), Q(-1.7)), 2.75, 0.03, 'stPlain', GREY); sbox(f, Math.min(Q(-2.5), Q(-2.1)), 2.1, 0.03, Math.max(Q(-2.5), Q(-2.1)), 2.5, 0.036, 'stBlack', DIM); splane(f, m - 0.2, 1.95, m + 1.8, 2.75, 0.008, 'stSign', cellUV(27), WHITE);
-      const e0 = PT(S, Q(4.45), 2.0, s * 0.85), e1 = PT(S, Q(5.0), 2.0, s * 0.85); rod('stDark', e0, e1, 0.5, WHITE, 20); rod('stSteel', PT(S, Q(4.98), 2.0, s * 0.85), PT(S, Q(5.1), 2.0, s * 0.85), 0.56, WHITE, 20); rod('stLamp', PT(S, Q(5.08), 2.0, s * 0.85), PT(S, Q(5.105), 2.0, s * 0.85), 0.36, [0.3, 0.5, 0.9], 16, true); }
+      const e0 = PT(S, Q(4.45), 2.0, s * 0.85), e1 = PT(S, Q(5.0), 2.0, s * 0.85); rod('stDark', e0, e1, 0.5, WHITE, 20); rod('stSteel', PT(S, Q(4.98), 2.0, s * 0.85), PT(S, Q(5.1), 2.0, s * 0.85), 0.56, WHITE, 20); rod('stLamp', PT(S, Q(5.08), 2.0, s * 0.85), PT(S, Q(5.105), 2.0, s * 0.85), 0.36, [0.02, 0.022, 0.03], 16, true); }
+    for (const s of [-1, 1]) { const f = { ax: S.ax, at: S.at + s * W2, n: s }; for (const [u, k, d] of [[-3.3, 'run', 1.5], [-0.9, 'leak', 1.3], [1.7, 'run', 2.1], [3.4, 'leak', 1.4]]) wdec(f, Q(u), 1.2, d, 1.6, k, u > 0, 0.01); } for (const [u, k] of [[-2.6, 'drift'], [0.4, 'ring'], [2.6, 'grit']]) { const p = PT(S, Q(u), 0, 0.3); hdec(p[0], top + 0.004, p[2], 2.2, k, u, 1); }
     sb(4.5, 1.35, -1.45, 5.1, 2.62, 1.45);
     // (the steps, on wheels, behind the tail between the engines' height and the roof)
     { const N = 10, r = (top + 0.0) / N, u0 = 5.1; sb(4.5, top - 0.14, -0.8, u0, top, 0.8); sc(4.45, top - 0.14, -0.8, u0, top, 0.8, 'stDark', 0.02, WHITE); for (let i = 0; i < N - 1; i++) { const y = top - r * (i + 1), a = u0 + i * 0.5, b = a + 0.5; sb(a, 0, -0.8, b, y, 0.8); sc(a, y - 0.07, -0.8, b, y, 0.8, 'stDark', 0.015, WHITE); sc(b - 0.06, y - 0.03, -0.8, b + 0.005, y + 0.004, 0.8, 'stPlain', 0.005, lin('#e88a2e')); for (const s of [-1, 1]) sc(a, 0.12, s * 0.74, b, y - 0.06, s * 0.8, 'stPlain', 0.01, GREY); } }
@@ -816,11 +924,12 @@ void main(){
   // ---- the floor of glass: the planet under it
   function glassFloor(w, h) { const [x0, z0, x1, z1] = h, n = Math.round((x1 - x0) / 2.5), s = (x1 - x0) / n; for (let i = 0; i <= n; i++) { const a = x0 + i * s, b = z0 + i * (z1 - z0) / n, k = i === 0 || i === n ? 0.16 : 0.07; cham('stPlain', a - k, -0.22, z0 - 0.1, a + k, i === 0 || i === n ? 0.012 : 0.002, z1 + 0.1, 0.01, GREY); cham('stPlain', x0 - 0.1, -0.22, b - k, x1 + 0.1, i === 0 || i === n ? 0.012 : 0.002, b + k, 0.01, GREY); } for (const [a, b, c, d] of [[x0 - 0.02, z0, x0 + 0.1, z1], [x1 - 0.1, z0, x1 + 0.02, z1], [x0, z0 - 0.02, x1, z0 + 0.1], [x0, z1 - 0.1, x1, z1 + 0.02]]) lamp(a, 0.012, b, c, 0.018, d, mul(lin(ACC.hub), 1.4)); glassQ(w, [[x0, -0.006, z0], [x1, -0.006, z0], [x1, -0.006, z1], [x0, -0.006, z1]], [0, 1, 0]);
     // (the hole's sides, down to the hull)
-    for (const [p, q, nn] of [[[x0, z0], [x1, z0], [0, 0, 1]], [[x0, z1], [x1, z1], [0, 0, -1]], [[x0, z0], [x0, z1], [1, 0, 0]], [[x1, z0], [x1, z1], [-1, 0, 0]]]) quad('stDark', [[p[0], -1.2, p[1]], [q[0], -1.2, q[1]], [q[0], 0, q[1]], [p[0], 0, p[1]]], nn, tile(0, 0, 8, 1, 2), GREY); }
+    for (const [p, q, nn] of [[[x0, z0], [x1, z0], [0, 0, 1]], [[x0, z1], [x1, z1], [0, 0, -1]], [[x0, z0], [x0, z1], [1, 0, 0]], [[x1, z0], [x1, z1], [-1, 0, 0]]]) quad('stDark', [[p[0], -1.2, p[1]], [q[0], -1.2, q[1]], [q[0], 0, q[1]], [p[0], 0, p[1]]], nn, tile(0, 0, 8, 1, 2), GREY);
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const k = hsh(x0 + i, z0 + j, 283); if (k < 0.62) hdec(x0 + (i + 0.5) * s, 0.001, z0 + (j + 0.5) * s, s * 0.98, 'scratch', ((k * 40) | 0) * PI / 2, 1); } }
   // (what turns over it: the planet in light, a ring of the station's way round it)
   let holoM = null; function holo(w, x, y, z, r) {
     w.deferred.push((grp) => {
-      if (!holoM) holoM = new THREE.MeshBasicMaterial({ color: 0x4aa8ff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, wireframe: true, fog: false, name: 'stHolo' });
+      if (!holoM) holoM = new THREE.MeshBasicMaterial({ color: 0x4aa8ff, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, wireframe: true, fog: false, name: 'stHolo' });
       const g = new THREE.Group(), a = new THREE.Mesh(gk('holo', () => new THREE.IcosahedronGeometry(1, 3)), holoM), t = new THREE.Mesh(gk('holoR', () => { const q = new THREE.TorusGeometry(1.42, 0.012, 4, 90); q.rotateX(PI / 2 + 0.35); return q; }), holoM); a.scale.setScalar(r); t.scale.setScalar(r); g.add(a, t); g.position.set(x, y, z); g.name = 'stHolo'; for (const m of [a, t]) { m.castShadow = m.receiveShadow = false; } a.onBeforeRender = () => { const s = performance.now() / 1000; a.rotation.y = s * 0.12; t.rotation.y = s * 0.3; }; grp.add(g);
     });
   }
@@ -852,6 +961,38 @@ void main(){
     else if (K === 'dock') { crates(3); bottles(1); some(2, 1, 4, 1.4, (q) => IT.pack(w, q.x0 + 0.05, q.z0, q.x1 - 0.05, q.z1, '#5aa2ff')); bins(1); }
     finery(w, R); LUM = [1, 1, 1];
   }
+
+  // ================================================================ what was let fall, and what came down: all of it flat on the floor or no higher than a hand,
+  // where nothing stands, most of it along the walls. side: only so near a wall (a hall that is fought over keeps its floor clean)
+  const FALL = {
+    board(x, z, a, k) { const c = Math.cos(a), s = Math.sin(a), pc = (u0, v0, u1, v1, y) => { const q = (u, v) => [x + u * c - v * s, y, z + u * s + v * c], uv = [[u0 / 2.4, v0 / 2.4], [u1 / 2.4, v0 / 2.4], [u1 / 2.4, v1 / 2.4], [u0 / 2.4, v1 / 2.4]], L = [q(u0, v0), q(u1, v0), q(u1, v1), q(u0, v1)], lo = L.map((p) => [p[0], y - 0.024, p[2]]); quad('stCeil', L, [0, 1, 0], uv, mul(WHITE, 0.95)); for (let i = 0; i < 4; i++) { const p = L[i], e = L[(i + 1) % 4], n = [e[2] - p[2], 0, p[0] - e[0]], l = Math.hypot(n[0], n[2]) || 1, o = (p[0] + e[0]) / 2 - x, r = (p[2] + e[2]) / 2 - z, g = n[0] * o + n[2] * r < 0 ? -1 : 1; quad('stPlain', [lo[i], lo[(i + 1) % 4], e, p], [n[0] / l * g, 0, n[2] / l * g], [[0, 0], [0.5, 0], [0.5, 0.02], [0, 0.02]], GREY); } };
+      if (k < 0.5) pc(-0.58, -0.28, 0.58, 0.28, 0.027); else { pc(-0.6, -0.28, 0.06, 0.28, 0.027); pc(0.16, -0.24, 0.62, 0.30, 0.05); } hdec(x + 0.25 * c, 0.012, z + 0.25 * s, 1.7, 'grit', a * 3, 1); if (k > 0.3) rod('stSteel', [x - 0.7 * s, 0.02, z + 0.7 * c], [x - 0.7 * s + 1.0 * Math.cos(a + 0.3), 0.02, z + 0.7 * c + 1.0 * Math.sin(a + 0.3)], 0.014, GREY, 5); },
+    coil(x, z, a, k) { const L = [], n = 15, T = 1.4 + k; for (let i = 0; i <= n; i++) { const f = i / n, t = a + f * T * 6.283, r = 0.16 + 0.03 * Math.sin(i * 2.1) + (f > 0.8 ? (f - 0.8) * 2.6 : 0); L.push([x + Math.cos(t) * r, 0.014 + 0.016 * Math.min(1, f * T) * (f > 0.8 ? (1 - f) * 5 : 1), z + Math.sin(t) * r]); } cable(L, 0.012, k); },
+    line(x, z, a, k) { const L = []; for (let i = 0; i <= 8; i++) { const u = (i / 8 - 0.5) * (1.4 + k), v = 0.16 * Math.sin(i * 1.3 + k * 6); L.push([x + u * Math.cos(a) - v * Math.sin(a), 0.013, z + u * Math.sin(a) + v * Math.cos(a)]); } cable(L, 0.012, (k * 3.7) % 1); },
+    lid(x, z, a, k) { const c = Math.cos(a), s = Math.sin(a); rod('stPlain', [x - c * 0.5, 0.03, z - s * 0.5], [x + c * 0.5, 0.03, z + s * 0.5], 0.03, mul(WHITE, 0.9), 7); hdec(x, 0.012, z, 1.1, 'chips', k * 8, 1); },
+    cup(x, z, a, k) { const c = Math.cos(a) * 0.06, s = Math.sin(a) * 0.06; rod('stPlain', [x - c, 0.042, z - s], [x + c, 0.042, z + s], 0.042, lin(['#b9b2a0', '#3f6f94', '#b04a3a'][(k * 3) | 0]), 10); hdec(x + c * 5, 0.012, z + s * 5, 0.7, 'ring', k * 6, 1); },
+    pouch(x, z, a, k) { const c = lin(['#4c6f92', '#d98a34', '#77756a', '#5d6f7e'][(k * 4) | 0]), w = 0.17 + 0.05 * k; cham('stPlain', x - w, 0.004, z - 0.12, x + w, 0.1, z + 0.12, 0.022, c); box('stDark', x - w - 0.004, 0.06, z - 0.124, x + w + 0.004, 0.068, z + 0.124, GREY); for (const e of [-0.5, 0.5]) box('stSteel', x + w * e - 0.014, 0.045, z + 0.118, x + w * e + 0.014, 0.084, z + 0.128, GREY); void a; },
+    tool(x, z, a, k) { const c = Math.cos(a), s = Math.sin(a), P = (u, v) => [x + u * c - v * s, 0.016, z + u * s + v * c]; rod('stSteel', P(-0.13, 0), P(0.06, 0), 0.01, WHITE, 6); rod('stPlain', P(0.05, 0), P(0.17, 0), 0.016, lin(k < 0.5 ? '#c23b2e' : '#2c3238'), 7); rod('stSteel', P(-0.05, 0.1), P(0.14, 0.13), 0.012, GREY, 6); rod('stSteel', P(0.13, 0.1), P(0.16, 0.165), 0.018, GREY, 6); },
+    paper(x, z, a, k) { hdec(x, 0.012, z, 0.9 + 0.5 * k, k * 7 % 1 < 0.5 ? 'paper' : 'paper2', a, 1); }, ring(x, z, a, k) { hdec(x, 0.011, z, 1.4 + 1.2 * k, 'ring', a, 1); }, scuff(x, z, a, k) { hdec(x, 0.011, z, 1.5 + 0.9 * k, 'scuff', a, 1); }, chips(x, z, a, k) { hdec(x, 0.012, z, 0.8 + 0.5 * k, 'chips', a, 1); },
+  };
+  const LIES = ['paper', 'line', 'ring', 'pouch', 'paper', 'scuff', 'tool', 'cup', 'chips', 'coil', 'paper', 'lid', 'ring', 'scuff', 'pouch'], FLATS = new Set(['paper', 'ring', 'scuff', 'chips']);
+  function litter(w, P, side) {
+    const D = w._stDrop || []; delete w._stDrop; if (w.batch === SILENT) return; const clear = (x, z, r) => w.boxFree(x - r, 0.03, z - r, x + r, 0.9, z + r), shut = (P.block || []);
+    const fits = (R, x, z, r) => x > R.x0 + r && x < R.x1 - r && z > R.z0 + r && z < R.z1 - r && !shut.some((q) => x > q[0] - 1 && x < q[2] + 1 && z > q[1] - 2 && z < q[3] + 2) && !(w.stHole && x > w.stHole[0] - r && x < w.stHole[2] + r && z > w.stHole[1] - r && z < w.stHole[3] + r) && clear(x, z, r * 0.7);
+    inB(w, () => {
+      for (const [x, z, kind, k] of D) { const R = P.rooms.find((r) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1); if (!R) continue; LUM = [R.lum, R.lum, R.lum]; const near = Math.min(x - R.x0, R.x1 - x, z - R.z0, R.z1 - z); if (side && near > side) continue; for (let i = 0; i < 4; i++) { const a = k * 9 + i * 1.7, px = x + Math.cos(a) * 0.5 * (i ? 1 : 0.4), pz = z + Math.sin(a) * 0.5 * (i ? 1 : 0.4); if (!fits(R, px, pz, 0.7)) continue; FALL[kind ? 'ring' : 'board'](px, pz, a, k); break; } }
+      for (const R of P.rooms) {
+        LUM = [R.lum, R.lum, R.lum]; const W = R.x1 - R.x0, Z = R.z1 - R.z0, n = Math.round(side ? (W + Z) / 5 : W * Z / 15 + 3);
+        for (let i = 0; i < n; i++) { const k1 = hsh(R.x0 + i * 3, R.z0, 291), k2 = hsh(R.x0, R.z0 + i * 3, 292), k3 = hsh(R.x1 + i, R.z1, 293), e = side || k3 < 0.66 ? 0.45 + Math.abs(k2 - 0.5) * 1.6 : 0, per = k1 * 2 * (W + Z); let x = R.x0 + k1 * W, z = R.z0 + k2 * Z; if (e) { if (per < W) { x = R.x0 + per; z = R.z0 + e; } else if (per < W * 2) { x = R.x0 + per - W; z = R.z1 - e; } else if (per < W * 2 + Z) { x = R.x0 + e; z = R.z0 + per - W * 2; } else { x = R.x1 - e; z = R.z0 + per - W * 2 - Z; } }
+          let t = LIES[(k3 * 977 | 0) % LIES.length]; if (!e && !FLATS.has(t)) t = 'scuff'; if (!fits(R, x, z, FLATS.has(t) ? 0.5 : 0.4)) continue; FALL[t](x, z, k2 * 40, (k3 * 313) % 1); }
+        // (the dust in the foot of the walls)
+        for (const s of ST.sides) { const S = sideOf(R, s); for (let u = S.a0 + 0.9; u < S.a1 - 0.9; u += 1.9) { const k = hsh(u, S.at, 294); if (k > 0.5) continue; const p = PT(S, u, 0, 0.5); if (!w.boxFree(p[0] - 0.4, 0.03, p[2] - 0.4, p[0] + 0.4, 0.5, p[2] + 0.4) || shut.some((q) => p[0] > q[0] && p[0] < q[2] && p[2] > q[1] - 1 && p[2] < q[3] + 1) || ST.opens(P, R, s).some((q) => u > q[0] - 1 && u < q[1] + 1)) continue; const a = PT(S, u - 0.9, 0.0105, -0.03), b = PT(S, u + 0.9, 0.0105, -0.03), c = PT(S, u + 0.9, 0.0105, 0.7 + 0.5 * k), d = PT(S, u - 0.9, 0.0105, 0.7 + 0.5 * k); quad('stDec', [a, b, c, d], [0, 1, 0], DK('drift', k < 0.25), WHITE); } }
+      }
+      LUM = [1, 1, 1];
+    });
+  }
+  // (and in the air of it)
+  const dusty = (w, P) => G.Aged.motes(w, P.rooms.map((R) => [R.x0 + 0.3, 0.3, R.z0 + 0.3, R.x1 - 0.3, Math.min(R.h - 0.5, 6), R.z1 - 0.3, Math.round((R.x1 - R.x0) * (R.z1 - R.z0) * 0.2), 0.3 + 0.5 * R.lum]), '#dce6f0');
 
   // ================================================================ the ways out and the way in
   // fn with nothing drawn: the shared builders (the gates of every field: levelgen.js perimeter) lay their boxes and set down what else
@@ -899,13 +1040,13 @@ void main(){
   function outside(w, P) {
     const { W, D } = P; LUM = WHITE;
     for (const s of [-1, 1]) for (const z of [30, D - 22]) { const x0 = s < 0 ? 2 : W - 2, y = 3.2; const at = (d) => x0 + s * d; for (const [a, b] of [[-0.4, -0.4], [-0.4, 0.4], [0.4, -0.4], [0.4, 0.4]]) rod('stSteel', [at(0), y + a, z + b], [at(46), y + a, z + b], 0.05, WHITE, 5); for (let d = 0; d < 46; d += 1.6) { rod('stSteel', [at(d), y - 0.4, z - 0.4], [at(d + 1.6), y + 0.4, z - 0.4], 0.03, WHITE, 4); rod('stSteel', [at(d), y + 0.4, z + 0.4], [at(d + 1.6), y - 0.4, z + 0.4], 0.03, WHITE, 4); }
-      for (let i = 0; i < 5; i++) for (const k of [-1, 1]) { const d0 = 8 + i * 7.6, d1 = d0 + 6.8, z0 = z + k * 1.2, z1 = z + k * 13, dy = k * 5.2, n = [0, 0.915, -0.4]; for (const f of [1, -1]) quad(f > 0 ? 'stSolar' : 'stHull', [[at(d0), y, z0], [at(d1), y, z0], [at(d1), y + dy, z1], [at(d0), y + dy, z1]], mul(n, f), [[0, 0], [6.8, 0], [6.8, 12], [0, 12]], WHITE); rod('stFoil', [at(d0), y, z0], [at(d0), y + dy, z1], 0.06, WHITE, 5); rod('stFoil', [at(d1), y, z0], [at(d1), y + dy, z1], 0.06, WHITE, 5); } }
+      for (let i = 0; i < 5; i++) for (const k of [-1, 1]) { if (hsh(x0 + i * 3, z + k, 295) < 0.16) continue; const d0 = 8 + i * 7.6, d1 = d0 + 6.8, z0 = z + k * 1.2, z1 = z + k * 13, dy = k * 5.2, n = [0, 0.915, -0.4]; for (const f of [1, -1]) quad(f > 0 ? 'stSolar' : 'stHull', [[at(d0), y, z0], [at(d1), y, z0], [at(d1), y + dy, z1], [at(d0), y + dy, z1]], mul(n, f), [[0, 0], [6.8, 0], [6.8, 12], [0, 12]], WHITE); rod('stFoil', [at(d0), y, z0], [at(d0), y + dy, z1], 0.06, WHITE, 5); rod('stFoil', [at(d1), y, z0], [at(d1), y + dy, z1], 0.06, WHITE, 5); } }
     if (P.layout === 'ring') { const q = P.mid[2], e = P.mid[3], x = (q.x1 + e.x0) / 2, z = (q.z0 + q.z1) / 2; cyl('stHull', x, -26, z, 1.5, 20, WHITE, 24); for (const y of [-14, -6, 2, 9]) { cyl('stFoil', x, y, z, 1.7, y + 1.6, WHITE, 24); cyl('stDark', x, y + 1.6, z, 1.85, y + 1.9, WHITE, 24); } for (let i = 0; i < 4; i++) { const a = i * PI / 2 + 0.785, c = Math.cos(a), s = Math.sin(a); for (const y of [4.2, -8]) { rod('stSteel', [x + c * 1.4, y, z + s * 1.4], [x + c * 5.6, y, z + s * 5.6], 0.09, WHITE, 7); B.geo('stHull', gk('dish', () => { const L = []; for (let j = 0; j <= 9; j++) L.push(new THREE.Vector2(j / 9, j * j / 81 * 0.34)); return new THREE.LatheGeometry(L, 26); }), M4(x + c * 5.4, y + 0.2, z + s * 5.4, 0.7 * s, 0, -0.7 * c, 1.25), { tint: WHITE }); } lamp(x + c * 1.5 - 0.08, 6.2, z + s * 1.5 - 0.08, x + c * 1.5 + 0.08, 6.36, z + s * 1.5 + 0.08, [3, 0.5, 0.2]); } }
   }
 
   // ================================================================ the area
-  function start(w) { mats(w); w.gravK = ST.GRAV; w.station = true; w.dry = true; w._dressed = true; if (w._fmask) w._fmask.fill(1); B = w.batch; LUM = [1, 1, 1]; }
-  const doneAll = (w) => { glassDone(w); tanksDone(w); dome(w); B = null; LUM = [1, 1, 1]; };
+  function start(w) { mats(w); w.gravK = ST.GRAV; w.station = true; w.dry = true; w._dressed = true; if (w._fmask) w._fmask.fill(1); B = w.batch; LUM = [1, 1, 1]; LITE = liteOf(w); }
+  const doneAll = (w) => { glassDone(w); tanksDone(w); dome(w); if (w._stP) dusty(w, w._stP); B = null; LUM = [1, 1, 1]; LITE = null; };
   // foes come in on the floor itself, clear of what stands on it (as in the works: field_plant.js)
   function spawnOnFloor(ww) {
     const R = 0.5, ok = (w, x, y, z) => w.boxFree(x - R, y + 0.05, z - R, x + R, y + 1.9, z + R) && Math.abs(w.floorBelow(x, y + 0.3, z) - y) < 0.06, base = ww.randomOpenCell;
@@ -931,14 +1072,14 @@ void main(){
     if (hole) { glassFloor(w, hole); holo(w, cx, 5.4, (hole[1] + hole[3]) / 2, 1.9); }
     for (const R of P.rooms) dress(w, rng, occ, P, R);
     outside(w, P); doneAll(w);
-    w.navLayers = 2; w.stLayout = layout; w.stInfo = { layout, rooms: P.rooms.map((r) => r.kind), hole };   // (for the tools)
+    w.navLayers = 2; w.stLayout = layout; w.stInfo = { layout, rooms: P.rooms.map((r) => r.kind), hole }; w.stHole = hole;   // (for the tools)
     // ---- what every area has (fieldgen.js finish; not its fire trays over the gates)
     w.fireRects = w.fireRects || [];
     if (G.Graves) G.Graves.scatter(w, rng, occ, W, D, 2);
     H.placeChests(w, rng, occ, LG.chestCount(rng, area, kind, extraChests), area);
     w.miniSlots = [-6, -2, 2].map((dx) => ({ x: W / 2 + dx, y: 1.15, z: 12, face: 1 })); w.miniHeal = V(W / 2 + 6, 0, 12);
     w.spawn = { x: W / 2, y: 0, z: D - 4.5, yaw: 0 };
-    spawnOnFloor(w);
+    litter(w, P); spawnOnFloor(w);
     return w;
   }
   F.gen.station = (...a) => within(() => genStation(...a));
@@ -950,9 +1091,9 @@ void main(){
   // ---- the merchant's hall and the rooms (LG.shop, LG.room: what stands in them is theirs)
   function roomShell(w0, rng, RW, RD, o) {
     start(w0); const gxs = LG.gateXs(RW, o.gates || 1), cx = RW / 2, R = { id: 'shop', kind: 'shop', x0: 0, z0: 0, x1: RW, z1: RD, h: 9, lum: 0.98 }, P = { W: RW, D: RD, rooms: [R], doors: [], block: gxs.map((x) => [x - 4.6, -13, x + 4.6, 0]).concat([[cx - 7, RD, cx + 7, RD + 16]]) };
-    const gt = gates(w0, rng, RW, RD, R.h, { gates: o.gates }), cove = w0.arrCove; B = w0.batch; w0._stLum = 0.98;
+    const gt = gates(w0, rng, RW, RD, R.h, { gates: o.gates }), cove = w0.arrCove; B = w0.batch; w0._stLum = 0.98; w0._stP = P;
     room(w0, P, R, { gaps: { N: gxs.map((x) => [x - 2.5, x + 2.5, DOOR]), S: [cove ? [cx - 4.6, cx + 4.6, DOOR] : [cx - 2.5, cx + 2.5, DOOR]] } }); if (!cove) stop(w0, cx - 2.6, 0, RD, cx + 2.6, DOOR, RD + 1);
-    gt.draw(); doneAll(w0);
+    gt.draw(); doneAll(w0); litter(w0, P, 1.3);
   }
 
   // ---- the way to the guardian: a passage of windows with the shop's bay half way down it, a pair of leaves that slide aside at its end;
@@ -991,11 +1132,11 @@ void main(){
       for (const s of [-1, 1]) { const x = cx + s * 27, y = BH - 1.5; stop(w0, x - 0.62, y - 0.62, 1, x + 0.62, y + 0.62, AD - 1, 'metal', { over: true }); rod('stFoil', [x, y, 0.9], [x, y, AD - 0.9], 0.62, mul(WHITE, 0.8), 18); for (let z = 5; z < AD - 3; z += 6) { rod('stDark', [x, y, z - 0.14], [x, y, z + 0.14], 0.68, WHITE, 18); box('stDark', x - 0.1, y + 0.6, z - 0.1, x + 0.1, BH, z + 0.1, GREY); } }
       // (between the columns, low packs: something to stand behind)
       for (const [x, z] of [[cx - 26, C - 12], [cx + 26, C + 12], [cx - 26, C + 14], [cx + 26, C - 14]]) IT.pack(w0, x - 0.7, z - 2.2, x + 0.7, z + 2.2, '#5aa2ff');
-      R.draw(); P_out(w0, RW, AD); doneAll(w0); w0.ceilingY = BH; const base = w0.randomOpenCell; void base;
+      R.draw(); P_out(w0, RW, AD); doneAll(w0); w0.stHole = [cx - 7, C - 7, cx + 7, C + 7]; if (w0._stP) litter(w0, w0._stP, 1.5); w0.ceilingY = BH; const base = w0.randomOpenCell; void base;
     },
     text: { sub: '— 管制区画へ —', icon: '🛰️', obj: '窓の続く通路を進め' },
   });
-  const P_out = (w0, RW, AD) => { LUM = WHITE; for (const s of [-1, 1]) { const x0 = s < 0 ? -1 : RW + 1, at = (d) => x0 + s * d, y = 6, z = AD * 0.5; for (const [a, b] of [[-0.5, -0.5], [-0.5, 0.5], [0.5, -0.5], [0.5, 0.5]]) rod('stSteel', [at(0), y + a, z + b], [at(50), y + a, z + b], 0.06, WHITE, 5); for (let i = 0; i < 4; i++) for (const k of [-1, 1]) { const d0 = 14 + i * 9, d1 = d0 + 8, z0 = z + k * 1.5, z1 = z + k * 17, dy = k * 7; for (const f of [1, -1]) quad(f > 0 ? 'stSolar' : 'stHull', [[at(d0), y, z0], [at(d1), y, z0], [at(d1), y + dy, z1], [at(d0), y + dy, z1]], [0, 0.915 * f, -0.4 * f], [[0, 0], [8, 0], [8, 16], [0, 16]], WHITE); } } };
+  const P_out = (w0, RW, AD) => { LUM = WHITE; for (const s of [-1, 1]) { const x0 = s < 0 ? -1 : RW + 1, at = (d) => x0 + s * d, y = 6, z = AD * 0.5; for (const [a, b] of [[-0.5, -0.5], [-0.5, 0.5], [0.5, -0.5], [0.5, 0.5]]) rod('stSteel', [at(0), y + a, z + b], [at(50), y + a, z + b], 0.06, WHITE, 5); for (let i = 0; i < 4; i++) for (const k of [-1, 1]) { if (hsh(x0 + i * 3, z + k, 295) < 0.16) continue; const d0 = 14 + i * 9, d1 = d0 + 8, z0 = z + k * 1.5, z1 = z + k * 17, dy = k * 7; for (const f of [1, -1]) quad(f > 0 ? 'stSolar' : 'stHull', [[at(d0), y, z0], [at(d1), y, z0], [at(d1), y + dy, z1], [at(d0), y + dy, z1]], [0, 0.915 * f, -0.4 * f], [[0, 0], [8, 0], [8, 16], [0, 16]], WHITE); } } };
   H.ARENA.station = function (w0, rng, RW, AD, cx) { B = w0.batch; for (const z of [14, 28, 44, 60]) for (const q of [-1, 1]) { const x = cx + q * 16; column(w0, x, z, 0, BH, 1.15); w0.bossPillars.push(V(x, 0, z)); } };
   // (LG.boss in this field: the shared floor, walls, gates and dressing put aside for the time it is built)
   function bossHall(f0, self, args) {
@@ -1032,7 +1173,7 @@ void main(){
   }
   let hooked = false;
   // the anomaly that takes the light (depth.js, 暗黒): the lamps and the screens go out with it; the sky stays
-  function lampsOut(on) { const M = G.Tex.materials('station'); if (!M.stLamp) return; for (const k of ['stLamp', 'stScreen']) for (const m of [M[k], M.vc[k]]) m.color.setScalar(on ? 0.03 : 1); if (domeMat) domeMat.uniforms.uK.value = on ? 0.35 : 1; if (holoM) holoM.opacity = on ? 0.05 : 0.5; }
+  function lampsOut(on) { const M = G.Tex.materials('station'); if (!M.stLamp) return; for (const k of ['stLamp', 'stScreen']) for (const m of [M[k], M.vc[k]]) m.color.setScalar(on ? 0.03 : 1); if (domeMat) domeMat.uniforms.uK.value = on ? 0.35 : 1; if (holoM) holoM.opacity = on ? 0.05 : 0.3; }
   function hooks() {
     if (hooked) return; hooked = true; hookBreak(); hookGraves();
     const GM = G.game; if (GM && GM.setDarkness && !GM.setDarkness._st) { const d0 = GM.setDarkness; GM.setDarkness = function (on) { const r = d0.apply(this, arguments); lampsOut(!!on && !!G.world && G.world.biome === 'station'); return r; }; GM.setDarkness._st = true; }

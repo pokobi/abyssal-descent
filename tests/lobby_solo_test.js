@@ -134,6 +134,7 @@ const PORT = +process.env.COOP_PORT || 9995;
     await p.eval('G.Lobby.hooks.onClass = null; play()');
 
     // ---- the rules of the hall
+    await p.eval('G.Lobby.setRange({ nocd: true }); 1'); // (off as it ships)
     const ru = await J(`const P = G.player, C = G.combat, A = G.abilities; const h0 = P.hp; C.damagePlayer(60, { src: 'test' }); const h1 = P.hp;
       const g = Object.keys(P.grenades || {}).find((k) => P.grenades[k] > 0); const n0 = g ? P.grenades[g] : -1; if (g) A.grenSpend(g); const n1 = g ? P.grenades[g] : -1;
       const s = P.skills.find((x) => x && !A.isUlt(x)), u = P.skills.find((x) => x && A.isUlt(x));
@@ -161,7 +162,7 @@ const PORT = +process.env.COOP_PORT || 9995;
     check(cg.m === 2 && cg.c === 0 && cg.cd <= 1 && cg.full > 1 && ch2.c >= 1, 'a charge skill gets a charge back in a second ' + JSON.stringify([cg, ch2]));
     await p.gameFor(1.1);
     check(await p.eval('G.player.skills[2].charges === 2'), 'and the next one a second after that');
-    await p.eval("G.player.skills[2] = window.__sk2; G.ui.buildAbilityRow && G.ui.buildAbilityRow(); for (const s of G.player.skills) if (s) s.cd = 0; 1");
+    await p.eval("G.player.skills[2] = window.__sk2; G.ui.buildAbilityRow && G.ui.buildAbilityRow(); for (const s of G.player.skills) if (s) s.cd = 0; G.Lobby.setRange({ nocd: false }); 1");
     // the guns: a shot takes a round, a reload fills the magazine, the HUD shows the count
     const am = await J(`const P = G.player, W = G.weapons; P.meleeMode = false; const w = P.weapon, s = W.stats(w); w.mag = s.mag; const m0 = w.mag;
       for (let i = 0; i < 8; i++) W.shoot(w, W.stats(w)); const m1 = w.mag; G.ui.update && G.ui.update(0.016); const hud = document.getElementById('ammo-mag').textContent;

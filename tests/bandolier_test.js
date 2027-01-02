@@ -105,7 +105,7 @@ function cast() {
   try {
     // co-op: the throw is sent (core.js) and drawn on the others' bodies (body.js); the grenades go across as any thrown by hand
     const core = fs.readFileSync(path.join(ROOT, 'js/coop/core.js'), 'utf8'), body = fs.readFileSync(path.join(ROOT, 'js/coop/body.js'), 'utf8');
-    ok(/ub: P\.ubT/.test(core) && /rp\.ub = m\.ub/.test(core) && /bandolierArms\(/.test(body), 'co-op: the throw is sent and drawn on the others\' bodies');
+    ok(/ub: [^\n]{0,200}P\.ubT/.test(core) && /rp\.ub = m\.ub/.test(core) && /bandolierArms\(/.test(body), 'co-op: the throw is sent and drawn on the others\' bodies');
 
     const p = await ch.page(`http://127.0.0.1:${PORT}/index.html?pc=1`);
     await p.until("window.G && G.game && G.game.state === 'title'", 90000);

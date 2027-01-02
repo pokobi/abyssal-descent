@@ -17,6 +17,10 @@
   // a number from 0 to 1 by place (the field's dice are not thrown for looks)
   const hsh = (x, z, k) => { let h = Math.imul(Math.round(x * 97) | 0, 374761393) ^ Math.imul(Math.round(z * 89) | 0, 668265263) ^ Math.imul((k | 0) + 1, 1442695041); h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 
+  // Nobody has kept it for ten or fifteen years (fieldage.js has the dirt): wood and books have their colours still, but two lamps in five are
+  // out, books are gone from the shelves and lie before them, rain has come through the plaster here and there, sheets hang over some of the
+  // desks, pictures have slipped on their nails. What is out is out by place (dead), not by dice
+  const dead = (x, z, k, share) => hsh(x, z, 300 + k) < share;
   // ================================================================ the measures
   // W: the area's width. HT: the crowns of the small vaults over the aisles (they spring from beams RISE lower: TALL, where the highest
   // cases end); SPR, CRN: where the great vault over the middle springs and how high it goes. UP: the galleries. GAL: how deep they are. ROW: from one row of stacks to the next; DEP: how
@@ -171,8 +175,10 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   regSurf();
 
   // ================================================================ light, air, materials
-  G.Tex.BIOMES.library = { name: '沈黙の図書館', stone: '#a8987c', stone2: '#9a8a70', floor: '#ffffff', trim: '#b8a888', rock: '#5e5140', wood: '#6e4a30', fog: '#1d170f', fogD: 0.0095, hemiS: '#c4b494', hemiG: '#54422c', amb: 1.05, moon: '#ffdca8', moonI: 0.7, sunDir: [0.22, 1, 0.16], torch: '#ffd08a', flame: 0xffc070, cloth: '#1f3a2c', accent: 'bones' };
-  const MK = ['lbBooks', 'lbShelf', 'lbWood', 'lbTile', 'lbPlaster', 'lbRunner', 'lbBrass', 'lbGreen', 'lbMilk', 'lbPage', 'lbPaint', 'lbHole', 'lbMoon', 'lbSheet'];
+  G.Tex.BIOMES.library = { name: '沈黙の図書館', stone: '#a8987c', stone2: '#9a8a70', floor: '#ffffff', trim: '#b8a888', rock: '#5e5140', wood: '#6e4a30', fog: '#1d170f', fogD: 0.0095, hemiS: '#c4b494', hemiG: '#54422c', amb: 1.03, moon: '#ffdca8', moonI: 0.7, sunDir: [0.22, 1, 0.16], torch: '#ffd08a', flame: 0xffc070, cloth: '#1f3a2c', accent: 'bones' };
+  const MK = ['lbBooks', 'lbShelf', 'lbWood', 'lbTile', 'lbPlaster', 'lbRunner', 'lbBrass', 'lbGreen', 'lbMilk', 'lbPage', 'lbPaint', 'lbHole', 'lbMoon', 'lbSheet', 'lbDec', 'lbPic'];
+  // what the years did to each (fieldage.js)
+  const AGED = { lbBooks: 'book', lbShelf: 'wood', lbWood: 'wood', lbTile: 'floor', lbPlaster: 'wall', lbRunner: 'cloth', lbBrass: 'metal', lbGreen: 'cloth', lbPage: 'cloth', lbSheet: 'cloth', floor: 'boards', cobble: 'floor', wood: 'wood', woodDark: 'wood' };
   // plain linen: threads over and under, some thicker than the others
   function linen() {
     try {
@@ -193,14 +199,16 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         lbBrass: M.brass.clone(), lbGreen: new THREE.MeshStandardMaterial({ color: 0x0f5a38, emissive: 0x1c8a52, emissiveIntensity: 0.85, roughness: 0.2, metalness: 0 }), lbMilk: new THREE.MeshBasicMaterial({ color: 0xffe2ae }),
         lbPage: new THREE.MeshStandardMaterial({ color: 0xc9b98f, roughness: 0.95, metalness: 0 }), lbPaint: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0.1 }), lbHole: new THREE.MeshStandardMaterial({ color: 0x0c0805, roughness: 1, metalness: 0 }),
         lbMoon: new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true }), lbSheet: new THREE.MeshStandardMaterial({ map: linen(), color: 0xa89f8c, roughness: 0.97, metalness: 0 }),
+        lbDec: G.Aged.decal(), lbPic: G.Aged.print(),
       };
-      L.lbShelf = L.lbWood.clone(); for (const k of ['lbBooks', 'lbShelf', 'lbPage', 'lbPaint', 'lbBrass', 'lbMilk', 'lbMoon']) L[k].userData.noCast = true;   // (the books and boards of a case stand before its back, which casts for them: half the triangles of a library, in every pass of the shadows; lbShelf, lbBrass: also what is too thin for a shadow to show, a railing's balusters, the lamps)
+      L.lbShelf = L.lbWood.clone(); for (const k of ['lbBooks', 'lbShelf', 'lbPage', 'lbPaint', 'lbBrass', 'lbMilk', 'lbMoon', 'lbPic']) L[k].userData.noCast = true;   // (the books and boards of a case stand before its back, which casts for them: half the triangles of a library, in every pass of the shadows; lbShelf, lbBrass: also what is too thin for a shadow to show, a railing's balusters, the lamps)
       L.lbBrass.color.set('#b08a48');
       for (const k of MK) { const m = L[k]; m.name = k; M[k] = m; if (m.isMeshStandardMaterial) { const c = m.clone(); c.vertexColors = true; M.vc[k] = c; } else M.vc[k] = m; }
       // (what every field shares, in this one's make: the floors, the timber)
       const as = (k, from, color) => { const m = L[from].clone(); if (color) m.color.set(color); M[k] = m; const c = m.clone(); c.vertexColors = true; M.vc[k] = c; };
       { const pq = mat(tx('lbParquet', t.planks), '#ffffff', 0.8); M.floor = pq; const c = pq.clone(); c.vertexColors = true; M.vc.floor = c; }
       as('cobble', 'lbTile'); as('wood', 'lbWood', '#e8d2bc'); as('woodDark', 'lbWood', '#b8a494');
+      for (const k in AGED) for (const m of [M[k], M.vc[k]]) if (m && m.isMeshStandardMaterial) G.Aged.age(m, AGED[k]);
     }
     if (w && w.mats && w.mats.vc && w.mats.vc !== M.vc) for (const k of MK) if (!w.mats.vc[k]) w.mats.vc[k] = M.vc[k];
     return M;
@@ -232,6 +240,20 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     if (!s.includes('t')) Q(p(u0, y1, d0), p(u1, y1, d0), p(u1, y1, d1), p(u0, y1, d1), [0, 1, 0], du, dd, 1);
     if (!s.includes('u')) Q(p(u0, y0, d0), p(u1, y0, d0), p(u1, y0, d1), p(u0, y0, d1), [0, -1, 0], du, dd, 0.6);
   }
+  // ---- marks (fieldage.js DEC): on a face, about u, its foot at y, w by h, turned left to right if fl; on a floor, s across, turned by a
+  const DK = (k, fl) => { const c = G.Aged.cell(k); return fl ? [c[1], c[0], c[3], c[2]] : c; }, W1 = [1, 1, 1];
+  const wdec = (B, f, u, y, w, h, k, fl, d, t) => quad(B._grp('lbDec'), [f.P(u - w / 2, y, d ?? 0.006), f.P(u + w / 2, y, d ?? 0.006), f.P(u + w / 2, y + h, d ?? 0.006), f.P(u - w / 2, y + h, d ?? 0.006)], f.n, DK(k, fl), t || W1);
+  const hdec = (B, x, y, z, s, k, a, t) => { const c = Math.cos(a) * s / 2, q = Math.sin(a) * s / 2, P = (i, j) => [x + i * c - j * q, y, z + i * q + j * c]; quad(B._grp('lbDec'), [P(-1, 1), P(1, 1), P(1, -1), P(-1, -1)], [0, 1, 0], DK(k), t || W1); };
+  // a picture s across in a frame of wood with a gilt edge, its middle at (u, y) on a face, turned by a; st: stood on the floor and leaning there
+  function picture(B, f, u, y, s, k, a, st) {
+    const c = Math.cos(a), q = Math.sin(a), h = s / 2, e = s * 0.1, H2 = h + e, P = (i, j, d) => f.P(u + i * c - j * q, y + i * q + j * c, d + (st ? 0.17 * (1 - (j + H2) / (2 * H2)) : 0)), uv = [[0, 0], [1, 0], [1, 0.1], [0, 0.1]], g = B._grp('lbWood'), T = [1.25, 1.02, 0.72], face4 = (p, n, t, mk) => quad(mk || g, p, n, uv, t);
+    quad(B._grp('lbPic'), [P(-h, -h, 0.03), P(h, -h, 0.03), P(h, h, 0.03), P(-h, h, 0.03)], f.n, DK(k), [0.95, 0.93, 0.88]);
+    for (const [i0, j0, i1, j1, I0, J0, I1, J1] of [[-h, -h, h, -h, -H2, -H2, H2, -H2], [h, -h, h, h, H2, -H2, H2, H2], [h, h, -h, h, H2, H2, -H2, H2], [-h, h, -h, -h, -H2, H2, -H2, -H2]]) {
+      const nx = Math.sign(I0 + I1), ny = Math.sign(J0 + J1), on = f.t.map((v, i) => v * (nx * c - ny * q) + (i === 1 ? nx * q + ny * c : 0)), m = (v, V0) => v + (V0 - v) * 0.22;
+      face4([P(m(i0, I0), m(j0, J0), 0.056), P(m(i1, I1), m(j1, J1), 0.056), P(I1, J1, 0.05), P(I0, J0, 0.05)], f.n, T); face4([P(i0, j0, 0.036), P(i1, j1, 0.036), P(m(i1, I1), m(j1, J1), 0.056), P(m(i0, I0), m(j0, J0), 0.056)], f.n, [1.0, 0.82, 0.5], B._grp('lbBrass'));
+      face4([P(I0, J0, 0), P(I1, J1, 0), P(I1, J1, 0.05), P(I0, J0, 0.05)], on, mul(T, 0.7)); }
+  }
+  const PICS = ['hills', 'harbour', 'sitter', 'hills', 'harbour'];
   // two or three books left leaning on a shelf that was cleared
   function lean(B, f, u, y, sh, k) {
     const n = 2 + Math.floor(k * 4), a = 0.28 + k * 0.5, h = sh * 0.72, c = Math.cos(a), s = Math.sin(a), t = 0.045;
@@ -243,21 +265,21 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   const SHELF = 0.36;
   function caseFront(B, f, L, y0, y1, o) {
     const key = o.key || 0, dep = o.dep || 0.34, pl = o.plinth ?? 0.2, cap = o.cap ?? 0.3, tn = o.tint || [1, 1, 1], dk = mul(tn, 0.5);
-    const nb = Math.max(1, Math.round(L / 1.15)), bw = L / nb, ya = y0 + pl, yb = y1 - cap, n = Math.max(1, Math.round((yb - ya) / SHELF)), sh = (yb - ya) / n;
+    const shut = o.shut, nb = Math.max(1, Math.round(L / 1.15)), bw = L / nb, ya = y0 + pl, yb = y1 - cap, n = Math.max(1, Math.round((yb - ya) / SHELF)), sh = (yb - ya) / n;
     quad(B._grp('lbHole'), [f.P(0, y0, -dep), f.P(L, y0, -dep), f.P(L, y1, -dep), f.P(0, y1, -dep)], f.n, [[0, 0], [1, 0], [1, 1], [0, 1]], [1, 1, 1]);
     if (pl > 0) { bx(B, f, 'lbWood', 0, y0, -dep, L, ya, 0.02, mul(tn, 0.8), false, 'bu'); bx(B, f, 'lbWood', 0, ya, -dep, L, ya + 0.03, 0.0, tn, false, 'bu'); }
-    for (let i = 0; i <= nb; i++) { const u = i * bw, a = Math.max(0, u - 0.03), b = Math.min(L, u + 0.03); bx(B, f, 'lbShelf', a, ya, -dep, b, yb, 0.0, mul(tn, 0.92 + 0.12 * hsh(key, i, 2)), true, 'btu'); }
+    for (let i = 0; i <= nb; i++) { const u = i * bw, a = Math.max(0, u - 0.03), b = Math.min(L, u + 0.03); bx(B, f, 'lbShelf', a, ya, -dep, b, yb, 0.0, mul(tn, 0.92 + 0.12 * hsh(key, i, 2)), true, shut ? 'btu' + (i ? '' : 'l') + (i < nb ? '' : 'r') : 'btu'); }
     for (let r = 1; r <= n; r++) { const y = ya + r * sh; bx(B, f, 'lbShelf', 0, y - 0.028, -dep, L, y, -0.012, tn, false, y - y0 > 2.2 && !(y > UP + 0.6 && y < UP + 2.2) ? 'blrt' : y - y0 < 1 ? 'blru' : 'blr'); }
     if (cap > 0) { bx(B, f, 'lbWood', 0, yb, -dep, L, y1 - 0.12, 0.015, mul(tn, 0.9), false, 'b'); bx(B, f, 'lbWood', 0, y1 - 0.12, -dep, L, y1 - 0.05, 0.045, tn, false, 'b'); bx(B, f, 'lbWood', 0, y1 - 0.05, -dep, L, y1, 0.07, mul(tn, 1.1), false, 'b'); }
     const G0 = B._grp('lbBooks'), hB = sh - 0.03;
     for (let r = 0; r < n; r++) {
       const yy = ya + r * sh + (r ? 0 : 0.03), hi = yy > 5.6, row = Math.floor(hsh(key, r, 7) * 4), v0 = row / 4 + 0.001, v1 = row / 4 + 0.249;
       for (let i = 0; i < nb; i++) {
-        const u0 = i * bw + 0.03, u1 = (i + 1) * bw - 0.03; let u = u0, j = 0;
+        const u0 = i * bw + 0.03, u1 = (i + 1) * bw - 0.03; let u = u0, j = 0; const bare = o.bare || (hsh(key + i * 1.9, r, 345) < 0.07 ? 0.8 : 0);   // (a shelf here and there all but emptied)
         while (u < u1 - 0.02) {
           const h1 = hsh(key + i * 3.1, r + j * 0.37, 8), h2 = hsh(key + i * 1.7, r + j * 0.71, 9), h3 = hsh(key + i * 2.3, r + j * 0.53, 10);
           let w = (0.36 + h1 * 0.66) * (hi ? 2 : 1); if (u1 - u - w < 0.16) w = u1 - u; j++;
-          if (o.bare ? h2 < o.bare : h2 < 0.07 && w < 0.6) { if (o.bare && h3 < 0.4) lean(B, f, u + 0.05 + h1 * 0.2, yy, sh, h3); u += w; continue; }
+          if (bare ? h2 < bare : h2 < 0.17 && w < 0.78) { if (o.bare ? h3 < 0.4 : h3 < 0.3 && yy < 3.4) lean(B, f, u + 0.05 + h1 * 0.2, yy, sh, h3); u += w; continue; }
           const d = -0.012 - h3 * 0.03, uu = Math.floor(h2 * 44) / 44 + h1, k = (0.95 + 0.6 * h3) * (o.dim || 1), c = [k * (0.96 + 0.1 * h1), k * (0.96 + 0.06 * h2), k], top = mul(c, 0.5);
           quad(G0, [f.P(u, yy, d), f.P(u + w, yy, d), f.P(u + w, yy + hB, d), f.P(u, yy + hB, d)], f.n, [[uu, v0], [uu + w / 2, v0], [uu + w / 2, v1], [uu, v1]], [c, c, top, top]);
           // (the side of the bunch, where it stands farther out than what is beside it)
@@ -274,12 +296,13 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     for (const [a, b, c, d] of [[0.06, y0 + 0.24, 0.16, y1 - 0.34], [wd - 0.16, y0 + 0.24, wd - 0.06, y1 - 0.34], [0.16, y0 + 0.24, wd - 0.16, y0 + 0.36], [0.16, y1 - 0.46, wd - 0.16, y1 - 0.34]]) bx(B, f, 'lbWood', a, b, 0, c, d, 0.028, [1.08, 1.06, 1.02], d - b > 0.5);
     if (y1 - y0 > 4) bx(B, f, 'lbWood', 0.16, y0 + 2.3, 0, wd - 0.16, y0 + 2.42, 0.028, [1.05, 1.03, 1]);
     bx(B, f, 'lbWood', 0, y0, 0, wd, y0 + 0.2, 0.03, [0.75, 0.75, 0.75]); if (y1 < TALL - 0.5) { bx(B, f, 'lbWood', -0.02, y1 - 0.12, 0, wd + 0.02, y1 - 0.05, 0.045, [1, 1, 1]); bx(B, f, 'lbWood', -0.04, y1 - 0.05, 0, wd + 0.04, y1, 0.07, [1.1, 1.1, 1.1]); }
+    { const k = hsh(key * 1.3, y1, 321); if (y1 - y0 > 4 && k < 0.5) { const s = Math.min(wd - 0.62, 0.72), a = k < 0.09 ? 0.34 : (hsh(key, y0, 322) - 0.5) * 0.14; if (k < 0.42) picture(B, f, wd / 2 + (k < 0.09 ? 0.05 : 0), y0 + 3.3 - (k < 0.09 ? 0.08 : 0), s, PICS[(k * 97 | 0) % 5], a); else { picture(B, f, wd / 2 + (k - 0.46), s * 0.6 + 0.004, s, PICS[(k * 97 | 0) % 5], 0, true); bx(B, f, 'lbBrass', wd / 2 - 0.012, y0 + 3.66, 0.0, wd / 2 + 0.012, y0 + 3.69, 0.05, [0.7, 0.6, 0.42], false, ''); } } }
     if (card !== false) { const m = wd / 2, y = y0 + 1.62; bx(B, f, 'lbBrass', m - 0.17, y, 0, m + 0.17, y + 0.24, 0.02, [0.9, 0.85, 0.75]); bx(B, f, 'lbPage', m - 0.145, y + 0.025, 0.018, m + 0.145, y + 0.215, 0.024, [0.9, 0.88, 0.8]); for (let i = 0; i < 3; i++) bx(B, f, 'lbHole', m - 0.11, y + 0.06 + i * 0.05, 0.022, m - 0.11 + 0.1 + 0.11 * hsh(key, i, 12), y + 0.075 + i * 0.05, 0.0255, [1, 1, 1]); }
   }
   // a whole case standing free: about (0, z0) in its own frame, u from x0 to x1, DEP deep, up to h. T moves it (used by the moving ones: about the middle)
   function stack(B, x0, x1, z, h, key, o) {
     const L = x1 - x0, hd = DEP / 2, full = h >= TALL - 0.1, y0 = (o && o.y0) || 0;
-    for (const n of [-1, 1]) caseFront(B, face('x', z + n * hd, n, x0), L, y0, h, { key: key + n * 0.5, dep: o && o.bare ? 0.3 : hd - 0.02, cap: full ? 0.5 : 0.3, bare: o && o.bare });
+    for (const n of [-1, 1]) caseFront(B, face('x', z + n * hd, n, x0), L, y0, h, { key: key + n * 0.5, shut: true, dep: o && o.bare ? 0.3 : hd - 0.02, cap: full ? 0.5 : 0.3, bare: o && o.bare });
     endPanel(B, face('z', x0, -1, z - hd), DEP, y0, h, key); endPanel(B, face('z', x1, 1, z - hd), DEP, y0, h, key + 1);
     if (!full) quad(B._grp('lbWood'), [[x0, h, z - hd], [x1, h, z - hd], [x1, h, z + hd], [x0, h, z + hd]], [0, 1, 0], [[0, 0], [L / 1.6, 0], [L / 1.6, 0.8], [0, 0.8]], [0.8, 0.8, 0.8]);
   }
@@ -293,51 +316,55 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   // (every lamp told to the light laid into the walls and the floor below, bake: where, how strong, how far)
   const told = (w, x, y, z, k, R) => { (w._lbL || (w._lbL = [])).push([x, y, z, k, R]); };
   // the reader's lamp: a brass foot and stem, a long shade of green glass
-  function deskLamp(w, x, y, z, ry, lit) {
+  const OUT = 0.22;   // (what is left of a dead lamp's own light: of the daylight of a place, so that it does not fall to nothing under it)
+  function deskLamp(w, x, y, z, ry, lit, hid) {
+    const off = hid || lit === false || dead(x, z, 1, 0.5); if (lit !== false) { if (!off) told(w, x, y + 0.6, z, 1.1, 5); w.addLight(x, y + 0.7, z, { flame: 0, emit: false, intensity: 2.6 * (off ? OUT : 1), range: 7, color: '#ffd592', prio: 0.9, steady: true }); } if (hid) return;
     const B = w.batch, br = { tint: [0.85, 0.78, 0.62] };
     B.geo('lbBrass', cyl(), M4(x, y + 0.015, z, 0.1, 0.03, 0.1), br); B.geo('lbBrass', cyl(), M4(x, y + 0.04, z, 0.055, 0.025, 0.055), br); B.geo('lbBrass', cyl(), M4(x, y + 0.2, z, 0.011, 0.34, 0.011), br);
     const sh = tg('shade', () => { const g = new THREE.CylinderGeometry(0.105, 0.105, 0.36, 18, 1, true, -Math.PI * 0.5, Math.PI); g.rotateZ(Math.PI / 2); return g; });
     const sh2 = tg('shadeIn', () => { const g = tg('shade').clone(), ix = g.index.array.slice(), n = g.attributes.normal; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } g.setIndex(new THREE.BufferAttribute(ix, 1)); for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i)); return g; });
-    const m = M4(x, y + 0.34, z, 1, 0.85, 1, ry, -Math.PI / 2 + Math.PI / 2); B.geo('lbGreen', sh, m); B.geo('lbMilk', sh2, M4(x, y + 0.338, z, 0.97, 0.82, 0.94, ry));
+    const m = M4(x, y + 0.34, z, 1, 0.85, 1, ry, -Math.PI / 2 + Math.PI / 2); if (off) { B.geo('lbPaint', sh, m, { tint: [0.012, 0.062, 0.036] }); B.geo('lbPaint', sh2, M4(x, y + 0.338, z, 0.97, 0.82, 0.94, ry), { tint: [0.30, 0.29, 0.25] }); } else { B.geo('lbGreen', sh, m); B.geo('lbMilk', sh2, M4(x, y + 0.338, z, 0.97, 0.82, 0.94, ry)); }
     for (const s of [-1, 1]) B.geo('lbBrass', cyl(), M4(x + Math.cos(ry) * 0.183 * s, y + 0.345, z - Math.sin(ry) * 0.183 * s, 0.09, 0.01, 0.1, ry, 0, Math.PI / 2), br);
-    if (lit !== false) { told(w, x, y + 0.6, z, 1.1, 5); w.addLight(x, y + 0.7, z, { flame: 0, emit: false, intensity: 2.6, range: 7, color: '#ffd592', prio: 0.9, steady: true }); }
   }
   // a bell of spun brass, white inside, its bulb showing under the rim (about its rim's middle; s: its rim's half width)
   const BELL = [[1, 0], [1.02, 0.05], [0.93, 0.16], [0.74, 0.34], [0.42, 0.54], [0.2, 0.68], [0.15, 0.86], [0.17, 0.9], [0.12, 1.02]].map(([r, h]) => new THREE.Vector2(r, h));
-  function bell(B, x, y, z, s, m) {
+  function bell(B, x, y, z, s, m, off) {
     const out = tg('bell', () => new THREE.LatheGeometry(BELL, 16)), inn = tg('bellIn', () => { const g = new THREE.LatheGeometry([BELL[0], BELL[2], BELL[3], BELL[5]], 16), ix = g.index.array.slice(), n = g.attributes.normal; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } g.setIndex(new THREE.BufferAttribute(ix, 1)); for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i)); return g; });
-    const at = m ? m.clone() : M4(x, y, z, 1, 1, 1); B.geo('lbBrass', out, at.clone().multiply(M4(0, 0, 0, s, s, s)), { tint: [0.95, 0.84, 0.62] }); B.geo('lbMoon', inn, at.clone().multiply(M4(0, 0.006, 0, s * 0.97, s * 0.97, s * 0.97)), { tint: [0.56, 0.37, 0.16] }); B.geo('lbBrass', tg('rim', () => new THREE.TorusGeometry(1, 0.035, 4, 16)), at.clone().multiply(M4(0, 0, 0, s, s, s, 0, Math.PI / 2)), { tint: [1.1, 0.95, 0.68] });
-    B.geo('lbMilk', bulb(), at.clone().multiply(M4(0, s * 0.1, 0, s * 0.27, s * 0.34, s * 0.27)));
+    const at = m ? m.clone() : M4(x, y, z, 1, 1, 1); B.geo('lbBrass', out, at.clone().multiply(M4(0, 0, 0, s, s, s)), { tint: [0.95, 0.84, 0.62] }); B.geo('lbMoon', inn, at.clone().multiply(M4(0, 0.006, 0, s * 0.97, s * 0.97, s * 0.97)), { tint: off ? [0.030, 0.026, 0.021] : [0.56, 0.37, 0.16] }); B.geo('lbBrass', tg('rim', () => new THREE.TorusGeometry(1, 0.035, 4, 16)), at.clone().multiply(M4(0, 0, 0, s, s, s, 0, Math.PI / 2)), { tint: [1.1, 0.95, 0.68] });
+    B.geo(off ? 'lbPaint' : 'lbMilk', bulb(), at.clone().multiply(M4(0, s * 0.1, 0, s * 0.27, s * 0.34, s * 0.27)), off ? { tint: [0.20, 0.19, 0.16] } : undefined);
   }
   const bulb = () => tg('bulb', () => new THREE.SphereGeometry(1, 10, 6));
   // a brass bell hung on a rod from y1, a turned collar on the rod, a rose at its head
   function pendant(w, x, y, z, y1, o) {
-    const B = w.batch, br = { tint: [0.8, 0.7, 0.52] }, r = ((o && o.r) || 0.24) * 1.55, t = y + r;
-    bell(B, x, y, z, r); B.geo('lbBrass', cyl(), M4(x, (t + y1) / 2, z, 0.016, y1 - t, 0.016), br); B.geo('lbBrass', bulb(), M4(x, t + 0.06, z, 0.05, 0.07, 0.05), br); B.geo('lbBrass', bulb(), M4(x, t + 0.5, z, 0.035, 0.05, 0.035), br); B.geo('lbBrass', cyl(), M4(x, y1 - 0.03, z, 0.13, 0.06, 0.13), br);
-    told(w, x, y - 0.3, z, ((o && o.I) || 11) * 0.5, 19); w.addLight(x, y - 0.35, z, { flame: 0, emit: false, intensity: (o && o.I) || 11, range: (o && o.R) || 16, color: '#ffd9a0', prio: (o && o.prio) || 1, steady: true });
+    const B = w.batch, br = { tint: [0.8, 0.7, 0.52] }, r = ((o && o.r) || 0.24) * 1.55, t = y + r, off = dead(x, z, 2, (o && o.out) ?? 0.4), q = hsh(x, z, 323);
+    // (here and there one that has come loose of its collar hangs to a side)
+    bell(B, x, y, z, r, off && q < 0.3 ? M4(x, t, z, 1, 1, 1, q * 20, 0.34).multiply(M4(0, -r, 0, 1, 1, 1)) : null, off); B.geo('lbBrass', cyl(), M4(x, (t + y1) / 2, z, 0.016, y1 - t, 0.016), br); B.geo('lbBrass', bulb(), M4(x, t + 0.06, z, 0.05, 0.07, 0.05), br); B.geo('lbBrass', bulb(), M4(x, t + 0.5, z, 0.035, 0.05, 0.035), br); B.geo('lbBrass', cyl(), M4(x, y1 - 0.03, z, 0.13, 0.06, 0.13), br);
+    if (!off) told(w, x, y - 0.3, z, ((o && o.I) || 11) * 0.54, 19); w.addLight(x, y - 0.35, z, { flame: 0, emit: false, intensity: ((o && o.I) || 11) * (off ? OUT : 1), range: (o && o.R) || 16, color: '#ffd9a0', prio: (o && o.prio) || 1, steady: true });
   }
   // a wall's lamp, looking dir ('px' ...): a back plate, an arm, a small bell hung from it
-  function sconce(w, x, y, z, dir) {
+  function sconce(w, x, y, z, dir, keep) {
+    const off = !keep && dead(x + y * 3, z, 3, 0.42);
     const dx = dir === 'px' ? 1 : dir === 'nx' ? -1 : 0, dz = dir === 'pz' ? 1 : dir === 'nz' ? -1 : 0, B = w.batch, br = { tint: [0.8, 0.72, 0.56] };
     B.geo('lbBrass', cyl(), M4(x + dx * 0.02, y, z + dz * 0.02, 0.09, 0.05, 0.13, 0, dz ? Math.PI / 2 : 0, dx ? Math.PI / 2 : 0), br); B.geo('lbBrass', cyl(), M4(x + dx * 0.13, y, z + dz * 0.13, 0.014, 0.24, 0.014, 0, dz ? Math.PI / 2 : 0, dx ? Math.PI / 2 : 0), br);
-    B.geo('lbBrass', bulb(), M4(x + dx * 0.25, y, z + dz * 0.25, 0.035, 0.035, 0.035), br); bell(B, x + dx * 0.25, y - 0.18, z + dz * 0.25, 0.17);
-    told(w, x + dx * 0.9, y + 0.2, z + dz * 0.9, 1.3, 10); w.addLight(x + dx * 0.6, y + 0.2, z + dz * 0.6, { flame: 0, emit: false, intensity: 6.5, range: 12, color: '#ffd392', prio: 1, steady: true });
+    B.geo('lbBrass', bulb(), M4(x + dx * 0.25, y, z + dz * 0.25, 0.035, 0.035, 0.035), br); bell(B, x + dx * 0.25, y - 0.18, z + dz * 0.25, 0.17, null, off);
+    if (!off) told(w, x + dx * 0.9, y + 0.2, z + dz * 0.9, 1.4, 10); w.addLight(x + dx * 0.6, y + 0.2, z + dz * 0.6, { flame: 0, emit: false, intensity: 6.5 * (off ? OUT : 1), range: 12, color: '#ffd392', prio: 1, steady: true });
   }
   // a lamp on a standard: a foot, a brass pole, a green shade (where the other fields stand a brazier)
+  // (never out: the ones at the gates)
   function standard(w, x, y, z, s, collide) {
-    s = s || 1; const B = w.batch, br = { tint: [0.8, 0.72, 0.56] }, hh = 1.75 * Math.min(1.15, Math.max(0.85, s));
+    s = s || 1; const off = z > 9 && dead(x, z, 4, 0.36); const B = w.batch, br = { tint: [0.8, 0.72, 0.56] }, hh = 1.75 * Math.min(1.15, Math.max(0.85, s));
     const cone = tg('cone', () => new THREE.CylinderGeometry(0.13, 0.3, 0.26, 24, 1, true)), coneIn = tg('coneIn', () => { const g = tg('cone').clone(), ix = g.index.array.slice(), n = g.attributes.normal; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } g.setIndex(new THREE.BufferAttribute(ix, 1)); for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i)); return g; });
     B.geo('lbBrass', cyl(), M4(x, y + 0.02, z, 0.2, 0.04, 0.2), br); B.geo('lbBrass', cyl(), M4(x, y + 0.06, z, 0.12, 0.05, 0.12), br); B.geo('lbBrass', cyl(), M4(x, y + hh / 2, z, 0.022, hh, 0.022), br); B.geo('lbBrass', ball(), M4(x, y + hh * 0.5, z, 0.045, 0.06, 0.045), br);
-    B.geo('lbGreen', cone, M4(x, y + hh, z, 1, 1, 1)); B.geo('lbMilk', coneIn, M4(x, y + hh, z, 0.98, 0.98, 0.98)); B.geo('lbMilk', ball(), M4(x, y + hh - 0.02, z, 0.07, 0.09, 0.07));
+    if (off) { const m = M4(x, y + hh, z, 1, 1, 1, hsh(x, z, 324) * 6, 0.16); B.geo('lbPaint', cone, m, { tint: [0.012, 0.062, 0.036] }); B.geo('lbPaint', coneIn, m.clone().multiply(M4(0, 0, 0, 0.98, 0.98, 0.98)), { tint: [0.28, 0.27, 0.23] }); } else { B.geo('lbGreen', cone, M4(x, y + hh, z, 1, 1, 1)); B.geo('lbMilk', coneIn, M4(x, y + hh, z, 0.98, 0.98, 0.98)); } B.geo(off ? 'lbPaint' : 'lbMilk', ball(), M4(x, y + hh - 0.02, z, 0.07, 0.09, 0.07), off ? { tint: [0.2, 0.19, 0.16] } : undefined);
     if (collide !== false) { const c = w.addCollider(x - 0.16, y, z - 0.16, x + 0.16, y + hh + 0.13, z + 0.16, { surf: 'metal' }); c.vis = true; c.noFire = true; }
-    told(w, x, y + hh + 0.2, z, 1.4 * s, 9); w.addLight(x, y + hh + 0.25, z, { flame: 0, emit: false, intensity: 8 * s, range: 12, color: '#ffd592', prio: 1, steady: true });
+    if (!off) told(w, x, y + hh + 0.2, z, 1.5 * s, 9); w.addLight(x, y + hh + 0.25, z, { flame: 0, emit: false, intensity: 8 * s * (off ? OUT : 1), range: 12, color: '#ffd592', prio: 1, steady: true });
   }
   // a ring of brass bells hung from the ceiling (where the other fields hang a chandelier)
   function crown(w, x, y, z, top) {
     const B = w.batch, br = { tint: [0.72, 0.64, 0.5] }, R = 1.3, y1 = top || y + 4;
     B.geo('lbBrass', ringG(0.035), M4(x, y, z, R, R, R, 0, Math.PI / 2), br); B.geo('lbBrass', ringG(0.06), M4(x, y, z, 0.35, 0.35, 0.35, 0, Math.PI / 2), br); B.geo('lbBrass', cyl(), M4(x, (y + y1) / 2, z, 0.03, y1 - y, 0.03), br); B.geo('lbBrass', cyl(), M4(x, y1 - 0.05, z, 0.2, 0.1, 0.2), br);
-    for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832, X = x + Math.cos(a) * R, Z = z + Math.sin(a) * R; bell(B, X, y - 0.3, Z, 0.26); B.geo('lbBrass', bulb(), M4(X, y + 0.02, Z, 0.06, 0.08, 0.06), br); if (i < 3) B.geo('lbBrass', cyl(), M4(x, y, z, 0.016, R * 2, 0.016, a, 0, Math.PI / 2), br); }
-    told(w, x, y - 0.4, z, 16, 30); w.addLight(x, y - 0.5, z, { flame: 0, emit: false, intensity: 16, range: 24, color: '#ffd9a0', prio: 1.3, steady: true });
+    for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832, X = x + Math.cos(a) * R, Z = z + Math.sin(a) * R; bell(B, X, y - 0.3, Z, 0.26, null, dead(X, Z, 5, 0.34)); B.geo('lbBrass', bulb(), M4(X, y + 0.02, Z, 0.06, 0.08, 0.06), br); if (i < 3) B.geo('lbBrass', cyl(), M4(x, y, z, 0.016, R * 2, 0.016, a, 0, Math.PI / 2), br); }
+    told(w, x, y - 0.4, z, 13.5, 30); w.addLight(x, y - 0.5, z, { flame: 0, emit: false, intensity: 14, range: 24, color: '#ffd9a0', prio: 1.3, steady: true });
   }
   // The light of all the lamps, laid into the colours of what is drawn (a handful of them at a time are lights of their own, by whoever is
   // near: the rest would be dots in the dark). Nothing of it is in the way of the world's own light: it lifts what a lamp reaches
@@ -349,12 +376,12 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     // four corners of a bunch of books, a whole small thing. Worked corner by corner it was more than half of the time an area took)
     for (const [k, b] of bins) { const q = new Float64Array(b.length * 5); b.forEach((l, i) => { q[i * 5] = l[0]; q[i * 5 + 1] = l[1]; q[i * 5 + 2] = l[2]; q[i * 5 + 3] = l[3]; q[i * 5 + 4] = l[4] * l[4]; }); bins.set(k, q); }
     const light = (x, y, z, nx, ny, nz) => {
-      const b = bins.get(key(Math.floor(x / C) + 64, Math.floor(z / C) + 64)); let e = 1.0;
+      const b = bins.get(key(Math.floor(x / C) + 64, Math.floor(z / C) + 64)); let e = 1.2;
       if (b) for (let k = 0, m = b.length; k < m; k += 5) { const dx = b[k] - x, dy = b[k + 1] - y, dz = b[k + 2] - z, d2 = dx * dx + dy * dy + dz * dz, R2 = b[k + 4]; if (d2 >= R2) continue; const nl = (dx * nx + dy * ny + dz * nz) / (Math.sqrt(d2) + 0.01), f = 1 - d2 / R2; e += b[k + 3] * (nl > 0 ? 0.14 + 0.86 * nl : 0.14) * f * f / (1 + d2 / 7); }
       e = e > 1.5 ? 1.5 + (e - 1.5) * 0.45 : e; return (e > 2.6 ? 2.6 : e) * (base || 1);
     };
     for (const mk in w.batch.g) {
-      if (UNLIT.has(mk)) continue; const d = w.batch.g[mk], raw = (g) => (Array.isArray(g) ? g : g.a), P0 = raw(d.p), N0 = raw(d.n), C0 = raw(d.c), n = d.p.length, pool = MP.length && (mk === 'floor' || mk === 'lbRunner');
+      if (UNLIT.has(mk)) continue; const d = w.batch.g[mk], raw = (g) => (Array.isArray(g) ? g : g.a), P0 = raw(d.p), N0 = raw(d.n), C0 = raw(d.c), n = d.p.length, pool = MP.length && (mk === 'floor' || mk === 'lbRunner' || mk === 'lbDec');
       let lx = 1e9, ly = 0, lz = 0, lu = 0, lv = 0, lw = 0, e = 1;
       for (let q = 0; q < n; q += 3) {
         const x = P0[q], y = P0[q + 1], z = P0[q + 2], nx = N0[q], ny = N0[q + 1], nz = N0[q + 2], ax = x - lx, ay = y - ly, az = z - lz;
@@ -420,11 +447,12 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       for (const [ya, yb] of tiers) {
         const ff = { P: (u, yy, d) => f.P(u0 + u, yy, d), n: f.n, t: f.t };
         if (ya > y + 0.01) { bx(B, ff, 'lbWood', 0, y, -0.42, l, ya, -0.02, [0.85, 0.84, 0.82]); for (let q = 0; q < Math.round(l / 1.6); q++) { const pw = l / Math.round(l / 1.6), e = q * pw; if (ya - y > 0.35) bx(B, ff, 'lbWood', e + 0.12, y + 0.1, -0.02, e + pw - 0.12, ya - 0.1, 0.005, [1.02, 1, 0.97]); } }
-        if (skip) { bx(B, ff, 'lbWood', 0, ya, -0.42, l, yb, -0.02, [0.85, 0.84, 0.82], true); for (let q = 0; q < Math.round(l / 1.6); q++) { const pw = l / Math.round(l / 1.6), e = q * pw; bx(B, ff, 'lbWood', e + 0.12, ya + 0.3, -0.02, e + pw - 0.12, Math.min(yb - 0.3, ya + 2.6), 0.005, [1.02, 1, 0.97], true); } }
+        if (skip) { bx(B, ff, 'lbWood', 0, ya, -0.42, l, yb, -0.02, [0.85, 0.84, 0.82], true); for (let q = 0; q < Math.round(l / 1.6); q++) { const pw = l / Math.round(l / 1.6), e = q * pw; bx(B, ff, 'lbWood', e + 0.12, ya + 0.3, -0.02, e + pw - 0.12, Math.min(yb - 0.3, ya + 2.6), 0.005, [1.02, 1, 0.97], true); } const k = hsh(a + u0, at + ya, 325); if (k < 0.62 && l > 2.4 && yb - ya > 2.6) { const s1 = 0.95 + 0.4 * k; if (k < 0.12 && ya < 0.1) picture(B, ff, l * (0.3 + k * 3), s1 * 0.6 + 0.004, s1, PICS[(k * 97 | 0) % 5], 0, true); else picture(B, ff, l * (0.35 + 0.3 * hsh(at, a + u0, 326)), Math.min(yb - 1, ya + 2.35), s1, PICS[(k * 97 | 0) % 5], (k * 31 % 1 - 0.5) * 0.2); } }
         else caseFront(B, ff, l, ya, yb, { key: (at + 3) * 1.7 + (a + u0) * 2.3 + ya, dep: 0.4, plinth: 0.2, cap: 0.3 });
+        { const k = hsh(a + u0, at + ya, 327); if (k < 0.24 && yb < 9) { const fl = k < 0.12, e = 0.6 + k; wdec(B, ff, fl ? l - e / 2 - 0.01 : e / 2 + 0.01, yb - 0.3 - e, e, e, 'web', fl, 0.012); } }
         y = yb;
       }
-      if (h > y + 0.01) flatW(u0, y, u1, h, -0.06, 'lbPlaster');
+      if (h > y + 0.01) { flatW(u0, y, u1, h, -0.06, 'lbPlaster'); const k = hsh(a + u0, at, 328), e = Math.min(h - y, 2.4); if (k < 0.5 && e > 0.6) wdec(B, { P: (u, yy, d) => f.P(u0 + u, yy, d), n: f.n, t: f.t }, l * (0.3 + 0.8 * k), h - e, Math.min(l * 0.7, 2.2), e, k < 0.2 ? 'leak' : 'run', k * 40 % 1 < 0.5, -0.054); }
     }
     // (over the cases: a frieze of dark wood where the vaults spring, o.fr)
     { const q = o.fr || h; bx(B, f, 'lbWood', 0, q - 0.5, -0.3, L, q, 0.04, [0.8, 0.8, 0.8]); bx(B, f, 'lbWood', 0, q - 0.08, -0.3, L, q, 0.1, [1, 0.98, 0.95]); }
@@ -451,6 +479,8 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
         for (let i = 0; i < nx; i++) quad(G0, [[X(i), a, za], [X(i + 1), a, za], [X(i + 1), b, zb], [X(i), b, zb]], n, [[X(i) / 3, v0 / 3], [X(i + 1) / 3, v0 / 3], [X(i + 1) / 3, v1 / 3], [X(i) / 3, v1 / 3]], [0.92, 0.88, 0.82]);
         for (let i = 0; i <= nx; i++) { const x = Math.min(x1 - 0.07, Math.max(x0 + 0.07, X(i))), g = B._grp('woodDark'), T = [1.6, 1.48, 1.35], d = 0.14, uv = [[0, 0], [0.1, 0], [0.1, 1], [0, 1]]; quad(g, [[x - 0.07, a - d, za], [x + 0.07, a - d, za], [x + 0.07, b - d, zb], [x - 0.07, b - d, zb]], n, uv, T); for (const s of [-1, 1]) quad(g, [[x + s * 0.07, a - d, za], [x + s * 0.07, b - d, zb], [x + s * 0.07, b, zb], [x + s * 0.07, a, za]], [s, 0, 0], uv, T); }
       }
+      // (where the rain came through: a stain on the vault, each part of it on its own flat of the plaster)
+      for (let i = 0; i < nx; i++) { const k = hsh(X(i), z, 329); if (k > 0.2) continue; const w2 = Math.min((X(i + 1) - X(i)) * 0.45, 1.3 + 2 * k), xm = X(i) + (X(i + 1) - X(i)) * 0.5, L = Math.round(Math.min(N * 0.5, Math.max(2, w2 * 2 / (st / N)))), k0 = 1 + Math.floor(hsh(z, X(i), 330) * (N - 1 - L)), C = DK('ring', k < 0.1); for (let j = 0; j < L; j++) { const t0 = (k0 + j) / N, t1 = (k0 + j + 1) / N, za = z + st * t0, zb = z + st * t1; if (za < z0 || zb > z1) continue; const a = ya(t0), b = ya(t1), l = Math.hypot(zb - za, b - a), n = [0, -(zb - za) / l, (b - a) / l], e = (q, v) => [q[0], q[1] + n[1] * v, q[2] + n[2] * v], V1 = (u, v) => [C[u ? 1 : 0][0], C[0][1] + (C[3][1] - C[0][1]) * v]; quad(B._grp('lbDec'), [e([xm - w2, a, za], 0.008), e([xm + w2, a, za], 0.008), e([xm + w2, b, zb], 0.008), e([xm - w2, b, zb], 0.008)], n, [V1(0, j / L), V1(1, j / L), V1(1, (j + 1) / L), V1(0, (j + 1) / L)], [0.62, 0.54, 0.44]); } }
       // (what stops a shot, a hook, a head under it: the beam, and the vault's haunches in steps)
       for (const [q, h] of [[0.9, rise * 0.45], [0.4, 0]]) { if (z - q < z1 && z + q > z0 && z > z0 - 0.3) hard(Math.max(z0, z - q), Math.min(z1, z + q), ys + h - (h ? 0 : 0.7)); }
       if (z > z0 - 0.3) { B.flat('woodDark', x0, ys - 0.62, z - 0.3, x1, ys + 0.3, z + 0.3, { uv: 1.6, grad: false, tint: [1.8, 1.65, 1.5] }); B.flat('woodDark', x0, ys - 0.7, z - 0.38, x1, ys - 0.62, z + 0.38, { uv: 1.6, grad: false, tint: [1.8, 1.65, 1.5] }); B.flat('woodDark', x0, ys - 0.1, z - 0.4, x1, ys + 0.02, z + 0.4, { uv: 1.6, grad: false }); (w.visBoxes || (w.visBoxes = [])).push([x0, ys - 0.7, z - 0.38, x1, ys + 0.3, z + 0.38]); }
@@ -467,7 +497,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     for (let i = 0; i < M; i++) {
       const c = stop(w, cx + xs[i], arch(VW, (xs[i] + xs[i + 1]) / 2), -3, cx + xs[i + 1], TOP, D + 3, 'stone'); c.vault = true;
       const a = arch(VW, xs[i]), b = arch(VW, xs[i + 1]), l = Math.hypot(xs[i + 1] - xs[i], b - a), n = [(b - a) / l, -(xs[i + 1] - xs[i]) / l, 0], nz = Math.round(D / 4);
-      for (let j = 0; j < nz; j++) { const za = D * j / nz, zb = D * (j + 1) / nz, u0 = i * l / 3, u1 = u0 + l / 3; quad(G0, [[cx + xs[i], a, za], [cx + xs[i + 1], b, za], [cx + xs[i + 1], b, zb], [cx + xs[i], a, zb]], n, [[u0, za / 3], [u1, za / 3], [u1, zb / 3], [u0, zb / 3]], [1.0, 0.97, 0.9]); }
+      for (let j = 0; j < nz; j++) { const za = D * j / nz, zb = D * (j + 1) / nz, u0 = i * l / 3, u1 = u0 + l / 3; quad(G0, [[cx + xs[i], a, za], [cx + xs[i + 1], b, za], [cx + xs[i + 1], b, zb], [cx + xs[i], a, zb]], n, [[u0, za / 3], [u1, za / 3], [u1, zb / 3], [u0, zb / 3]], [1.0, 0.97, 0.9]); const k = hsh(xs[i], j, 331); if (k < 0.15) { const P = (u, v) => [cx + xs[i] + (xs[i + 1] - xs[i]) * u + n[0] * 0.01, a + (b - a) * u + n[1] * 0.01, za + (zb - za) * v], h = Math.min(0.48, l / (zb - za) * 0.5); quad(B._grp('lbDec'), [P(0, 0.5 - h), P(1, 0.5 - h), P(1, 0.5 + h), P(0, 0.5 + h)], n, DK('ring', k < 0.07), [0.62, 0.54, 0.44]); } }
       const g = B._grp('woodDark'), T = [1.7, 1.56, 1.42], uv = [[0, 0], [1, 0], [1, 0.3], [0, 0.3]];
       for (let z = 1; z < D; z += 8) { const d = 0.45, hw = 0.24, P = (x, y, q) => [cx + x, y, z + q]; quad(g, [P(xs[i], a - d, -hw), P(xs[i + 1], b - d, -hw), P(xs[i + 1], b - d, hw), P(xs[i], a - d, hw)], n, uv, T); for (const s of [-1, 1]) quad(g, [P(xs[i], a - d, s * hw), P(xs[i + 1], b - d, s * hw), P(xs[i + 1], b, s * hw), P(xs[i], a, s * hw)], [0, 0, s], uv, mul(T, 0.85)); }
     }
@@ -482,7 +512,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       for (let z = -7; z < D; z += 8) {
         const a = Math.max(0, z), b = Math.min(D, z + 8), m = z + 4, q0 = m - 2.6, q1 = m + 2.6, h0 = HT + 0.35, h1 = SPR - 0.2; pl(fo, a, y0 + 0.9, b, HT + 0.05, 0, 0.8);
         if (q0 < 0.4 || q1 > D - 0.4) { pl(f, a, y0 + 0.9, b, SPR, 0, 0.9); continue; }
-        pl(f, a, y0 + 0.9, b, h0, 0, 0.9); pl(f, a, h0, q0, SPR, 0, 0.9); pl(f, q1, h0, b, SPR, 0, 0.9); pl(f, q0, h1, q1, SPR, 0, 0.9);
+        pl(f, a, y0 + 0.9, b, h0, 0, 0.9); pl(f, a, h0, q0, SPR, 0, 0.9); pl(f, q1, h0, b, SPR, 0, 0.9); pl(f, q0, h1, q1, SPR, 0, 0.9); { const k = hsh(X, z, 332); if (k < 0.55) wdec(B, f, k < 0.28 ? a + 0.66 : b - 0.66, h0 - 0.2, 1.1, SPR - h0 + 0.1, k * 10 % 1 < 0.5 ? 'leak' : 'run', k < 0.28, 0.006); if (k > 0.3) wdec(B, f, m, h0, q1 - q0, 1.1, 'scratch', k > 0.6, -0.19); }
         quad(B._grp('lbMoon'), [f.P(q0, h0, -0.22), f.P(q1, h0, -0.22), f.P(q1, h1, -0.22), f.P(q0, h1, -0.22)], f.n, [[0, 0], [1, 0], [1, 1], [0, 1]], [moon(0.7), moon(0.7), moon(1.25), moon(1.25)]);
         bx(B, f, 'lbWood', q0 - 0.16, h0 - 0.16, -0.25, q1 + 0.16, h0, 0.12, [1.05, 1.02, 0.98], false, ''); bx(B, f, 'lbWood', q0 - 0.16, h1, -0.25, q1 + 0.16, h1 + 0.14, 0.08, [1, 0.98, 0.95], false, ''); for (const u of [q0 - 0.16, q1]) bx(B, f, 'lbWood', u, h0, -0.25, u + 0.16, h1, 0.06, [1, 0.98, 0.95], true, '');
         for (let i = 1; i < 6; i++) { const u = q0 + (q1 - q0) * i / 6, t = i % 2 ? 0.025 : 0.05; bx(B, f, 'lbHole', u - t, h0, -0.2, u + t, h1, -0.12 + t, [2, 1.8, 1.6]); } bx(B, f, 'lbHole', q0, (h0 + h1) / 2 + 0.25, -0.2, q1, (h0 + h1) / 2 + 0.31, -0.1, [2, 1.8, 1.6]);
@@ -512,10 +542,11 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     // the moon's shafts, every other window of the west side
     const Mp = (w._lbM = w._lbM || []), Q = []; for (let z = 5; z < D - 4; z += 16) { const xa = cx - VW + 6.5, xb = xa + 4.4; Mp.push([xa - 0.6, z - 3.2, xb + 0.6, z + 3.2]); for (const dz of [-1.7, 1.7]) Q.push([cx - VW + 0.1, HT + 0.35, SPR - 0.2, xa, xb, z + dz]); }
     Mp.push([cx - 5, 0, cx + 5, 15]);
+    (w._lbAir || (w._lbAir = [])).push(...Q.map(([x, a, b, xa, xb, z]) => [x + 1, 1, z - 0.9, xa + 1.5, a, z + 0.9, 34, 0.85]));
     w.deferred.push((grp) => {
       const g = new THREE.BufferGeometry(), p = [], u = [], ix = []; for (const [x, a, b, xa, xb, z] of Q) { const n = p.length / 3; p.push(x, b, z, x, a, z, xa, 0.05, z, xb, 0.05, z); u.push(0, 1, 1, 1, 1, 0, 0, 0); ix.push(n, n + 1, n + 2, n, n + 2, n + 3); }
       g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(u), 2)); g.setIndex(ix);
-      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: G.Tex.spr.lightshaft, color: 0x9db8e8, transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); m.renderOrder = 8; m.name = 'library-moon'; grp.add(m);
+      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: G.Tex.spr.lightshaft, color: 0x9db8e8, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); m.renderOrder = 8; m.name = 'library-moon'; grp.add(m);
     });
   }
   const beamZs = (z0, z1, st) => { const L = []; for (let z = z0 + ((z1 - z0) % st) / 2; z < z1 + 0.1; z += st) L.push(z); return L; };
@@ -530,12 +561,20 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   function over(w, x, z, n, h) {
     if (h < 9.4) return; const d = 0.5, f = face('x', z, n, x - 4.75), B = w.batch, z1 = z + n * d;
     const c = stop(w, x - 4.75, 8.9, Math.min(z, z1), x + 4.75, h, Math.max(z, z1), 'wood'); c.navIgnore = true; c.gateFrame = true;
-    bx(B, f, 'lbPlaster', 0, 8.9, 0, 9.5, h, d - 0.08, [0.8, 0.77, 0.7]); for (const [a, b] of [[0, 0.35], [9.15, 9.5]]) bx(B, f, 'lbWood', a, 8.9, 0, b, h, d, [0.95, 0.94, 0.92], true); bx(B, f, 'lbWood', 0.35, 8.9, 0, 9.15, 9.2, d, [0.95, 0.94, 0.92]); bx(B, f, 'lbWood', 0.35, h - 0.5, 0, 9.15, h, d, [0.85, 0.84, 0.82]);
+    bx(B, f, 'lbPlaster', 0, 8.9, 0, 9.5, h, d - 0.08, [0.8, 0.77, 0.7]); for (const [a, b] of [[0, 0.35], [9.15, 9.5]]) bx(B, f, 'lbWood', a, 8.9, 0, b, h, d, [0.95, 0.94, 0.92], true); { const k = hsh(x, z, 333), e = Math.min(2.6, h - 9.7); for (const u of k < 0.5 ? [2.2] : [2.6, 7.1]) if (e > 0.6) wdec(B, f, u, h - 0.5 - e, 2, e, (k * 20 + u) % 1 < 0.5 ? 'leak' : 'run', k < 0.3, d - 0.07); } bx(B, f, 'lbWood', 0.35, 8.9, 0, 9.15, 9.2, d, [0.95, 0.94, 0.92]); bx(B, f, 'lbWood', 0.35, h - 0.5, 0, 9.15, h, d, [0.85, 0.84, 0.82]);
   }
   // a strip of carpet from (x0, z0) to (x1, z1), its border along its longer sides
-  function runner(w, x0, z0, x1, z1, k) {
+  // flat: no rucks in it (a guardian's floor). Its far end (z1, or x1) lies folded over where its length lets it
+  function runner(w, x0, z0, x1, z1, k, flat) {
     const lz = z1 - z0 >= x1 - x0, y = 0.012 + (k || 0) * 0.004, L = lz ? z1 - z0 : x1 - x0, r = L / 1.6, G0 = w.batch._grp('lbRunner');
-for (let i = 0, n = Math.ceil(L / 2); i < n; i++) { const a = i / n, b = (i + 1) / n, p = lz ? [[x0, y, z1 - L * a], [x1, y, z1 - L * a], [x1, y, z1 - L * b], [x0, y, z1 - L * b]] : [[x0 + L * a, y, z1], [x0 + L * b, y, z1], [x0 + L * b, y, z0], [x0 + L * a, y, z0]]; quad(G0, p, [0, 1, 0], lz ? [[0, r * a], [1, r * a], [1, r * b], [0, r * b]] : [[0, r * a], [0, r * b], [1, r * b], [1, r * a]], [1.35, 1.35, 1.35]); }
+    const fold = !flat && lz && L > 14 ? 0.75 : 0, S = [0]; for (let u = 2; u < L - 0.5; u += 2) S.push(u); S.push(L); if (fold) S[0] = fold;
+    // (the rucks: a hand high at the most, across it)
+    const RK = []; if (!flat && lz) for (let u = 4; u < L - 3; u += 5.3) { const q = hsh(x0 + u, z0, 334); if (q < 0.5) { const c = u + q * 3, w1 = 0.2 + 0.2 * q; RK.push([c, w1, 0.035 + 0.05 * q]); for (let j = -3; j <= 3; j++) S.push(c + w1 * j / 3); } } S.sort((a, b) => a - b);
+    const hy = (u) => { for (const [c, w1, h] of RK) { const e = Math.abs(u - c) / w1; if (e < 1) return y + h * (0.5 + 0.5 * Math.cos(e * Math.PI)); } return y; }, at2 = (v, u, yy) => (lz ? [v ? x1 : x0, yy, z1 - u] : [x0 + u, yy, v ? z1 : z0]);
+    for (let i = 0; i < S.length - 1; i++) { const a = S[i], b = S[i + 1]; if (b - a < 1e-4) continue; const ya = hy(a), yb = hy(b), l = Math.hypot(b - a, yb - ya), s = (yb - ya) / l, n = lz ? [0, (b - a) / l, s] : [-s, (b - a) / l, 0], t = 1.35 * (1 - 0.5 * Math.abs(s)), ra = a / 1.6, rb = b / 1.6; quad(G0, [at2(0, a, ya), at2(1, a, ya), at2(1, b, yb), at2(0, b, yb)], n, [[0, ra], [1, ra], [1, rb], [0, rb]], [t, t, t]); }
+    if (fold) { // (its end turned back over itself: round, then the under side of it, not quite straight)
+      const g = w.batch._grp('lbSheet'), r1 = 0.035, M = 5, P = (v, j) => { const q = j / M * Math.PI; return at2(v, fold - Math.sin(q) * r1 * 1.4, y + r1 * (1 - Math.cos(q))); }, bk = [0.42, 0.34, 0.25]; for (let j = 0; j < M; j++) { const q = (j + 0.5) / M * Math.PI; quad(j < 2 ? G0 : g, [P(0, j), P(1, j), P(1, j + 1), P(0, j + 1)], [0, -Math.cos(q), Math.sin(q)], [[0, 0.4], [1, 0.4], [1, 0.45], [0, 0.45]], j < 2 ? [0.9, 0.9, 0.9] : mul(bk, 0.7 + 0.06 * j)); }
+      const e0 = fold * 1.9, e1 = fold * 2.15, yt = y + 0.006; quad(g, [at2(0, fold, y + r1 * 2), at2(1, fold, y + r1 * 2), [x1 + 0.03, yt, z1 - e1], [x0 + 0.02, yt, z1 - e0]], [0, 1, 0], [[0, 0], [3.2, 0], [3.2, 0.9], [0, 0.7]], [bk, bk, mul(bk, 1.15), mul(bk, 1.15)]); }
     (w.paved || (w.paved = [])).push([x0, z0, x1, z1, y]);
   }
 
@@ -571,7 +610,8 @@ for (let i = 0, n = Math.ceil(L / 2); i < n; i++) { const a = i / n, b = (i + 1)
     }
     const f = face('x', z, 1, x - hx); bx(B, f, 'lbWood', 0, h - 0.06, -hz, hx * 2, h, hz, [1.05, 1.03, 1], false, '');
     quad(B._grp('lbPaint'), [[x - hx + 0.1, h + 0.002, z + hz - 0.1], [x + hx - 0.1, h + 0.002, z + hz - 0.1], [x + hx - 0.1, h + 0.002, z - hz + 0.1], [x - hx + 0.1, h + 0.002, z - hz + 0.1]], [0, 1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]], [0.012, 0.042, 0.026]);
-    for (const s of [-1, 1]) deskLamp(w, x + (al ? s * 0.8 : 0), h, z + (al ? 0 : s * 0.8), al ? 0 : Math.PI / 2, s < 0);
+    const cov = hsh(x, z, 335) < 0.36; for (const s of [-1, 1]) deskLamp(w, x + (al ? s * 0.8 : 0), h, z + (al ? 0 : s * 0.8), al ? 0 : Math.PI / 2, s < 0, cov); if (cov) { sheet(B, x - hx, x + hx, z, h, hz); return c; }
+    hdec(B, x + (al ? 0.3 : 0), h + 0.0035, z + (al ? 0 : 0.3), 0.8, hsh(x, z, 336) < 0.5 ? 'paper' : 'paper2', hsh(z, x, 337) * 6.28, [0.8, 0.77, 0.68]);
     for (let i = 0; i < 5; i++) { const u = (hsh(x, z, 20 + i) - 0.5) * 2.6, v = (hsh(x, z, 30 + i) - 0.5) * 0.8; if (Math.abs(Math.abs(u) - 0.8) < 0.32 && Math.abs(v) < 0.3) continue; openBook(B, x + (al ? u : v), h + 0.003, z + (al ? v : u), hsh(x, z, 40 + i) * 6.28, key + i); }
     return c;
   }
@@ -685,7 +725,7 @@ for (let i = 0, n = Math.ceil(L / 2); i < n; i++) { const a = i / n, b = (i + 1)
     // ---- what makes one aisle other than the next
     furnish(w, rng, occ, PL);
     // ---- books let fall before the cases, singly and by threes
-    for (const q of PL.rows) for (const g of q.segs) if (g.k === 'fix') for (const n of [-1, 1]) { if (hsh(g.a0, q.z + n, 90) > 0.5) continue; const m = 1 + Math.floor(hsh(g.a0, q.z + n, 91) * 3.5), u = g.a0 + 0.5 + hsh(g.a0, q.z + n, 92) * (g.a1 - g.a0 - 1); for (let j = 0; j < m; j++) openBook(w.batch, u + (hsh(u, j, 93) - 0.5) * 1.3, 0.004, q.z + n * (DEP / 2 + 0.35 + hsh(u, j, 94) * 0.7), hsh(u, j, 95) * 6.28, u + j * 1.3); }
+    for (const q of PL.rows) for (const g of q.segs) if (g.k === 'fix') for (const n of [-1, 1]) { if (hsh(g.a0, q.z + n, 90) > 0.85) continue; const m = 1 + Math.floor(hsh(g.a0, q.z + n, 91) * 6), u = g.a0 + 0.5 + hsh(g.a0, q.z + n, 92) * (g.a1 - g.a0 - 1); for (let j = 0; j < m; j++) openBook(w.batch, u + (hsh(u, j, 93) - 0.5) * 1.3, 0.004, q.z + n * (DEP / 2 + 0.35 + hsh(u, j, 94) * 0.7), hsh(u, j, 95) * 6.28, u + j * 1.3); }
     // ---- what may be broken
     scatter(w, rng, occ, D);
     if (G.Graves) G.Graves.scatter(w, rng, occ, W, D, 2);
@@ -693,7 +733,7 @@ for (let i = 0, n = Math.ceil(L / 2); i < n; i++) { const a = i / n, b = (i + 1)
     w.fireRects = w.fireRects || [];
     w.miniSlots = [-6, -2, 2].map((dx) => ({ x: cx + dx, y: 1.15, z: 12, face: 1 })); w.miniHeal = V(cx + 6, 0, 12);
     w.spawn = { x: cx, y: 0, z: D - 4.5, yaw: 0 };
-    bake(w);
+    litter(w, [[0, 0, W, D]]); bake(w);
     return w;
   }
   // the slope beside a stair: a string of wood and a handrail on posts, in the steps' own rise (its boxes a step long each)
@@ -706,18 +746,28 @@ for (let i = 0, n = Math.ceil(L / 2); i < n; i++) { const a = i / n, b = (i + 1)
     for (const s of [-1, 1]) { p(s * 0.19, 0, 0.18, 0.04, 0.44, 0.04); p(s * 0.19, 0, -0.19, 0.04, 0.98, 0.04); p(s * 0.19, 0.18, 0, 0.025, 0.03, 0.36); } p(0, 0.43, 0, 0.44, 0.04, 0.42); p(0, 0.47, 0.01, 0.38, 0.03, 0.36, 'lbPaint', [0.014, 0.045, 0.028]); p(0, 0.86, -0.19, 0.4, 0.12, 0.03); p(0, 0.62, -0.19, 0.36, 0.05, 0.02);
     const c = w.addCollider(x - 0.23, 0, z - 0.23, x + 0.23, 0.9, z + 0.23, { surf: 'wood' }); c.vis = true; c.noFire = true;
   }
-  // a sheet thrown over a case: flat on its top, hanging in folds, its hem a hand or two off the floor
-  function sheet(B, x0, x1, z, h) {
-    const g = B._grp('lbSheet'), e = 0.05, a0 = x0 - e, a1 = x1 + e, b0 = z - DEP / 2 - e, b1 = z + DEP / 2 + e, y = h + 0.02, R = 6, P = []; quad(g, [[a0, y, b0], [a1, y, b0], [a1, y, b1], [a0, y, b1]], [0, 1, 0], [[0, 0], [x1 - x0, 0], [x1 - x0, 1.4], [0, 1.4]], [1.05, 1.03, 1]);
-    const go = (ax, az, bx1, bz1, nx, nz) => { const L = Math.hypot(bx1 - ax, bz1 - az), n = Math.ceil(L / 0.16); for (let i = 0; i <= n; i++) P.push([ax + (bx1 - ax) * i / n, az + (bz1 - az) * i / n, nx, nz, i === 0 || i === n]); };
-    go(a0, b1, a1, b1, 0, 1); go(a1, b1, a1, b0, 1, 0); go(a1, b0, a0, b0, 0, -1); go(a0, b0, a0, b1, -1, 0);
-    const k0 = hsh(x0, z, 120) * 6, fold = (s) => Math.sin(s * 9 + k0) * 0.55 + Math.sin(s * 4.1 + k0 * 2) * 0.45; let s = 0;
-    for (let i = 0; i < P.length - 1; i++) {
-      const p = P[i], q = P[i + 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < 1e-6) continue; const s1 = s + l, O = (t, r) => 0.012 + r * (0.035 + 0.035 * fold(t)), hem = (t) => 0.42 + 0.16 * Math.sin(t * 1.7 + k0) + 0.05 * fold(t), sl = (O(s1, 1) - O(s, 1)) / l;
-      for (let r = 0; r < R; r++) { const ra = r / R, rb = (r + 1) / R, at = (v, t, c, e1) => [v[0] + v[2] * O(t, c) + (e1 ? 0 : 0), y + (hem(t) - y) * c, v[1] + v[3] * O(t, c)], tx = (q[0] - p[0]) / l, tz = (q[1] - p[1]) / l, nn = Math.hypot(1, sl * rb), N = [(p[2] - tx * sl * rb) / nn, 0, (p[3] - tz * sl * rb) / nn], sh = (t, c) => { const k = (0.78 + 0.27 * (fold(t) * 0.5 + 0.5) * c + 0.1) * (1 - 0.25 * c); return [k, k * 0.985, k * 0.95]; };
-        quad(g, [at(p, s, rb), at(q, s1, rb), at(q, s1, ra), at(p, s, ra)], N, [[s, h * (1 - rb)], [s1, h * (1 - rb)], [s1, h * (1 - ra)], [s, h * (1 - ra)]], [sh(s, rb), sh(s1, rb), sh(s1, ra), sh(s, ra)]); }
-      s = s1;
-    }
+  // a sheet thrown over a case or a desk, one cloth all round: flat on its top, over the edge in a round, hanging in folds that open towards
+  // the hem, what there is too much of standing out at the corners; its hem a hand or two off the floor, lower at the corners
+  function sheet(B, x0, x1, z, h, hz) {
+    const TAU = Math.PI * 2, lerp = (p, q, t) => p + (q - p) * t, g = B._grp('lbSheet'), e = 0.045, D2 = (hz || DEP / 2) + e, a0 = x0 - e, a1 = x1 + e, b0 = z - D2, b1 = z + D2, y = h + 0.02, H0 = hz ? 0.2 : 0.42, st = hz ? 0.085 : 0.12, rc = 0.05, P = [];
+    const side = (ax, az, bx1, bz1, nx, nz) => { const L = Math.hypot(bx1 - ax, bz1 - az), n = Math.ceil(L / st); for (let i = 0; i < n; i++) P.push([lerp(ax, bx1, i / n), lerp(az, bz1, i / n), nx, nz, Math.max(0, 1 - Math.min(i / n, 1 - i / n) * L / 0.5)]); };
+    const turn = (cx, cz, q) => { for (let i = 0; i < 6; i++) { const t = q - i / 6 * Math.PI / 2, nx = Math.cos(t), nz = Math.sin(t); P.push([cx + nx * rc, cz + nz * rc, nx, nz, 1]); } };
+    side(a0 + rc, b1, a1 - rc, b1, 0, 1); turn(a1 - rc, b1 - rc, Math.PI / 2); side(a1, b1 - rc, a1, b0 + rc, 1, 0); turn(a1 - rc, b0 + rc, 0);
+    side(a1 - rc, b0, a0 + rc, b0, 0, -1); turn(a0 + rc, b0 + rc, -Math.PI / 2); side(a0, b0 + rc, a0, b1 - rc, -1, 0); turn(a0 + rc, b1 - rc, Math.PI);
+    const N = P.length, k0 = hsh(x0, z, 120) * 6; let S = 0; for (let i = 0; i < N; i++) { const q = P[(i + 1) % N]; P[i][5] = S; S += Math.hypot(q[0] - P[i][0], q[1] - P[i][1]); }
+    // (folds: whole numbers of them round the cloth, or its end would not meet its beginning)
+    const w1 = Math.round(S * 1.9) * TAU / S, w2 = Math.round(S * 0.8) * TAU / S, w3 = Math.round(S * 3.7) * TAU / S, w4 = TAU * 2 / S;
+    const fold = (t) => { const v = Math.sin(t * w1 + k0 + 1.1 * Math.sin(t * w2 + k0 * 2)); return 1.2 * (1 - Math.sqrt(v * v + 0.03)) - 0.5 + 0.4 * Math.sin(t * w3 + k0 * 3); };
+    const ROW = [[-0.05, 0.012, 0], [-0.018, 0.008, 0], [0.008, -0.012, 0]], R = hz ? 5 : 8; for (let r = 1; r <= R; r++) ROW.push([0.016, 0, r / R]);
+    const at = (i, r) => { const q = P[((i % N) + N) % N], o = ROW[r], c = o[2], f = fold(q[5]), hem = H0 + 0.07 * Math.sin(q[5] * w4 + k0) + 0.02 * f - 0.09 * q[4] * q[4], out = o[0] + Math.pow(c, 0.8) * (0.034 + 0.034 * f + 0.085 * q[4] * q[4]);
+      return [q[0] + q[2] * out, c ? lerp(y - 0.03, hem, c) : y + o[1], q[1] + q[3] * out]; };
+    const b = g.p.length / 3, v = new THREE.Vector3(), t = new THREE.Vector3(), put = (p, n, u, uv, k) => { g.p.push(p[0], p[1], p[2]); g.n.push(n.x, n.y, n.z); g.u.push(u, uv); g.c.push(k, k * 0.985, k * 0.95); };
+    for (let r = 0; r < ROW.length; r++) for (let i = 0; i <= N; i++) {
+      const p = at(i, r), l = at(i - 1, r), m = at(i + 1, r), up = at(i, Math.max(0, r - 1)), dn = at(i, Math.min(ROW.length - 1, r + 1)); v.set(m[0] - l[0], m[1] - l[1], m[2] - l[2]); t.set(up[0] - dn[0], up[1] - dn[1], up[2] - dn[2]); v.cross(t).normalize(); if (r === 0) v.set(0, 1, 0);
+      const c = ROW[r][2], f = fold(P[i % N][5]), k = r < 3 ? 1.04 : (1.0 + 0.16 * f * c) * (1 - 0.3 * c); put(p, v, i === N ? S : P[i][5], r < 3 ? h : p[1], k); }
+    for (let r = 0; r < ROW.length - 1; r++) for (let i = 0; i < N; i++) { const A = b + r * (N + 1) + i, C = A + N + 1; g.i.push(C, C + 1, A + 1, C, A + 1, A); }
+    // (its top: from the middle line out to the round)
+    const T = g.p.length / 3; v.set(0, 1, 0); for (let i = 0; i <= N; i++) { const p = at(i, 0); put(p, v, p[0] - x0, p[2] - z, 1.04); } const cx = (a0 + a1) / 2, M = T + N + 1; put([cx, y + 0.004, z], v, cx - x0, 0, 1.08); for (let i = 0; i < N; i++) g.i.push(M, T + i, T + i + 1);
   }
   // a globe on a stand of three legs, in a ring of brass, its lands nobody's
   function globe(w, x, z, s, k) {
@@ -771,6 +821,17 @@ for (let i = 0, n = Math.ceil(L / 2); i < n; i++) { const a = i / n, b = (i + 1)
   function scatter(w, rng, occ, D) {
     const n = 11 + Math.floor(W * D / 600);
     for (let i = 0; i < n; i++) { const k = rng.next(), r = occ.place(rng, 2, 2, 0.6, 24); if (!r) continue; const x = r.x0 + 1, z = r.z0 + 1; if (k < 0.5) { P().crate(w, x - 0.4, z, 0, rng); if (rng.chance(0.4)) P().crate(w, x + 0.6, z + 0.3, 0, rng, 0.8); } else if (k < 0.78) P().urn(w, x, z, 0, rng); else P().barrel(w, x, z, 0, rng, rng.chance(0.4)); }
+  }
+  // what has come to lie on the floor: leaves out of books, dust in the foot of the cases, stains, all of it flat; where nothing stands and no
+  // case moves. side: only so near a wall (a guardian's hall, a merchant's). Z: [[x0, z0, x1, z1] ...] the floors there are
+  function litter(w, Z, side) {
+    const B = w.batch; if (!B || !B._grp) return; const mv = (w.movers || []).filter((m) => m.book), ok = (x, z, r) => w.boxFree(x - r, 0.05, z - r, x + r, 0.9, z + r) && !mv.some((m) => x > m.x0 - r - 0.3 && x < m.x1 + m.dx + r + 0.3 && z > m.z0 - r && z < m.z1 + r), K = ['paper', 'scuff', 'grit', 'ring', 'paper2', 'scuff', 'paper', 'drift'];
+    for (const [x0, z0, x1, z1] of Z) { const L = x1 - x0, D = z1 - z0, n = Math.round(side ? (L + D) / 3.4 : L * D / 19); for (let i = 0; i < n; i++) { const a = hsh(x0 + i * 3, z0 + i, 341), b = hsh(z0 + i, x1 + i * 3, 342), k = hsh(i, x0 + z1, 343); let x = x0 + a * L, z = z0 + b * D; if (side) { const e = 0.5 + b * side, p = a * 2 * (L + D); if (p < L) { x = x0 + p; z = z0 + e; } else if (p < 2 * L) { x = x0 + p - L; z = z1 - e; } else if (p < 2 * L + D) { x = x0 + e; z = z0 + p - 2 * L; } else { x = x1 - e; z = z0 + p - 2 * L - D; } } const t = K[(k * 977 | 0) % 8]; if (t === 'drift' || !ok(x, z, 0.45)) continue; const pp = t[0] === 'p'; hdec(B, x, 0.021, z, pp ? 0.95 + 0.5 * b : 1.3 + 1.1 * b, t, k * 40, pp ? [0.82, 0.78, 0.68] : W1); } }
+    // (along the cases and the walls, where no broom came)
+    const foot = (f, L, k0) => { for (let u = 1; u < L - 0.9; u += 2.1) { const k = hsh(k0 + u, L, 344); if (k > 0.55) continue; const p = f.P(u, 0, 0.45), e = 0.6 + k; if (!ok(p[0], p[2], 0.3)) continue; quad(B._grp('lbDec'), [f.P(u - 1, 0.0205, 0), f.P(u + 1, 0.0205, 0), f.P(u + 1, 0.0205, e), f.P(u - 1, 0.0205, e)], [0, 1, 0], DK('drift', k < 0.27), [0.9, 0.84, 0.74]); } };
+    if (w.lib) for (const r of w.lib.plan.rows) for (const g of r.segs) if (g.k === 'fix') for (const n of [-1, 1]) foot(face('x', r.z + n * DEP / 2, n, g.a0), g.a1 - g.a0, r.z + n + g.a0);
+    for (const [x0, z0, x1, z1] of Z) { foot(face('x', z0, 1, x0), x1 - x0, z0); foot(face('x', z1, -1, x0), x1 - x0, z1); foot(face('z', x0, 1, z0), z1 - z0, x0); foot(face('z', x1, -1, z0), z1 - z0, x1); }
+    const air = w._lbAir || []; delete w._lbAir; for (const [x0, z0, x1, z1] of Z) air.push([x0 + 0.5, 0.4, z0 + 0.5, x1 - 0.5, 6, z1 - 0.5, Math.round((x1 - x0) * (z1 - z0) * 0.11), 0.34]); G.Aged.motes(w, air, '#f0dfc0');
   }
   F.gen.library = (...a) => within(() => genLibrary(...a));
 
@@ -845,7 +906,7 @@ for (let i = 0, n = Math.ceil(L / 2); i < n; i++) { const a = i / n, b = (i + 1)
     },
     road(w, rng, RW, AD, RD) {
       const cx = RW / 2, gz0 = AD, gz1 = AD + 3, HC = HB + 1, nz = gz1 + (RD - gz1) * 0.5, B = w.batch;
-      ground(w, cx - RHW - 6, gz0, cx + RHW, RD);
+      ground(w, cx - RHW - 6, gz0, cx + RHW, RD); w._lbZ = [[0, 0, RW, AD], [cx - RHW, gz1, cx + RHW, RD]];
       const WO = { h: HR, fr: HR - 0.9, tiers: [[0, 4.4], [4.7, 8.6]], lampY: [2.8], lampEvery: 2 };
       // (each side in its own stretch; behind them all is solid)
       wall(w, RW, RD, 'W', gz1, nz - 5, Object.assign({ at: cx - RHW }, WO)); wall(w, RW, RD, 'W', nz + 5, RD, Object.assign({ at: cx - RHW }, WO)); wall(w, RW, RD, 'E', gz1, RD, Object.assign({ at: cx + RHW }, WO)); wall(w, RW, RD, 'W', nz - 5, nz + 5, Object.assign({ at: cx - RHW - 6 }, WO));
@@ -864,7 +925,7 @@ for (let i = 0, n = Math.ceil(L / 2); i < n; i++) { const a = i / n, b = (i + 1)
       for (const [x0, x1] of [[cx - GATE, 1], [cx + GATE, -1]]) bx(B, face('z', x0, x1, gz0), 'lbWood', 0, 0, -0.1, 3, dh, 0, [0.8, 0.8, 0.8], true); quad(B._grp('lbWood'), [[cx - GATE, dh, gz0], [cx + GATE, dh, gz0], [cx + GATE, dh, gz1], [cx - GATE, dh, gz1]], [0, -1, 0], [[0, 0], [4, 0], [4, 2], [0, 2]], [0.6, 0.6, 0.6]);
       const WA = { h: HB, fr: HB - 1.8, tiers: [[0, 4.6], [5.0, 9.6], [10.0, 14.6], [15.0, 19.6]], lampY: [3.0, 7.6], lampEvery: 2, at: AD, nav: true };
       wall(w, RW, AD, 'S', 0, cx - GATE - 1.4, WA); wall(w, RW, AD, 'S', cx + GATE + 1.4, RW, WA); { const f = face('x', AD, -1, cx - GATE - 1.4); for (const [a, b] of [[0, 1.4], [GATE * 2 + 1.4, GATE * 2 + 2.8]]) bx(B, f, 'lbWood', a, 0, -0.2, b, HB, 0, [0.92, 0.91, 0.9], true); bx(B, f, 'lbWood', 1.4, dh, -0.2, GATE * 2 + 1.4, HB, 0, [0.88, 0.87, 0.85], true); frame(B, f, 1.4, GATE * 2 + 1.4, dh); }
-      for (const s of [-1, 1]) sconce(w, cx + s * (GATE + 1.0), 3.6, gz1 + 0.05, 'pz');
+      for (const s of [-1, 1]) sconce(w, cx + s * (GATE + 1.0), 3.6, gz1 + 0.05, 'pz', true);
       const col = w.addCollider(cx - GATE, 0, gz0 + 1.2, cx + GATE, dh, gz1 - 0.6, { surf: 'wood' }); col.vis = true; col.noFire = true;
       const door = { x: cx, gate: GATE, dh, z: (gz0 + gz1) / 2 + 0.3, col, k: 0, mesh: null, state: 'closed' }; col.follow = () => door.mesh;
       w.deferred.push((grp) => { const g = new THREE.Group(), b = new G.Batch(); doors(b, GATE, dh); b.build(w.mats, g, true, null); g.position.set(cx, 0, door.z); grp.add(g); door.mesh = g; });
@@ -872,7 +933,7 @@ for (let i = 0, n = Math.ceil(L / 2); i < n; i++) { const a = i / n, b = (i + 1)
       const bX = cx - RHW - 6 + 0.95; return { nz, side: -1, stands: [-3.2, -1.2, 0.8].map((dz) => [bX, nz + dz]), heal: [bX, nz + 3.6] };
     },
     dress(w, rng, RW, AD, cx) {
-      runner(w, cx - 1.6, 9.6, cx + 1.6, AD - 0.4, 0);
+      runner(w, cx - 1.6, 9.6, cx + 1.6, AD - 0.4, 0, true);
       for (const z of beamZs(0, AD + 1, 9)) for (const x of [cx - 24, cx, cx + 24]) if (Math.round(z / 9) % 2 && z > 6 && z < AD - 6) crown(w, x, 11, z, HB - 2.5);
     },
     text: { sub: '— 書庫の奥へ —', icon: '📚', obj: '書庫の奥へ進め' },
@@ -901,10 +962,10 @@ for (let i = 0, n = Math.ceil(L / 2); i < n; i++) { const a = i / n, b = (i + 1)
     LG[k] = function (area, ...r) {
       if (!(G.Tex.biomeFor && G.Tex.biomeFor(area) === 'library')) return f0.call(this, area, ...r);
       return within(() => {
-        if (k !== 'boss' || (Array.isArray(r[1]) ? r[1][0] : r[1]) === 'sovereign') { const w = f0.call(this, area, ...r); if (w && w.batch) bake(w); return w; }
+        if (k !== 'boss' || (Array.isArray(r[1]) ? r[1][0] : r[1]) === 'sovereign') { const w = f0.call(this, area, ...r); if (w && w.batch) { litter(w, [[0, 0, w.W, w.D]], 1.4); bake(w); } return w; }
         const ad = H.arenaDressing, st = LG.bossStyle, fl = H.floors; H.arenaDressing = () => {}; H.floors = (w, a, b) => { mats(w); w._dressed = true; ground(w, 0, 0, a, b); };
         LG.bossStyle = function () { return Object.assign({}, st.apply(this, arguments), { arena: 'library' }); };
-        try { const w = f0.call(this, area, ...r); if (w && w.batch) bake(w, 2.0); return w; } finally { H.arenaDressing = ad; LG.bossStyle = st; H.floors = fl; }
+        try { const w = f0.call(this, area, ...r); if (w && w.batch) { litter(w, w._lbZ || [], 1.5); delete w._lbZ; bake(w, 2.0); } return w; } finally { H.arenaDressing = ad; LG.bossStyle = st; H.floors = fl; }
       });
     };
   }

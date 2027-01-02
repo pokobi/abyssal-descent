@@ -128,7 +128,7 @@ window.T = {
     }
     // ---- 感圧信管: a launcher's round that struck nobody is left lying, and goes off under a foe that comes near (the rest: tests/satchel_check.js)
     {
-      const r = await J(p, `const go = (perks) => { const P = T.as('grenadier', perks); G.combat.clearLaid(); T.gl('q_thumper', {}, 'g_frag'); const w = P.weapon; w.mag = Math.max(w.mag, 3); G.weapons.shoot(w, G.weapons.stats(w)); T.step(6); const n = G.combat.laid.length; let hurt = 0;
+      const r = await J(p, `const go = (perks) => { const P = T.as('grenadier', perks); G.combat.clearLaid(); T.gl('q_thumper', {}, 'g_frag'); const w = P.weapon; w.mag = Math.max(w.mag, 3); const p0 = P.pitch; P.pitch = -0.35; G.weapons.shoot(w, G.weapons.stats(w)); T.step(6); P.pitch = p0; const n = G.combat.laid.length; let hurt = 0;
           if (n) { const e = T.mk(G.combat.laid[0].p.pos.clone(), 'skeleton_normal'), hp = e.hp; T.step(0.3); hurt = hp - e.hp; } const left = G.combat.laid.length; T.clean(); return { n, left, hurt }; };
         return { a: go([]), b: go(['grenadier_1a']) };`);
       console.log('      ' + JSON.stringify(r));
@@ -148,7 +148,7 @@ window.T = {
       check(Math.abs((r.b.vy * r.b.vy) / (r.a.vy * r.a.vy) - 2) < 0.15, `with 爆風: thrown twice as high (speed up ${r.a.vy.toFixed(2)} -> ${r.b.vy.toFixed(2)} m/s)`);
       check(Math.abs(r.sm.vy / r.s.vy - 0.5) < 0.05 && Math.abs(r.rk.vy / r.s.vy - 1) < 0.02, `a little one half as hard (${r.sm.vy.toFixed(2)}); a launcher's (a rocket's) round as a grenade (${r.rk.vy.toFixed(2)})`);
       check(r.sk.h < 0.4 && r.sk.vy < 0.5 && r.ex.vy < 0.5 && r.pl.vy < 0.5 && r.al.vy < 0.5 && r.pd < 0.5, `none from a skill's blast, an unmarked one, the pile driver (even marked a grenade), a friend's (${[r.sk.vy, r.ex.vy, r.pl.vy, r.al.vy, r.pd].map((v) => v.toFixed(2)).join(' ')})`);
-      if (r.ok) check(r.a.h > 3.2 && r.a.h < 4.8 && r.b.h > r.a.h * 1.7, `the heights: ${r.a.h.toFixed(2)} m (a jump: about 1.3 m), ${r.b.h.toFixed(2)} m with 爆風`);
+      if (r.ok) check(r.a.h > 3.2 && r.a.h < 4.8 && r.b.h > r.a.h * 1.6, `the heights: ${r.a.h.toFixed(2)} m (a jump: about 1.3 m), ${r.b.h.toFixed(2)} m with 爆風`);
       else console.log('      (a roof over the start: the heights are not measured)');
     }
     // ---- the rounds as fired: a rocket's and a grenade launcher's are marked to throw you

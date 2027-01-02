@@ -510,8 +510,8 @@
   // (補給機＋ジャンプ台: what one carries away from it: { rel, cd, t })
   let hop = null;
   function topUp(m) {
-    const p = P(), W = G.weapons, w = p.weapon; hop = { rel: m.n.rel || 0, cd: m.n.cd || 0, t: MIX.hop };
-    if (w && !w.def.melee && !(W.standIn && W.standIn())) { const s = W.stats(w); if (W.isHeat(w)) W.heatVent(w, 1e9); else if (w.mag < s.mag) { if (p.cutReload) p.cutReload(); w.mag = s.mag; w.reloading = false; w.reloadT = 0; } W.dirty = true; }
+    const p = P(), W = G.weapons, held = p.weapon && G.Dual.on() ? G.Dual.hands(p) : [p.weapon]; hop = { rel: m.n.rel || 0, cd: m.n.cd || 0, t: MIX.hop };
+    for (const w of held) if (w && !w.def.melee && !(W.standIn && W.standIn())) { const s = W.stats(w); if (W.isHeat(w)) W.heatVent(w, 1e9); else if (w.mag < s.mag) { if (p.cutReload) p.cutReload(); w.mag = s.mag; w.reloading = false; w.reloadT = 0; } W.dirty = true; }
     snd('charge', m.pos);
   }
   let supOn = null;

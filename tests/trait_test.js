@@ -28,7 +28,7 @@ window.T = {
   // a fresh player of the class, facing the longest clear way from where it stands (the foes stand 5-6 m down it)
   as(cls) {
     const P = G.player, GM = G.game; GM.areaCleared = false; GM.clearSweep = false; GM.rewardPending = null; G.Classes._offering = false;
-    P.cls = cls; P.resetRun(); P.perks = []; P._cs = null; P.devMods = { critChance: -1 }; P.recalc(); P.stats.critChance = 0; P.hp = P.stats.maxHp; P.os = 0; P.invulnT = 0; GM.state = 'playing'; GM.dev = { speed: 1 };
+    P.cls = cls; P.resetRun(); P.perks = []; P._cs = null; if (cls === 'assault') G.Classes.state().one = true; /* (its one gun in both hands: a gun as in anyone's, js/dual.js) */ P.devMods = { critChance: -1 }; P.recalc(); P.stats.critChance = 0; P.hp = P.stats.maxHp; P.os = 0; P.invulnT = 0; GM.state = 'playing'; GM.dev = { speed: 1 };
     const o = P.pos.clone().add(new THREE.Vector3(0, 1.6, 0)); let best = -1, by = 0;
     for (let k = 0; k < 16; k++) { const y = k * Math.PI / 8, h = G.world.raycast(o, new THREE.Vector3(-Math.sin(y), 0, -Math.cos(y)), 40), t = h ? h.t : 40; if (t > best) { best = t; by = y; } }
     T.yaw = P.yaw = by; T.room = best; P.pitch = 0; GM.step(0.02, 2);
@@ -117,7 +117,7 @@ window.T = {
     // ---------------- the sure crits on a round that flies, and 隠密's own multiplier kept beside another sure crit
     const cr = await J(p, `const P = T.as('assault'); const W = G.weapons, C = G.combat; const cm = P.stats.critMul;
       const shot = (id, atts, o) => { T.clean(); const w = T.gun(id, atts); const e = T.mk(6); if (o.next) w.critNext = true; if (o.cloak) T.cloak(o.cloak); T.fire(w); T.step(0.3); const r = { d: T.lost(e), cloak: P.temps.has('cloak'), next: !!w.critNext }; C.untemp('cloak'); return r; };
-      const b0 = shot('c_hunter', {}, {}), b1 = shot('c_hunter', {}, { cloak: 4 }), b2 = shot('c_hunter', { trigger: 't_magic' }, { next: true }), b3 = shot('c_hunter', { trigger: 't_magic' }, { next: true, cloak: 4 }), b4 = shot('c_hunter', { trigger: 't_magic' }, {});
+      const b0 = shot('c_hunter', {}, {}), b1 = shot('c_hunter', {}, { cloak: 4 }), b2 = shot('c_hunter', { trigger: 't_magic' }, { next: true }), b3 = shot('c_hunter', { trigger: 't_magic' }, { next: true, cloak: 4 }), R0 = Math.random; Math.random = () => 0.999; /* (its own +25% must not crit by luck) */ const b4 = shot('c_hunter', { trigger: 't_magic' }, {}); Math.random = R0;
       const g0 = shot('s_wasp', {}, {}), g1 = shot('s_wasp', { trigger: 't_magic' }, { next: true, cloak: 4 }), g2 = shot('s_wasp', { trigger: 't_magic' }, { next: true }); T.clean();
       return { cm, cloak: b1.d / b0.d, left: b1.cloak, magic: b2.d / b0.d, next: b2.next, both: b3.d / b0.d, none: b4.d / b0.d, noneNext: b4.next, gBoth: g1.d / g0.d, gMagic: g2.d / g0.d };`);
     check(near(cr.cloak, (cr.cm + 4), 0.02) && !cr.left, `隠密's first shot crits with a bolt too (x${r2(cr.cloak)}), and the cloak ends as the bolt lands`);

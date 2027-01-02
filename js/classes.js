@@ -9,9 +9,9 @@
     { id: 'soldier', name: '兵士', icon: '🪖', col: '#9ab070', gun: 'a_ranger', melee: 'm_basic', skill: 'spear', ult: 'ult_barrage', grapple: 18, hp: 100, stars: ['dmg', 'crit', 'hp', 'reload'],
       mods: { buffChoices: 1 }, plus: '加護の選択肢+1枚・加護の無料リロール+1回', minus: 'なし', favName: 'なし', fav: null,
       look: 'オリーブ色の戦闘服とヘルメット', role: '何でもこなす' },
-    { id: 'assault', name: '突撃兵', icon: '💨', col: '#ff6a50', gun: 's_wasp', melee: 'm_basic', skill: 'dash', ult: 'ult_breach', grapple: 15, hp: 100, stars: ['move', 'dmg', 'reload', 'crit'],
-      mods: { moveSpeed: 0.1 }, plus: '移動速度+10%・連射速度 最大+25%・リロード速度 最大+30%', minus: '全力疾走のゲージが空の間は連射速度-10%', favName: 'サブマシンガン・ショットガン、機動・連射・リロードの加護',
-      fav: (o) => o.kind === 'weapon' && (o.arch === 'smg' || o.arch === 'shotgun' || o.arch === 'autoshotgun'), look: '赤いバンダナとゴーグルの軽装', role: '動き続けて撃ち倒す' },
+    { id: 'assault', name: '突撃兵', icon: '💨', col: '#ff6a50', gun: 's_wasp', two: true, melee: 'm_basic', skill: 'dash', ult: 'ult_breach', grapple: 15, hp: 100, stars: ['move', 'dmg', 'reload', 'crit'],
+      mods: { moveSpeed: 0.1 }, plus: '銃を両手に1丁ずつ持ち同時に撃てる・速く動くほど連射とリロードが速くなる・移動速度+10%', minus: '両手持ちの間はズーム不可・銃の威力-25%・拡散+35%・全力疾走のゲージが空の間は連射速度-10%', favName: 'サブマシンガン・ショットガン、機動・連射・リロードの加護',
+      fav: (o) => o.kind === 'weapon' && (o.arch === 'smg' || o.arch === 'shotgun' || o.arch === 'autoshotgun'), look: '赤いバンダナとゴーグルの軽装', role: '両手の銃を撃ちながら駆け回る' },
     { id: 'sniper', name: '狙撃手', icon: '🎯', col: '#5aa8ff', gun: 'n_scout', atts: { optic: 'o_x2' }, melee: 'm_basic', skill: 'sk_rapid', ult: 'ult_shadow', grapple: 18, hp: 80, stars: ['crit', 'critd', 'dmg', 'reload'],
       mods: {}, plus: 'ためた1発の与ダメージ+40%・スナイパー系のADS速度+150%', minus: '腰だめ射撃の拡散+40%・基礎HPが低い', favName: 'スナイパーライフル・マークスマンライフル、会心・ヘッドショットの加護',
       fav: (o) => o.kind === 'weapon' && (o.arch === 'sniper' || o.arch === 'dmr'), look: '青いフード付きマントとマスク、右目の照準鏡', role: '遠くから急所を撃つ' },
@@ -41,14 +41,20 @@
     { id: 'para', name: '空挺兵', icon: '🪂', col: '#3fcfe0', gun: 'para_carbine', melee: 'm_basic', skill: 'sk_missile', ult: 'ult_bombrun', grapple: 18, hp: 100, stars: ['dmg', 'reload', 'crit', 'move'],
       mods: {}, plus: '空中に長くとどまれる', minus: '空中にいる間、被ダメージ+20%', favName: 'ロケットカービン・グレネードランチャー、機動とリロードの加護',
       fav: (o) => o.kind === 'weapon' && (o.arch === 'carbine' || o.arch === 'gl'), look: '軽い飛行服に胸の固定帯、背中に2本の筒のジェットパック', role: '空から敵を撃つ' },
+    // 二輪兵: a burning motorcycle on 炉心 in place of a cooldown, and what is done on it (js/bike.js)
+    { id: 'rider', name: '二輪兵', icon: (G.Icons && G.Icons.ch ? G.Icons.ch('cls:rider', '🏁') : '🏁'), col: '#ff7a3c', gun: 'r_judge', melee: 'm_basic', skill: 'sk_ride', ult: 'ult_meteorride', grapple: 18, hp: 100, stars: ['dmg', 'skill', 'move', 'hp'],
+      mods: {}, plus: '炎のバイクに乗れる・乗車中は被ダメージ-25%', minus: '炉心が尽きると降りる・乗車中は銃を撃てない', favName: 'リボルバー、スキル強化と機動の加護',
+      fav: (o) => o.kind === 'weapon' && o.arch === 'revolver', look: '革のライダースに肩と膝の鉄板、煤けたヘルメット、腰に短い鎖', role: 'バイクで群れを崩す' },
   ];
   // ---------------- the class's own effect (固有効果): what every run starts with ----------------
   // rows: [what, how much] - what the class gains, at its most where it grows (the notes say so); notes: the rule and its numbers in words
   const PAS = {
     soldier: { name: '目利き', icon: '🃏', short: '加護の選択肢と無料リロールが多い', rows: [['加護の選択肢', '+1枚'], ['加護の無料リロール', '+1回']],
       notes: [] },
-    assault: { name: '全力疾走', icon: '💨', short: '速く動き続けるほど連射とリロードが速くなる', rows: [['連射速度', '+25%'], ['リロード速度', '+30%'], ['拡散', '-40%']],
-      notes: ['表は満タン時の値。効果はゲージの量に比例する。', '走るより速く動くとたまる。止まると約2秒で空になる。', 'スライディング・ダッシュ・グラップルでたまる。', '敵を倒すとゲージ+25%。倒した後と満タンの後は3秒減らない。'] },
+    assault: { name: '両手撃ち', icon: '🔫', short: '銃を両手に1丁ずつ持ち、左右同時に撃てる', rows: [['同時に撃てる銃', '2丁'], ['銃の威力', '-25%', 1], ['拡散', '+35%', 1], ['ズーム', '不可', 1]],
+      notes: ['射撃で右の銃、構える操作で左の銃を撃つ。弾とリロードは1丁ずつ。', '銃が1丁だけなら左手に同じ銃の予備を持つ。', '手に持った銃をもう一度選ぶと1丁を両手で構える（スマホは武器の表示を上へはじく）。ズームができ、威力と拡散も元に戻る。'],
+      also: { name: '全力疾走', icon: '💨', short: '速く動き続けるほど連射とリロードが速くなる', rows: [['連射速度', '+25%'], ['リロード速度', '+30%'], ['拡散', '-40%']],
+      notes: ['表は満タン時の値。効果はゲージの量に比例する。', '走るより速く動くとたまる。止まると約2秒で空になる。', 'スライディング・ダッシュ・グラップルでたまる。', '敵を倒すとゲージ+25%。倒した後と満タンの後は3秒減らない。'] } },
     sniper: { name: '一点集中', icon: '🎯', short: 'スナイパー系の構えが速い。ためるほど強い1発', rows: [['与ダメージ', '+40%'], ['弾の貫通', '1体'], ['スナイパー系のADS速度', '+150%']],
       notes: ['与ダメージは満タン時の値。ゲージの量に比例する。', 'ADS中にゲージがたまる（1.5秒で満タン）。撃つと0。ADSを解除すると1秒で半分減る。', 'ヘッドショットでゲージ50%回復。ヘッドショットで倒すと全回復。', '腰だめ射撃と火炎放射器には無効。', 'スナイパー系はスナイパーライフルとマークスマンライフル。'] },
     blade: { name: '連斬', icon: '⚔️', short: '近接を当て続けるほど攻撃も移動も速くなる', rows: [['近接の攻撃速度', '+30%'], ['移動速度', '+20%']],
@@ -65,16 +71,22 @@
       notes: ['機械が敵を倒してもスクラップが増える。', '機械を回収すると使ったスクラップの50%が戻る。次のエリアへ進む時は自動で回収。', 'スクラップは次のエリアへ持ち越す。', '拾ったスキルとアルティメットはスクラップを使わない。'] },
     para: { name: 'ジェットパック', icon: '🚀', short: '空中でジャンプを長押しすると、燃料を使って上昇し続ける', rows: [['燃料の最大', '100'], ['上昇できる高さ', '約14m'], ['上昇の消費', '毎秒40'], ['地上での回復', '毎秒20'], ['回復の開始', '着地の1.5秒後'], ['空中での撃破', '+30']],
       notes: ['空中にいる間は被ダメージ+20%。'] },
+    rider: { name: '炉心', icon: (G.Icons && G.Icons.ch ? G.Icons.ch('rd:core', '🔥') : '🔥'), short: '銃のダメージと撃破で炉心をため、クールタイムなしで炎のバイクに乗る', rows: [['炉心の最大', '100'], ['開始時', '50'], ['乗るのに必要', '20'], ['撃破', '+12'], ['乗車中の撃破', '+6'], ['精鋭・強敵の撃破', '+40'], ['乗車中の消費', '毎秒6'], ['全開走行の消費', '毎秒12'], ['突進', '12'], ['足払い', '8'], ['落下攻撃', '10']],
+      notes: ['銃で敵やボスのHPを削っても炉心がたまる。', '炉心は次のエリアへ持ち越す。', 'スプリントで全開走行。触れた敵へ体当たりする。', '武器を持ち替えるとバイクを降りてすぐ撃てる。', '他のスキルを使うとバイクを降りる。'] },
   };
   for (const c of CL.LIST) c.pas = PAS[c.id];
+  // (the 突撃兵 has two: the second stands under the first wherever they are told. A row with a third: what it costs)
+  CL.pasOf = (c) => (c.pas ? [c.pas, c.pas.also].filter(Boolean) : []);
+  // what a kit's gun is called: one for each hand, ×2
+  CL.pair = (c) => (c.two ? '<small class="two-n">×2</small>' : '');
   // ---------------- 秘伝: after a guardian falls, one of two. The first guardian: 一の巻 (the numbers of the class grow), the second: 二の巻
   // (a new way to fight). Easy has two guardians, the last ending the run: both at the first. The pairs are fixed (seen on the class screen).
   const PK = (id, name, icon, desc) => ({ id, name, icon, desc });
   const PERKS = {
     soldier: [[PK('soldier_1a', '選り取り', '🗂️', '加護の選択肢+1枚。'), PK('soldier_1b', '歴戦', '🎖️', '加護1つごとに与ダメージ上昇（コモン・アンコモン+1%・レア+1.5%・エピック+3%・レジェンダリー+5%・ミシック+10%）。')],
       [PK('soldier_2a', '追加砲撃', '🧨', '撃破時、近くの敵に砲弾が落ちる（支援砲撃の砲弾の25%のダメージ・半径3m）。'), PK('soldier_2b', '早替え', '🔀', '武器の持ち替えから3秒間、与ダメージ+20%・連射速度+15%。持ち替え前の銃は1.5秒後にリロード完了。')]],
-    assault: [[PK('assault_1a', '全速', '👟', '全力疾走の効果+50%。'), PK('assault_1b', '血の昂り', '🩸', '撃破時、HP5回復。5秒間移動速度+25%。')],
-      [PK('assault_2a', '滑り込み', '🛷', 'スライディングを始めると銃のリロードが終わる（4秒に1回）。スライディングの距離+30%。スライディング中は拡散なし。'), PK('assault_2b', '畳みかけ', '🤜', '撃破時、全力疾走のゲージが満タンになる。満タンの間、与ダメージ+35%。')]],
+    assault: [[PK('assault_1a', '息切れ知らず', '💨', '全力疾走のゲージの減少速度-50%。ゲージが空でも連射速度が下がらない。'), PK('assault_1b', '血の昂り', '🩸', '撃破時、HP5回復。5秒間移動速度+25%。')],
+      [PK('assault_2a', '撃ち放題', '♾️', '撃破時、4秒間弾を消費しない。'), PK('assault_2b', '全速射撃', '🏃', 'スプリントしたまま撃てる。')]],
     sniper: [[PK('sniper_1a', '鷹の目', '🦅', '遠い敵ほど銃の与ダメージ上昇（30mで最大+40%）。'), PK('sniper_1b', '一発入魂', '🔂', 'ゲージのたまる速さ+100%。満タンの1発のヘッドショットで残弾+1。倒すとさらに+1。火炎放射器には無効。')],
       [PK('sniper_2a', '急所撃ち', '💀', '満タンの1発のヘッドショットが必ず会心になる。火炎放射器には無効。'), PK('sniper_2b', '一閃', '⚡', '満タンの1発が太い光の筋になり線上の敵を全て貫く。貫通でダメージが落ちない。火炎放射器には無効。')]],
     blade: [[PK('blade_1a', '乱れ斬り', '🌀', '連斬の層1つにつき近接ダメージ+3%。'), PK('blade_1b', '間合い', '🍃', '近接攻撃のリーチ+30%。')],
@@ -91,6 +103,8 @@
       [PK('engineer_2a', '自走式', '🚶', '銃座が歩いて付いてくる。'), PK('engineer_2b', '合体', '🔗', '機械を別の機械に重ねて置くと1台に合体し、組み合わせごとの効果が付く。全15通り。組み合わせは組み立てのホイールに表示。')]],
     para: [[PK('para_1a', '大型タンク', '🔋', '燃料の最大が100から150になる。'), PK('para_1b', '全開噴射', '🚀', '上昇の速さ+100%。')],
       [PK('para_2b', 'セカンドタンク', '🛢️', '空中で燃料が切れた瞬間、燃料が全回復する。クールタイム30秒。'), PK('para_2a', '急加速', '💨', '空中でダッシュすると、入力した方向へ水平に9m突き進む。クールタイム3秒。')]],
+    rider: [[PK('rider_1a', '炎波', (G.Icons && G.Icons.ch ? G.Icons.ch('rd:1a', '🌊') : '🌊'), '殴打のたびに炎の波が前へ12m進む。敵を貫いて殴打の50%のダメージ。'), PK('rider_1b', '壁走り', (G.Icons && G.Icons.ch ? G.Icons.ch('rd:1b', '🧱') : '🧱'), 'バイクで壁と天井を走れる。遅くなると落ちる。')],
+      [PK('rider_2a', '連続突進', (G.Icons && G.Icons.ch ? G.Icons.ch('rd:2a', '⏩') : '⏩'), '突進で敵を倒すと、次の突進が炉心なしですぐ出せる。'), PK('rider_2b', 'グラップル走行', (G.Icons && G.Icons.ch ? G.Icons.ch('rd:2b', '🪝') : '🪝'), '乗車中もグラップルが使える。掛けた場所へバイクごと飛び、敵には突進と同じダメージで突っ込む。乗車中のクールタイム6秒。')]],
   };
   CL.PERKS = PERKS; CL.PERK = {};
   for (const cls in PERKS) PERKS[cls].forEach((pair, t) => pair.forEach((pk, k) => { Object.assign(pk, { cls, tier: t + 1, slot: k ? 'B' : 'A' }); CL.PERK[pk.id] = pk; }));
@@ -105,12 +119,15 @@
   CL.last = () => { const s = G.save && G.save.data.settings; return s && CL.BY[s.lastClass] ? s.lastClass : CL.DEFAULT; };
   CL.remember = (id) => { if (!CL.BY[id] || !G.save) return; G.save.data.settings.lastClass = id; G.save.write(); };
 
+  // one more of a gun of the kit, with all that is on it
+  CL.same = function (w) { const t = G.weapons.make(w.id, G.armRar(w)); t.kit = true; Object.assign(t.atts, w.atts); t.ver++; t.mag = G.weapons.stats(t).mag; return t; };
   // the starting kit (called by Player.resetRun)
   CL.kit = function (P) {
     const c = CL.of(P.cls);
     const w = G.weapons.make(c.gun); w.kit = true;
     if (c.atts) { for (const sl in c.atts) w.atts[sl] = G.kitAtt(c.atts[sl]); w.ver++; w.mag = G.weapons.stats(w).mag; }
     P.weapons = [w];
+    if (c.two) P.weapons.push(CL.same(w)); // (突撃兵: one for each hand, js/dual.js)
     P.melee = G.weapons.makeMelee(c.melee); P.melee.kit = true;
     P.skills = [G.abilities.makeSlot(c.ult), G.abilities.makeSlot(c.skill), null, null];
     P.skills[0].kit = true; P.skills[1].kit = true;
@@ -118,6 +135,8 @@
     if (G.Priest && P === G.player) G.Priest.reset();
     if (G.Engineer && P === G.player) G.Engineer.reset();
     if (G.Para && P === G.player) G.Para.reset();
+    if (G.Dual && P === G.player) G.Dual.reset();
+    if (G.Bike && P === G.player) G.Bike.reset();
     if (CL.shells) CL.shells.length = 0; // (追加砲撃's shells on their way)
     P.perks = []; // (秘伝: chosen after the guardians)
   };
@@ -131,7 +150,6 @@
     const c = CL.of(P.cls), m = Object.assign({ grappleBase: c.grapple }, c.mods), pk = CL.perksOf(P), on = (id) => pk.indexOf(id) >= 0;
     const add = (k, v) => { m[k] = (m[k] || 0) + v; };
     if (on('soldier_1a')) add('buffChoices', 1);
-    if (on('assault_2a')) add('slideBoost', 0.3);
     if (on('heavy_1a')) add('armor', 0.1);
     if (on('soldier_1b') && P.buffs) { let a = 0; for (const [id, n] of P.buffs) { const b = G.BUFF_BY_ID[id]; if (b && b.cat !== 'curse') a += (VETERAN[b.rarity] || 0) * (n || 1); } add('dmg', a); }
     return m;
@@ -159,11 +177,12 @@
   // the gauges of the other classes) or is over in a few seconds. Nothing to keep: undefined
   const r2 = (v) => Math.round(v * 100) / 100;
   CL.keep = function () {
-    const s = G.player._cs, t = now(), o = {}; if (!s) return undefined;
+    const s = G.player._cs, t = now(), o = {}, du = G.Dual && G.Dual.keep(); if (du) o.du = du; if (!s) return du ? o : undefined;
     if (s.faith !== undefined) o.fa = r2(s.faith);
     if (s.rite) o.ri = s.rite;
     if (s.scrap !== undefined) o.sc = r2(s.scrap); if (s.mach) o.ma = s.mach; if (s.enA !== undefined) o.ea = s.enA;
     { const m = G.Engineer && s.scrap !== undefined ? G.Engineer.keep() : null; if (m) o.en = m; }
+    if (s.core !== undefined) o.co = r2(s.core);
     if (s.fuel !== undefined) o.fu = r2(s.fuel); if (s.emT > t) o.em = r2(s.emT - t);
     if (s.gritT > t) o.grit = r2(s.gritT - t);
     if (s.shBrokeT > t) o.broke = r2(s.shBrokeT - t); else if (s.shHp != null && s.shHp < CL.shMax()) o.sh = r2(s.shHp);
@@ -177,7 +196,9 @@
     if (o.ri) s.rite = String(o.ri);
     if (o.sc !== undefined) s.scrap = Math.max(0, +o.sc || 0); if (o.ma) s.mach = String(o.ma); if (o.ea !== undefined) s.enA = o.ea;
     if (o.en && G.Engineer) G.Engineer.back(o.en);
+    if (o.co !== undefined) s.core = Math.max(0, +o.co || 0);
     if (o.fu !== undefined) s.fuel = Math.max(0, +o.fu || 0); if (o.em) s.emT = sec(o.em, 60);
+    if (o.du && G.Dual) G.Dual.back(o.du);
     if (o.grit) s.gritT = sec(o.grit, GRIT);
     if (o.broke) { s.shHp = 0; s.shBrokeT = sec(o.broke, SHUT); } else if (o.sh !== undefined) s.shHp = Math.max(0, +o.sh || 0);
   };
@@ -186,9 +207,8 @@
   // 2 s, walking 4.5 s, running 15 s). A slide is measured by its own lower scale (DASH.sl0 of the run nothing, sl1 all of the fill): fast at its
   // start, less as it slows, never a drain. The dash fills it for DASH.dashT s, the charge of 突破 by DASH.ult while it lasts; the grapple and 血の昂り only by the speed they give. A kill adds
   // DASH.kill; it does not drain for DASH.hold s after a kill, nor after it is full (every kill and every moment it is still filling starts them again). What it gives grows
-  // with it (全速: x1.5): fire rate, reload, less spread; empty, the guns fire slower (the class's weakness). 畳みかけ: a kill fills it,
-  // and while it is full every blow is stronger. The rate is per second, in hundredths of the gauge (CL.dashRate, the numbers' own check)
-  const DASH = (CL.DASH = { cut: 1.15, drain: 50, fill: 40, ramp: 0.25, kill: 0.25, hold: 3, rof: 0.25, rld: 0.3, spr: 0.4, empty: -0.1, k1a: 1.5, dmg2b: 0.35, slideCd: 4, dashT: 0.6, ult: 25, sl0: 0.7, sl1: 1.1, again: 0.9 }); // (again: fallen below this since it was last full, its filling up is told anew)
+  // with it, for the guns in both hands: fire rate, reload, less spread; empty, the guns fire slower (the class's weakness). The rate is per second, in hundredths of the gauge (CL.dashRate, the numbers' own check)
+  const DASH = (CL.DASH = { cut: 1.15, drain: 50, fill: 40, ramp: 0.25, kill: 0.25, hold: 3, rof: 0.25, rld: 0.3, spr: 0.4, empty: -0.1, dashT: 0.6, ult: 25, sl0: 0.7, sl1: 1.1, again: 0.9, wind: 0.5 }); // (again: fallen below this since it was last full, its filling up is told anew; wind: 息切れ知らず, how fast it drains then)
   CL.dashRate = function (r, slide) {
     const v = r < DASH.cut ? -DASH.drain * (1 - r / DASH.cut) : DASH.fill * Math.min(1, (r - DASH.cut) / DASH.ramp);
     return (slide ? Math.max(v, DASH.fill * Math.max(0, Math.min(1, (r - DASH.sl0) / (DASH.sl1 - DASH.sl0)))) : v) / 100;
@@ -198,8 +218,9 @@
   // build made for speed holds the gauge and fills it by running alone (from about a fifth more), a slow one loses it sooner
   CL.runRef = (P) => G.MOVE_BASE.sprint * (1 + ((CL.BY.assault.mods || {}).moveSpeed || 0)) * P.moveMul();
   CL.dash = () => (is('assault') ? S().dash || 0 : 0);
+  CL.dashSlow = () => is('assault') && CL.dash() <= 0 && !CL.has('assault_1a');   // (empty, and the guns the slower for it: not with 息切れ知らず)
   CL.dashFull = () => is('assault') && CL.dash() >= 1;
-  const dashK = () => Math.round(CL.dash() * 50) / 50 * (CL.has('assault_1a') ? DASH.k1a : 1); // (in steps of 2%: the gun's numbers are not worked out again every frame)
+  const dashK = () => Math.round(CL.dash() * 50) / 50; // (in steps of 2%: the gun's numbers are not worked out again every frame)
   CL.reloadAdd = () => (is('assault') ? dashK() * DASH.rld : 0);
   const dashFill = function (g) {
     const s = S(), g0 = s.dash || 0;
@@ -230,33 +251,20 @@
     s.dashUp = v > 0;
     const g0 = s.dash || 0;
     if (v > 0) dashFill(g0 + v * dt);
-    else if (v < 0 && !((s.dashHold || 0) > now())) s.dash = Math.max(0, g0 + v * dt);
+    else if (v < 0 && !((s.dashHold || 0) > now())) s.dash = Math.max(0, g0 + v * dt * (CL.has('assault_1a') ? DASH.wind : 1));
     if (s.dashHot && s.dash < DASH.again) { s.dashHot = false; if (G.sfx && G.sfx.dash) G.sfx.dash(0); } // (let go: the air falls away)
   }
   CL.onDash = function () { if (is('assault')) S().dashT = now() + DASH.dashT; };
-  // 滑り込み: a slide begun reloads the gun in hand at once (once every DASH.slideCd s; a full magazine uses none of it). スライドリロード (a boon)
-  // finishes a reload under way: it is left to it when this one is not ready (player.js startSlide calls this one first)
-  CL.onSlide = function () {
-    const P = G.player, w = P.weapon, s = S(), W = G.weapons;
-    if (!CL.has('assault_2a') || P.dead || P.meleeMode || !w || w.def.melee || (s.slideLdT || 0) > now()) return;
-    const st = W.stats(w);
-    if (st.noReload || (W.isHeat && W.isHeat(w)) || w.mag >= st.mag) return;
-    w.mag = st.mag; w.reloading = false; w.reloadT = 0;
-    s.slideLdT = now() + DASH.slideCd; s.slideLd = 1;
-    G.buffs.emit('onReloadEnd', { weapon: w }); // (a reload done, to the boons that wait for one: 仕切り直し, 撃ち始め)
-    if (G.sfx.mech) G.sfx.mech('magIn', 0, 0.45);
-  };
-  // 突撃兵 畳みかけ: the gauge full, every blow stronger. 術士 臨界: its stacks. 狙撃手 鷹の目: a gun's hit farther off, stronger
+  // 術士 臨界: its stacks. 狙撃手 鷹の目: a gun's hit farther off, stronger
   CL.dmgAdd = function (P, dist, src) {
     let a = 0;
     if (is('sniper') && CL.has('sniper_1a') && src === 'bullet') a += 0.4 * Math.min(1, dist / 30); // 鷹の目 (0 m nothing, 30 m and beyond +40%)
-    if (CL.has('assault_2b') && CL.dashFull()) a += DASH.dmg2b;
     if (is('mage')) a += CL.rxStacks() * 0.04;
     if (is('blade') && src === 'melee' && CL.has('blade_1a')) a += CL.blade() * 0.03; // 乱れ斬り: +3% a stack
     if (CL.qsLeft() > 0) a += QS.dmg; // 早替え (兵士): every blow, the melee weapon's too
     return a;
   };
-  CL.fireAdd = () => (is('assault') ? (CL.dash() <= 0 ? DASH.empty : dashK() * DASH.rof) : 0) + (CL.qsLeft() > 0 ? QS.rof : 0); // 全力疾走 (突撃兵), 早替え (兵士: the guns' only - weapons.js W.stats)
+  CL.fireAdd = () => (is('assault') ? (CL.dashSlow() ? DASH.empty : dashK() * DASH.rof) : 0) + (CL.qsLeft() > 0 ? QS.rof : 0); // 全力疾走 (突撃兵), 早替え (兵士: the guns' only - weapons.js W.stats)
   // 剣士: its stacks (+2% each); 突撃兵 血の昂り: a burst of speed after a kill
   CL.moveAdd = function () {
     let a = 0;
@@ -278,7 +286,7 @@
   CL.focus = () => (is('sniper') ? S().focus : 0);
   // (and a sniper's or a marksman's rifle comes up 2.5 times as fast in the same hands, a scope of many powers on it too: added to ADS速度, weapons.js W.stats)
   CL.adsAdd = (d) => (is('sniper') && d && (d.arch === 'sniper' || d.arch === 'dmr') ? 1.5 : 0);
-  CL.spreadMul = (ads) => (is('sniper') ? 1 + 0.4 * (1 - ads) : is('assault') ? (CL.has('assault_2a') && G.player.sliding ? 0 : Math.max(0, 1 - dashK() * DASH.spr)) : 1); // (突撃兵: 全力疾走, 滑り込み)
+  CL.spreadMul = (ads) => (is('sniper') ? 1 + 0.4 * (1 - ads) : is('assault') ? Math.max(0, 1 - dashK() * DASH.spr) : 1); // (突撃兵: 全力疾走)
   CL.shot = function (s) {
     if (!is('sniper')) return s;
     const st = S(), g = G.weapons.adsT > 0.6 ? Math.min(1, st.focus) : 0, full = g >= 1; // (the gauge rides on an aimed shot only)
@@ -468,7 +476,8 @@
     if (is('priest') && !(info && info.src === 'clear')) G.Priest.onKill();
     if (is('engineer') && G.Engineer && !(info && (info.src === 'clear' || info.others))) G.Engineer.onKill(e, info);
     if (is('para') && G.Para && !(info && info.src === 'clear')) G.Para.onKill();
-    if (is('assault') && !P.dead && !(info && info.src === 'clear')) { const g = CL.has('assault_2b') ? 1 : CL.dash() + DASH.kill; dashFill(g); S().dashHold = now() + DASH.hold; } // 全力疾走, 畳みかけ
+    if (is('rider') && G.Bike && !(info && info.src === 'clear')) G.Bike.onKill(e, info);
+    if (is('assault') && !P.dead && !(info && info.src === 'clear')) { dashFill(CL.dash() + DASH.kill); S().dashHold = now() + DASH.hold; if (G.Dual) G.Dual.onKill(); } // 全力疾走, 撃ち放題
     if (CL.has('assault_1b') && !P.dead) {
       const hp0 = P.hp; G.combat.heal(5, true); const healed = Math.round(P.hp - hp0);
       S().rushT = now() + 5;
@@ -554,9 +563,11 @@
     const P = G.player; if (!P) return;
     slashTick(dt);
     if (is('assault')) dashTick(dt);
+    if (G.Dual) G.Dual.tick(dt);
     if (G.Priest) G.Priest.tick(dt);
     if (G.Engineer && G.Engineer.tick) G.Engineer.tick(dt);
     if (G.Para) G.Para.tick(dt);
+    if (G.Bike) G.Bike.tick(dt);
     if (shells.length) mortarTick(dt);
     qsTick();
     if (CL.has('heavy_2a')) {
@@ -590,12 +601,14 @@
   };
   // ---- the start effect as a table, the perks as cards (class screen, status screen). taken: the perks chosen (the status screen)
   // live: the status screen's, with what one has now in place of what the class begins with
+  // (息切れ知らず learnt: an empty gauge is no weakness any more)
+  CL.minusNow = (c) => (c.id === 'assault' && CL.has('assault_1a') ? c.minus.split('・').filter((t) => !/^全力疾走/.test(t)).join('・') : c.minus);
   CL.pasHTML = function (c, live) {
-    const p = c.pas; if (!p) return '';
-    const now = live && c.id === 'priest' && G.Priest ? G.Priest.now() : live && c.id === 'engineer' && G.Engineer ? G.Engineer.now() : live && c.id === 'para' && G.Para ? G.Para.now() : {};
-    return `<div class="cls-pas"><div class="cls-pas-h">${p.icon} <b>${esc(p.name)}</b></div>
-      <table>${p.rows.map((r) => `<tr><td>${esc(r[0])}</td><td class="on">${esc(now[r[0]] || r[1])}</td></tr>`).join('')}</table>
-      ${p.notes.map((n) => `<div class="cls-pas-n">${esc(n)}</div>`).join('')}</div>`;
+    if (!c.pas) return '';
+    const now = live && c.id === 'priest' && G.Priest ? G.Priest.now() : live && c.id === 'engineer' && G.Engineer ? G.Engineer.now() : live && c.id === 'para' && G.Para ? G.Para.now() : live && c.id === 'rider' && G.Bike ? G.Bike.now() : {};
+    return CL.pasOf(c).map((p) => `<div class="cls-pas"><div class="cls-pas-h">${p.icon} <b>${esc(p.name)}</b></div>
+      <table>${p.rows.map((r) => `<tr><td>${esc(r[0])}</td><td class="on${r[2] ? ' dn' : ''}">${esc(now[r[0]] || r[1])}</td></tr>`).join('')}</table>
+      ${p.notes.map((n) => `<div class="cls-pas-n">${esc(live && c.id === 'assault' && CL.has('assault_1a') ? n.replace('約2秒', '約4秒') : n)}</div>`).join('')}</div>`).join('');
   };
   CL.perksHTML = function (c, taken, pic) {
     const pairs = PERKS[c.id]; if (!pairs) return '';
@@ -619,11 +632,11 @@
     const keys = `<div class="pk-keys">クリック／${pair.map((p, i) => i + 1).join('・')}：選択 ／ ←→・ホイール：切替 → Enter：決定 ／ 選び直し不可</div>`;
     const cards = `<div class="pk-cards${pair.length > 2 ? ' n3' : ''}">${pair.map(card).join('')}</div>`;
     return tome ? `<div class="pk-wrap tome" style="--cc:${c.col}"><div class="pk-sheet">
-      <div class="pk-head"><div class="pk-title">秘伝 ${CL.TIER[tier]}</div><div class="pk-cls">${c.icon} ${esc(c.name)}「${esc(c.pas.name)}」</div></div>
+      <div class="pk-head"><div class="pk-title">秘伝 ${CL.TIER[tier]}</div><div class="pk-cls">${c.icon} ${esc(c.name)}「${CL.pasOf(c).map((p) => esc(p.name)).join('・')}」</div></div>
       ${cards}
       ${foot ? `<div class="pk-foot">${foot}</div>` : ''}
     </div>${keys}${G.ui.goRow()}</div>` : `<div class="pk-wrap" style="--cc:${c.col}">
-      <div class="pk-head"><div class="pk-title">秘伝 ${CL.TIER[tier]}</div><div class="pk-cls">${c.icon} ${esc(c.name)}「${esc(c.pas.name)}」</div></div>
+      <div class="pk-head"><div class="pk-title">秘伝 ${CL.TIER[tier]}</div><div class="pk-cls">${c.icon} ${esc(c.name)}「${CL.pasOf(c).map((p) => esc(p.name)).join('・')}」</div></div>
       ${cards}
       ${keys}${G.ui.goRow()}
       ${foot ? `<div class="pk-foot">${foot}</div>` : ''}
@@ -681,6 +694,7 @@
     heavy: [1.3, (b) => b.cat === 'defense' || M(b, ['maxHp', 'armor', 'maxHpPct', 'guardHp'])],
     mage: [1.3, (b) => b.cat === 'attr' || b.cat === 'element' || b.cat === 'skill' || M(b, ['elMastery', 'skillDmg', 'skillCd'])],
     grenadier: [1.5, (b) => M(b, ['explosionDmg', 'explosionRadius', 'grenadeDmg', 'throwPow']) || ['g_cluster', 'g_refund', 'g_radius', 'e_bandolier'].indexOf(b.id) >= 0],
+    rider: [1.4, (b) => b.cat === 'mobility' || b.id.startsWith('rd_') || M(b, ['skillDmg', 'moveSpeed', 'maxHp'])],
     priest: [1.4, (b) => b.cat === 'defense' || b.id.startsWith('pr_') || M(b, ['healMul', 'maxHp', 'maxHpPct', 'guardHp'])],
     engineer: [1.4, (b) => b.id.startsWith('en_') || M(b, ['reloadSpeed', 'magSize', 'skillDmg', 'maxHp'])],
   };
@@ -728,16 +742,16 @@
     const n = CL.numbers(c), g = G.armAt(wDef(k.gun), k.gunRar), mel = G.armAt(wDef(k.melee), k.meleeRar); // (raised to the grade bought where the kind has no piece of it: meta.js M.raised)
     const kitAtts = Object.values(k.atts || {}).map((id) => G.ATT_BY_ID[id]).filter(Boolean);
     const R = (r) => (G.RARITY[r] ? G.RARITY[r].color : '#ccc');
-    const kitRow = (tag, icon, name, rar, sub) => `<div class="cls-kit"><span class="cls-tag">${tag}</span><span class="cls-kic">${icon}</span><div><b style="color:${R(rar)}">${esc(name)}</b>${sub ? `<small>${sub}</small>` : ''}</div></div>`;
+    const kitRow = (tag, icon, name, rar, sub, two) => `<div class="cls-kit"><span class="cls-tag">${tag}</span><span class="cls-kic">${icon}</span><div><b style="color:${R(rar)}">${esc(name)}</b>${two || ''}${sub ? `<small>${sub}</small>` : ''}</div></div>`;
     // the skill and the ultimate: the status screen's own card for them (its cooldown, damage, range and the numbers in the text are the game's)
     const st = CL.stats(c);
     const skRow = (tag, id, ult) => { let card = ''; try { card = G.StatusUI.previewSkill(id, st); } catch (e) { const d = sk(id); card = `<div class="sc"><div class="sc-d">${esc(d.desc)}</div></div>`; } return `<div class="cls-skill${ult ? ' ult' : ''}"><span class="cls-tag">${tag}</span>${card}</div>`; };
     return `<div class="cls-head"><span class="cls-big">${c.icon}</span><div><div class="cls-title">${c.name}</div><div class="cls-sub">${esc(c.role)}</div></div></div>
-      ${c.pas ? `<div class="cls-merit"><span class="cls-merit-ic">${c.pas.icon}</span><div><small>固有効果「${esc(c.pas.name)}」</small><b>${esc(c.pas.short)}</b></div></div>` : ''}
+      ${CL.pasOf(c).map((p) => `<div class="cls-merit"><span class="cls-merit-ic">${p.icon}</span><div><small>固有効果「${esc(p.name)}」</small><b>${esc(p.short)}</b></div></div>`).join('')}
       <div class="cls-cols">
         <div class="cls-col">
           <div class="cls-sec">装備</div>
-          ${kitRow('銃', g.icon || '🔫', g.name, g.rarity, esc(g.cat || '') + kitAtts.map((a) => `・${a.icon}${a.name}付き`).join(''))}
+          ${kitRow('銃', g.icon || '🔫', g.name, g.rarity, esc(g.cat || '') + kitAtts.map((a) => `・${a.icon}${a.name}付き`).join(''), CL.pair(c))}
           ${kitRow('近接', mel.icon || '🗡️', mel.name, mel.rarity, esc(mel.cat || ''))}
           <div class="cls-sec">スキル</div>
           ${skRow('スキル', k.skill, false)}
@@ -857,7 +871,8 @@
       const w = G.avatar.unturn(new THREE.Group()); g.rotation.set(0, 0, 0); g.position.set(0, 0, 0); w.add(g);
       w.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V3(-1, 0, 0), V3(0, 0, 1), V3(0, 1, 0)));
       const hold = new THREE.Group(); hold.position.set(0, -0.02, 0.06); J.arms[1].hand.add(hold); hold.add(w);
-      F.st.w = w; if (G.BodyIdle) F.st.size = G.BodyIdle.gunSize(d);
+      F.st.w = w; if (c.id === 'assault' && G.DualBody) { F.st.w2 = G.DualBody.hang(J, d, c.atts || {}); F.st.left = !!F.st.w2; }   // (one in each hand)
+      if (G.BodyIdle) F.st.size = G.BodyIdle.gunSize(d);
     } catch (e) { /* the figure without a gun is still worth showing */ }
     // the heavy's shield / the swordsman's blade / the priest's mace and shield in the other hand
     try {

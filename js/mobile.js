@@ -74,7 +74,12 @@
   // a finger lifted from a fire button; and the fire buttons held let go of for the hand's throw, which has the trigger for itself from there
   // (left held, it wound the throw the moment it was up, and the first of the two fingers lifted threw it)
   function fingerUp() { if (fireAside > 0) fireAside--; else fireUp(); }
-  function asideFire() { if (fireN > 0) { fireAside += fireN; fireN = 0; mouseEv('mouseup', 0); } }
+  function asideFire() { if (fireN > 0) { fireAside += fireN; fireN = 0; mouseEv('mouseup', 0); } if (leftN > 0) { leftAside += leftN; leftN = 0; mouseEv('mouseup', 2); } }
+  // the left hand's gun (js/dual.js): the button of the sights and the fire button at the left are its trigger, held as the other is
+  let leftN = 0, leftAside = 0;
+  const two = () => !!(G.Dual && G.player && G.player.weapons && G.Dual.on()) && !grenOn() && !castOn() && !(G.abilities.flareHeld && G.abilities.flareHeld());
+  function leftDown(b) { b.left = true; if (adsOn) setAds(false); if (leftN++ === 0) mouseEv('mousedown', 2); }
+  function leftUp(b) { b.left = false; if (leftAside > 0) leftAside--; else if (leftN > 0 && --leftN === 0) mouseEv('mouseup', 2); }
   function releaseAll() {
     // (a skill or a throwable in the hand is put away, not set off by its key coming up)
     if (castOn()) G.SkillCast.putAway();
@@ -82,6 +87,7 @@
     adsHeld = false; gunTap = null; gunEl.classList.remove('press');
     for (const c of [...down]) ku(c);
     if (adsOn) { adsOn = false; mouseEv('mouseup', 2); }
+    leftAside = 0; if (leftN > 0) { leftN = 0; mouseEv('mouseup', 2); } for (const b of BTN) b.left = false;
     fireAside = 0; if (fireN > 0) { fireN = 0; mouseEv('mouseup', 0); }
     stick.id = null; stickEl.classList.remove('on'); stickHome();
     aimers.length = 0;
@@ -94,7 +100,7 @@
 
   // holding the fire button keeps a semi-auto / burst gun shooting as fast as it can (a phone has no fast clicking finger)
   const endFrame0 = I.endFrame;
-  I.endFrame = function () { endFrame0(); if (fireN > 0 && I.locked) I.mpressed[0] = true; endTap(); };
+  I.endFrame = function () { endFrame0(); if (fireN > 0 && I.locked) I.mpressed[0] = true; if (leftN > 0 && I.locked && two()) I.mpressed[2] = true; if (adsOn && two()) setAds(false); endTap(); };
 
   // touches that follow a real finger produce "compatibility" mouse events; while playing they must not reach the game
   ['mousedown', 'mouseup', 'mousemove', 'contextmenu'].forEach((t) => window.addEventListener(t, (e) => {
@@ -124,6 +130,10 @@
     blade: svg('<path d="M20 3.6 18.8 8 10.2 16.6 7.4 13.8 16 5.2z"/><path d="M5.4 12.4l6.2 6.2M8.4 15.6 4 20"/>'),
     heavy: svg('<path d="M4.6 6.4C9.8 2.8 17 4.2 19.8 10.4 14.6 8.2 9.6 9.2 6.2 13.4"/><path d="M6.2 13.4 4.6 6.4M12.6 13v7.4M9.4 17.4l3.2 3.2 3.2-3.2"/>'),
     guard: svg('<path d="M12 3 19 5.8v5.6c0 4.7-2.9 7.8-7 9.6-4.1-1.8-7-4.9-7-9.6V5.8z"/><path d="M12 6.4v11"/>'),
+    // (on the 二輪兵's motorcycle: swung round, sent straight on, its sweep along the floor)
+    bswing: svg('<circle cx="8" cy="16" r="4.6"/><circle cx="8" cy="16" r="1.1" class="f"/><path d="M9 5.4c6.2 0 10.6 4.4 10.6 10.8M19.6 16.2l-2.8-2.6M19.6 16.2l2.2-3.2"/>'),
+    bdash: svg('<circle cx="15.6" cy="14.6" r="4.8"/><circle cx="15.6" cy="14.6" r="1.1" class="f"/><path d="M2.8 9.6h7M2.8 14.6h5M2.8 19.4h9"/>'),
+    bsweep: svg('<ellipse cx="12" cy="15" rx="9" ry="4.6"/><path d="M12 6.4v5M9.4 9.4 12 12l2.6-2.6"/>'),
     // the sight picture: a ring, its cross and a dot
     ads: svg('<circle cx="12" cy="12" r="6.6"/><path d="M12 2.4v5M12 16.6v5M2.4 12h5M16.6 12h5"/><circle cx="12" cy="12" r="1.2" class="f"/>'),
     // (a throwable in the hand: the low throw; one of the skills: turned, or its last place taken back)
@@ -158,8 +168,8 @@
   const grenOn = () => !!(G.GrenHold && G.GrenHold.active()), castOn = () => !!(G.SkillCast && G.SkillCast.active());
   const BTN = [
     { id: 'fire', ic: 'fire', t: '射撃', s: 80, side: 'r', x: 108, by: 98, cls: 'fire', w: 1.8, d: fireDown, u: fingerUp, look: true, in: `<svg class="md" viewBox="0 0 80 80" fill="none"><circle class="pr" cx="40" cy="40" r="39.2" pathLength="100" transform="rotate(-90 40 40)"/></svg>${ICON.reload.replace('<svg ', '<svg class="rl" ')}<i class="pc"></i><b class="n"></b><small></small>` },
-    { id: 'fireL', ic: 'fire', t: '左の射撃', s: 56, side: 'l', x: 64, by: 200, cls: 'fire', d: fireDown, u: fingerUp, look: true, only: () => opts().mFireL !== false },
-    { id: 'ads', ic: 'ads', t: '構え', s: 46, side: 'r', x: 192, by: 58, d: adsDown, u: adsUp },
+    { id: 'fireL', ic: 'fire', t: '左の射撃', s: 56, side: 'l', x: 64, by: 200, cls: 'fire', d() { if (two()) leftDown(this); else fireDown(); }, u() { if (this.left) leftUp(this); else fingerUp(); }, look: true, only: () => opts().mFireL !== false },
+    { id: 'ads', ic: 'ads', t: '構え', s: 46, side: 'r', x: 192, by: 58, d() { if (two()) leftDown(this); else adsDown(); }, u() { if (this.left) leftUp(this); else adsUp(); }, get look() { return two(); }, in: '<b class="n"></b><em class="hn">左</em>' },
     // (only with a scope of two powers on the gun in hand: 可変スコープ)
     { id: 'zoom', t: '倍率', s: 38, side: 'r', x: 138, by: 28, sh: () => { const P = G.player, W = G.weapons; return !!(P && !P.meleeMode && P.weapon && W.curStats && W.curStats.vario && !grenOn() && !castOn()); }, d: () => G.weapons.varioFlip(), in: '<span class="t"></span>' },
     { id: 'tech', t: 'スキル', s: 68, side: 'r', x: 194, by: 144, cls: 'art', flick: true, bare: true },
@@ -168,7 +178,7 @@
     { id: 'hook', t: 'グラップル', s: 50, side: 'r', x: 114, by: 194, cls: 'mv art', d: () => kd(bind('grapple')), u: () => ku(bind('grapple')), in: '<i class="pc"></i><span class="t"></span>' },
     { id: 'nade', t: '投擲', s: 44, side: 'r', x: 188, by: 233, cls: 'art', to: ['up'], flick: true, in: '<i class="pc"></i><span class="c"></span>' },
     { id: 'end', t: '締め', s: 48, side: 'r', x: 286, by: 144, cls: 'art mv endb', bare: true, sh: () => MH.endSlot >= 0, d: () => { const i = MH.endSlot; if (i >= 0) tapKey(bind('skill' + (i + 1))); }, in: '<svg class="md" viewBox="0 0 48 48" fill="none"><circle class="hr" cx="24" cy="24" r="23"/><circle class="pr" cx="24" cy="24" r="23" pathLength="100" transform="rotate(-90 24 24)"/></svg><i class="pc"></i><span class="c"></span><em>締め</em>' },
-    { id: 'reload', ic: 'reload', t: 'リロード', s: 44, side: 'r', x: 252, by: 96, cls: 'mv', d: () => { const P = G.player; if (P && P.meleeMode) kd(bind('reload')); else tapKey(bind('reload')); }, u: () => ku(bind('reload')) },
+    { id: 'reload', ic: 'reload', t: 'リロード', s: 44, side: 'r', x: 252, by: 96, cls: 'mv', d: () => { const P = G.player; if (P && (P.meleeMode || (G.Bike && G.Bike.on()))) kd(bind('reload')); else tapKey(bind('reload')); }, u: () => ku(bind('reload')) },
     { id: 'off', ic: 'x', t: '解除', s: 54, side: 'r', x: 66, by: 286, cls: 'off mv', sh: () => MH.offOn, d: () => putOff(), in: '<em>解除</em>' },
     { id: 'use', ic: 'use', t: '調べる', s: 46, side: 'r', x: 302, by: 92, cls: 'mv', sh: () => !!((G.mHoldUse && G.mHoldUse()) || (opts().mUseBtn && lastUse)), d: () => kd(bind('interact')), u: () => ku(bind('interact')) },
     // a boon's cards put aside: brought back (game.js GM.boonBack)
@@ -500,11 +510,13 @@
   btnLayer.appendChild(gunEl); MH.gun = gunEl;
   let gunTap = null;
   gunEl.addEventListener('pointerdown', (e) => { e.preventDefault(); lastTouch = performance.now(); gunTap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() }; gunEl.classList.add('press'); buzz(8); try { gunEl.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ } });
+  // (two guns or one: a flick up or down, or held - js/dual.js)
   const gunEnd = (e) => {
     if (!gunTap || e.pointerId !== gunTap.id) return;
     const g = gunTap, dx = e.clientX - g.x, dy = e.clientY - g.y; gunTap = null; lastTouch = performance.now(); gunEl.classList.remove('press');
     if (e.type !== 'pointerup' || !I.locked || !GMr() || GMr().state !== 'playing') return;
     if (Math.abs(dx) >= FLICK * pu() && Math.abs(dx) > Math.abs(dy)) I.wheel += dx > 0 ? -1 : 1;
+    else if (G.Dual && G.Dual.can() && (Math.abs(dy) >= FLICK * pu() || performance.now() - g.t >= 400)) G.Dual.flip();
     else if (performance.now() - g.t < 400) I.wheel += 1;
   };
   for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, gunEnd);

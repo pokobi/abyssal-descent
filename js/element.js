@@ -66,7 +66,7 @@
 
   // what each skill / ultimate / grenade carries
   EL.SK = {
-    fireball: 'fire', firestorm: 'fire', sk_sunburst: 'fire', ult_inferno: 'fire', ult_phoenix: 'fire',
+    fireball: 'fire', sk_ride: 'fire', ult_meteorride: 'fire', firestorm: 'fire', sk_sunburst: 'fire', ult_inferno: 'fire', ult_phoenix: 'fire',
     waterbolt: 'water', whirlpool: 'water', ult_tsunami: 'water',
     icespear: 'ice', frostnova: 'ice', ult_cryo: 'ice',
     chain: 'volt', chain2: 'volt', leap: 'volt', dash2: 'volt', ult_judgement: 'volt',

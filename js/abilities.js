@@ -85,6 +85,7 @@
       case 'warcry': return [row('与ダメージ', 'dmg', 0.25, m.x_rally ? 0.45 : 0.25)];
       case 'sk_sacrament': { const n0 = A.power(sk, true) / A.SKILL_POW_MUL, n = G.Priest.nums(sk), b = G.Priest.nums(null), w = (lab, key) => [lab, pc(b[key]), pc(n[key]), '%', undefined, false, pc(b[key] * k0)]; return [w('治癒の回復量（最大HP比）', 'heal'), w('祝福の与ダメージ', 'dmg'), w('祝福の速度', 'spd'), w('アーマーブレイクの被ダメージ', 'ban'), ['ホーリークロスの落下ダメージ', b.hit, n.hit, '', 0, false, b.hit * n0], ['ホーリークロスの毎秒ダメージ', b.dps, n.dps, '', 0, false, b.dps * n0]]; }
       case 'sk_build': { const N = G.Engineer, b = N.supply(null), n = N.supply(sk), w = (lab, x, y, x0) => [lab, pc(x), pc(y), '%', undefined, false, pc(x0)]; return [w('銃座のダメージ（元の銃比）', N.GUN.share, N.share(sk), N.GUN.share * k0), ['電気柵の毎秒ダメージ', 60, N.fenceDps(sk), '', 0, false, 60], w('補給機のリロード速度', b.rel, n.rel, b.rel * k0), w('補給機のクールタイムの進み', b.cd, n.cd, b.cd * k0), ['防壁のHP', N.BY.wall.hp, N.hpOf('wall', sk), '', 0, false, N.BY.wall.hp * k0]]; }
+      case 'sk_ride': { const B = G.Bike, w = (lab, k) => [lab, B.N[k], B.dmg(k, sk), '', 0, false, B.N[k] * A.power(sk, true) / A.SKILL_POW_MUL]; return [w('殴打のダメージ', 'swing'), w('突進のダメージ', 'charge'), w('体当たりのダメージ', 'ram'), w('足払いのダメージ', 'sweep'), w('落下攻撃の最大ダメージ', 'drop')]; }
       case 'ult_robot': { const d = sk.def.p, u = A.ultPower(sk), u0 = A.ultPower(sk, true); return [['機関砲のダメージ（毎秒10発）', d.gun, d.gun * u * (m.x_twin ? 1.5 : 1), '', 0, false, d.gun * u0], ['ロボットのHP', d.hp, d.hp * k * (m.x_plate ? 1.5 : 1), '', 0, false, d.hp * k0]]; }
       case 'ult_miracle': return [['回復量（最大HP比）', 40, 40 * k, '%', 0, false, 40 * k0], row('与ダメージ', 'dmg', 0.35), row('移動・攻撃・リロードの速度', 'moveSpeed', 0.2)];
       case 'cloak': return [['最初の一撃の会心ダメージ', 50, 50 * k, '%', 0, false, 50 * k0]];
@@ -880,7 +881,7 @@
         G.sfx.mech('boltBack'); G.sfx.mech('boltFwd', 0.13); break;
       case 'overdrive':
         tmp('overdrive', p.dur, { fanN: m.x_rate ? A.FAN.n2 : A.FAN.n, fanK: m.x_dmg ? A.FAN.kUp : A.FAN.k }, '🔫');
-        if (m.x_reload) for (const w of P.weapons) if (w && w.mag !== undefined) w.mag = G.weapons.stats(w).mag;
+        if (m.x_reload) for (const w of G.Dual.all(P)) if (w && w.mag !== undefined) w.mag = G.weapons.stats(w).mag;
         G.vfx.motes(P, 0xffc060, p.dur, 10); G.sfx.mech('boltBack'); break;
       case 'blades': if (P.bladesUlt && P.bladesT > 0) { G.ui.toastSmall('⚔️ 剣舞の最中'); ok = false; break; } // (it would put out the ultimate's storm)
         P.bladesT = p.dur; P.bladesDps = sc(p.dps); P.bladesN = 6 + (m.x_more ? 3 : 0); P.bladesR = 3 + (m.x_wide ? 1.5 : 0) + wide * 3; P.bladesSk = id; P.bladesUlt = false; G.sfx.whoosh(0.5, 0.8); break;
@@ -1671,7 +1672,7 @@
     if (d.grapple) P.grappleCd = 0;
     if (d.invis) { C.temp('invis_item', d.invis, { invis: 1 }, '👻'); }
     if (d.ward) { P.wardT = d.ward; G.fx.bubble(P.chestPos(), 3.2, 0xd0b0ff); G.sfx.magic(P.pos); }
-    if (d.refill) { for (const w of P.weapons) w.mag = G.weapons.stats(w).mag; G.sfx.mech('magIn'); }
+    if (d.refill) { for (const w of G.Dual.all(P)) w.mag = G.weapons.stats(w).mag; G.sfx.mech('magIn'); }
     if (d.chest) {
       const w = G.world;
       const s = G.game.chestSpot(1);

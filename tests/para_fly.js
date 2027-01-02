@@ -17,7 +17,7 @@ const PA = G.Para; void path; PA.hud = () => {}; G.ParaFx = null; PA.phone = () 
 const rng = new G.RNG(77), R = () => rng.next ? rng.next() : rng.float();
 P.cls = 'para'; const w = H.area(+process.env.PF_AREA, 'combat', ONE, 7); H.enter(w); P.resetRun(); G.enemies.list.length = 0;
 G.combat.damagePlayer = () => 0; P.fellInPit = function () { this.fell = true; };
-const fits = (e) => Math.round(e * 10) / 10, probe = G.enemies.list, roofOf = G.Enemy && G.Enemy.prototype.overRoof;
+const fits = (e) => Math.round(e * 10) / 10, probe = G.enemies.list, roofOf = G.enemies.Enemy.prototype.overRoof;
 void probe; void fits;
 let start = P.pos.clone(), falls = 0, embed = 0, out = 0, high = 0, lands = 0, roofs = [], off = [], t = 0, maxY = -99, bursts = 0;
 const SEC = +process.env.SEC || 24, cells = [start];
@@ -34,7 +34,7 @@ for (let n = 0; n < cells.length; n++) {
     if (H.embed()) { if (++embN === 6) { embed++; if (process.env.V) console.log('embed', P.pos); } } else embN = 0;
     if (!P.inBounds(P.pos.x, P.pos.y, P.pos.z)) out++;
     if (up && P.jet && PA.J.base !== null && P.vel.y > 0.5 && P.pos.y > PA.J.base + PA.high() + 0.7) { if (++upN === 45) { high++; if (process.env.V) console.log('high', P.pos, P.vel.y, PA.J.base); } } else upN = 0; // (off a ledge it was rising over, it slows first)
-    if (ph === 419 && P.grounded) { lands++; const y = P.pos.y; if (roofOf && roofOf.call({ pos: P.pos }, P.pos.x, P.pos.z)) roofs.push([P.pos.x, y, P.pos.z].map((v) => v.toFixed(1)).join('/')); const i2 = w.navIdx(P.pos.x, P.pos.z, y); if (i2 < 0) off.push([P.pos.x, y, P.pos.z].map((v) => v.toFixed(1)).join('/')); }
+    if (ph === 419 && P.grounded) { lands++; const y = P.pos.y; if (roofOf.call({ pos: P.pos }, P.pos.x, P.pos.z)) roofs.push([P.pos.x, y, P.pos.z].map((v) => v.toFixed(1)).join('/')); const i2 = w.navIdx(P.pos.x, P.pos.z, y); if (i2 < 0) off.push([P.pos.x, y, P.pos.z].map((v) => v.toFixed(1)).join('/')); }
   }
 }
 const ok = !embed && !out && !high && !roofs.length;

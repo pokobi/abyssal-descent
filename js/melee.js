@@ -831,7 +831,7 @@
     P = G.player;
     if (P.duelLock) return false; // a duel (duel.js) keeps the melee weapon in hand
     const o = W.order();
-    for (let k = 0; k < 3; k++) if (I.hit('w' + (k + 1)) && o[k]) W.selectTok(o[k]);
+    for (let k = 0; k < 3; k++) if (I.hit('w' + (k + 1)) && o[k] && !(o[k] === W.curTok() && G.Dual && G.Dual.flip())) W.selectTok(o[k]); // (the key of the gun in hand: one gun or two, js/dual.js)
     if (I.wheel && !(G.SkillCast && G.SkillCast.wheels())) {
       const L = W.orderList(), cur = L.indexOf(W.curTok());
       W.selectTok(L[(cur + (I.wheel > 0 ? 1 : L.length - 1)) % L.length]);

@@ -413,7 +413,7 @@
     // nothing to shoot with: a pistol is lent for the round (taken back at the end)
     if (!P.weapons.length) { const w = G.weapons.make('starter'); w.mag = G.weapons.stats(w).mag; w.trialLoan = true; P.weapons.push(w); G.weapons.switchTo(P.weapons.length - 1); G.weapons.order(); G.ui.refreshWeapon(); G.ui.toastSmall('🔫 試練中は拳銃を貸し出す'); }
     else if (P.meleeMode) G.weapons.switchTo(P.wIdx);
-    for (const w of P.weapons) { w.reloading = false; w.mag = Math.max(w.mag, G.weapons.stats(w).mag); } // (every gun full: no reloading in the round)
+    for (const w of G.Dual.all(P)) { w.reloading = false; w.mag = Math.max(w.mag, G.weapons.stats(w).mag); } // (every gun full: no reloading in the round)
     G.ui.toast('🎯 的を撃ち抜け！ 中心ほど高得点・連続で倍率UP', 'good');
     AR.trialHud(O);
   };
@@ -492,7 +492,7 @@
     const gun = info && (info.src === 'bullet' || info.weapon) && P.weapon && !P.meleeMode;
     O.combo++; O.best = Math.max(O.best, O.combo); O.hits++;
     if (gun) O.gunHits++;
-    const wf = gun ? TR.factor(P.weapon) : 1, mult = TR.mult(O.combo);
+    const wf = gun ? TR.factor((info.weapon && G.Dual && G.Dual.on() && info.weapon) || P.weapon) : 1, mult = TR.mult(O.combo); // (a gun in each hand: by the one that hit)
     const pts = Math.round((100 + (center ? 120 : 0) + speed * 120 + (T.small ? 80 : 0) + (T.moving ? 60 : 0)) * mult * wf);
     O.score += pts;
     G.fx.dmgNum(T.pos.clone().add(V(0, 0.6, 0)), '+' + pts, center ? 'head' : 'crit');
@@ -852,7 +852,7 @@
     }
     for (const pw of G.weapons.gunsInOrder()) {
       const d = pw.def;
-      out.push({ uid: 'wep:' + P.weapons.indexOf(pw), cat: 'weapon', rarity: d.rarity, tier: G.RARITY[d.rarity].tier, icon: d.icon, name: d.name, badge: '装備中',
+      out.push({ uid: 'wep:' + P.weapons.indexOf(pw), cat: 'weapon', rarity: d.rarity, tier: G.RARITY[d.rarity].tier, icon: d.icon, name: d.name, badge: G.Dual.tag(pw) ? G.Dual.tag(pw) + 'に装備中' : '装備中',
         sub: `銃（${d.cat}）`, d, w: pw, gun: true,
         consume: () => { GM.stashAtts(pw); GM.releaseGun(pw); } });
     }
@@ -876,7 +876,7 @@
       const id = pw.atts[sl], d = G.ATT_BY_ID[G.attBase(id)]; // (a starting kit's part is the part it is here)
       if (!d) continue;
       out.push({ uid: 'att:w:' + P.weapons.indexOf(pw) + ':' + sl, cat: 'att', rarity: d.rarity, tier: G.RARITY[d.rarity].tier, icon: d.icon, name: d.name, badge: '装着中',
-        sub: `${G.ATT_SLOTS[d.slot].name}（${pw.def.name}） — ${d.desc}`, d, w: pw, sl,
+        sub: `${G.ATT_SLOTS[d.slot].name}（${G.Dual.tag(pw) ? G.Dual.tag(pw) + 'の ' : ''}${pw.def.name}） — ${d.desc}`, d, w: pw, sl,
         consume: () => { delete pw.atts[sl]; pw.ver++; GM.capMag(pw); if (!P.meleeMode && pw === P.weapon) G.weapons.equip(true); } });
     }
     for (const it of (P.bag ? P.bag.items : [])) {

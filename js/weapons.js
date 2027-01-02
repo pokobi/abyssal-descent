@@ -27,7 +27,8 @@
     const rld = G.Classes && G.Classes.reloadAdd ? G.Classes.reloadAdd() : 0; // (全力疾走 of the 突撃兵: the same, for the reload)
     const brk = W.broken(w); // (worn to nothing: half its damage, durability.js)
     const qa = G.Classes && G.Classes.adsAdd ? G.Classes.adsAdd(w.def) : 0; // (the 狙撃手's rifles come up faster)
-    if (w._sc && w._sc.ver === w.ver && w._sc.gv === W.ver && w._sc.dyn === dyn && w._sc.rld === rld && w._sc.brk === brk && w._sc.qa === qa) return w._sc.s;
+    const du = !!G.Dual && G.Dual.cuts(); // (両手撃ち of the 突撃兵, js/dual.js: a gun in each hand, each weaker and wider)
+    if (w._sc && w._sc.ver === w.ver && w._sc.gv === W.ver && w._sc.dyn === dyn && w._sc.rld === rld && w._sc.brk === brk && w._sc.qa === qa && w._sc.du === du) return w._sc.s;
     const d = w.def, st = G.player.stats, pl = G.player;
     const s = Object.assign({}, d);
     s.shieldMul = d.shieldMul || 1; s.critChance = 0; s.pierce = d.pierce || 0; s.ricochet = 0; s.explo = 0; s.moveSpread = 0; s.crouchRecoil = 0; s.critMul = 0; s.melee = 0; s.ammoSave = 0; s.eliteDmg = 0;
@@ -77,7 +78,8 @@
     if (s.galeFire) s.moveMul = Math.max(s.moveMul || 1, W.GALE_MOVE);
     // (no forge levels: a gun is as strong as its rarity makes it, data_weapons.js / nums.js)
     if (brk) s.dmg *= G.Dur.BROKEN;
-    w._sc = { ver: w.ver, gv: W.ver, dyn, rld, brk, qa, s };
+    if (du) { s.dmg *= G.Dual.DMG; s.spread *= G.Dual.SPR; }
+    w._sc = { ver: w.ver, gv: W.ver, dyn, rld, brk, qa, du, s };
     return s;
   };
   W.dps = function (s) { return s.dmg * (s.pellets || 1) * s.rpm / 60; };
@@ -1217,9 +1219,10 @@
   // nothing runs it any more - then they stop within a moment of themselves. Still held as play goes on, they start again
   let runAt = 0, loopTm = 0;
   W.stopLoops = function () { for (const k of ['flameLoop', 'spinLoop']) if (W[k]) { W[k].stop(); W[k] = null; } };
-  const loopWatch = () => { loopTm = 0; if (!W.flameLoop && !W.spinLoop) return; if (performance.now() - runAt > 250) W.stopLoops(); else loopTm = setTimeout(loopWatch, 120); };
+  const loopWatch = () => { loopTm = 0; if (!W.flameLoop && !W.spinLoop && !(G.Dual && G.Dual.loops())) return; if (performance.now() - runAt > 250) W.stopLoops(); else loopTm = setTimeout(loopWatch, 120); };
   const loopOn = (kind) => { if (!loopTm) loopTm = setTimeout(loopWatch, 120); return G.sfx.loop(kind); };
   // the flash at the muzzle put out at once (the gun put away for the melee weapon: W.animate, which ends it, is not run then)
+  W.flashParts = () => (flashSprite ? { sprite: flashSprite, halo: flashSprite2, jet: flashJet, light: vmLight } : null);   // (dualview.js: one for each hand)
   W.flashOff = function () { if (!flashSprite || !(anim.flash > 0 || flashSprite.visible)) return; anim.flash = 0; flashSprite.visible = flashSprite2.visible = flashJet.visible = false; vmLight.intensity = 0; };
   W.equip = function (immediate) {
     const w = P.weapon;
@@ -1311,7 +1314,7 @@
   // how much of what the body's own moves do to the gun and the view (a jump, a landing, a slide, a sidestep) is left while aiming:
   // k of it taken away with irons and dot sights, kl of it (all, if not given) with a scope
   W.aimStill = function (k, kl) { return 1 - easeInOut(W.adsT) * (model && model.scopeOptic ? (kl === undefined ? 1 : kl) : k); };
-  W.reloadBlocksSprint = function () { const w = P.weapon; return !!(w && w.reloading && !P.has('m_sprintreload')); };
+  W.reloadBlocksSprint = function () { if (G.Dual && G.Dual.on()) return G.Dual.reloadHolds(); const w = P.weapon; return !!(w && w.reloading && !P.has('m_sprintreload')); };
 
   // ---------------- update / firing ----------------
   const anim = { kick: 0, kv: 0, kw: 30, kickR: 0, swayX: 0, swayY: 0, reload: 0, melee: 0, throwT: 0, inspect: 0, flash: 0, spinA: 0 };
@@ -1431,10 +1434,10 @@
   W.heatOfRounds = (w, n) => n * 60 / W.stats(w).rpm / HEAT.FILL;
   W.heatTick = function (dt) {
     const t = G.game.time;
-    for (const w of P.weapons) {
+    for (const w of G.Dual ? G.Dual.all() : P.weapons) {
       if (!W.isHeat(w)) continue;
       const mag = W.stats(w).mag; if (w.mag !== mag) w.mag = mag; // (it never runs dry: what else reads the count finds it full)
-      const inHand = w === P.weapon && !P.meleeMode;
+      const inHand = (w === P.weapon || (!!G.Dual && G.Dual.isLeft(w))) && !P.meleeMode;
       if (w.overheat > 0) {
         w.overheat = Math.max(0, w.overheat - dt); w.heat = w.overheat / HEAT.LOCK;
         if (w.overheat <= 0) {
@@ -1527,7 +1530,7 @@
   // 給弾ベルト: rounds go back into a gun that is put away
   W.stowTick = function (dt) {
     for (const w of P.weapons) {
-      if (!w || !w.def || (w === P.weapon && !P.meleeMode)) continue;
+      if (!w || !w.def || (w === P.weapon && !P.meleeMode) || (G.Dual && G.Dual.isLeft(w))) continue;
       const s = W.stats(w); if (!s.stowMag || s.heat || s.noReload || w.def.one || w.mag >= s.mag) { w.stowAcc = 0; continue; }
       w.stowAcc = (w.stowAcc || 0) + s.mag * s.stowMag * dt; const n = Math.floor(w.stowAcc); if (n < 1) continue;
       w.stowAcc -= n; w.mag = Math.min(s.mag, w.mag + n); w.reloading = false; w.reloadT = 0;
@@ -1615,7 +1618,8 @@
     // (not while an item is in the hands or something is being searched: both hands are busy - nor while the gun is being loaded: the
     // sights come down as a reload begins, and up again by themselves at its end if the button is still held)
     const own = W.standGun(), aim = own && own.aim; // (an ability's own arm: aimed where it has sights, aim: { zoom, time })
-    const wantAds = I.mouse[2] && (!own || !!aim) && !w.reloading && !G.GrenHold.active() && !(G.abilities.flareHeld && G.abilities.flareHeld()) && W.switchT <= 0 && anim.melee <= 0 && !P.mantle && !G.ItemAnim.busy() && !G.game.search;
+    const dual = !!G.Dual && G.Dual.on(); // (a gun in each hand: the sights' button fires the left one)
+    const wantAds = !dual && I.mouse[2] && (!own || !!aim) && !w.reloading && !G.GrenHold.active() && !(G.abilities.flareHeld && G.abilities.flareHeld()) && W.switchT <= 0 && anim.melee <= 0 && !P.mantle && !G.ItemAnim.busy() && !G.game.search;
     // the sights come up: a small sound of the grip, not again within 0.25 s (aiming in and out quickly)
     if (wantAds && !W._wantAds && W.adsT < 0.5 && G.game.time - (W._adsSndT === undefined ? -9 : W._adsSndT) > 0.25) { W._adsSndT = G.game.time; G.sfx.mech('grab'); }
     W._wantAds = wantAds;
@@ -1623,6 +1627,14 @@
     const adsRate = 1 / Math.max(0.05, aim ? aim.time : s.adsTime);
     W.adsT = U.clamp(W.adsT + (wantAds ? 1 : -1.4) * adsRate * dt, 0, 1);
     P.adsActive = W.adsT > 0.6;
+    if (dual) G.Dual.run(w, s, dt); else W.gunTick(w, s, dt, own);
+    W.animate(dt, s);
+    if (dual) G.Dual.drawn(dt);
+  };
+  // One gun, this frame: its reload and its fire, by I.mouse[0]. What goes with the hand that holds it: W.cool, W.trigBuf, the loops, the
+  // kick and the flash (W.anim), and its model (js/dual.js runs it once for each hand, with that hand's own)
+  W.gunTick = function (w, s, dt, own) {
+    const t = G.game.time;
     // bloom recovery
     w.bloom = Math.max(0, w.bloom - dt * 3.5);
     W.warmTick(w, s, dt); if (!own) W.varioTick(w, s, dt);
@@ -1651,9 +1663,9 @@
     const cool0 = W.cool || 0;
     W.cool = Math.max(-0.05, (W.cool || 0) - dt);
     const due = () => (cool0 > COOL_EPS ? Math.max(W.cool, -dt) : 0);
-    if ((trig || W.trigBuf > 0) && P.sprinting) { P.lastShotT = t; P.sprinting = false; }
+    if ((trig || W.trigBuf > 0) && P.sprinting && !(G.Dual && G.Dual.runFire())) { P.lastShotT = t; P.sprinting = false; }
     if (rapid && RP0 && RP0.all && !rapid.pod && I.mpressed[2]) RP0.rush = true; // (撃ち切り)
-    if (rapid && !busy) { W.rapidRun(w, s, trig, due); return W.animate(dt, s); }
+    if (rapid && !busy) { W.rapidRun(w, s, trig, due); return; }
     // minigun spin / rail charge
     if (s.spinup) {
       if (trig && !busy) { w.spin = Math.min(s.spinup, w.spin + dt); if (!W.spinLoop) W.spinLoop = loopOn('spin'); }
@@ -1661,24 +1673,24 @@
       if (W.spinLoop) W.spinLoop.set(0.5 + w.spin / s.spinup, 200 + 400 * w.spin / s.spinup);
       anim.spinA += dt * 40 * (w.spin / s.spinup);
     }
-    if (busy) { w.burstQ = 0; if (W.flameLoop) { W.flameLoop.stop(); W.flameLoop = null; } return W.animate(dt, s); }
+    if (busy) { w.burstQ = 0; if (W.flameLoop) { W.flameLoop.stop(); W.flameLoop = null; } return; }
     // 無尽 overheated: it will not fire until the lock is over (W.heatTick)
     if (w.overheat > 0) {
       if (press) W.heatDeny(w);
       W.trigBuf = 0;
-      return W.animate(dt, s);
+      return;
     }
     if (w.mag <= 0) {
       if (press) { G.sfx.mech('empty'); }
       if ((trig || press) && !w.reloading) W.startReload(w, s);
       if (W.flameLoop) { W.flameLoop.stop(); W.flameLoop = null; }
-      return W.animate(dt, s);
+      return;
     }
     // a grenade launcher fires the throwable chosen with T (W.glLoad): with none to hand it clicks and fires nothing
     if (w.def.arch === 'gl' && !G.abilities.grenPick()) {
       if (press) { G.sfx.mech('empty'); if (t - (W.glNoneT ?? -9) > 1.5) { W.glNoneT = t; G.ui.toastSmall('💣 投擲物がない'); } }
       W.trigBuf = 0;
-      return W.animate(dt, s);
+      return;
     }
     const interval = 60 / s.rpm / W.fireK(w, s);
     if (w.def.trait === 'rampUp') { if (trig) w.ramp += dt * w.def.tp.up; else w.ramp = Math.max(0, w.ramp - dt); }
@@ -1707,7 +1719,6 @@
       if (W.trigBuf > 0 && W.cool <= COOL_EPS) { W.trigBuf = 0; W.cool = due() + wait144(interval); W.shoot(w, s); }
     }
     if (W.cool < 0 && !trig) W.cool = 0;
-    W.animate(dt, s);
   };
 
   // The wait a 144 Hz screen gave a gun that fires a shot a pull (and the charged one), the screen the game's feel was set on: it
@@ -1726,6 +1737,7 @@
   W.reloadIdle = function (w, s) { return !!w && !!s && (!!s.noReload || (G.player.stats.infAmmo > 0 && w.mag > 0)); };
   W.startReload = function (w, s) {
     if (w.reloading || w.mag >= s.mag || s.noReload) return; // (永久マガジン: never)
+    if (G.Dual && G.Dual.waits(w)) return; // (a gun in each hand: one is loaded at a time)
     if (W.reloadIdle(w, s)) return; // (rounds that are not spent: nothing to reload while one is left)
     if (P.handsBlocked()) return;
     P.beginHands('reload');   // (an item, a throwable, a search ... are put down: player.js stopActions)
@@ -1797,7 +1809,10 @@
     while (w.reloadEvents < plan.length && k >= plan[w.reloadEvents][0]) { const e = plan[w.reloadEvents][1]; if (typeof e === 'function') e(); else G.sfx.mech(e); w.reloadEvents++; }
   };
 
+  // the model the shots come out of, for as long as the other hand's gun has its turn (js/dual.js). Returns the one before
+  W.useModel = (m) => { const o = model; model = m; return o; };
   W.muzzleWorld = function () {
+    { const m = G.Dual && G.Dual.muzzle(); if (m) return m; }
     if (!model) return G.camera.position.clone();
     // map viewmodel-camera space point into world via the main camera (same orientation)
     const p = model.muzzle.clone();
@@ -1823,7 +1838,7 @@
     if (!P.grounded && !s.galeFire) sp *= 1.6;
     if (P.crouching && P.grounded) sp *= 0.75;
     if (P.has('h_still') && P.speedH < 0.5) sp *= 0.7;
-    const cm = G.Classes ? G.Classes.spreadMul(ads) : 1; // (狙撃手: from the hip it scatters; 突撃兵: less with 全力疾走, none in a slide with 滑り込み - the bloom too)
+    const cm = G.Classes ? G.Classes.spreadMul(ads) : 1; // (狙撃手: from the hip it scatters; 突撃兵: less with 全力疾走 - the bloom too)
     sp *= cm;
     sp += P.weapon.bloom * (1 - ads * 0.5) * Math.min(1, cm);
     return sp;
@@ -1892,7 +1907,7 @@
     // feedback
     const silent = model && model.suppressed || w.def.trait === 'silent' || !!s.hush;
     // (a pump, a bolt: worked by hand after it, in the time there is - gunwork.js; heard then too)
-    const byHand = G.GunWork ? G.GunWork.of(w.def) : null, work = byHand ? G.GunWork.shot(w, model, W.cool > 0.05 ? W.cool : 60 / s.rpm) : null;
+    const byHand = G.GunWork ? G.GunWork.of(w.def) : null, two = !!G.Dual && G.Dual.on(), work = byHand ? (two ? G.GunWork.plan(w.def, W.cool > 0.05 ? W.cool : 60 / s.rpm) : G.GunWork.shot(w, model, W.cool > 0.05 ? W.cool : 60 / s.rpm)) : null;
     const bang = () => { if (s.proj && s.sound !== 'nail') G.sfx.launcher(s.sound); else if (s.sound === 'tesla') { G.sfx.zap(null); G.sfx.gun('nail', { vol: 0.5, suppressed: silent }); } else if (s.sound === 'rail') { if (silent) G.sfx.gun('rail', { suppressed: true, id: w.def.id, trait: w.def.trait, rar: (w.def.base || w.def).rarity }); else G.sfx.launcher('rail'); } else G.sfx.gun(s.sound, { suppressed: silent, auto: s.auto || s.autoShot, id: w.def.id, trait: w.def.trait, rar: (w.def.base || w.def).rarity, work }); }, low = s.hot ? 0 : W.lowK(w, s);
     if (low && G.sfx.thin) G.sfx.thin(low, bang); else bang();
     if (s.hot && !silent) G.sfx.hotRound();
@@ -2181,7 +2196,7 @@
   W.fireProjectile = function (w, s, muzzle, o, dir, rc) {
     const pj = s.proj;
     // what it was fired with, for the boons that ask when it lands (it may be a second and a half later): aimed or not, the rounds left, 撃ち始め
-    const fired = rc ? rc.fired : { ads: !!P.adsActive, mag: w.mag, first: !!(P.buffState.h_firstb && P.buffState.h_firstb.on) };
+    const fired = rc ? rc.fired : { ads: !!P.adsActive, mag: w.mag, first: P.has('h_firstb') && !!G.combat.firstRounds(w).on };
     // aim correction: aim the projectile from the muzzle toward the crosshair target point
     const wh = G.world.raycast(o, dir, 200);
     const target = wh ? wh.point : o.clone().addScaledVector(dir, 200);
@@ -2337,7 +2352,8 @@
   // side by side's, 0 the left chamber, 1 the right), back over the hand
   W.ejectCase = function (s, i) {
     if (s.proj || s.flame || s.sound === 'tesla' || s.sound === 'rail' || s.sound === 'revolver') return;
-    const br = i !== undefined, ej = G.camera.localToWorld(br ? V(0.09 + 0.03 * i, -0.13, -0.42) : V(0.17, -0.11, -0.36)), q = G.camera.quaternion, ev = V(1, 0, 0).applyQuaternion(q).multiplyScalar(br ? 0.25 + 0.5 * i + Math.random() * 0.3 : 1.7 + Math.random() * 0.9);
+    const br = i !== undefined; if (!br && G.Dual && G.Dual.eject(s)) return;
+    const ej = G.camera.localToWorld(br ? V(0.09 + 0.03 * i, -0.13, -0.42) : V(0.17, -0.11, -0.36)), q = G.camera.quaternion, ev = V(1, 0, 0).applyQuaternion(q).multiplyScalar(br ? 0.25 + 0.5 * i + Math.random() * 0.3 : 1.7 + Math.random() * 0.9);
     ev.addScaledVector(V(0, 1, 0), (br ? 1.5 : 1.4) + Math.random() * 0.8).addScaledVector(V(0, 0, 1).applyQuaternion(q), (br ? 0.9 : 0.2) + Math.random() * 0.5); if (P.vel) ev.add(P.vel);
     G.fx.casing(ej, ev, s.sound === 'shotgun' ? 'shell' : s.sound === 'pistol' || s.sound === 'smg' ? 'small' : 'rifle');
   };
@@ -2498,13 +2514,11 @@
     // grapple: gun tilts aside
     const gpl = W._gp = U.damp(W._gp || 0, P.grapple.state === 'attached' || P.grapple.state === 'firing' ? 1 : 0, 10, dt);
     p.x += 0.03 * gpl; rz -= 0.25 * gpl;
-    // 全力疾走 (突撃兵): leaning into it as the gauge fills (the gun pushed on and a little down), a jolt in the hands the moment it is full;
-    // 滑り込み: the gun tipped and snapped back as the slide reloads it (classes.js)
+    // 全力疾走 (突撃兵): leaning into it as the gauge fills (the gun pushed on and a little down), a jolt in the hands the moment it is full
+    // (classes.js)
     if (G.Classes && G.Classes.dashFull) {
       const CLs = G.Classes, ln = (W._dl = U.damp(W._dl || 0, CLs.dash() * (1 - spr * 0.5), 5, dt)) * W.aimStill(0.8), pop = (CLs.state().dashPop || 0) * W.aimStill(0.6);
       const jl = Math.sin(pop * Math.PI); p.z -= 0.025 * ln + 0.04 * jl; p.y -= 0.008 * ln - 0.012 * jl; rx -= 0.04 * ln - 0.09 * jl; rz -= 0.05 * jl;
-      const sl2 = CLs.state().slideLd || 0;
-      if (sl2 > 0) { CLs.state().slideLd = Math.max(0, sl2 - dt * 2.8); const k = Math.sin(sl2 * Math.PI); p.y -= 0.05 * k; rx += 0.3 * k; rz += 0.45 * k; }
     }
     g.position.copy(p);
     g.rotation.set(rx, ry, rz);

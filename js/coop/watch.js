@@ -47,6 +47,8 @@
     d.mm = P.meleeMode ? 1 : 0; d.wi = guns.indexOf(w); d.od = W.order().map((t) => (t === 'm' ? -1 : t ? guns.indexOf(t) : -2));
     const ws = W.curStats;
     if (w && ws) { d.ws = [ws.mag | 0, ws.heat ? 1 : 0, ws.pellets || 1, ws.noReload ? 1 : 0]; if (!P.meleeMode) d.sp = r1(W.currentSpread(ws)); }
+    // (a gun in each hand, js/dual.js: whether one is held in both, the left one's spread; what the twin of an only gun has of its own)
+    if (G.Dual.can()) { const l = G.Dual.on() ? G.Dual.left() : null; d.du = [G.Dual.one() ? 1 : 0, l ? r1(G.Dual.spread('L')) : 0].concat(l && l.twinOf ? [l.mag | 0, l.reloading ? 1 : 0, l.reloading ? r2(l.reloadDur) : 0, r2(l.heat)] : []); if (d.du.length > 2) { if (l.reloading) left('tw', l.reloadT); left('th', l.overheat); } }
     d.ad = r1(W.adsT); d.mv = MOVE.reduce((n, k, i) => n | (P[k] ? 1 << i : 0), 0);
     if (W.gd && P.meleeMode && P.melee && P.melee.def && P.melee.def.guard) d.gu = [r2(W.gd.g), W.gd.on ? 1 : 0, W.gd.flash > 0.5 ? 1 : 0];
     // what is on them
@@ -65,7 +67,7 @@
     }
     for (const [id, t] of P.temps) { d['x.' + id] = [t.icon || '', t.label || '', r1(t.max || 0), t.mods && t.mods.hpRegen ? r2(t.mods.hpRegen) : 0]; e['x.' + id] = Math.min(1e5, Math.max(0, t.t)); }
     if (P._cs) d.cs = CS.map((k) => (P._cs[k] === undefined || P._cs[k] === null ? '' : r2(+P._cs[k])));
-    if (P._cs && P._cs.rite) d.rt = P._cs.rite; if (P.praying) d.pr = 1; if (P.jet) d.jt = P.jet | 0; if (G.Para && G.Para.is()) d.fu = Math.round(G.Para.fuel());
+    if (P._cs && P._cs.rite) d.rt = P._cs.rite; if (P.praying) d.pr = 1; if (P.jet) d.jt = P.jet | 0; if (G.Para && G.Para.is()) d.fu = Math.round(G.Para.fuel()); if (G.Bike && G.Bike.is()) { d.rc = Math.round(G.Bike.core()); if (P.bike) d.bk = P.bike.k; }
     if (P.phoenixUsed) d.px = 1; if (P.miserArea === GM.area) d.mi = 1; if (P.lastGuardT !== undefined) d.lg = r1(P.lastGuardT);
     d.co = Math.round(run.coins || 0); d.ki = run.kills | 0; d.dd = Math.round(run.dmgDealt || 0);
     // what they carry: the flask, the kits, which the key uses; the pocket (what is chosen, then its kinds); the throwables (-1: without end)
@@ -182,7 +184,9 @@
     O.au = G.Elem && G.Elem.BY[D('au')] ? { el: D('au'), t: 0 } : null; O.frzT0 = N('fz', 1); O.bladesUlt = !!N('bl');
     V.A.auras = D('ar') ? [{ follow: true, kind: D('ar'), t: 1 }] : [];
     O._cs = { blade: 0, bladeT: 0, focus: 0, ironT: 0 }; L('cs').forEach((v, i) => { if (v !== '' && CS[i]) O._cs[CS[i]] = v; });
-    if (D('rt')) O._cs.rite = String(D('rt')); O.praying = !!N('pr'); O.jet = N('jt') | 0; if (S.d.has('fu')) O._cs.fuel = N('fu');
+    const du = L('du'), gun = O.weapons[O.wIdx]; V.tw = null; V.spL = +du[1] || 0; if (du.length) O._cs.one = !!du[0];
+    if (du.length > 2 && gun) { const t = (V.tw = G.Dual.twin(gun)); t.mag = du[2] | 0; t.reloading = !!du[3]; t.reloadDur = +du[4] || 1; t.heat = +du[5] || 0; t.bloom = 0; }
+    if (D('rt')) O._cs.rite = String(D('rt')); O.praying = !!N('pr'); O.jet = N('jt') | 0; if (S.d.has('fu')) O._cs.fuel = N('fu'); if (S.d.has('rc')) O._cs.core = N('rc'); O.bike = D('bk') ? { k: String(D('bk')) } : null;
     O.phoenixUsed = !!N('px'); O.miserArea = N('mi') ? G.game.area : -1; O.lastGuardT = S.d.has('lg') ? N('lg') : undefined;
     V.R.coins = N('co'); V.R.kills = N('ki'); V.R.dmgDealt = N('dd');
     const f = L('fl'); O.flask = f[0] | 0; O.kits = f[1] | 0; O.healSel = f[2] || 'flask'; O.grenadeSel = D('gd') || null; V.gh = N('gh');
@@ -202,6 +206,7 @@
     O.pos = rp.pos; O.vel = rp.vel; O.yaw = cm.id === rp.id ? cm.y : rp.yaw; O.pitch = rp.pitch;
     O.skills.forEach((s, i) => { if (s) s.cd = left('k' + i); }); O.pileCd = left('pl'); O.grappleCd = left('gr');
     for (const w of O.weapons) { w.reloadT = left('r' + w.i); w.overheat = left('h' + w.i); }
+    if (V.tw) { V.tw.reloadT = left('tw'); V.tw.overheat = left('th'); }
     for (const k of ST) O.st[k] = left('s.' + k);
     if (O.au) O.au.t = V.time + left('au');
     O.elFrozen = left('fz'); O.elLeak = left('lk'); O.elBrittle = left('br'); O.invulnT = left('iv'); O.bladesT = left('bl');
@@ -328,7 +333,7 @@
     as(A, 'grenHave', (id) => V.gr[id] || 0); as(A, 'grenOwned', () => V.own);
     as(IA, 'busy', () => !!V.us); as(IA, 'left', (id) => (V.us && (!id || id === V.us.id) ? [V.us.t, V.us.t] : null));
     as(SC, 'ending', (s) => !!s._end); as(SC, 'left', (s) => s._again || null); as(SC, 'now', () => V.cast); as(SC, 'active', () => !!V.cast);
-    as(GH, 'active', () => V.gh > 0); as(GH, 'winding', () => V.gh === 2); as(W, 'currentSpread', () => V.sp);
+    as(GH, 'active', () => V.gh > 0); as(GH, 'winding', () => V.gh === 2); as(W, 'currentSpread', () => (G.Dual.side() === 'L' ? V.spL : V.sp));
     // (what you wait for yourself is none of theirs: down, you wait for nothing)
     as(UI, 'waitTick', () => {});
     // (their heart, and the chime of what keeps them from harm, are for their own ears)
@@ -340,7 +345,7 @@
       return o0;
     };
     own.weapon = seen(UI, 'refreshWeapon');
-    seen(G.Priest, 'hud'); seen(G.Para, 'hud');
+    seen(G.Priest, 'hud'); seen(G.Para, 'hud'); seen(G.Bike, 'hud');
     seen(UI, 'speedTick'); seen(UI, 'coinSync'); seen(G.HpGuide, 'update');
     // (the ring of an item being used: taken down by the game's own pass over what is in reach, which knows only you)
     own.ring = UI.holdRing.bind(UI); UI.holdRing = function () { return on && !lent ? undefined : own.ring.apply(UI, arguments); };

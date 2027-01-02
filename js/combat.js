@@ -97,6 +97,8 @@
     if (add > 0) { w.magAcc -= add; w.mag = Math.min(max, w.mag + add); }
   };
   C.refillN = function (n) { const w = P.weapon; if (!w) return; if (G.weapons.isHeat(w)) return G.weapons.heatVent(w, G.weapons.heatOfRounds(w, n)); w.mag = Math.min(G.weapons.stats(w).mag, w.mag + n); };
+  // 撃ち始め: what is left of the first rounds after a reload, { k, on } - with a gun in each hand each gun's own (js/dual.js)
+  C.firstRounds = (w) => (G.Dual && G.Dual.can() && (w || P.weapon) ? G.Dual.first(w || P.weapon) : P.buffState.h_firstb || (P.buffState.h_firstb = {}));
   C.finishReload = function () { const w = P.weapon; if (w && w.reloading) w.reloadT = 0.001; };
   C.inRadius = (pos, r) => G.enemies.inRadius(pos, r);
   C.nearest = (pos, r, excl) => G.enemies.nearest(pos, r, excl);
@@ -1062,9 +1064,12 @@
     if (press > 0) armor = Math.min(0.85, 1 - (1 - armor) * (1 - press));
     const jet = !info.fixed && G.Para ? G.Para.takenK() : 1; // (空挺兵: more in the air, less under 空中装甲 / 緊急噴射)
     if (jet !== 1) armor = Math.min(0.85, 1 - (1 - armor) * jet);
+    const ride = !info.fixed && G.Bike ? G.Bike.taken() : 1; // (二輪兵: less on the machine)
+    if (ride !== 1) armor = Math.min(0.85, 1 - (1 - armor) * ride);
     let dmg = amount * (1 - armor);
     // (what the guard took counts as damage taken too: the run's figure, and each one's on the team's board. So does the shield's: classes.js)
     if (G.weapons.guardAbsorb && !fall) { const d0 = dmg; dmg = G.weapons.guardAbsorb(dmg, info); if (d0 > dmg && G.game.run) G.game.run.dmgTaken = (G.game.run.dmgTaken || 0) + (d0 - dmg); }
+    if (G.Bike && !fall) { const d0 = dmg; dmg = G.Bike.absorb(dmg, info); if (d0 > dmg && G.game.run) G.game.run.dmgTaken = (G.game.run.dmgTaken || 0) + (d0 - dmg); } // (ウィリー)
     if (G.EngRobot && !fall) dmg = G.EngRobot.absorb(dmg, info); // (作業用ロボット: it is the machine that is struck)
     if (G.Classes && !fall) dmg = G.Classes.shieldAbsorb(dmg, info); // 防弾盾 (重装兵): the shield raised with the sights
     if (P.has('d_iron') && !fall) dmg = Math.min(dmg, P.stats.maxHp * 0.25);

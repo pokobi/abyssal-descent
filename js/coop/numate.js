@@ -43,8 +43,8 @@
     return { rows: `<div class="nm-as${sum.size > 14 ? ' tight' : ''}">${rows}</div>${cats ? `<h3>エンチャントの合計</h3>${cats}` : ''}`, sets: sets ? `<h3>セット効果</h3>${sets}` : '' };
   }
   function klass(cl, pk) {
-    const C = G.Classes, p = cl.pas, got = (pk || []).map((id) => C.PERK[id]).filter((x) => x && x.cls === cl.id);
-    return `<h3>クラス</h3>${p ? `<div class="nm-p" ${N.tip(p.name, `${cl.name}の固有効果`, p.rows.map((r) => `${esc(r[0])}　<b>${esc(r[1])}</b>`).join('<br>') + p.notes.map((n) => `<br>${esc(n)}`).join(''))}><i>${N.icon(p.icon, 'l')}</i><b>${esc(p.name)}</b><small>固有効果</small></div>` : ''}${got.map((o) => `<div class="nm-p" ${N.tip(o.name, '秘伝', U.descHTML(o.desc))}><i>${N.icon(o.icon, 'l')}</i><b>${esc(o.name)}</b><small>秘伝</small></div>`).join('')}`;
+    const C = G.Classes, got = (pk || []).map((id) => C.PERK[id]).filter((x) => x && x.cls === cl.id);
+    return `<h3>クラス</h3>${C.pasOf(cl).map((p) => `<div class="nm-p" ${N.tip(p.name, `${cl.name}の固有効果`, p.rows.map((r) => `${esc(r[0])}　<b>${esc(r[1])}</b>`).join('<br>') + p.notes.map((n) => `<br>${esc(n)}`).join(''))}><i>${N.icon(p.icon, 'l')}</i><b>${esc(p.name)}</b><small>固有効果</small></div>`).join('')}${got.map((o) => `<div class="nm-p" ${N.tip(o.name, '秘伝', U.descHTML(o.desc))}><i>${N.icon(o.icon, 'l')}</i><b>${esc(o.name)}</b><small>秘伝</small></div>`).join('')}`;
   }
   const tabs = (id) => { const l = [...K.players.values()].filter((p) => p.id !== K.id); return l.map((p) => { const C = G.Classes.BY[p.cls]; return `<button class="nm-tab${p.id === id ? ' on' : ''}" data-mate="${p.id}" tabindex="-1" style="--pc:${K.colOf(p.id)}">${N.LAMP}<i>${C ? N.icon(C.icon, 'l') : ''}</i><b>${esc(p.name)}</b></button>`; }).join(''); };
   // (o: what the other page told, inspect.js IN.take; or say: a line in its place - asked for, not given)

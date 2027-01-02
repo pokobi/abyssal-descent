@@ -385,7 +385,7 @@
       H.fill.style.width = q + '%'; H.fill.style.background = c; G.Sights.set(H.arc, q / 100); H.af.style.stroke = c;
       H.g.classList.toggle('hot', !over && k >= 0.75);
     }
-    const arcOn = over || k >= 0.5; sClass(H.arc, 'in', P.cls === 'para');
+    const arcOn = over || k >= 0.5; sClass(H.arc, 'in', P.cls === 'para' || P.cls === 'rider');
     if (arcOn !== H.arcOn) { H.arcOn = arcOn; H.arc.style.opacity = arcOn ? '1' : '0'; }
   };
   UI.buildAbilityRow = function () {
@@ -573,7 +573,7 @@
     if (P.cls === 'assault') {
       if (!db || !db.isConnected) { const hud = document.getElementById('hud'); if (!hud) return; db = UI._dashEl = G.Sights.make('dash-bar', 'under', { thin: 1 }); }
       const g = CL.dash(), ds = CL.state();
-      G.Sights.set(db, g); sClass(db, 'dim', g <= 0); sClass(db, 'full', g >= 1); sClass(db, 'empty', g <= 0);
+      G.Sights.set(db, g); sClass(db, 'dim', g <= 0); sClass(db, 'full', g >= 1); sClass(db, 'empty', CL.dashSlow());
       sClass(db, 'on', !P.dead); sClass(db, 'ads', G.weapons.adsT > 0.5); sClass(db, 'up', !!ds.dashUp && g < 1); sClass(db, 'held', g > 0 && (ds.dashHold || 0) > G.game.time); // (held: a kill keeps it from draining)
       if (UI._dashVeil) sClass(UI._dashVeil, 'on', g >= 1 && !P.dead);
       // the time it will not drain (after it is full, after a kill): a hairline under the bar, drawing in to its middle as the time runs out.
@@ -723,7 +723,7 @@
       const n = H.n ? H.n() : Infinity, ch = e.crosshair.children; sText(e.ammoMag, n == null ? '' : n === Infinity ? '∞' : n); sText(e.ammoMax, H.max ? H.max() : '');
       sClass(e.ammo, 'own', false); sClass(e.ammo, 'low', n != null && H.max && n <= H.max() * 0.25); sStyle(e.reloadBar, 'opacity', 0);
       sStyle(ch[0], 'top', '-15px'); sStyle(ch[1], 'top', '6px'); sStyle(ch[2], 'left', '-15px'); sStyle(ch[3], 'left', '6px');
-      sStyle(e.crosshair, 'opacity', n == null ? 0 : 1); for (const k of ['ads', 'ring', 'nodot']) sClass(e.crosshair, k, false);
+      sStyle(e.crosshair, 'opacity', n == null && !H.cross ? 0 : 1); for (const k of ['ads', 'ring', 'nodot']) sClass(e.crosshair, k, false);
     } else if (P.meleeMode || !w) {
       sText(e.ammoMag, '⚔'); sText(e.ammoMax, '近接');
       sClass(e.ammo, 'low', false); sClass(e.ammo, 'own', false); sStyle(e.reloadBar, 'opacity', 0);
@@ -771,7 +771,7 @@
       UI.setIc(el, face ? face.icon : sk.def.icon); UI.setEl(el, G.Elem.ofSlot(sk));
       const ready = G.abilities.ready(sk);
       const held = !ready && G.abilities.lasting(sk) > 0; // (on you now, its wait not begun: lit, no number)
-      sClass(el, 'active-on', held || !!(G.SkillCast && G.SkillCast.ending(sk))); // (its key again: its last blow - skillcast.js)
+      sClass(el, 'active-on', held || !!(G.SkillCast && G.SkillCast.ending(sk)) || (sk.id === 'sk_ride' && !!G.Bike && G.Bike.on())); // (its key again: its last blow - skillcast.js)
       const mcd = Math.max(0.01, cap(sk.maxCd));
       const frac = sk.maxCharges ? (sk.charges > 0 ? 0 : sk.cd / mcd) : sk.cd / mcd;
       setCd(el, Math.max(0, Math.min(1, frac)), held || (sk.maxCharges && sk.charges > 0) ? 0 : sk.cd, ready);

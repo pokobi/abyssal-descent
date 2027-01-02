@@ -85,14 +85,14 @@ window.T = {
     await J(p, "T.give(['d_undying']); G.player.hp = G.player.stats.maxHp * 0.4; return 1;"); await p.frames(3);
     r = await J(p, 'return T.read();');
     check(r.marks.length === 1 && near(r.marks[0].at, 50, 0.01) && !/\bon\b/.test(r.marks[0].cls), `不死身 with 踏みとどまり: only its notch at 50%, not lit below it (${JSON.stringify(r.marks)})`);
-    // 最後の抵抗 (50%) lights below it; 出血 is a curse's notch at 40%; 畳みかけ (突撃兵: it took the place of 背水) has none
+    // 最後の抵抗 (50%) lights below it; 出血 is a curse's notch at 40%; 全速射撃 (突撃兵) has none
     await J(p, "T.reset(); T.give(['d_laststand', 'c_debt']); G.player.hp = G.player.stats.maxHp * 0.2; return 1;"); await p.frames(3);
     r = await J(p, 'return T.read();');
     const ls = r.marks.find((m) => near(m.at, 50, 0.01)), debt = r.marks.find((m) => near(m.at, 40, 0.01));
     check(!!ls && /\bon\b/.test(ls.cls) && !!debt && /curse/.test(debt.cls) && !/\bon\b/.test(debt.cls), `最後の抵抗 lit below 50%, 出血 a curse's notch at 40%, not draining below it (${JSON.stringify(r.marks)})`);
     await J(p, "T.reset(); G.player.cls = 'assault'; G.player.perks = ['assault_2b']; G.player.recalc(); G.player.hp = G.player.stats.maxHp * 0.3; return 1;"); await p.frames(3);
     r = await J(p, 'return T.read();');
-    check(r.marks.length === 0, `畳みかけ: no notch on the HP bar (${JSON.stringify(r.marks)})`);
+    check(r.marks.length === 0, `全速射撃: no notch on the HP bar (${JSON.stringify(r.marks)})`);
 
     // ---- 魔力障壁 waits for a time with nothing promised: it draws nothing
     await J(p, "T.reset(); G.player.perks = []; T.give(['d_shieldregen']); G.player.hp = G.player.stats.maxHp * 0.5; G.player.lastHurtT = G.game.time - 1.5; return 1;"); await p.frames(2);

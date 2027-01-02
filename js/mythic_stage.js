@@ -1047,7 +1047,7 @@
   // standing idle with it in hand (no shot, no swing, not moving) for 9 s: it is looked at once
   function tickIdle(dt) {
     const id = heldId(), p = P(), Wp = G.weapons;
-    const busy = !id || p.speedH > 0.4 || (Wp.adsT || 0) > 0.05 || G.game.time - (p.lastShotT || 0) < 1 || (p.meleeMode && Wp.ms && Wp.ms.ph !== 'idle') || pose;
+    const busy = !id || (!p.meleeMode && G.DualView && G.DualView.on()) || p.speedH > 0.4 || (Wp.adsT || 0) > 0.05 || G.game.time - (p.lastShotT || 0) < 1 || (p.meleeMode && Wp.ms && Wp.ms.ph !== 'idle') || pose;
     if (busy) { if (!pose) idleT = 0; if (p.speedH > 0.4 || G.game.time - (p.lastShotT || 0) < 1) idleDone = false; return; }
     idleT += dt;
     if (idleT > 9 && !idleDone) { idleDone = true; MS.inspect(); }

@@ -38,10 +38,11 @@
   BV.kitOf = (P) => {
     const one = (w) => (w && w.def ? { id: w.def.id, atts: clean(w.atts), wear: wearOf(w) } : null);
     const L = (P && P.weapons) || [], h = (P && P.weapon) || L.find(Boolean) || null, b = L.find((w) => w && w !== h) || null, m = P && P.melee && P.melee.def, s = !!(m && SHIELD[m.model]);
-    return { cls: (P && P.cls) || 'soldier', code: G.ArmorLook ? G.ArmorLook.code(P && P.equip) : '-----', hand: one(h), back: one(b), shield: s ? m.id : null, blade: !h && m && !s ? m.id : null };
+    const l = h && G.Dual && G.Dual.can(P) && P === G.player && G.Dual.cuts() ? G.Dual.left() : null, b2 = l && !l.twinOf ? L.find((w) => w && w !== h && w !== l) || null : b;   // (突撃兵: a gun in each hand)
+    return { cls: (P && P.cls) || 'soldier', code: G.ArmorLook ? G.ArmorLook.code(P && P.equip) : '-----', hand: one(h), two: one(l), back: one(l ? b2 : b), shield: s ? m.id : null, blade: !h && m && !s ? m.id : null };
   };
   const gunTag = (g) => (g ? g.id + '(' + tag(g.atts) + ')' + (g.wear ? 'w' + g.wear : '') : '-');
-  const kitTag = (k) => [k.cls, k.code, gunTag(k.hand), gunTag(k.back), k.shield || '-', k.blade || '-'].join('|');
+  const kitTag = (k) => [k.cls, k.code, gunTag(k.hand) + (k.two ? '&' + gunTag(k.two) : ''), gunTag(k.back), k.shield || '-', k.blade || '-'].join('|');
 
   // ---- materials: what belongs to the game is never coloured, a copy is. One copy for each look there is: the same parts of two guns share
   // it, and their number comes to an end (none is let go: a shader no material uses any more would have to be made again) ----
@@ -342,6 +343,8 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   // (a gun of another build is held elsewhere: what differs from the above, by the build)
   const SIDE = { one: 1, g: [-0.2, 1.15, 0.26], az: 14, el: -32, roll: 8, wrist: 2, tuck: 0.42, free: [0.05, 0.05, 0.05, 0.14, 0.12, 0.2] };
   const ARCH = { pistol: SIDE, revolver: SIDE };
+  // (one in each hand: the left one held a little higher and more across, not as the other in a mirror; long ones let down further)
+  const TWO = (arch, left) => { const sh = /pistol|revolver|smg/.test(arch) ? 0 : 1; return Object.assign({}, SIDE, left ? { g: [0.13, 1.25 - 0.02 * sh, 0.27], az: -40, el: -30 - 18 * sh, roll: -16, tuck: 0.34 } : { g: [-0.22, 1.1 - 0.02 * sh, 0.24], az: 8, el: -38 - 18 * sh, roll: 8 }); };
   const TWIST = { armour: [-125, 80], own: [0, 0] };
   const QM = () => G.avatar.QM, A3 = (v) => [v.x, v.y, v.z], dirOf = (az, el) => V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
   const gunQ = (d, roll) => { const up = V(0, 1, 0).addScaledVector(d, -d.y).normalize().applyAxisAngle(d, roll || 0), x = d.clone().cross(up).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, up, d.clone().negate())); };
@@ -398,15 +401,15 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     });
   }
   const FINE = (n) => (c) => { if (c.normalScale) c.normalScale.multiplyScalar(0.4); if (c.metalness > 0.3 && c.color.r > 0.35) c.color.multiplyScalar(0.6); if (n) worn(n)(c); };
-  function gunIn(F, it, one) {
-    const W = G.weapons, M = W.buildGun(G.WEAPON_BY_ID[it.id], it.atts || {}, true), gg = M.group; magIn(gg); gg.position.set(0, 0, 0); gg.rotation.set(0, 0, 0); gg.updateMatrixWorld(true);
-    const piv = M.grip.clone().multiplyScalar(gg.scale.x), HR = wrist(M.rHand, true, false), HL = one ? null : wrist(M.lHand, false, !M.lCup); if (one) gg.remove(M.lHand); HR.at.sub(piv); if (HL) HL.at.sub(piv);
+  function gunIn(F, it, one, left) {
+    const W = G.weapons, M = W.buildGun(G.WEAPON_BY_ID[it.id], it.atts || {}, true), gg = M.group; magIn(gg); gg.position.set(0, 0, 0); gg.rotation.set(0, 0, 0); if (left) { const h = G.DualView.hand(M, false); gg.remove(M.rHand); M.rHand = h.g; } gg.updateMatrixWorld(true);
+    const piv = M.grip.clone().multiplyScalar(gg.scale.x), HR = wrist(M.rHand, !left, false), HL = one ? null : wrist(M.lHand, false, !M.lCup); if (one) gg.remove(M.lHand); HR.at.sub(piv); if (HL) HL.at.sub(piv);
     const hands = [M.rHand, M.lHand], inHand = (o) => { for (let q = o; q; q = q.parent) if (hands.indexOf(q) >= 0) return true; return false; }, box = new THREE.Box3(), b = new THREE.Box3();
     gg.traverse((o) => { if (!o.isMesh || !o.visible || inHand(o)) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); box.union(b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)); o.material = own(o.material, 'gun' + it.wear, FINE(it.wear)); });
     if (M.mag && M.mag.traverse) M.mag.traverse((o) => { if (o.isMesh && o.material.metalness > 0.3 && o.material.color.r > 0.12) o.material = own(o.material, 'mag', (c) => c.color.multiplyScalar(0.2)); });
     gloves(F, M.rHand); if (HL) gloves(F, M.lHand);
     const h = new THREE.Group(); gg.position.copy(piv).negate(); h.add(gg);
-    const y = piv.y; return { h, HR, HL, ends: [V(piv.x, y + 0.06, box.max.z), V(piv.x, y + 0.02, box.max.z), V(piv.x, y + 0.05, piv.z + 0.1), piv.clone(), V(piv.x, y - 0.1, piv.z - 0.12), V(piv.x, y + 0.06, piv.z - 0.2), V(piv.x, y + 0.06, box.min.z)].map((v) => v.sub(piv)) };
+    const y = piv.y; return { h, HR: left ? null : HR, HL: left ? HR : HL, ends: [V(piv.x, y + 0.06, box.max.z), V(piv.x, y + 0.02, box.max.z), V(piv.x, y + 0.05, piv.z + 0.1), piv.clone(), V(piv.x, y - 0.1, piv.z - 0.12), V(piv.x, y + 0.06, piv.z - 0.2), V(piv.x, y + 0.06, box.min.z)].map((v) => v.sub(piv)) };
   }
   function bladeIn(F, it) {
     const W = G.weapons, g = W.meleeDisplayModel(G.MELEE_BY_ID[it.id]), wg = g.children[0] && g.children[0].children[0]; if (!wg) return null;
@@ -462,7 +465,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   }
   // the whole of it made ready to be drawn, a breath between its steps: the view of it
   function* makeBody(kit, px) {
-    const F = yield* dress(kit), kind = kit.shield ? 'shield' : kit.hand || !kit.blade ? 'gun' : 'blade', arch = kit.hand && G.WEAPON_BY_ID[kit.hand.id].arch, P0 = STAND[kind], P = Object.assign({}, P0, { gun: Object.assign({}, P0.gun, kind !== 'blade' && ARCH[arch]) });
+    const F = yield* dress(kit), kind = kit.shield ? 'shield' : kit.hand || !kit.blade ? 'gun' : 'blade', arch = kit.hand && G.WEAPON_BY_ID[kit.hand.id].arch, P0 = STAND[kind], P = Object.assign({}, P0, { gun: Object.assign({}, P0.gun, kind !== 'blade' && (kit.two ? TWO(arch) : ARCH[arch])) });
     if (/blade|mage/.test(kit.cls) && kit.code[2] === '-') P.feet = [[-0.105, 0, -5], [0.1, 0.02, 6]];
     if (P.gun.one && kind === 'gun') P.arm = STAND.blade.arm;
     if (!kit.hand && !kit.blade) P.arm = Object.assign({ 0: [[8, 0, -9], [-14, 0, 0]], 1: [[6, 0, 9], [-16, 0, 0]] }, P.arm);
@@ -472,6 +475,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     const w = kit.hand ? gunIn(F, kit.hand, P.gun.one) : kit.blade ? bladeIn(F, { id: kit.blade, wear: 0 }) : null; yield;
     if (w && w.up > 0.5) P.gun.roll = w.up > 0.8 ? -26 : -36;
     if (w) yield* hold(F, P, w, F.cls + '|' + kind + '|' + (kit.hand ? kit.hand.id + tag(kit.hand.atts) : kit.blade));
+    if (kit.two) { const a2 = G.WEAPON_BY_ID[kit.two.id].arch; yield* hold(F, { gun: TWO(a2, true) }, gunIn(F, kit.two, true, true), F.cls + '|left|' + kit.two.id + tag(kit.two.atts)); yield; }
     F.yaw = P.yaw; return bodyView(F, kit, px);
   }
   // the whole view in design px (1.5 m of the figure's plane), so that eyes and belt come where the page has them (EYES, BELT)
@@ -673,7 +677,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       const c = G.Classes.last(), t0 = performance.now();
       if (!AHEAD || AHEAD.c !== c) {
         const k = G.Meta.kitOf(c), m = G.MELEE_BY_ID[k.melee], s = !!(m && SHIELD[m.model]), px = Math.round(BOX[0] * Math.min(1.5, U * (window.devicePixelRatio || 1)));
-        const kit = { cls: k.cls, code: G.ArmorLook ? G.ArmorLook.kitCode(k.cls) : '-----', hand: k.gun ? { id: k.gun, atts: clean(k.atts), wear: 0 } : null, back: null, shield: s ? k.melee : null, blade: !k.gun && m && !s ? k.melee : null };
+        const kit = { cls: k.cls, code: G.ArmorLook ? G.ArmorLook.kitCode(k.cls) : '-----', hand: k.gun ? { id: k.gun, atts: clean(k.atts), wear: 0 } : null, two: k.gun && k.cls === 'assault' && G.DualView ? { id: k.gun, atts: clean(k.atts), wear: 0 } : null, back: null, shield: s ? k.melee : null, blade: !k.gun && m && !s ? k.melee : null };
         AHEAD = { c, k: kitTag(kit) + '|' + px, g: makeBody(kit, px) };
       }
       do { const q = AHEAD.g.next(); if (q.done) { place(FIG); compile(q.value); AHEAD.g = null; return false; } } while (performance.now() - t0 < ms);

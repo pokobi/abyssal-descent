@@ -27,6 +27,7 @@
   };
   // their stacks / levels (as numbers that only change when a stack is laid on or the status ends)
   const LVK = ['burnLv', 'burnMul', 'poisonStacks', 'slowLv', 'shockLv'];
+  const guns = (p) => (G.Dual ? G.Dual.all(p) : p.weapons) || []; // (js/dual.js: the twin of an only gun too)
   const keep = (L, t) => { while (L.length > 1 && L[1].t <= t - RW.KEEP) L.shift(); };
   // (the history begun anew - a new area, up again after a fall, a new run: player.js - also ends a way back under way, where it is)
   RW.clear = function (p) { p._magLog = new Map(); p._osLog = []; p._lvLog = []; p._stOn = {}; if (R && p === G.player && p.rewinding) RW.finish(true); };
@@ -34,13 +35,13 @@
   RW.record = function (p, t) {
     if (!p._magLog) RW.clear(p);
     // magazines: each gun by itself (a gun put down and picked up again is the same gun)
-    for (const w of p.weapons || []) {
+    for (const w of guns(p)) {
       if (!w || typeof w.mag !== 'number') continue;
       let L = p._magLog.get(w); if (!L) p._magLog.set(w, (L = []));
       if (!L.length || L[L.length - 1].mag !== w.mag) L.push({ t, mag: w.mag });
       keep(L, t);
     }
-    if (p._magLog.size > (p.weapons || []).length) for (const [w, L] of p._magLog) if (!(p.weapons || []).includes(w) && L[L.length - 1].t < t - RW.KEEP) p._magLog.delete(w);
+    if (p._magLog.size > guns(p).length) for (const [w, L] of p._magLog) if (!guns(p).includes(w) && L[L.length - 1].t < t - RW.KEEP) p._magLog.delete(w);
     // the shield: its amount, and the timed parts of it with the time each had left then
     { const L = p._osLog, ts = p.tShields || [], os = p.os || 0, last = L[L.length - 1];
       let sum = 0; for (const s of ts) sum += s.left;
@@ -58,7 +59,7 @@
   // what the player had at game time t0 (by the record: the oldest kept where it does not go back that far)
   RW.past = function (p, t0) {
     const out = { hp: p.hpAt ? p.hpAt(t0) : null, mags: new Map(), os: 0, ts: [], lv: null };
-    for (const w of p.weapons || []) { const e = at(p._magLog && p._magLog.get(w), t0); if (e) out.mags.set(w, e.mag); }
+    for (const w of guns(p)) { const e = at(p._magLog && p._magLog.get(w), t0); if (e) out.mags.set(w, e.mag); }
     const o = at(p._osLog, t0);
     if (o) { out.os = o.os; out.ts = o.ts.map((s) => ({ left: s.left, t: s.t - Math.max(0, t0 - o.t) })).filter((s) => s.t > 0.01 && s.left > 0.01); }
     out.lv = at(p._lvLog, t0);
@@ -138,7 +139,7 @@
       p.os = os;
     }
     // the magazines
-    for (const w of p.weapons || []) {
+    for (const w of guns(p)) {
       if (!w || typeof w.mag !== 'number' || !P.mags.has(w)) continue;
       const was = P.mags.get(w), full = G.weapons.stats ? G.weapons.stats(w).mag : was;
       if (was > w.mag) { w.mag = Math.min(was, full); if (w.reloading && w.mag >= full) { w.reloading = false; w.reloadT = 0; } }

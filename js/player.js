@@ -212,7 +212,7 @@
         if (G.abilities) G.abilities.guard = null; }
       if (G.Meta) G.Meta.kit(this); // the starting kit as the class's 功績 branch makes it (meta.js), after the bag and pockets are filled
     }
-    get weapon() { return this.weapons ? this.weapons[this.wIdx] : null; }
+    get weapon() { return this.handGun || (this.weapons ? this.weapons[this.wIdx] : null); }   // (handGun: the left one, while it has its turn - js/dual.js)
     // Skill slots besides the ultimate: 4 (Q = the ultimate, then four skills).
     // P.skills is [ultimate, skill, ...]: everything reads its length as the number of slots, which never falls below 1 + maxSkills()
     // (fitSkills pads it: a kit that lays out fewer, a run saved when there were three). It shrinks only when asked (a new run).
@@ -445,6 +445,7 @@
       const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
       let wx = fx * fwdIn + rx * rightIn, wz = fz * fwdIn + rz * rightIn;
       const wl = Math.hypot(wx, wz); if (wl > 0) { wx /= wl; wz /= wl; }
+      if (G.Bike && G.Bike.on() && G.Bike.drive(this, dt, wx, wz, wl)) return; // (on the motorcycle: its own way of moving, js/bike.js)
 
       // ---- crouch / sprint input ----
       const crouchHit = I.hit('crouch');
@@ -465,7 +466,7 @@
         else if (shDown && !this._spCancel) this.sprintToggle = true;
       }
       const ads = G.weapons.adsT > 0.3;
-      const canSprintAfterShot = t - this.lastShotT > (G.weapons.curStats && G.weapons.curStats.sprintFire ? 0.05 : 0.22);
+      const canSprintAfterShot = (!!G.Dual && G.Dual.runFire()) || t - this.lastShotT > (G.weapons.curStats && G.weapons.curStats.sprintFire ? 0.05 : 0.22);
       if (this._sjRun && this.grounded) this._sjRun = false; // a slide-jump keeps the run through the air (even with crouch still held); landing ends that
       // (an item in use, abilities.js slowUse: no run. A slide still starts out of the run held, and puts the item down - startSlide)
       const useSlow = !!(G.abilities && G.abilities.slowUse && G.abilities.slowUse());
@@ -724,7 +725,7 @@
     }
     clsMove() { return (G.Classes ? G.Classes.moveAdd() : 0) + (G.ArmorSet ? G.ArmorSet.moveAdd() : 0); } // 連斬 (剣士), four of 布
     // what is in hand (data_weapons.js MOVE tiers, knife = 1). Nothing at all in hand (no stats yet): empty hands, as the fists, 1
-    moveMul() { const mm = G.weapons.meleeMoveMul(); if (mm) return mm; const cs = G.weapons.curStats; return cs ? cs.moveMul : 1; }
+    moveMul() { const mm = G.weapons.meleeMoveMul(); if (mm) return mm; const cs = G.weapons.curStats; return cs ? (G.Dual ? G.Dual.moveMul(cs.moveMul) : cs.moveMul) : 1; }
 
     physics(dt) {
       const w = G.world;
@@ -786,7 +787,7 @@
           if (this.inWater && G.Water) G.Water.splash(this.pos, 0.5 + k * 0.9, { silent: true });
           if (fall > 9) { this.addShake(k * 0.35); G.fx.dust(this.pos.clone().setY(this.pos.y + 0.05), V(0, 1, 0), 0x8a8070, 6); }
           G.buffs.emit('onLand', { speed: fall });
-          if (!this.has('m_bunny') && !this.sliding && fall > 10) { this.vel.x *= 0.7; this.vel.z *= 0.7; }
+          if (!this.has('m_bunny') && !this.sliding && fall > 10 && !(G.Bike && G.Bike.on())) { this.vel.x *= 0.7; this.vel.z *= 0.7; }
         }
       }
       // fail-safes: out of bounds / abyss
@@ -905,7 +906,7 @@
     // (a gun loaded shell by shell keeps the shells already in: weapons.js interruptReload).
     stopActions(why, keep) {
       const A = G.abilities, IA = G.ItemAnim, GM = G.game, W = G.weapons, hands = !!keep, cut = [];
-      if (keep !== 'reload') for (const w of this.weapons || []) if (w && w.reloading) { if (W.interruptReload) W.interruptReload(w); else { w.reloading = false; w.reloadT = 0; } if (w === this.weapon) cut.push('🔄 リロードを中断'); }
+      if (keep !== 'reload') for (const w of (G.Dual ? G.Dual.all(this) : this.weapons) || []) if (w && w.reloading) { if (W.interruptReload) W.interruptReload(w); else { w.reloading = false; w.reloadT = 0; } if (w === this.weapon) cut.push('🔄 リロードを中断'); }
       this.dropItem(cut);   // (an item starting: the one already in the hands is another one, useItemId)
       if (keep !== 'grenade' && G.GrenHold && G.GrenHold.active && G.GrenHold.active()) G.GrenHold.putAway(true);
       if (A) {
@@ -959,7 +960,7 @@
     // (it starts over the next time; a gun loaded shell by shell keeps the shells already in). Nothing else is: an item, a throwable, the run, a jump and the grapple go on
     cutReload() {
       const W = G.weapons; let cut = false;
-      for (const w of this.weapons || []) if (w && w.reloading) { if (W.interruptReload) W.interruptReload(w); else { w.reloading = false; w.reloadT = 0; } if (w === this.weapon && !(W.stats && w.mag >= W.stats(w).mag)) cut = true; }
+      for (const w of (G.Dual ? G.Dual.all(this) : this.weapons) || []) if (w && w.reloading) { if (W.interruptReload) W.interruptReload(w); else { w.reloading = false; w.reloadT = 0; } if (w === this.weapon && !(W.stats && w.mag >= W.stats(w).mag)) cut = true; }
       if (cut) { G.sfx.mech('click', 0, 0.5); G.ui.feed('🔄 リロードを中断'); } // (not said when the skill itself filled the gun: 過負荷's x_reload)
     }
     // (for: what they are wanted for. 作業用ロボット, engrobot.js, takes them for all but the grapple)
@@ -1051,7 +1052,8 @@
       // (the open fires burn only where there is a fight: combat, elite hunt, cursed arena, guardian - not in the shop, the shrine, the vault...)
       if (w.fireSpots && w.fireSpots.length && FIRE_STAGES.has(G.game.stage)) this.fireTouch(w, dt);
       // footsteps
-      if (this.grounded && this.speedH > 1.2 && !this.sliding) {
+      const bk = !!(G.Bike && G.Bike.on());
+      if (this.grounded && this.speedH > 1.2 && !this.sliding && !bk) {
         this.stepDist += this.speedH * dt;
         const stride = this.sprinting ? 2.5 : this.crouching ? 1.4 : 2.0;
         if (this.stepDist > stride) {
@@ -1111,7 +1113,7 @@
       // tilt (strafe & slide; aiming: far less of it, and none through a scope)
       const strafe = (I.down('right') ? 1 : 0) - (I.down('left') ? 1 : 0);
       const targetRoll = ((this.sliding ? 0.07 : 0) - strafe * 0.018 * (this.grounded ? 1 : 0.5)) * G.weapons.aimStill(0.7) + (this.grapple.state === 'attached' ? -strafe * 0.05 : 0) + (this.breachRoll || 0)   // (突破: leaning into its turns)
-        - (this.wj ? this.wallLean() * this.wj.r * 0.09 * G.weapons.aimStill(0.7) : 0);
+        - (this.wj ? this.wallLean() * this.wj.r * 0.09 * G.weapons.aimStill(0.7) : 0) + (bk ? G.Bike.roll() : 0);
       this.roll = U.damp(this.roll, targetRoll, 8, dt);
       let lkP = this.pitch + (bend > 0.001 ? (-0.75 - this.pitch) * 0.7 * bend : 0), lkY = this.yaw;
       if (TT) { const dx = TT.at.x - cam.position.x, dy = TT.at.y - cam.position.y, dz = TT.at.z - cam.position.z; lkY = this.yaw + U.wrapAngle(Math.atan2(-dx, -dz) - this.yaw) * bend; lkP = this.pitch + (Math.atan2(dy, Math.hypot(dx, dz)) - this.pitch) * bend; }
@@ -1119,7 +1121,7 @@
       cam.rotation.set(lkP + this._lkP, lkY + shy, this.roll + shr + bobR, 'YXZ');
       // third-person camera for grapple swings and the pile driver
       const gs = this.grapple.state;
-      const wantTP = gs === 'firing' || gs === 'attached' || gs === 'reelEnemy' || !!this.pileState || (this.pileLandT || 0) > 0 || !!this.duelLock; // (a duel, duel.js: third person all through)
+      const wantTP = gs === 'firing' || gs === 'attached' || gs === 'reelEnemy' || !!this.pileState || (this.pileLandT || 0) > 0 || !!this.duelLock || bk; // (a duel, duel.js: third person all through)
       this.tpHold = wantTP ? 0.3 : Math.max(0, (this.tpHold || 0) - dt);
       const AV = G.avatar;
       const goingTP = wantTP || this.tpHold > 0;
@@ -1149,7 +1151,8 @@
       (this._fpEye || (this._fpEye = V())).copy(cam.position); // (where the eye is: what aims from it, eyePos)
       if (AV.tpK > 0.001) {
         let tp = null;
-        if (this.tpGr > 0.001) {
+        if (this.tpGr > 0.001 && bk) tp = G.Bike.eye(head, dt);
+        else if (this.tpGr > 0.001) {
         const f = this.forward();
         const dl = !!this.duelLock, fh = dl ? V(f.x, 0, f.z).normalize() : f; // (a duel: further back and higher, level with the ground, so you and the guardian both fit)
         const desired = head.clone().addScaledVector(fh, dl ? -5.2 : -4.4).add(V(Math.cos(this.yaw) * 0.75, dl ? 0.75 : 0.9, -Math.sin(this.yaw) * 0.75));
@@ -1167,10 +1170,10 @@
       // FOV
       const baseV = hfovToV(S.fov, cam.aspect);
       let extra = 0;
-      if (this.sprinting) extra += 7;
-      if (this.sliding) extra += 11;
+      if (this.sprinting && !bk) extra += 7;
+      if (this.sliding && !bk) extra += 11;
       if (this.grapple.state === 'attached') extra += 8;
-      extra += U.clamp((this.speedH - 10) * 0.9, 0, 14);
+      extra += bk ? G.Bike.fov() : U.clamp((this.speedH - 10) * 0.9, 0, 14);
       if (this.pileState === 'fall') extra += 16;
       if (this.rewinding && G.Rewind) extra += G.Rewind.fovExtra();
       if (this.fovKick) { extra += this.fovKick; this.fovKick = Math.max(0, this.fovKick - dt * 30); }
@@ -1182,7 +1185,7 @@
       G.sfx.listener.x = cam.position.x; G.sfx.listener.y = cam.position.y; G.sfx.listener.z = cam.position.z;
       G.sfx.listenerYawNeg = -this.yaw;
       // speed lines
-      const sl = U.clamp((this.speedH - 10.5) / 12, 0, 1) + (this.pileState === 'fall' ? 0.6 : 0) + (this.grapple.state === 'attached' ? 0.25 : 0) + (G.Classes ? G.Classes.rushLines() : 0); // (血の昂り of the 突撃兵)
+      const sl = (bk ? G.Bike.lines() : U.clamp((this.speedH - 10.5) / 12, 0, 1)) + (this.pileState === 'fall' ? 0.6 : 0) + (this.grapple.state === 'attached' ? 0.25 : 0) + (G.Classes ? G.Classes.rushLines() : 0); // (血の昂り of the 突撃兵)
       G.ui.speedLines(Math.min(1, sl));
       if (this.slideLoop) this.slideLoop.set(Math.min(1.4, this.speedH / 10));
     }
@@ -1232,7 +1235,6 @@
       G.sfx.whoosh(0.25, 0.4);
       this.slideLoop = G.sfx.loop('slide');
       this.fovKick = 4;
-      if (G.Classes && G.Classes.onSlide) G.Classes.onSlide(); // (滑り込み of the 突撃兵, before スライドリロード: classes.js)
       G.buffs.emit('onSlide', {});
     }
     endSlide() {

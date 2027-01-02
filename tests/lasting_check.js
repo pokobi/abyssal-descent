@@ -13,7 +13,7 @@ try {
     const i = ult(id) ? 0 : 1, sk = A.makeSlot(id); P.skills = [null, null, null, null, null]; P.skills[i] = sk; P.temps.clear(); sk.cd = sk.maxCd = 20; on(sk);
     A.update(1); const a = sk.cd, l = A.lasting(sk); off(sk); A.update(1); return [a, l, sk.cd];
   };
-  const wrong = [], special = ['blades', 'ult_bladestorm', 'ult_bloodstorm', 'ult_inferno', 'sk_shadow', 'ult_bombrun', 'ult_robot', 'ult_miracle'];
+  const wrong = [], special = ['blades', 'ult_bladestorm', 'ult_bloodstorm', 'ult_inferno', 'sk_shadow', 'ult_bombrun', 'ult_robot', 'ult_miracle', 'ult_meteorride'];
   for (const id of Object.keys(A.SELF)) {
     if (special.includes(id)) continue;
     const r = run(id, () => C.temp(id, 8, {}, '', ''), () => P.temps.clear()); if (!(r[0] === 20 && r[1] > 0 && near(r[2], 19))) wrong.push(id + ' ' + r.join('/'));

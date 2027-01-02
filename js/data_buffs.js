@@ -164,7 +164,7 @@
   add('h_moving', '機動戦', '🏃', 'uncommon', 'mobility', '移動速度に比例して与ダメージ最大+25%。', { hooks: { preHit(c) { c.bonus += Math.min(0.25, P.speedH / 12 * 0.25); } } });
   add('h_still', '不動の構え', '🗿', 'uncommon', 'offense', '静止中、与ダメージ+25%・拡散-30%。', { hooks: { preHit(c) { if (P.speedH < 0.5) c.bonus += 0.25; } }, flag: true });
   add('h_last', '最後の一発', '🔚', 'rare', 'offense', 'マガジン最後の3発のダメージ+100%。', { hooks: { preHit(c) { if (isWeapon(c) && (c.fired ? c.fired.mag : P.weapon ? P.weapon.mag : 9) < 3) c.bonus += 1.0; } } });
-  add('h_firstb', '撃ち始め', '🥇', 'uncommon', 'offense', 'リロード後最初の5発のダメージ+30%。', { hooks: { onReloadEnd(c, n, s) { s.k = 5; s.on = true; }, onShoot(c, n, s) { if (s.k > 0) s.k--; s.on = s.k > 0; }, preHit(c, n, s) { if (isWeapon(c) && (c.fired ? c.fired.first : s.on)) c.bonus += 0.3; } } });
+  add('h_firstb', '撃ち始め', '🥇', 'uncommon', 'offense', 'リロード後最初の5発のダメージ+30%。', { hooks: { onReloadEnd(c) { const s = C.firstRounds(c.weapon); s.k = 5; s.on = true; }, onShoot(c) { const s = C.firstRounds(c.weapon); if (s.k > 0) s.k--; s.on = s.k > 0; }, preHit(c) { if (isWeapon(c) && (c.fired ? c.fired.first : C.firstRounds(c.weapon).on)) c.bonus += 0.3; } } });
   add('h_fullhp', '万全', '💯', 'uncommon', 'offense', 'HP70%以上の時、与ダメージ+20%。', { hpGuide: () => [{ kind: 'mark', at: 0.7, side: 'above' }], hooks: { preHit(c) { if (P.hp >= P.stats.maxHp * 0.7) c.bonus += 0.2; } } });
   add('h_desperate', '背水の陣', '🔥', 'rare', 'offense', 'HPが低いほど与ダメージ上昇（最大+50%）。', { hooks: { preHit(c) { c.bonus += 0.5 * (1 - P.hp / P.stats.maxHp); } } });
   add('h_shieldstun', '盾割り', '🔨', 'uncommon', 'offense', 'シールドを破壊した敵を2秒スタン。', { hooks: { onShieldBreak(c) { C.stun(c.e, 2); } } });
@@ -259,7 +259,7 @@
   add('s_echo', '残響詠唱', '🔁', 'mythic', 'skill', 'スキル使用時25%でクールタイムが発生しない。', { flag: true });
   add('s_after', '余韻', '✨', 'uncommon', 'skill', 'スキル使用後4秒間、与ダメージ+20%。', { hooks: { onSkill() { C.temp('s_after', 4, { dmg: 0.2 }, '✨'); } } });
   add('s_heal', '深呼吸', '💚', 'uncommon', 'skill', 'スキル使用時、HPを2.5回復。', { max: 3, hooks: { onSkill(c, n) { C.heal(2.5 * n); } } });
-  add('s_ammo', 'オートリロード', '🔄', 'rare', 'offense', '3秒間撃たないと、マガジンが毎秒15%ずつ自動回復。', { hooks: { tick(dt) { if (G.game.time - P.lastShotT > 3 && P.weapon && !P.weapon.reloading) C.refill(0.15 * dt, true); } } });
+  add('s_ammo', 'オートリロード', '🔄', 'rare', 'offense', '3秒間撃たないと、マガジンが毎秒15%ずつ自動回復。', { hooks: { tick(dt) { const f = (shotT) => { if (G.game.time - shotT > 3 && P.weapon && !P.weapon.reloading) C.refill(0.15 * dt, true); }; if (G.Dual && G.Dual.on()) G.Dual.each(f); else f(P.lastShotT); } } });
   add('s_reloaddmg', '仕切り直し', '😤', 'uncommon', 'offense', 'リロード完了後3秒間、与ダメージ+25%。', { hooks: { onReloadEnd() { C.temp('s_reloaddmg', 3, { dmg: 0.25 }, '😤'); } } });
   add('s_reloadnova', '空砲', '💫', 'rare', 'offense', '空のマガジンをリロードすると周囲6mに衝撃波。', { hooks: { onReload(c) { if (c.empty) C.explode(P.pos.clone().setY(P.pos.y + 1), 6, sc(30), { src: 'buff', proc: true, knock: 10, color: 0xc0d8ff, small: true }); } } });
   add('s_tactical', 'タクティカルリロード', '⚡', 'common', 'offense', 'マガジンが空の時、リロード時間-40%。', { flag: true });
@@ -658,6 +658,18 @@
     add5('jp_tank', '予備燃料', '📦', 'legendary', '燃料の最大+50。');
     add5('jp_shot', '空中射撃', '🎯', 'rare', '空中にいる間、銃の与ダメージ+20%。', { hooks: { preHit(c) { if (!c.proc && (c.src === 'bullet' || (c.src === 'explosion' && c.weapon)) && G.Para.airborne()) c.bonus += 0.2; } } });
     add5('jp_emerg', '緊急噴射', '🚨', 'epic', 'HPが30%を切ると燃料が全回復し、3秒間被ダメージ-40%（60秒に1回）。'); }
+  // the 二輪兵's own (js/bike.js reads them)
+  { const rd = () => !!P && P.cls === 'rider', add5 = (id, name, icon, r, d) => add(id, name, icon, r, 'skill', d, { flag: true, need: rd }), ic = (k, f) => (G.Icons && G.Icons.ch ? G.Icons.ch('rd:' + k, f) : f);
+    add5('rd_tank', '大型炉', ic('tank', '🛢️'), 'uncommon', '炉心の最大+30。');
+    add5('rd_swing', 'ヘビーホイール', ic('swing', '🛞'), 'uncommon', '殴打のダメージ+25%。');
+    add5('rd_ram', 'フロントガード', ic('ram', '🧱'), 'uncommon', '全開走行の体当たりのダメージ+50%。');
+    add5('rd_wide', 'ロングフォーク', ic('wide', '🔱'), 'rare', '殴打の範囲+30%。');
+    add5('rd_first', 'ロケットスタート', ic('first', '🚀'), 'rare', '突進で最初に当たった敵へのダメージ+60%。');
+    add5('rd_slide', 'ニーパッド', ic('slide', '🦵'), 'rare', '横滑り中、被ダメージ-50%。');
+    add5('rd_eco', '過給機', ic('eco', '🌀'), 'epic', '全開走行で炉心の消費が増えない。');
+    add5('rd_blast', '乗り捨て', ic('blast', '💥'), 'epic', 'バイクを降りた場所で爆発が起きる。半径4mへ突進と同じダメージ（3秒に1回）。');
+    add5('rd_kill', '排熱回収', ic('kill', '♨️'), 'epic', '乗車中の撃破で増える炉心が6から10になる。');
+    add5('rd_double', 'ツインエンジン', ic('double', '⚙️'), 'legendary', '突進を2回続けて出せる。2回目は炉心を使わない。'); }
   // 砕きの祈り: offered only at a shrine (祈りの祠, areas.js sets G.Areas.shrineOffer while its choice is up); it lasts through the next
   // area entered (the shrine itself has no foes), then leaves on its own
   add('sh_crush', '砕きの祈り', '🙏', 'rare', 'offense', '次に入るエリアの間、防御無視+20%。', { mods: { defIgnore: 0.2 }, shrine: true, hooks: { onAreaStart(c, n, s) {

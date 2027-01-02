@@ -73,10 +73,10 @@
   // what is in the hand: the same display model the shop uses, turned so the barrel (or the blade) points where the figure looks
   function holdModel(B, rp) {
     const key = (rp.mm ? 'm:' : 'g:') + rp.w, fit = rp.gx || '';
-    if (B.holdKey === key && B.holdFit === fit) return;
+    if (B.holdKey === key && B.holdFit === fit) { if (G.DualBody) G.DualBody.keep(B, rp, K.attsOf); return; }
     edgeOff(B); // (the model taken out of the hand may be shown elsewhere: nothing of the edge stays on it)
     if (B.holdKey && B.holdKey !== key) B.swapT = 0; // (a change of weapon: the arm drops and brings the next up, swapArm. Something fitted to it or taken off: it stays up)
-    B.holdKey = key; B.holdFit = fit;
+    B.holdKey = key; B.holdFit = fit; if (G.DualBody) G.DualBody.drop(B);
     if (B.shieldG) { if (B.shieldG.parent) B.shieldG.parent.remove(B.shieldG); B.shieldG = null; }
     if (B.hold) { B.J.hold.remove(B.hold); B.hold.traverse((o) => { if (o.geometry && !o.geometry.userData.shared) { /* shared geometry stays */ } }); B.hold = null; }
     B.gH = null;
@@ -103,6 +103,7 @@
     const M = GUN.get(w); if (M && M.grip) w.position.set(0, -0.045, 0.005).sub(B.J.hold.position).sub(M.grip.clone().multiplyScalar(g.scale.x).multiply(w.scale).applyQuaternion(w.quaternion));
     B.hold = w; B.J.hold.add(w);
     if (G.MythicStage) G.MythicStage.dressHeld(w, G.WEAPON_BY_ID[rp.w]); // (a mythic in a friend's hand carries its motes)
+    if (G.DualBody) G.DualBody.keep(B, rp, K.attsOf); // (突撃兵: the other hand's gun)
   }
 
   // 影分身 of another player: as many as it says it has (core.js rp.sd), stood up from this screen's own figure of it - its clothes, its
@@ -306,6 +307,7 @@
     // (down, or both hands on one down: the gun out of the hands too)
     if (B.hold) B.hold.visible = !(rp.dead || (G.PriestFx && G.PriestFx.kneeling(rp)) || (rp.rvg && !rp.dead) || rp.mb || rp.ch === 7 || rp.ub === 2 || rp.wa === 1 || (B.waT !== undefined && B.waT < WS_T));
     if (B.shieldG) B.shieldG.visible = !!(B.hold && B.hold.visible);
+    if (B.hold2) B.hold2.visible = !!(B.hold && B.hold.visible) && !(B.chK > 0.05 || rp.hk);
     shades(B, rp, dt);
     frozenLook(B, rp, !!(rp.ps & 64) && !rp.dead);
     // (the armour they wear: put on again only when it changed, armorlook.js - frozen or not)
@@ -339,6 +341,7 @@
       return;
     }
     if (G.EngRobot && G.EngRobot.other(rp, B, J, dt)) return;   // (作業用ロボット: sat in it - engrobot.js)
+    if (G.BikeFx && G.BikeFx.other(rp, B, J, dt)) return;   // (二輪兵: on the machine - bikefx.js, coop/bikesync.js)
     if (rp.rvg && !rp.dead) { kneel(B, rp, dt, J, k, t); return; }
     B.rvYaw = null;
     // (祈り: down on one knee where they are, nothing else laid on it - priestfx.js)
@@ -430,7 +433,7 @@
     if (!(B.idN > T) || B.idN > T + 1) { B.idN = T + 0.5; B.idSafe = !!(GL && GL.safe()); B.idQ = !(GL && !GL.quiet(rp.pos)) && !K.boutOn(); }
     o.calm = !!B.idQ && B.idT > (B.idSafe ? 0.8 : 3) && !(B.swapT < SWAP);
     o.look = rp.lk === 1 && !busy && !rp.rl && !rp.sw && rp.ads < 0.05;
-    o.cls = rp.cls || B.cls; o.w = B.hold; o.H = rp.mm ? B.gH : null; o.kind = rp.mm ? G.avatar.guardKind(G.MELEE_BY_ID[rp.w]) : null; o.size = rp.mm ? 'long' : I.gunSize(G.WEAPON_BY_ID[rp.w]);
+    o.cls = rp.cls || B.cls; o.w = B.hold; o.w2 = B.hold2 && B.hold2.visible ? B.hold2 : null; o.left = !!o.w2; o.H = rp.mm ? B.gH : null; o.kind = rp.mm ? G.avatar.guardKind(G.MELEE_BY_ID[rp.w]) : null; o.size = rp.mm ? 'long' : I.gunSize(G.WEAPON_BY_ID[rp.w]);
     const r = B.root; o.yaw = r.rotation.y; o.x = r.position.x; o.z = r.position.z; o.sc = r.scale.x || 1;
     I.apply(B.J, o, dt);
   }
@@ -480,10 +483,10 @@
   // the same for your own figure in the air (parafx.js own). B: what is remembered of it; rp: what is held, as a mate's says it (w, gx, rl, ads, shT).
   // up: the gun is up. gunOff: before the figure takes its pose of this frame
   G.avatar.gunOff = (B) => gunUndo(B); G.avatar.attCode = (a) => K.attCode(a) || '';
-  G.avatar.gunOn = function (B, J, rp, dt, up, pitch) {
-    if (B.J !== J) { if (B.hold && B.hold.parent) B.hold.parent.remove(B.hold); for (const k in B) delete B[k]; B.J = J; }
+  G.avatar.gunOn = function (B, J, rp, dt, up, pitch, still) {
+    if (B.J !== J) { if (B.hold && B.hold.parent) B.hold.parent.remove(B.hold); if (G.DualBody) G.DualBody.drop(B); for (const k in B) delete B[k]; B.J = J; }
     if (up) { holdModel(B, rp); const M = B.hold && GUN.get(B.hold); if (M && M.tips) G.Carbine.show(M, 2 - (rp.em || 0)); }
-    gunUp(B, rp, dt, J, up, pitch); if (B.hold) B.hold.visible = up; return up && !!B.hold;
+    gunUp(B, rp, dt, J, up && !still, pitch); if (B.hold) B.hold.visible = up; return up && !!B.hold;
   };
   function gunUp(B, rp, dt, J, up, pitch) {
     const AV = G.avatar, QM = AV.QM, M = !rp.mm && B.hold && GUN.get(B.hold), g = M && B.hold.children[0], d = Math.max(0, dt), bi = J.bi;
@@ -495,6 +498,7 @@
     const sm = (x) => x * x * (3 - 2 * x), w = sm(s.w) * (1 - (bi ? sm(Math.max(bi.r || 0, bi.lk || 0)) : 0)); if (!(w > 0.001)) return;
     const arch = (G.WEAPON_BY_ID[rp.w] || {}).arch, A = AIM[arch] || (arch === 'pistol' || arch === 'revolver' ? AIM.short : AIM.long), k = g.scale.x, a = s.a, off = M.fore.y > 0.05 ? 2 : A.off;   // (a handle on top: from above)
     s.on = true; for (let i = 0; i < s.L.length; i++) s.was[i].copy(s.L[i].quaternion);
+    if (B.hold2) { G.DualBody.two(B, s, rp, d, w, J, M, w * (1 - sm(Math.min(1, B.chK || 0))) * (rp.hk ? 0 : 1)); return; } // (a gun in each hand)
     const lw = w * (1 - sm(Math.min(1, B.chK || 0))), arr = (q) => [q.x, q.y, q.z, q.w], put = (o, q, n) => { _gq.set(q[0], q[1], q[2], q[3]); o.quaternion.slerp(_gq, n === undefined ? w : n); };
     const S = AV.skel(J), qb = arr(J.body.quaternion), PB = J.body.position.toArray(), qc0 = arr(J.chest.quaternion), sp = A.low ? s.p * 0.6 : s.p;
     // (the blow of a shot: back into the shoulder, the muzzle up)
@@ -552,7 +556,7 @@
   function workUndo(B, J) { const o = B.wkOff; if (!o) return; J.arms[0].sh.rotation.x -= o[0]; J.arms[0].sh.rotation.z -= o[1]; J.arms[0].el.rotation.x -= o[2]; J.arms[1].sh.rotation.x -= o[3]; J.chest.rotation.y -= o[4]; B.wkOff = null; }
   function workArm(B, rp, dt, J, R, L) {
     const GW = G.GunWork, M = !rp.mm && B.hold && GUN.get(B.hold); if (!GW || !M) return;
-    const d = G.WEAPON_BY_ID[rp.w], kind = GW.of(d); if (!kind) return;
+    const d = G.WEAPON_BY_ID[rp.w], kind = GW.of(d); if (!kind || B.hold2) return;
     B.wkOpen = U.damp(B.wkOpen || 0, rp.rl ? 1 : 0, rp.rl ? 9 : 20, dt); if (B.wkOpen < 0.002) B.wkOpen = 0;
     const t = G.game.time - (rp.shT === undefined ? -9 : rp.shT), q = GW.shown(M, d, t < 0 || rp.rl ? 9 : t, B.wkOpen), k = q.k, e = q.e; if (!(e > 0.001)) return;
     // (the left hand out along the barrel to the fore-end, and with it as it is drawn back and run home; for a bolt the gun tipped a little)

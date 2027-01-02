@@ -22,7 +22,7 @@
     if (info.weapon) return 'w:' + (info.weapon.id || (info.weapon.def && info.weapon.def.id));
     if (info.grenade) return 'g:' + (info.gid || '');
     if (src === 'melee' && P && P.melee) return 'w:' + P.melee.id;
-    if (src === 'bullet' && P && P.weapons[P.wIdx]) return 'w:' + P.weapons[P.wIdx].id;
+    if (src === 'bullet' && P && P.weapons[P.wIdx]) return 'w:' + (P.handGun || P.weapons[P.wIdx]).id; // (handGun: the left one of two, dual.js)
     return 'o:';
   };
   // a boon's key: a boon that is a skill's own (技の強化) counts for that skill

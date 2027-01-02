@@ -191,7 +191,7 @@
     K.send({ t: 'p', i: K.id, x: f(P.pos.x), y: f(P.pos.y), z: f(P.pos.z), vx: +P.vel.x.toFixed(1), vy: +P.vel.y.toFixed(1), vz: +P.vel.z.toFixed(1), yaw: f(P.yaw), pt: f(P.pitch || 0),
       hp: Math.round(P.hp), mx: Math.round(P.stats.maxHp), d: P.dead ? 1 : 0, r: P.revives, dc: P.dead && G.game.lastCause || undefined,
       g: P.grounded ? 1 : 0, c: P.crouching || P.sliding || P.handsLow ? 1 : 0, rv: K.reviving && K.reviving() ? 1 : 0, pr: P.praying ? 1 : undefined, jt: P.jet || undefined, s: P.sprinting ? 1 : 0, a: Math.round((W.adsT || 0) * 10), w, m: mm ? 1 : 0,
-      rl: !mm && P.weapon && P.weapon.reloading ? 1 : 0, em: !mm && P.weapon && P.weapon.def.arch === 'carbine' ? 2 - G.Carbine.seen(P.weapon) || undefined : undefined, sw: mm && W.meleeBusy && W.meleeBusy() ? 1 + (W.ms.step || 0) : 0, mc: mm && G.Mace && G.Mace.stored() ? Math.round(G.Mace.stored() * 9) || undefined : undefined, gd: mm && W.guarding && W.guarding() ? 1 : 0,
+      rl: !mm && G.DualBody && G.DualBody.loads() || (!mm && P.weapon && P.weapon.reloading ? 1 : 0), du: G.DualBody ? G.DualBody.word(K.attCode) : undefined, em: !mm && P.weapon && P.weapon.def.arch === 'carbine' ? 2 - G.Carbine.seen(P.weapon) || undefined : undefined, sw: mm && W.meleeBusy && W.meleeBusy() ? 1 + (W.ms.step || 0) : 0, mc: mm && G.Mace && G.Mace.stored() ? Math.round(G.Mace.stored() * 9) || undefined : undefined, gd: mm && W.guarding && W.guarding() ? 1 : 0,
       pl: P.pileState === 'charge' ? 1 : P.pileState === 'fall' ? 2 : 0, gr: P.grapple && (P.grapple.state === 'attached' || P.grapple.state === 'firing') ? 1 : 0,
       bl: (P.buffs.get('z_blades') || 0) * 2 + (P.bladesT > 0 ? P.bladesN || 6 : 0),
       // (影分身: how many stand beside it - body.js)
@@ -215,6 +215,8 @@
       lk: G.GunLook ? +G.GunLook.looking() : 0,   // (1: looked over; turned in the hand: 2, and 3 every other round)
       // (作業用ロボット: how it stands, and the one that goes on alone: engrobot.js ER.word)
       rb: G.EngRobot ? G.EngRobot.word() : undefined,
+      // (二輪兵: the machine ridden, and what it does: bikesync.js)
+      bk: K.bikeWord ? K.bikeWord() : undefined,
       // (the armour worn, a letter a slot: the others' view of the body, armorlook.js)
       ar: G.ArmorLook ? G.ArmorLook.code(P.equip) : '',
       // (what is fitted to the gun in the hand, K.attCode: the others' view of it, body.js)
@@ -228,9 +230,9 @@
   K.handlers.p = function (m) {
     const rp = K.players.get(m.i); if (!rp || m.i === K.id) return;
     rp.to.set(m.x, m.y, m.z); rp.vel.set(m.vx, m.vy, m.vz); rp.yaw = m.yaw; rp.pitch = m.pt; rp.hp = m.hp; rp.maxHp = m.mx; rp.dead = !!m.d; rp.rev = m.r; rp.dc = typeof m.dc === 'string' ? m.dc.slice(0, 40) : '';
-    rp.gnd = m.g; rp.cr = m.c; rp.praying = !!m.pr; rp.jet = m.jt > 0 && m.jt < 5 ? m.jt | 0 : 0; rp.sp = m.s; rp.ads = m.a / 10; rp.w = m.w; rp.mm = m.m; rp.rl = m.rl; rp.em = m.em === 1 || m.em === 2 ? m.em : 0; rp.sw = m.sw; rp.mc = m.mc | 0; rp.gd = m.gd; rp.pl = m.pl; rp.gr = m.gr; rp.ps = m.ps | 0; rp.tb = m.tb || ''; rp.gl = m.gl | 0; rp.hk = m.hk; rp.ha = m.ha || 0; rp.bl = m.bl | 0; rp.cls = m.k || rp.cls; rp.bz = m.bz | 0; rp.sf = m.sf | 0; rp.sz = m.sz || 1;
+    rp.gnd = m.g; rp.cr = m.c; rp.praying = !!m.pr; rp.jet = m.jt > 0 && m.jt < 5 ? m.jt | 0 : 0; rp.sp = m.s; rp.ads = m.a / 10; rp.w = m.w; rp.mm = m.m; rp.rl = m.rl; rp.du = typeof m.du === 'string' ? m.du.slice(0, 60) : ''; rp.em = m.em === 1 || m.em === 2 ? m.em : 0; rp.sw = m.sw; rp.mc = m.mc | 0; rp.gd = m.gd; rp.pl = m.pl; rp.gr = m.gr; rp.ps = m.ps | 0; rp.tb = m.tb || ''; rp.gl = m.gl | 0; rp.hk = m.hk; rp.ha = m.ha || 0; rp.bl = m.bl | 0; rp.cls = m.k || rp.cls; rp.bz = m.bz | 0; rp.sf = m.sf | 0; rp.sz = m.sz || 1;
     if (m.fq && rp.fx && rp.fx.length) rp.fx = rp.fx.filter((f) => f.q > m.fq);
-    rp.rb = Array.isArray(m.rb) ? m.rb : 0;
+    rp.rb = Array.isArray(m.rb) ? m.rb : 0; if (K.bikeOf) K.bikeOf(rp, m.bk);
     rp.ub = m.ub | 0; rp.wj = m.wj | 0; rp.wa = m.wa | 0; rp.ch = m.ch | 0; rp.ar = typeof m.ar === 'string' ? m.ar : ''; rp.rvg = m.rv | 0; rp.mb = m.mb | 0; rp.sd = m.sd | 0; rp.lk = m.lk | 0; rp.gx = typeof m.gx === 'string' ? m.gx.slice(0, 16) : '';   // (rv: kneeling at a teammate who is down, getting them up; mb: mending a beacon - body.js)
     if (rp.first === undefined) { rp.first = 1; rp.pos.copy(rp.to); }
     if (K.role === 'host') for (const o of K.players.keys()) if (o && o !== m.i) K.net.send(o, m);
@@ -263,7 +265,8 @@
     // the host's foes hear a guest's shot (host.js)
     if (K.role === 'host' && K.remoteShot && from) { try { K.remoteShot(m, from); } catch (e) { console.error(e); } }
     if (m.i !== K.id) {
-      const by = K.players.get(m.i); if (by) by.shT = G.game.time;   // (the gun up again: body.js)
+      const by = K.players.get(m.i), tip = by && G.DualBody ? G.DualBody.heard(by, m) : null; if (by && !tip) by[m.l ? 'shL' : 'shT'] = G.game.time;   // (the gun up again: body.js. One of two guns: from its own barrel, dualbody.js)
+      if (tip) a.copy(tip);
       if (m.fl) {
         // (a flamethrower: the fire as weapons.js W.fireFlame throws it, out to its reach)
         const d = b.clone().sub(a), L = Math.max(1, d.length()); d.divideScalar(L);
@@ -1258,20 +1261,22 @@
     // host's foes hear a guest's shots too (host.js K.remoteShot). Of the shots between two messages the loudest is sent.
     const hs = G.enemies.heardShot;
     if (hs) G.enemies.heardShot = function (pos, arch, quiet) { if (K.own > 0 || breath) heard = { p: pos.clone(), arch, quiet: quiet === 2 ? 2 : quiet ? 1 : 0 }; return hs.call(this, pos, arch, quiet); };
+    let hands = 0;
     const saying = (sh) => function (w, st) {
       K.own++; heard = null;
       let r; try { r = sh.call(G.weapons, w, st); } finally { K.own--; }
       if (heard && (!loud || loud.quiet > heard.quiet)) loud = heard;
       const now = performance.now(), on = (K.live || K.hall) && K.net, gap = now - firedT; firedT = now;
-      clearTimeout(lateTm); unsaid = on ? unsaid + 1 : 0;
+      clearTimeout(lateTm); unsaid = on ? unsaid + 1 : 0; const hand = G.Dual && G.Dual.side() === 'L' ? 2 : 1; hands |= hand;
       if (on && now - shotT <= 110) {
         const q = heard && heard.quiet ? 1 : 0;
-        lateTm = setTimeout(() => { const n = unsaid; unsaid = 0; if (n && K.fxSay && (K.live || K.hall)) K.fxSay(['sg', Object.assign(gunWord(w, st), { i: K.id, n, g: Math.round(gap), q, p: K.vec(G.player.chestPos()) })]); }, Math.max(50, gap * 1.25));
+        lateTm = setTimeout(() => { const n = unsaid; unsaid = hands = 0; if (n && K.fxSay && (K.live || K.hall)) K.fxSay(['sg', Object.assign(gunWord(w, st), { i: K.id, n, g: Math.round(gap), q, p: K.vec(G.player.chestPos()) })]); }, Math.max(50, gap * 1.25));
       } else if (on) {
         const n = unsaid, g = Math.round((now - shotT) / n); unsaid = 0; shotT = now;
         const P = G.player, c = G.camera, d = V(0, 0, -1).applyQuaternion(c.quaternion), a = P.chestPos().add(d.clone().multiplyScalar(0.6)), b = a.clone().addScaledVector(d, st && st.proj ? 12 : 45);
         // (the gun, for its own recording on the others' screens: a named one has one of its own; and fast fire)
         const m = Object.assign({ t: 'sh', i: K.id, a: K.vec(a), b: K.vec(b) }, gunWord(w, st));
+        if (hand === 2) m.l = 1; if (n > 1 && hands === 3) m.hb = 1; hands = 0;   // (the left hand's gun; the other's among them since the last word)
         if (n > 1) { m.n = Math.min(12, n); m.g = g; }
         if (loud) { m.ar = loud.arch || ''; m.q = loud.quiet; m.m = K.vec(loud.p); m.o = K.vec(P.pos); loud = null; }
         K.send(m);

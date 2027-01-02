@@ -1052,6 +1052,7 @@
   // wrist, its turn and its fingers (hand.js GRIP: fore under a fore-end, fist round a handgun's grip). null where there is none
   function gripPose() {
     const W = G.weapons, m = W.dbgModel && W.dbgModel(); if (!m || !m.lHand || G.player.meleeMode) return null;
+    if (G.DualView && G.DualView.on()) return { p: new V3(0.2, -0.52, -0.16), q: null, F: null };   // (a gun in that hand too: put down below the view for it, dualview.js)
     m.group.updateMatrixWorld(true);
     const X = G.GFX, H = X && X.Hand, mesh = m.lHand.children.find((o) => o.isMesh);
     const fist = !!(mesh && X.hand && mesh.geometry === X.hand(false, true).hand), P = H && H.GRIP && H.GRIP[fist ? 'fist' : 'fore'];
@@ -1246,7 +1247,7 @@
   function cutBy(c) {
     const P = G.player, W = G.weapons, I = G.input;
     if (P.dead) return 'dead';
-    if (I.mouse && I.mouse[2]) return 'ads';
+    if (I.mouse && I.mouse[2] && !(G.Dual && G.Dual.on())) return 'ads'; // (a gun in each hand: that is the left one's trigger, and it waits - js/dual.js)
     if (W.switchT > 0 || P.weapon !== c.w || !!P.meleeMode !== c.melee) return 'switch';
     if (G.ItemAnim && G.ItemAnim.busy()) return 'item';
     if (G.GrenHold && G.GrenHold.active && G.GrenHold.active()) return 'grenade';

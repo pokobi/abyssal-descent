@@ -181,7 +181,7 @@
     const cs = pair.map((pk) => { const d = words(pk.desc); return { r: 'common', cls: 'nu-pk', art: N.emblem(pk.icon, { cls: 'nu-card-art', tone: 'gold' }), kind: `<b>秘伝</b><span>${CL.TIER[pk.tier - 1]}</span>`, name: esc(pk.name), desc: d, long: longOf(d), hi: true }; });
     const got = mine.length ? `<div class="nu-held"><div class="nu-hd">会得した秘伝</div>${named(mine.map(perkCell))}</div>` : next ? `<div class="nu-held"><div class="nu-hd">次の守護者で<small class="nu-l16">${CL.TIER[tier + 1]}</small></div>${named(next.map(perkCell))}</div>` : '';
     return N.page({
-      id: 'pick-perk', cls: 'np-perk' + (tome ? ' tome' : ''), title: `秘伝　${CL.TIER[tier]}`, sub: `<b>${esc(c.name)}</b>　${esc(c.pas.name)}`, chips: N.chips(), veil: 'live',
+      id: 'pick-perk', cls: 'np-perk' + (tome ? ' tome' : ''), title: `秘伝　${CL.TIER[tier]}`, sub: `<b>${esc(c.name)}</b>　${CL.pasOf(c).map((p) => esc(p.name)).join('・')}`, chips: N.chips(), veil: 'live',
       body: `<div class="np-cc" style="--rc:${t.rc};--rg:${t.rg};--rl:${t.rl}">${N.cards(cs, { cls: 'np-two' })}</div>${got}<div class="np-warn">選び直しはできない</div>${opsRow([peekBtn()])}`,
       foot: foot(pair.length, true),
     });

@@ -862,17 +862,19 @@
   }
   // (the numbers under the name: only where the bag is low enough to leave the weapons the height for them)
   function pcWNums(list, keys) { return `<div class="ib-wn">${keys.map((k) => list.find((f) => f.k === k)).filter(Boolean).map((f) => `<span><label>${f.k === 'heavy' ? '重撃' : f.lab}</label><b>${f.txt}<small>${f.unit}</small></b></span>`).join('')}</div>`; }
+  // (a gun in each hand: which of them - js/dual.js)
+  const handOf = (w) => (w && G.Dual && G.Dual.on() ? (w === P.weapon ? '右' : w === G.Dual.left() ? '左' : '') : ''), handTag = (w) => { const h = handOf(w); return h ? `<em class="nd-h">${h}</em>` : ''; };
   function pcWeapons() {
     const W = G.weapons, SU = G.StatusUI, guns = W.gunSlots(), b = BV(), D = LY.up, box = (o) => Object.assign({ view: 'side', ax: 0, ay: 1 }, o), ph = Math.min(150, 66 + D - (D >= 84 ? 84 : D >= 56 ? 56 : 0)), none = `<div class="iv-ats ib-nil">${'<i></i>'.repeat(9)}</div>`;
     const slot = (i, act, w, melee) => {
-      const attr = `${melee ? 'data-melee="1"' : `data-wslot="${i}"`} style="--i:${i}"`, now = melee ? P.meleeMode : w === P.weapon && !P.meleeMode, kb = `<kbd class="ib-key${w && now ? ' on' : ''}">${U.esc(keyTag(act))}</kbd>`;
+      const attr = `${melee ? 'data-melee="1"' : `data-wslot="${i}"`} style="--i:${i}"`, now = melee ? P.meleeMode : !!w && !P.meleeMode && (w === P.weapon || handOf(w) === '左'), kb = `<kbd class="ib-key${w && now ? ' on' : ''}">${U.esc(keyTag(act))}</kbd>`;
       if (!w) return `<div class="iv-wbox empty" ${attr}><div class="iv-wh">${kb}<span class="wnm"><b>空き</b></span></div>${LAMP}<i class="ib-line"></i>${none}</div>`;
       const d = w.def, bare = melee && d.id === (G.BARE_MELEE || 'fists'), where = melee ? 'w:m' : 'w:' + i, wd = melee ? 100 : Math.min(200, LY.ww - 56);
       const pic = bare ? '' : (b && b.gunHTML(box({ kind: melee ? 'melee' : 'gun', id: d.id, atts: w.atts, rar: d.rarity, w: wd * SC, h: (melee ? Math.min(110, 70 + D) : ph) * SC }))) || `<i class="ib-ic">${BC.icon(d.icon)}</i>`;
       const sl = G.attSlots(w);
       // (a melee weapon has one place only: its numbers stand beside it)
       const nums = bare ? '' : melee ? pcWNums(SU.meleeFacts(w).list, ['dmg', 'heavy', 'swing', 'reach']) : D < 56 ? '' : pcWNums(SU.gunFacts(w).list, D >= 84 ? ['dmg', 'rpm', 'mag', 'hot', 'reload', 'lock', 'range', 'speed', 'crit'] : ['dmg', 'rpm', 'mag', 'hot', 'reload', 'lock']);
-      return `<div class="iv-wbox ${BC.rar(d.rarity)}${melee ? ' mel' : ''}${now ? ' ib-now' : ''}" ${attr}>${LAMP}<i class="ib-line"></i><div class="iv-wh">${kb}<span class="wnm"><b>${U.esc(d.name)}</b>${elIcon(w)}</span></div>${nums}<div class="ib-wart">${pic}</div>`
+      return `<div class="iv-wbox ${BC.rar(d.rarity)}${melee ? ' mel' : ''}${now ? ' ib-now' : ''}" ${attr}>${LAMP}<i class="ib-line"></i><div class="iv-wh">${kb}${handTag(w)}<span class="wnm"><b>${U.esc(d.name)}</b>${elIcon(w)}</span></div>${nums}<div class="ib-wart">${pic}</div>`
         + (isPawn() ? (bare ? '' : `<span class="wdps ib-pr">${coinI()}<b>${U.fmt(sellW(w))}</b></span>`) : `<span class="wdps"><b>${Math.round(melee ? W.meleeDps(w) : W.gunDps(w))}</b><small>DPS</small></span>`) + `${pcDur(w, 'ib-wdur')}${pcWear(w)}${brokenOf(w) ? '<b class="iv-brk">破損</b>' : ''}${bare ? '' : sl.length ? `<div class="iv-ats">${sl.map((s) => pcSocket(w, melee ? 'm' : i, s)).join('')}</div>` : '<span class="ib-noat">アタッチメント装着不可</span>'}</div>`;
     };
     return slot(0, 'w1', guns[0]) + slot(1, 'w2', guns[1]) + slot(2, 'w3', P.melee, true);
@@ -1050,7 +1052,7 @@
     const mine = where !== 'cont', worn = where.startsWith('eq:'), d = IV.def(it), o = { low, wear: wearOf(it) };
     if (btn && isPawn()) { const w = mine ? '置く' : '戻す'; o.acts = [['lay', w]].concat(it.n > 1 ? [['one', `1個だけ${w}`]] : []); o.more = !where.startsWith('as:'); } else if (btn) {
       const f = { it, from: contOf(where), eq: worn ? where.slice(3) : null, as: where.startsWith('as:') ? {} : null };
-      let a = f.as ? '外す' : actWord(f); if (it.type === 'gun' && !low) { const g = cmpGun(); if (g) a = `${g.def.name} と入れ替え`; }
+      let a = f.as ? '外す' : actWord(f); if (it.type === 'gun' && !low) { const g = cmpGun(); if (g) a = `${handOf(g) ? handOf(g) + '手の ' : ''}${g.def.name} と入れ替え`; }
       o.acts = mine ? (a ? [['do', a]] : []) : [['take', '取る']].concat(it.type === 'armor' || IV.isArm(it) ? [['do', '装備']] : []);
       if (mine && !noDrop()) o.acts.push(['drop', '捨てる']);
       o.more = true;

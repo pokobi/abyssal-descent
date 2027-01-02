@@ -449,4 +449,6 @@
   }
   AV.engPack = (J) => (J && J.dressCls === 'engineer' && J.engPack) || null;
   AV.DRESS.engineer = dressEngineer;
+  // (the same tools for the figures of another file: classlook3.js)
+  AV.KT = { tools, trunkOf, CHEST, HIPS, trousers, boots, goggles, headAt, hideSuit, tab, ksm, bump };
 })();

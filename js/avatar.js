@@ -3440,6 +3440,7 @@
   const rot = (o, x, y, z, k) => { o.rotation.x = U.lerp(o.rotation.x, x, k); o.rotation.y = U.lerp(o.rotation.y, y, k); o.rotation.z = U.lerp(o.rotation.z, z, k); };
   AV.handWorld = function () { root.updateMatrixWorld(true); return J.arms[0].hand.getWorldPosition(V()); };
 
+  AV.ownJ = () => J;   // (dualbody.js)
   AV.update = function (dt, P) {
     if (J.chest && J.dressCls !== P.cls) AV.dress(J, P.cls);
     if (G.ArmorLook) { G.ArmorLook.sync(J, P.equip); G.ArmorLook.fp(P.equip); }
@@ -3520,6 +3521,7 @@
     }
     if (mend && !pray) AV.mendArms(J, t, k);
     if (G.EngRobot && G.EngRobot.pose(J, P, dt)) { guardArc(P, 0, 0); return; } // (作業用ロボット: sat in it)
+    if (G.BikeFx && G.BikeFx.pose(J, P, dt)) { guardArc(P, 0, 0); return; } // (二輪兵: on the machine, bikefx.js)
     if (!duel && !P.pileState && G.PriestFx && G.PriestFx.pose(J, P, dt)) { guardArc(P, 0, 0); return; }
     if (!duel && !P.pileState && G.Satchel) G.Satchel.ownPose(J, P, dt); // (サッチェルチャージ: satchel.js)
     if (!duel && !P.pileState && G.ParaFx) G.ParaFx.pose(J, P, dt); // (ジェットパック: parafx.js)

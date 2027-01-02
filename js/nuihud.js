@@ -124,6 +124,7 @@
     }
     return `<i class="nh-si ic">${N.icon(d.icon, 'b')}</i>`;
   }
+  H.sil = (w) => sil(w, false); // (dualhud.js: the left hand's)
   // (a blade's picture without the empty room round it: it is as long as its place, whichever way it lies)
   function trim(c) {
     const W = c.width, H = c.height, d = c.getContext('2d').getImageData(0, 0, W, H).data; let l = W, r = -1, t = H, b = -1;

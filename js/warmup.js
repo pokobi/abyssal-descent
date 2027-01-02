@@ -364,6 +364,9 @@
       try { tmp.add(G.WearLook.warm(tmp)); } catch (e) { /* made when first shown */ }   // (and each of their surfaces as it wears: wearlook.js)
       if (G.ItemAnim) { if (G.ItemAnim.warm) { try { G.ItemAnim.warm(tmp); } catch (e) { /* ignore */ } } else for (const k of ['throw', 'drink', 'eat', 'plate', 'device']) { try { tmp.add(G.ItemAnim.build(k, null)); } catch (e) { /* ignore */ } } }
       if (G.EngRobot) { try { tmp.add(G.EngRobot.warm()); } catch (e) { /* made at the first ride */ } }
+      if (G.DualView) { try { tmp.add(G.DualView.warm()); } catch (e) { /* made with the first gun in the left hand */ } }
+      if (G.Bike) { try { tmp.add(G.Bike.warm()); } catch (e) { /* made at the first aim */ } }
+      if (G.BikeFx) { await breath(); try { tmp.add(G.BikeFx.warm()); } catch (e) { /* made at the first ride */ } }
       if (G.GrenFX) for (const it of G.ITEMS || []) if (it.cat === 'grenade') { try { tmp.add(G.GrenFX.build(it.id, 0.42)); } catch (e) { /* ignore */ } }
       if (G.ItemAnim) { try { const h = new THREE.Group(); G.ItemAnim.hand(h, true); tmp.add(h); } catch (e) { /* ignore */ } }
       await breath();

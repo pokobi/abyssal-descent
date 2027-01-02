@@ -74,7 +74,7 @@ const PORT = +process.env.COOP_PORT || 9995;
 
     // 3. what cannot be laid down says why: a locked piece, bare hands. A class's own ultimate is not for sale
     await kit(); const no = await J("const s = Object.keys(P.equip).find((k) => P.equip[k]); IV.setLock(P, s, true); const m = P.melee; P.melee = W.makeMelee(G.BARE_MELEE || 'fists'); const r = [PW.why({ eq: s }), PW.lay({ eq: s }), !!P.equip[s], PW.why({ melee: true }), PW.lay({ melee: true }), PW.skillOk(0)]; P.melee = m; return r;");
-    check(/鍵/.test(no[0]) && !no[1] && no[2] && /素手/.test(no[3]) && !no[4] && no[5] === false, 'a locked piece, bare hands and the class ultimate stay ' + JSON.stringify(no));
+    check(/ロック/.test(no[0]) && !no[1] && no[2] && /素手/.test(no[3]) && !no[4] && no[5] === false, 'a locked piece, bare hands and the class ultimate stay ' + JSON.stringify(no));
 
     // 3b. a skill's price at the counter is written whole, never 3.1k
     await kit(); await p.eval("(() => { const P = G.player, L = G.SKILLS.filter((s) => !s.ult && G.Pawn.skillValue(G.abilities.makeSlot(s.id)) >= 1000).slice(0, 2); L.forEach((s, i) => { P.skills[i + 1] = G.abilities.makeSlot(s.id); }); G.Pawn.open(); })(); 1"); await sleep(300);

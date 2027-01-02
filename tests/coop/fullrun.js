@@ -12,7 +12,7 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const J = JSON.stringify;
 // (a save that has cleared everything: every difficulty open, no guide; the pointer's lock granted as a browser on a desk grants it - a
 // headless page never gets it, and the game would stand paused)
-const INIT = `(() => { try { const k = 'abyssal_descent_save_v1', d = JSON.parse(localStorage.getItem(k) || '{}'); d.records = d.records || {}; if (!d.records.clears) { d.records.runs = 5; d.records.clears = { easy: 1, normal: 1, hard: 1 }; for (let i = 1; i <= 11; i++) d.records.clears['extra' + i] = 1; d.settings = Object.assign(d.settings || {}, { volume: 0 }); localStorage.setItem(k, JSON.stringify(d)); } } catch (e) {}
+const INIT = `(() => { try { const k = 'abyssal_descent_save_v1', d = JSON.parse(localStorage.getItem(k) || '{}'); d.records = d.records || {}; if (!d.records.clears) { d.records.runs = 5; d.records.clears = { easy: 1, normal: 1, hard: 1 }; for (let i = 1; i <= 11; i++) d.records.clears['extra' + i] = 1; d.settings = Object.assign(d.settings || {}, { volume: 0${process.env.RUN_CLS ? `, lastClass: '${process.env.RUN_CLS}'` : ''} }); localStorage.setItem(k, JSON.stringify(d)); } } catch (e) {}
   let el = null; const tell = () => setTimeout(() => document.dispatchEvent(new Event('pointerlockchange')), 15);
   Object.defineProperty(Document.prototype, 'pointerLockElement', { get: () => el, configurable: true });
   Element.prototype.requestPointerLock = function () { el = this; tell(); return Promise.resolve(); };

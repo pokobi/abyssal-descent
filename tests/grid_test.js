@@ -124,7 +124,7 @@ const OUT = process.env.OUT || '';
         G.game.state = 'playing'; G.InvUI.open(null); return 1; })()`);
       await sleep(500);
     };
-    for (const cl of ['soldier', 'assault', 'sniper', 'blade', 'heavy', 'mage', 'priest', 'para', 'engineer', 'grenadier']) { await open(cl); await shot(p, 'inv_' + cl); }
+    for (const cl of ['soldier', 'assault', 'sniper', 'blade', 'heavy', 'mage', 'priest', 'para', 'engineer', 'rider', 'grenadier']) { await open(cl); await shot(p, 'inv_' + cl); }
     const S1 = await ev(`
       const el = document.querySelector('#inv-ui .iv-it.iv-shp[data-where="bag"]'), holes = document.querySelectorAll('#inv-ui .iv-grid[data-grid="bag"] .iv-hole').length;
       return { clip: !!el && /path\\(evenodd/.test(el.style.clipPath), art: !!el && !!el.querySelector('.iv-art path'), holes, g: document.querySelectorAll('#inv-ui .iv-spec[data-spec="g"] .iv-grid').length && document.querySelector('#inv-ui .iv-spec[data-spec="g"] .iv-grid').style.width };`);

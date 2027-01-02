@@ -166,6 +166,7 @@
     if (b.string) { M.string.position.copy(b.string.p); M.string.scale.copy(b.string.s); }
     if (M.lookY) M.lookY.visible = false;
   }
+  GL.PART = PART; GL.baseOf = baseOf; GL.unwork = unwork;   // (dualview.js: a gun worked with one hand)
   // (the crane the cylinder hangs on, and the rod through it: seen only while it is out)
   function yoke(M, v) {
     const PG = G.Props.PG, st = G.weapons.mats.steel;
@@ -257,7 +258,7 @@
   GL.now = () => (st ? { kind: st.kind, name: st.name, t: st.t, dur: st.K ? st.K.dur : 0, cut: st.cut, melee: st.melee } : null);
   GL.on = () => !!st;
   // (for those who see you from outside: coop's 'p' message)
-  GL.looking = () => { if (st) return st.kind === 'turn' ? (st.cut ? 0 : 2 + (st.n & 1)) : st.kind !== 'rest' && !st.cut; const MS = G.MythicStage, p = MS && MS.poseNow && MS.poseNow(); return !!(p && p.kind === 'insp'); };
+  GL.looking = () => { if (G.DualView && G.DualView.looking()) return true; if (st) return st.kind === 'turn' ? (st.cut ? 0 : 2 + (st.n & 1)) : st.kind !== 'rest' && !st.cut; const MS = G.MythicStage, p = MS && MS.poseNow && MS.poseNow(); return !!(p && p.kind === 'insp'); };
   // the gun in hand looked over / one small doing of idle hands (name: which; for the tools, too)
   function begin(kind, name, spec, model, melee, sc) {
     if (st) stop();
@@ -281,6 +282,7 @@
     if (st && (st.kind === 'look' || st.kind === 'turn') && !st.cut) return false;
     const melee = !!P.meleeMode, W = G.weapons;
     if (GL.why(melee)) return false;
+    if (!melee && G.DualView && G.DualView.on()) return G.DualView.look();   // (a gun in each hand)
     if (G.MythicStage && G.MythicStage.inspect && G.MythicStage.heldMyth && G.MythicStage.heldMyth()) { if (G.MythicStage.poseNow()) return false; if (st) stop(); return G.MythicStage.inspect(); }
     if (melee) return GL.startArm ? GL.startArm('look') : false;
     const M = W.dbgModel(), def = P.weapon.def; if (!M || !G.CastAnim || !G.CastAnim.kit || !G.CastAnim.kit.rig()) return false;
@@ -292,6 +294,7 @@
   let lastRest = -1;
   GL.rest = function (i) {
     const P = G.player; if (!P || st) return false;
+    if (!P.meleeMode && G.DualView && G.DualView.on()) return G.DualView.look(true);
     if (P.meleeMode) return GL.startArm ? GL.startArm('rest', i) : false;
     const M = G.weapons.dbgModel(), def = P.weapon && P.weapon.def; if (!M || !def || !G.CastAnim || !G.CastAnim.kit || !G.CastAnim.kit.rig()) return false;
     const A = anchors(M, def), L = GL.restG[A.arch] || GL.restG.rifle; if (!L || !L.length) return false;

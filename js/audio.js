@@ -2058,6 +2058,7 @@
   A.loop = function (kind, to) {   // (to: where it goes out by, for one heard from a place: A.loopFrom)
     if (!ctx) return { stop() {}, set() {} };
     if (kind === 'choir') return choirLoop(to);
+    if (kind === 'bike') return bikeLoop(to);
     if (kind === 'sunfire') {
       const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = fireLoop(); s.loop = true; s.playbackRate.value = vr(1, 0.05); g.gain.value = 0.0001; s.connect(g); g.connect(to || dest(null, 0.3)); s.start(0, Math.random() * s.buffer.duration); g.gain.setTargetAtTime(0.95, ctx.currentTime, 0.12);
       return { set(v) { g.gain.setTargetAtTime(Math.max(0.0001, 0.95 * v), ctx.currentTime, 0.05); }, stop() { g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.06); setTimeout(() => { try { s.stop(); } catch (e) { /* stopped */ } }, 400); } };
@@ -2189,7 +2190,7 @@
   // how heavy the gun in your hands is (its parts lower and harder), and whether its frame and magazine are polymer
   const WT = { pistol: 0.75, revolver: 0.85, smg: 0.85, rifle: 1, burst: 1, dmr: 1.05, sniper: 1.1, shotgun: 1.15, autoshotgun: 1.15, lmg: 1.25, minigun: 1.3, crossbow: 0.9, rocket: 1.2, gl: 1.1, carbine: 1.05, flame: 1.1, rail: 1.15, nail: 0.8, harpoon: 1, tesla: 0.9 };
   const POLY = { pistol: 1, smg: 1, nail: 1, tesla: 1 };
-  const handArch = () => { const P = G.player, w = P && P.weapons && P.weapons[P.wIdx]; return (w && w.def && w.def.arch) || 'rifle'; };
+  const handArch = () => { const P = G.player, w = P && (P.handGun || P.weapons && P.weapons[P.wIdx]); return (w && w.def && w.def.arch) || 'rifle'; };
   const mechSets = {}, mechLast = {};
   function mechTake(kind, arch) {
     const M = MECH[kind]; if (!M) return null;
@@ -5348,6 +5349,43 @@
   // ignite: gas caught with a soft thump; burst: the burners wide open for a moment; dry: they cough, nothing left; fuel: a valve and gas
   // running in; refill: a good deal of it at once, the tank ringing higher as it fills and the valve shut on it; launch / rocket: a tube let off, thin / thick; hit: a small hard burst; lift: a heavy column of gas on the ground;
   // bombEnd: the empty rack thrown clear; nuke: one crack, a very deep stroke, the roll of it far away
+  // 二輪兵: the engine, written once: two heavy barrels that fire unevenly, a cough of hot air after each; it is played faster as it runs faster
+  let bikeBuf = null;
+  function bikeWave() {
+    if (bikeBuf) return bikeBuf; const sr = ctx.sampleRate, cyc = 0.168, n = 12, N = Math.round(cyc * n * sr), b = ctx.createBuffer(1, N, sr), o = b.getChannelData(0), TP = Math.PI * 2; let lp = 0;
+    const hit = (t0, g) => { const i0 = Math.round(t0 * sr), L = Math.round(0.14 * sr), f = vr(64, 0.03), w = vr(1, 0.12); for (let i = 0; i < L; i++) { const t = i / sr, e = Math.exp(-t * 30) * Math.min(1, t * 900), r = (Math.random() * 2 - 1) * Math.exp(-t * 46) * 0.5 * w; lp += (r - lp) * 0.16; o[(i0 + i) % N] += g * (Math.sin(TP * f * t * (1 + 0.5 * Math.exp(-t * 60))) * e + 0.42 * Math.sin(TP * f * 2.03 * t + 0.6) * Math.exp(-t * 44) + lp * 1.5 + r * 0.14); } };
+    for (let c = 0; c < n; c++) { hit(c * cyc, vr(0.62, 0.08)); hit((c + 0.42) * cyc, vr(0.5, 0.1)); } let m = 0; for (let i = 0; i < N; i++) { o[i] = Math.tanh(o[i] * 1.3); m = Math.max(m, Math.abs(o[i])); } for (let i = 0; i < N; i++) o[i] *= 0.85 / m; return (bikeBuf = b);
+  }
+  A.bikePrep = () => { if (ctx) bikeWave(); };
+  function bikeLoop(to) {
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), h = ctx.createBufferSource(), hf = ctx.createBiquadFilter(), hg = ctx.createGain(); s.buffer = bikeWave(); s.loop = true; f.type = 'lowpass'; f.frequency.value = 900; f.Q.value = 0.8; g.gain.value = 0.0001;
+    h.buffer = brown; h.loop = true; hf.type = 'bandpass'; hf.frequency.value = 900; hf.Q.value = 0.5; hg.gain.value = 0.0001; s.connect(f); f.connect(g); h.connect(hf); hf.connect(hg); hg.connect(g); g.connect(to || dest(null, 0.14)); s.start(0, Math.random()); h.start();
+    // (v how loud, r how fast it turns: 1 standing still, fire how much burns in its pipes)
+    return { set(v, r, fire) { const t = ctx.currentTime; g.gain.setTargetAtTime(Math.max(0.0001, 0.42 * v), t, 0.05); s.playbackRate.setTargetAtTime(r || 1, t, 0.07); f.frequency.setTargetAtTime(420 + 620 * (r || 1), t, 0.07); hg.gain.setTargetAtTime(Math.max(0.0001, 0.9 * (fire || 0)), t, 0.06); hf.frequency.setTargetAtTime(500 + 900 * (fire || 0), t, 0.08); }, stop() { g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.07); setTimeout(() => { for (const x of [s, h]) try { x.stop(); } catch (e) { /* stopped */ } }, 450); } };
+  }
+  A.bike = function (kind, pos) {
+    if (!ctx) return; const t = ctx.currentTime + 0.004, at = pos || null;
+    const hot = (out, h, g, d, lo, hi) => { nz({ t: h, buf: 'brown', f: [['lowpass', hi, 0.7, lo, d]], g, a: 0.006, d, to: out }); nz({ t: h, buf: 'pink', f: [['bandpass', hi * 2.2, 0.6, lo * 2.5, d]], g: g * 0.42, a: 0.004, d: d * 0.85, to: out }); };
+    const iron = (out, h, g, k) => { strike(h, out, [[vr(172, 0.04) * k, 0.5, 0.2], [vr(388, 0.04) * k, 0.4, 0.16], [vr(731, 0.05) * k, 0.26, 0.12], [vr(1490, 0.05) * k, 0.14, 0.08]], { g: 0.3 * g, hp: 500 }); tn({ t: h, f0: 120 * k, f1: 44, d: 0.2, g: 0.8 * g, to: out }); nz({ t: h, f: [['lowpass', 3600, 0.7, 500, 0.12]], g: 0.6 * g, a: 0.001, d: 0.1, to: out }); };
+    if (kind === 'mount') { if (!voice(1)) return; const out = dest(at, 0.25); out.gain.value *= 0.7; hot(out, t, 0.8, 0.5, 200, 1700); iron(out, t + 0.24, 0.6, 1); [0.05, 0.13, 0.19].forEach((d, i) => tn({ t: t + d, f0: 92 + i * 16, f1: 52, d: 0.09, g: 0.5, to: out })); return; }
+    if (kind === 'off') { if (!voice(0.7)) return; const out = dest(at, 0.25); out.gain.value *= 0.55; hot(out, t, 0.7, 0.42, 120, 1500); tn({ t, f0: 90, f1: 38, d: 0.3, g: 0.5, to: out }); return; }
+    if (kind === 'swing') { if (!voice(0.8)) return; const out = dest(at, 0.18); out.gain.value *= 0.62; nz({ t, buf: 'pink', f: [['bandpass', 240, 0.8, 900, 0.16]], g: 0.9, a: 0.07, d: 0.15, to: out }); hot(out, t + 0.05, 0.62, 0.3, 200, 1500); tn({ t, f0: 62, f1: 118, d: 0.2, g: 0.45, a: 0.05, to: out }); return; }
+    if (kind === 'hit') { if (!voice(0.9)) return; const out = dest(at, 0.3); out.gain.value *= 0.72; iron(out, t, 1, vr(1, 0.06)); hot(out, t, 0.45, 0.26, 140, 1300); return; }
+    if (kind === 'ram') { if (!voice(0.7)) return; const out = dest(at, 0.25); out.gain.value *= 0.5; iron(out, t, 0.8, vr(1.16, 0.06)); return; }
+    if (kind === 'guard') { if (!voice(0.7)) return; const out = dest(at, 0.25); out.gain.value *= 0.5; strike(t, out, [[vr(610, 0.06), 0.5, 0.2], [vr(1320, 0.05), 0.3, 0.16], [vr(2450, 0.05), 0.16, 0.1]], { g: 0.22, hp: 900 }); tn({ t, f0: 130, f1: 60, d: 0.1, g: 0.4, to: out }); return; }
+    if (kind === 'charge') { if (!voice(1.1)) return; const out = dest(at, 0.35); out.gain.value *= 0.85; hot(out, t, 1, 0.55, 240, 2200); tn({ t, f0: 70, f1: 210, d: 0.32, g: 0.55, a: 0.02, to: out }); nz({ t, f: [['highpass', 3200]], g: 0.14, a: 0.01, d: 0.4, to: out }); return; }
+    if (kind === 'slide') { if (!voice(0.8)) return; const out = dest(at, 0.2); out.gain.value *= 0.5; nz({ t, f: [['bandpass', 1900, 1.6, 1100, 0.6]], g: 0.5, a: 0.03, d: 0.6, to: out }); nz({ t, buf: 'pink', f: [['bandpass', 620, 0.7, 320, 0.7]], g: 0.6, a: 0.04, d: 0.7, to: out }); return; }
+    if (kind === 'sweep') { if (!voice(0.9)) return; const out = dest(at, 0.25); out.gain.value *= 0.7; hot(out, t, 0.9, 0.44, 220, 1900); nz({ t, buf: 'pink', f: [['bandpass', 260, 0.7, 1300, 0.3]], g: 0.8, a: 0.12, d: 0.24, to: out }); return; }
+    if (kind === 'jump') { if (!voice(0.7)) return; const out = dest(at, 0.2); out.gain.value *= 0.55; tn({ t, f0: 76, f1: 168, d: 0.22, g: 0.6, a: 0.01, to: out }); hot(out, t, 0.6, 0.3, 240, 1600); return; }
+    if (kind === 'land') { if (!voice(0.8)) return; const out = dest(at, 0.25); out.gain.value *= 0.5; tn({ t, f0: 96, f1: 40, d: 0.16, g: 0.8, to: out }); strike(t + 0.01, out, [[240, 0.4, 0.1], [520, 0.24, 0.08]], { g: 0.12, hp: 300 }); nz({ t, buf: 'pink', f: [['lowpass', 900, 0.7, 260, 0.16]], g: 0.5, a: 0.002, d: 0.15, to: out }); return; }
+    if (kind === 'slam') { if (!voice(1.1)) return; const out = dest(at, 0.4); out.gain.value *= 0.9; iron(out, t, 1.1, 0.72); hot(out, t, 0.95, 0.6, 90, 1100); tn({ t, f0: 88, f1: 28, d: 0.45, g: 1, to: out }); return; }
+    if (kind === 'wheelie') { if (!voice(0.6)) return; const out = dest(at, 0.2); out.gain.value *= 0.5; tn({ t, f0: 72, f1: 150, d: 0.26, g: 0.55, a: 0.02, to: out }); hot(out, t, 0.5, 0.3, 200, 1300); return; }
+    if (kind === 'rise') { if (!voice(1.4)) return; const out = dest(at, 0.4); out.gain.value *= 0.85; hot(out, t, 1, 1, 200, 2200); tn({ t, f0: 60, f1: 240, d: 0.6, g: 0.6, a: 0.02, to: out }); return; }
+    if (kind === 'fall') { if (!voice(1)) return; const out = dest(at, 0.4); out.gain.value *= 0.8; nz({ t, f: [['bandpass', 2400, 0.8, 500, 0.5]], g: 0.6, a: 0.05, d: 0.5, to: out }); hot(out, t, 0.9, 0.5, 300, 2400); return; }
+    if (kind === 'ult') { if (!voice(2)) return; const out = dest(at, 0.55); iron(out, t, 1.2, 0.6); nz({ t, f: [['lowpass', 6500, 0.7, 240, 0.5]], g: 1, a: 0.001, d: 0.5, to: out }); hot(out, t, 1.1, 1.5, 60, 900); tn({ t, f0: 84, f1: 22, d: 0.9, g: 1.2, to: out }); nz({ t: t + 0.2, buf: 'pink', f: [['bandpass', 700, 0.5, 240, 1.6]], g: 0.35, a: 0.2, d: 1.6, to: out }); return; }
+    if (kind === 'low') { if (!voice(0.4)) return; const out = dest(at, 0.08); out.gain.value *= 0.5; [0, 0.13].forEach((d, i) => { tn({ t: t + d, f0: 84 - i * 14, f1: 50, d: 0.08, g: 0.6, to: out }); nz({ t: t + d, buf: 'pink', f: [['bandpass', 700 - i * 160, 1]], g: 0.3, a: 0.003, d: 0.06, to: out }); }); return; }
+    if (kind === 'wave') { if (!voice(0.6)) return; const out = dest(at, 0.25); out.gain.value *= 0.42; hot(out, t, 0.8, 0.5, 260, 1800); return; }
+  };
   A.para = function (kind, pos) {
     if (!ctx) return; const t = ctx.currentTime + 0.004, at = pos || null;
     const hot = (out, h, g, d, lo, hi) => { nz({ t: h, buf: 'brown', f: [['lowpass', hi, 0.7, lo, d]], g, a: 0.006, d, to: out }); nz({ t: h, buf: 'pink', f: [['bandpass', hi * 2.2, 0.6, lo * 2.5, d]], g: g * 0.42, a: 0.004, d: d * 0.85, to: out }); };

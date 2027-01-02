@@ -167,12 +167,15 @@
     ['sk_rail', 'レールガン', '🪡', 'legendary', 5100, 14, '射程80mの鉄弾を放ち、一直線の敵を全て貫く。', { dmg: 224 }],
     // (空挺兵's: js/para.js. n: how many it looses, per: at most at one foe)
     ['sk_missile', '誘導ミサイル', '🚀', 'uncommon', 2000, 15, '長押しで円の中の敵を最大6体までロックオンし、離すと誘導ミサイルを6発撃つ。1体に2発まで。1発135.3ダメージ。', { n: 6, per: 2, range: 40, dmg: 135.3 }],
+    // (二輪兵's: js/bike.js, which has its numbers)
+    ['sk_ride', '騎乗', (G.Icons && G.Icons.ch ? G.Icons.ch('rd:ride', '🏁') : '🏁'), 'uncommon', 2000, 0, '炎のバイクに乗る。もう一度押すと降りる。射撃で殴打。狙いながら射撃で18mの突進。しゃがみで横滑り、横滑り中の射撃で足払い。空中のしゃがみで落下攻撃。リロードキーで正面を防ぐ。乗車中は被ダメージ-25%。', {}],
   ];
   G.SKILLS = SK.map(([id, name, icon, rarity, price, cd, desc, p]) => ({ id, name, icon, rarity, price, cd, desc, p, kind: 'skill' }));
   // (own: a class's alone - no stand, shop or stone has it)
   G.SKILLS.find((s) => s.id === 'sk_sacrament').own = 'priest';
   G.SKILLS.find((s) => s.id === 'sk_build').own = 'engineer';
+  G.SKILLS.find((s) => s.id === 'sk_ride').own = 'rider';
   // (what such a skill takes, as the cards say it)
-  G.ownCost = (d) => (d && d.own === 'engineer' ? G.Engineer.COST : G.Priest.COST);
+  G.ownCost = (d) => (d && d.own === 'engineer' ? G.Engineer.COST : d && d.own === 'rider' ? G.Bike.COSTS : G.Priest.COST);
   G.SKILL_BY_ID = Object.fromEntries(G.SKILLS.map((s) => [s.id, s]));
 })();

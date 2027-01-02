@@ -126,10 +126,10 @@
   sign(B.fire, 'fire');
   pic(B.hook.pc, '⚓');
   function buttonsTick(now) {
-    const P = G.player, W = G.weapons, w = P.weapon, ws = W.curStats, st = P.stats || {}, hand = !!(now && now.on), gr = !!(G.GrenHold && G.GrenHold.active()), H = W.standIn(), ride = !!(G.EngRobot && G.EngRobot.riding()), own = !!H && !ride, melee = (!!P.meleeMode || !w) && !ride;
+    const P = G.player, W = G.weapons, w = P.weapon, ws = W.curStats, st = P.stats || {}, hand = !!(now && now.on), gr = !!(G.GrenHold && G.GrenHold.active()), H = W.standIn(), ride = !!(G.EngRobot && G.EngRobot.riding()), own = !!H && !ride, bk = G.Bike && G.Bike.on() ? P.bike : null, melee = (!!P.meleeMode || !w) && !ride && !bk;
     // the trigger: the rounds left and what the magazine holds; no rounds to count (a blade, a throwable), its sign
     { const b = B.fire, rd = gr ? null : MH.ready(), rp = G.weapons.rapidLeft(), heat = !H && !melee && !gr && ws && ws.heat && !rp, inf = st.infAmmo > 0, count = H ? !(H.n && H.n() == null) : !melee && !gr && !rd && !!ws, rl = count && !H && !!w.reloading;
-      sign(b, melee && !gr && !rd ? 'blade' : 'fire'); sign(B.fireL, melee && !gr && !rd ? 'blade' : 'fire');
+      const fk = bk ? (bk.k === 'slide' ? 'bsweep' : bk.aim ? 'bdash' : 'bswing') : melee && !gr && !rd ? 'blade' : 'fire'; sign(b, fk); sign(B.fireL, fk);
       cls(b.el, 'num', count); cls(b.el, 'own', count && !!rp); cls(b.el, 'rl', rl); cls(b.el, 'thr', gr || !!rd);
       if (gr) { const it = G.ITEM_BY_ID[P.grenadeSel]; pic(b.pc, it ? it.icon : ''); } else if (rd) pic(b.pc, rd.def.icon);
       if (count) {
@@ -141,12 +141,15 @@
       if (rl) att(b.pr, 'stroke-dasharray', (U.clamp(1 - w.reloadT / w.reloadDur, 0, 1) * 100).toFixed(0) + ' 200'); }
     // the sights: with a blade the heavy blow, with a throwable the low throw, with a skill that can be turned or set at several spots what it does there
     { const T0 = hand ? now.T : null, k = T0 && T0.turn ? 'turn' : T0 && now.pts && now.pts.length ? 'back' : gr ? 'lob' : melee || ride ? 'heavy' : 'ads';
-      sign(B.ads, k); cls(B.ads.el, 'keep', k === 'turn' || k === 'back'); cls(B.ads.el, 'lit', MH.adsOn() && k === 'ads'); }
+      sign(B.ads, bk ? 'bdash' : k); cls(B.ads.el, 'keep', k === 'turn' || k === 'back'); cls(B.ads.el, 'lit', MH.adsOn() && k === 'ads');
+      // (a gun in each hand: the left one's trigger, its rounds on it - dualhud.js)
+      const l = k === 'ads' && G.DualHud ? G.DualHud.left() : null, c = l && G.DualHud.count(l, W.stats(l)); cls(B.ads.el, 'lf', !!l);
+      if (l) { sign(B.ads, l.reloading ? 'reload' : 'fire'); txt(B.ads.n, c[0]); cls(B.ads.el, 'low', c[2]); cls(B.ads.el, 'rl', !!l.reloading); cls(B.ads.el, 'jp', c[0] === '過熱'); } }
     if (ws && ws.vario) txt(B.zoom.t, ws.zoom + '倍');
-    { const idle = !!(W && W.reloadIdle && !melee && W.reloadIdle(w, ws)); sign(B.reload, melee ? 'guard' : 'reload'); cls(B.reload.el, 'idle', idle); }
+    { const idle = !!(W && W.reloadIdle && !melee && W.reloadIdle(w, ws)); sign(B.reload, melee || bk ? 'guard' : 'reload'); cls(B.reload.el, 'idle', idle && !bk); }
     // to crouch; in a run, to slide; in the air, the pile driver (its wait on it)
-    { const air = !P.grounded && !P.climbing && !P.swimming, lock = !!(G.ui.pileEl && G.ui.pileEl.classList.contains('locked')), t = air && !P.pileFree ? P.pileCd || 0 : 0;
-      sign(B.crouch, air ? 'pile' : P.sprinting ? 'slide' : 'crouch'); txt(B.crouch.t, secs(t)); cls(B.crouch.el, 'cd', air && (t > 0 || lock)); cls(B.crouch.el, 'lit2', !!P.pileState || !!P.crouching); }
+    { const air = !P.grounded && !P.climbing && !P.swimming, lock = !!(G.ui.pileEl && G.ui.pileEl.classList.contains('locked')), t = air && !P.pileFree && !bk ? P.pileCd || 0 : 0;
+      sign(B.crouch, air ? 'pile' : P.sprinting || bk ? 'slide' : 'crouch'); txt(B.crouch.t, secs(t)); cls(B.crouch.el, 'cd', air && !bk && (t > 0 || lock)); cls(B.crouch.el, 'lit2', !!P.pileState || !!P.crouching); }
     // (急加速 is a tap of it in the air: its wait on it)
     { const D = G.Para && !P.grounded ? G.Para.dash() : null, t = D ? D.left : 0; txt(B.jump.t, secs(t)); cls(B.jump.el, 'cd', t > 0); }
     { const cd = P.grappleCd || 0; txt(B.hook.t, secs(cd)); cls(B.hook.el, 'cd', cd > 0); cls(B.hook.el, 'can', cd <= 0 && !!G.ui._grOk); cls(B.hook.el, 'on', P.grapple && P.grapple.state === 'attached'); }

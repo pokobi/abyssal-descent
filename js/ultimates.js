@@ -44,8 +44,11 @@
     ['ult_robot', '作業用ロボット', '🤖', 'epic', 5900, 130, '12秒間、HP250のロボットに乗り込んで被ダメージを肩代わりさせる。射撃で毎秒10発の機関砲（16ダメージ・ヘッドショットは1.8倍）、照準で半径4mへ叩きつけ（140ダメージ）。HPが尽きるか、もう一度使うと降りる。', { dur: 12, r: 4, dmg: 140, gun: 16, hp: 250 }],
     // (空挺兵's: js/para.js)
     ['ult_bombrun', '爆撃', '🧨', 'epic', 5600, 120, '12秒間空中に浮き、射撃でロケットを12発まで撃てる。1発ごとに半径4mへ220ダメージ。ジャンプで上昇、しゃがみで下降。再使用でキャンセル。', { dur: 12, n: 12, r: 4, dmg: 220 }],
+    // (二輪兵's: js/bike.js)
+    ['ult_meteorride', '大跳躍', (G.Icons && G.Icons.ch ? G.Icons.ch('rd:leap', '🛷') : '🛷'), 'epic', 5600, 120, 'バイクで14m跳び上がる。空中で最大30m先の落下地点を選び、もう一度押すと落下して半径8mへ2000ダメージ。着地まで無敵。着地後8秒間、炉心が減らない。', { r: 8, dmg: 2000 }],
   ];
   G.ULTS = UL.map(([id, name, icon, rarity, price, cd, desc, p]) => ({ id, name, icon, rarity, price, cd, desc, p, kind: 'ult', ult: true }));
+  G.ULTS.find((u) => u.id === 'ult_meteorride').only = 'rider'; // (nobody else finds it)
   for (const u of G.ULTS) G.SKILL_BY_ID[u.id] = u;
   G.DEFAULT_ULT = 'ult_bastion';
 
@@ -393,7 +396,7 @@
     env(); boomN = 0;
     if (!m.x_swap) return;
     let n = 0;
-    for (const w of P.weapons) {
+    for (const w of G.Dual.all(P)) {
       if (!w || w === P.weapon || (W.isHeat && W.isHeat(w))) continue;
       const mx = W.stats(w).mag; if (w.mag < mx) { w.mag = mx; w.magAcc = 0; n++; }
     }

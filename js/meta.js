@@ -99,6 +99,8 @@
       melee: [K('wrench', '大型レンチ', ['m_wrench', 'm_monkey', 'm_chainwrench'])], skill: ['mines', 'ult_armory'], optic: OPT, armor: 'leather' },
     para: { gun: [K('carbine', 'ロケットカービン', ['para_carbine', 'para_condor', 'para_napalm']), K('gl', 'グレネードランチャー', [null, 'q_thumper', 'q_frost'])],
       melee: [K('knife', 'ナイフ', ['m_basic', 'm_kukri', 'm_frost'])], skill: ['emp', 'ult_barrage'], optic: OPT, armor: 'leather' },
+    rider: { gun: [K('revolver', 'リボルバー', [null, 'r_judge', null]), K('shotgun', 'ショットガン', ['g_breacher', 'g_brute', 'g_dragon'])],
+      melee: [K('knife', 'ナイフ', ['m_basic', 'm_kukri', 'm_frost'])], skill: ['firestorm', 'ult_inferno'], optic: OPT, armor: 'leather' },
   };
   const CLS = () => G.Classes;
   const tree = (id) => M.TREE[id] || M.TREE.soldier;
@@ -309,7 +311,7 @@
       const w = Wp.make(k.gun, k.gunRar); w.kit = true;
       for (const sl in k.atts) { const a = G.ATT_BY_ID[k.atts[sl]]; if (a && G.attOk(a, w)) w.atts[a.slot] = G.kitAtt(a.id); }
       w.ver++; w.mag = Wp.stats(w).mag;
-      P.weapons = [w]; P.wIdx = 0;
+      P.weapons = [w]; if (c.two) P.weapons.push(CLS().same(w)); P.wIdx = 0;
       changed = true;
     }
     if (!P.melee || P.melee.id !== k.melee || G.armRar(P.melee) !== k.meleeRar) { P.melee = Wp.makeMelee(k.melee, k.meleeRar); P.melee.kit = true; changed = true; }
@@ -541,7 +543,7 @@
     const kitLines = (c) => {
       let k = null; try { k = M.kitOf(c.id); } catch (e) { return ''; }
       const nm = (d) => (d ? esc(d.name) : '—'), sk = G.SKILL_BY_ID;
-      return `<span class="mt-kit"><span>${nm(G.WEAPON_BY_ID[k.gun])}・${nm(G.MELEE_BY_ID[k.melee])}</span><span>${nm(sk[k.skill])} Lv${(k.lv | 0) + 1}・${nm(sk[k.ult])} Lv${(k.ulv | 0) + 1}</span></span>`;
+      return `<span class="mt-kit"><span>${nm(G.WEAPON_BY_ID[k.gun])}${CLS().pair(c)}・${nm(G.MELEE_BY_ID[k.melee])}</span><span>${nm(sk[k.skill])} Lv${(k.lv | 0) + 1}・${nm(sk[k.ult])} Lv${(k.ulv | 0) + 1}</span></span>`;
     };
     const clsRow = (c) => { const sp = M.spent({ buy: {}, cls: { [c.id]: m.cls[c.id] || {} } }); return `<button class="mt-clsb" data-c="${c.id}" style="--cc:${c.col}"><span class="mt-clsi">${c.icon}</span><b>${esc(c.name)}</b>${kitLines(c)}<small>${sp ? `${W.icon}${U.fmt(sp)}` : '—'}</small></button>`; };
     const HU = G.HallUI, s = G.NuTable ? G.NuTable.draw(back) : UI.screen(`<div class="panel mt-wrap">${HU ? HU.title('merit', W.table) : `<h2>${W.icon} ${W.table}</h2>`}${purse()}${lead()}
@@ -597,7 +599,7 @@
         return `<div class="mc-chip${on ? ' on' : ''}${mine ? '' : ' locked'}">${body}<div class="mc-ca">${act}${!x.base && own[x.key] ? `<button class="mt-ref" data-refk="${x.key}">${W.refund}</button>` : ''}</div></div>`;
       }).join('')}</div></div>`;
     };
-    const gunBody = (x) => { const id = M.pieceAt(x, g), d0 = id && gun(id), d = d0 && G.armAt(d0, M.raised(d0, g)); return `<div class="mc-kn">${esc(x.name)}${x.base ? '<em>初期装備</em>' : ''}</div>${d ? piece(d, RNAME(d.rarity)) : `<span class="mc-need">銃のレアリティが${RNAME(M.RAR[x.r.findIndex(Boolean)])}以上で使える</span>`}`; };
+    const gunBody = (x) => { const id = M.pieceAt(x, g), d0 = id && gun(id), d = d0 && G.armAt(d0, M.raised(d0, g)); return `<div class="mc-kn">${esc(x.name)}${CLx.pair(c)}${x.base ? '<em>初期装備</em>' : ''}</div>${d ? piece(d, RNAME(d.rarity)) : `<span class="mc-need">銃のレアリティが${RNAME(M.RAR[x.r.findIndex(Boolean)])}以上で使える</span>`}`; };
     const melBody = (x) => { const id = M.pieceAt(x, mg), d0 = id && mel(id), d = d0 && G.armAt(d0, M.raised(d0, mg)); return `<div class="mc-kn">${esc(x.name)}${x.base ? '<em>初期装備</em>' : ''}</div>${d ? piece(d, RNAME(d.rarity)) : `<span class="mc-need">近接のレアリティが${RNAME(M.RAR[x.r.findIndex(Boolean)])}以上で使える</span>`}`; };
     const skBody = (x) => { const d = skd(x.id); return `<div class="mc-kn">${x.t === 'ult' ? 'アルティメット' : 'スキル'}${x.base ? '<em>初期装備</em>' : ''}</div>${piece(d, d ? esc(d.desc) : '')}`; };
     const coreBody = (x) => { const a = G.ATT_BY_ID[x.id]; return `<div class="mc-kn">属性コア${x.base ? '<em>初期装備</em>' : ''}</div>${piece(a, '')}`; };
@@ -611,7 +613,7 @@
     const kg = G.armAt(gun(kit.gun), kit.gunRar), km = G.armAt(mel(kit.melee), kit.meleeRar), ks = skd(kit.skill), ku = skd(kit.ult);
     const armorTxt = kit.armor.length ? `${G.ARMOR_MAT_BY_ID[tree(c.id).armor].name}の防具（${RNAME(M.ARMOR_R[s0.a | 0])}）一式` : 'なし';
     const sum = `<div class="mc-sum"><div class="mc-sec">${W.kit}</div>
-      <div class="mc-row"><span class="cls-tag">銃</span>${piece(kg, Object.values(kit.atts).map((a) => G.ATT_BY_ID[a]).filter((a) => a && G.attOk(a, kg)).map((a) => `${a.icon}${esc(a.name)}付き`).join('・'))}</div>
+      <div class="mc-row"><span class="cls-tag">銃</span>${piece(kg, (c.two ? '×2　' : '') + Object.values(kit.atts).map((a) => G.ATT_BY_ID[a]).filter((a) => a && G.attOk(a, kg)).map((a) => `${a.icon}${esc(a.name)}付き`).join('・'))}</div>
       <div class="mc-row"><span class="cls-tag">近接</span>${piece(km, '')}</div>
       <div class="mc-row"><span class="cls-tag">スキル</span>${piece(ks, `Lv${(kit.lv | 0) + 1}`)}</div>
       <div class="mc-row"><span class="cls-tag">アルティメット</span>${piece(ku, `Lv${(kit.ulv | 0) + 1}`)}</div>

@@ -209,11 +209,12 @@
       b.mine = Array.isArray(m.nx) && m.nx.includes(b.id) && !(Array.isArray(m.r) && m.r.includes(b.id));
     }
   }
+  const two = (b) => b.cls === 'assault' && !b.mm && !!b.w;   // (突撃兵: a gun in each hand, fired in turn - dualbody.js)
   function tell(b) {
     const P0 = b.pos, v = b.vel;
     K.hear(b.id, {
       t: 'p', i: b.id, x: r2(P0.x), y: r2(P0.y), z: r2(P0.z), vx: r1(v.x), vy: r1(v.y), vz: r1(v.z), yaw: r2(b.yaw), pt: r2(b.pit), hp: Math.round(b.hp), mx: Math.round(b.max), d: b.dead ? 1 : 0, r: 0,
-      g: b.gnd ? 1 : 0, c: b.cr ? 1 : 0, rv: 0, s: b.run && !b.dead ? 1 : 0, a: Math.round((b.ads || 0) * 10), w: b.w ? b.w.id : '', m: b.mm ? 1 : 0, rl: b.rl > 0 ? 1 : 0, em: !b.mm && b.mag <= 0 && b.w && b.w.arch === 'carbine' ? (b.rl > 0 && b.rl < b.s.reload * 0.55 ? 1 : 2) : undefined, sw: b.sw > 0 ? 1 : 0, gd: 0, pl: 0, gr: 0, bl: 0, hk: 0, ha: 0,
+      g: b.gnd ? 1 : 0, c: b.cr ? 1 : 0, rv: 0, s: b.run && !b.dead ? 1 : 0, a: two(b) ? 0 : Math.round((b.ads || 0) * 10), w: b.w ? b.w.id : '', m: b.mm ? 1 : 0, rl: b.rl > 0 ? (two(b) && b.lf ? 2 : 1) : 0, du: two(b) ? '=' : undefined, em: !b.mm && b.mag <= 0 && b.w && b.w.arch === 'carbine' ? (b.rl > 0 && b.rl < b.s.reload * 0.55 ? 1 : 2) : undefined, sw: b.sw > 0 ? 1 : 0, gd: 0, pl: 0, gr: 0, bl: 0, hk: 0, ha: 0,
       ps: (b.burn ? 1 : 0) | (b.psn ? 2 : 0) | (b.slT > 0 ? 8 : 0) | (b.fz > 0 ? 64 : 0), tb: '', k: b.cls, bz: 0, sf: 0, ub: 0, wa: 0, ch: b.cast ? (b.cast.id === 'wave' ? 2 : 1) : 0, mb: 0, ar: O.ar === 'same' && G.ArmorLook ? G.ArmorLook.code(P.equip) : '',
     });
     if (inBout(b) && b.ph !== 'none') K.hear(b.id, { t: 'vsp', i: b.id, n: b.n, h: b.dead ? 0 : r2(b.hp), m: r2(b.max), o: 0, s: r2(Math.max(b.stun, b.root, 0)) });
@@ -226,7 +227,7 @@
     for (const k in G.PLAYER_BASE) if (typeof G.PLAYER_BASE[k] === 'number' && G.PLAYER_BASE[k]) d['s.' + k] = G.PLAYER_BASE[k];
     d['s.maxHp'] = r2(b.max);
     if (b.mm) d.me = a;
-    else { d.w0 = a.concat([b.mag, rl ? 1 : 0, Math.max(0.3, b.s.reload), 0, '']); d.ws = [b.s.mag, 0, b.s.pellets || 1, 0]; d.sp = r1(b.s.spread); if (rl) e.r0 = b.rl; }
+    else { d.w0 = a.concat([b.mag, rl ? 1 : 0, Math.max(0.3, b.s.reload), 0, '']); d.ws = [b.s.mag, 0, b.s.pellets || 1, 0]; d.sp = r1(b.s.spread); if (rl) e.r0 = b.rl; if (two(b)) { d.ad = 0; d.du = [0, d.sp, b.mag, rl ? 1 : 0, Math.max(0.3, b.s.reload), 0]; if (rl) e.tw = b.rl; } }
     if (lv.cd) {
       d.k1 = ['shockwave', 0, 10 * lv.cd, 0, 0]; e.k1 = Math.max(0, cd.wave);
       d.k2 = ['dash', 0, 6 * lv.cd, n, 2]; if (n < 2) e.k2 = Math.min(...cd.dash.filter((q) => q > 0));
@@ -541,8 +542,8 @@
     // (its sound and its line, no more than one in 110 ms: as a player's own page says it, with the shots since, core.js)
     b.unsaid = (b.unsaid || 0) + 1; b.firedT = b.clock;
     if (b.clock - b.shT > 0.11 || !(s.auto || s.burst > 1)) {
-      const far = end || a.clone().addScaledVector(fwd, 12), m = Object.assign({ t: 'sh', a: arr(a), b: arr(far) }, gunWord(b));
-      if (b.unsaid > 1) { m.n = Math.min(12, b.unsaid); m.g = Math.round((b.clock - b.shT) * 1000 / b.unsaid); }
+      const far = end || a.clone().addScaledVector(fwd, 12), m = Object.assign({ t: 'sh', a: arr(a), b: arr(far) }, gunWord(b)); if (two(b) && (b.lf = !b.lf)) m.l = 1;
+      if (b.unsaid > 1) { if (two(b)) m.hb = 1; m.n = Math.min(12, b.unsaid); m.g = Math.round((b.clock - b.shT) * 1000 / b.unsaid); }
       b.unsaid = 0; b.shT = b.clock; K.hear(b.id, m);
     }
   }

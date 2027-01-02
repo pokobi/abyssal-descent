@@ -49,7 +49,7 @@
     const p = P(), w = info && info.weapon;
     if (w && (p.weapons.includes(w) || w === p.melee)) return w;
     if (p.melee && p.melee.id === id) return p.melee;
-    const c = p.weapons[p.wIdx]; return c && c.id === id ? c : p.weapons.find((q) => q.id === id) || null;
+    const h = p.handGun, c = h ? h.twinOf || h : p.weapons[p.wIdx]; return c && c.id === id ? c : p.weapons.find((q) => q.id === id) || null;
   };
   // the share one foe's whole health costs (a guardian of a group: its share of one guardian's, multiboss.js)
   DU.lossOf = (b) => (!b ? DU.LOSS.foe : b.hu ? DU.LOSS.strong : DU.LOSS.boss * (b.hpPart || 1));

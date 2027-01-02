@@ -197,7 +197,7 @@
       const run = GM.run, k = { run: {}, log: run.log ? JSON.parse(JSON.stringify(run.log)) : undefined, bs: '{}' };
       for (const f in run) if (typeof run[f] !== 'object') k.run[f] = run[f];
       try { k.bs = JSON.stringify(P.buffState || {}); } catch (e) { console.error(e); }
-      k.phoenix = P.phoenixUsed; k.sc = P._cs ? P._cs.scrap : undefined; k.miser = P.miserArea; k.kits = P.kits; k.areaDamage = GM.areaDamage; k.os = P.os || 0; k.fa = P._cs && P._cs.faith; k.fu = P._cs && P._cs.fuel; k.ts = (P.tShields || []).map((s) => ({ left: s.left, t: s.t }));
+      k.phoenix = P.phoenixUsed; k.sc = P._cs ? P._cs.scrap : undefined; k.miser = P.miserArea; k.kits = P.kits; k.areaDamage = GM.areaDamage; k.os = P.os || 0; k.fa = P._cs && P._cs.faith; k.fu = P._cs && P._cs.fuel; k.co = P._cs && P._cs.core; k.ts = (P.tShields || []).map((s) => ({ left: s.left, t: s.t }));
       keep = k; GM.bout = true; GM.boutTime = 1; G.ui.hpK = SCALE; stock = null;
       if (GM.clearMarkers) GM.clearMarkers(); GM.objective = null;
     }
@@ -208,7 +208,7 @@
         sweep(); RL.hits = [];
         const run = GM.run;
         if (keep && run) { const T = { playT: 1, selfT: 1 }; for (const f in run) if (typeof run[f] !== 'object' && !(f in keep.run) && !T[f]) delete run[f]; for (const f in keep.run) if (!T[f]) run[f] = keep.run[f]; run.log = keep.log; GM.areaDamage = keep.areaDamage; P.phoenixUsed = keep.phoenix; P.miserArea = keep.miser; }
-        if (keep) { P.os = keep.os; P.tShields = keep.ts; G.Classes.fresh(); if (keep.fa !== undefined && P.cls === 'priest') G.Classes.state().faith = keep.fa; if (keep.sc !== undefined && P.cls === 'engineer') G.Classes.state().scrap = keep.sc; if (keep.fu !== undefined && P.cls === 'para') G.Classes.state().fuel = keep.fu; if (G.Mace) G.Mace.clear(); if (W.guardRefill) W.guardRefill(); } // (the shields: as they were before it)
+        if (keep) { P.os = keep.os; P.tShields = keep.ts; G.Classes.fresh(); if (keep.fa !== undefined && P.cls === 'priest') G.Classes.state().faith = keep.fa; if (keep.sc !== undefined && P.cls === 'engineer') G.Classes.state().scrap = keep.sc; if (keep.fu !== undefined && P.cls === 'para') G.Classes.state().fuel = keep.fu; if (keep.co !== undefined && P.cls === 'rider') G.Classes.state().core = keep.co; if (G.Mace) G.Mace.clear(); if (W.guardRefill) W.guardRefill(); } // (the shields: as they were before it)
         if (P.dead) up(); W.hidden(false);
       }
       try { if (stock) ungift(tallyOf(stock)); } catch (e) { console.error(e); }
@@ -291,7 +291,7 @@
         sk.cd = 0; if (sk.maxCharges) sk.charges = sk.maxCharges;
         if (sk.def.ult) { sk.maxCd = A.cdOf(sk); sk.cd = sk.maxCd * (1 - ULT); if (sk.maxCharges) sk.charges = 0; }
       }
-      for (const w of P.weapons) if (w) { w.reloading = false; w.charge = 0; w.burstQ = 0; w.heat = 0; w.heatHi = 0; w.overheat = 0; w.mag = W.stats(w).mag; }
+      for (const w of G.Dual.all(P)) if (w) { w.reloading = false; w.charge = 0; w.burstQ = 0; w.heat = 0; w.heatHi = 0; w.overheat = 0; w.mag = W.stats(w).mag; }
       if (W.guardRefill) W.guardRefill(); W.dirty = true;
       P.flask = G.Flask ? G.Flask.max() : P.flask; P.kits = keep.kits;
       P.hp = P.stats.maxHp; P.st = {}; RL.hits = [];
@@ -588,6 +588,8 @@
       if (host()) K.handlers.vst(m); else K.send(m);
     }
     K.handlers.vst = function (m) {
+      // (told on to the one who dealt it: what the guns took off is 炉心 for a 二輪兵, bike.js)
+      if (m.i === K.id) { if (rv && G.Bike) G.Bike.onRival(m.k, rv.maxHp); } else if (host() && K.players.has(m.i)) K.net.send(m.i, m);
       if (!host() || !H.sc.has(m.i) || !(m.d > 0)) return;
       const s = score(m.i); s.dmg += m.d;
       if (m.k && typeof m.k === 'object') for (const q of Object.keys(m.k).slice(0, 60)) if (m.k[q] > 0) s.by[q] = (s.by[q] || 0) + m.k[q];

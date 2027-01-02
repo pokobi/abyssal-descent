@@ -2470,7 +2470,7 @@
       else if (k === 'weapon') c = pickBy(r, G.WEAPONS.filter((x) => x.id !== 'starter' && !P.weapons.some((pw) => pw.id === x.id)), luck);
       else if (k === 'mythic' || k === 'mythicGun') { const pool = [...G.WEAPONS.filter((x) => x.mythic && !P.weapons.some((pw) => pw.id === x.id)), ...(k === 'mythic' ? G.MELEE.filter((x) => x.mythic && x.id !== P.melee.id) : []),
           // (every other kind of ミシック: attachments, skills, ultimates, relics, armour)
-          ...G.ATTACHMENTS.filter((x) => x.rarity === 'mythic'), ...G.SKILLS.filter((x) => x.rarity === 'mythic' && !P.skills.some((s) => s && s.id === x.id)), ...(G.ULTS || []).filter((x) => x.rarity === 'mythic' && !(P.skills[0] && P.skills[0].id === x.id)),
+          ...G.ATTACHMENTS.filter((x) => x.rarity === 'mythic'), ...G.SKILLS.filter((x) => x.rarity === 'mythic' && !P.skills.some((s) => s && s.id === x.id)), ...(G.ULTS || []).filter((x) => x.rarity === 'mythic' && !x.only && !(P.skills[0] && P.skills[0].id === x.id)),
           ...G.BUFFS.filter((b) => b.relic && b.rarity === 'mythic' && !P.has(b.id)), ...(r.next() < 0.3 ? G.ARMOR.filter((x) => x.rarity === 'mythic') : [])]; c = pool.length ? r.pick(pool) : null; }
       else if (k === 'relic') { const pool = G.BUFFS.filter((b) => b.cat === 'relic' && !P.has(b.id)); c = pool.length ? r.pick(pool) : null; }
       else if (k === 'forge') c = GM.SVC_FORGE;
@@ -2482,7 +2482,7 @@
       else if (k === 'util') c = pickItem(r, G.ITEMS.filter((x) => x.cat !== 'grenade'), luck);
       else if (k === 'item') c = pickItem(r, G.ITEMS, luck);
       else if (k === 'pile' || k === 'tech') c = GM.rollBuffs(1, false, G.isTech)[0];
-      else if (k === 'ult') c = pickBy(r, G.ULTS.filter((x) => !(P.skills[0] && P.skills[0].id === x.id)), luck);
+      else if (k === 'ult') c = pickBy(r, G.ULTS.filter((x) => (!x.only || x.only === P.cls) && !(P.skills[0] && P.skills[0].id === x.id)), luck);
       else c = GM.rollBuffs(1, false, used && [...used].some((id) => (G.BUFF_BY_ID[id] || {}).skill) ? (b) => !b.skill && b.cat !== 'relic' : null)[0]; // (one of a skill's on the shelf, as on a screen)
       if (c && !(used && used.has(c.id))) return c;
     }

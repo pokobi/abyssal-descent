@@ -101,7 +101,7 @@
 
   // o: still (standing on the ground, not a step), calm (the weapon let down, looking about), look (looking the weapon over), cls, w (the
   // weapon in its hand: the group in J.hold), H (a hand weapon's: AV.holdMelee), kind (AV.guardKind of it), size (BI.gunSize), left (the
-  // left hand has something of its own), yaw, x, z, sc (where the figure stands and which way: its feet are kept on the ground by it;
+  // left hand has something of its own; w2: a gun), yaw, x, z, sc (where the figure stands and which way: its feet are kept on the ground by it;
   // none: it stands on a stage), wide (how far round it looks)
   BI.apply = function (J, o, dt) {
     const s = state(J), C = CL[o.cls] || CL.soldier; dt = Math.min(dt, 0.1);
@@ -192,6 +192,8 @@
     else if (a.o && d && o.w) l = QM.add(QM.add(grip, QM.sc(d, clamp(reachOf(o.w) * 0.5, 0.12, 0.34))), [0, -0.035, 0]);
     else l = QM.add(g, [-0.075, -0.02, 0.01]);
     if (A.lw > 0 && A.l && !o.left) { const k = A.lw * r; l = [mix(l[0], A.l[0], k), mix(l[1], A.l[1], k), mix(l[2], A.l[2], k)]; }
-    arm(0, l, ease); if (!o.left) put(J.arms[0].hand, [0, 0, 0, 1], ease);
+    const q0 = arm(0, l, ease);
+    if (o.w2) { const e = N([0.1, -0.56, 0.82]), u0 = [0, 0.85, 0.5], v = N(QM.sub(u0, QM.sc(e, QM.dot(u0, e)))); put(J.arms[0].hand, wristTo(QM.mul(QM.inv(q0), QM.mul(QM.basis(QM.cross(e, v), v, QM.sc(e, -1)), QM.inv(arr(o.w2.quaternion)))), 1.15), ease); }   // (a gun in that hand too: dualbody.js)
+    if (!o.left) put(J.arms[0].hand, [0, 0, 0, 1], ease);
   };
 })();

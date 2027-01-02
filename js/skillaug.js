@@ -88,7 +88,7 @@
       if (m.oc_haste) C.temp('skh_' + id, 5, { moveSpeed: 0.3 * m.oc_haste }, '👟');
     };
     if (!(id === 'rewind' && G.Rewind && G.Rewind.later(self))) self();
-    if (m.oc_ammo) { const w = P.weapons[P.wIdx]; if (w && w.mag !== undefined) { w.mag = G.weapons.stats(w).mag; G.sfx.mech('magIn'); } }
+    if (m.oc_ammo) for (const w of G.Dual.hands(P)) if (w && w.mag !== undefined) { w.mag = G.weapons.stats(w).mag; G.sfx.mech('magIn'); }
     if (m.oc_nova) { C.explode(P.pos.clone().add(V(0, 1, 0)), 5, C.scale(80) * m.oc_nova, { src: 'skill', sk: id, color: 0xffe0a0, knock: 10 }); }
     if (m.oc_echo && Math.random() < 0.2 * m.oc_echo) { G.ui.toastSmall('🔁 連撃の雷：クールタイムなし'); return true; }
     return false;
@@ -255,7 +255,7 @@
     if (!rite && (p.r || p.len || p.range || p.w || ['blades', 'ult_bladestorm'].includes(s.id))) mk('area', '範囲拡張', '⭕', 'uncommon', { area: 0.25 }, s.id === 'decoy' ? '引きつける範囲+25%。' : '範囲・射程+25%。', 2);
     if (p.dur) mk('dur', '持続延長', '⌛', 'uncommon', { dur: 0.3 }, '効果時間+30%。', 2);
     for (const [key, name, icon, rarity, sm, desc, max] of (UQ[s.id] || []).concat(UQ2[s.id] || [])) mk(key, name, icon, rarity, sm, desc, max || (key === 'charges' ? 2 : 1));
-    { const el = G.Elem && G.Elem.skEl(s.id); if (el) { const E = G.Elem.BY[el]; mk('elT', E.name + 'の余波', E.icon, 'uncommon', { x_elT: 1 }, `付与する${E.name}属性の時間+4秒。`); mk('elCd', '属性チャージ', '🔄', 'rare', { x_elCd: 1 }, 'この技で属性反応が起きると、クールタイム-1秒（1秒に1回まで）。'); } }
+    { const el = G.Elem && G.Elem.skEl(s.id); if (el) { const E = G.Elem.BY[el]; mk('elT', E.name + 'の余波', E.icon, 'uncommon', { x_elT: 1 }, `付与する${E.name}属性の時間+4秒。`); if (!rite) mk('elCd', '属性チャージ', '🔄', 'rare', { x_elCd: 1 }, 'この技で属性反応が起きると、クールタイム-1秒（1秒に1回まで）。'); } }
   }
   for (const b of list) { G.BUFFS.push(b); G.BUFF_BY_ID[b.id] = b; }
   G.SKILL_AUGS = list;

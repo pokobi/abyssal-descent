@@ -85,6 +85,7 @@
   const now = () => G.game.time;
   // a shot (T: the time to the next, s): how it will be worked, for the sound to go by (audio.js)
   GW.shot = function (w, M, T) {
+    if (G.Dual && G.Dual.side() === 'L') { if (w) w.spent = false; return GW.plan(w && w.def, T); }   // (the left gun of two: dualview.js works it)
     const plan = GW.plan(w && w.def, T); st = plan && plan.kind !== 'break' && M ? { M, w, t0: now(), plan, out: false } : null; if (w) w.spent = false;
     return plan;
   };

@@ -27,9 +27,9 @@
 | tg_labx11.ogg | Laboratory X11 | Tsorthan Grove | CC0 | https://opengameart.org/content/laboratory-x11 | laboratory_x11_loop.flac |
 | tg_palewindow.ogg | Light Through a Pale Window | Tsorthan Grove | CC0 | https://opengameart.org/content/background-drones-vol-1 | light_through_a_pale_window_loop.flac |
 | vitalezzz_neural.ogg | Neural Malfunction | vitalezzz | CC0 | https://opengameart.org/content/neural-malfunction | neural_malfunction.flac |
-| km_ossuary4animate.ogg | Ossuary 4 - Animate | Kevin MacLeod (incompetech.com) | CC BY 4.0 | https://incompetech.com/music/royalty-free/ （ISRC USUAN1500046） | Ossuary 4 - Animate.mp3 |
+| vitalezzz_flawless.ogg | A Flawless Getaway | vitalezzz | CC0 | https://opengameart.org/content/a-flawless-getaway | a_flawless_getaway_loop.flac |
+| vitalezzz_corrupted.ogg | Corrupted Minds | vitalezzz | CC0 | https://opengameart.org/content/corrupted-minds | corrupted_minds.flac |
 | km_ossuary5rest.ogg | Ossuary 5 - Rest | Kevin MacLeod (incompetech.com) | CC BY 4.0 | https://incompetech.com/music/royalty-free/ （ISRC USUAN1500047） | Ossuary 5 - Rest.mp3 |
-| km_blackvortex.ogg | Black Vortex | Kevin MacLeod (incompetech.com) | CC BY 4.0 | https://incompetech.com/music/royalty-free/ （ISRC USUAN1300037） | Black Vortex.mp3 |
 | km_industrialcinematic.ogg | Industrial Cinematic | Kevin MacLeod (incompetech.com) | CC BY 4.0 | https://incompetech.com/music/royalty-free/ （ISRC USUAN1600047） | Industrial Cinematic.mp3 |
 | km_lightlessdawn.ogg | Lightless Dawn | Kevin MacLeod (incompetech.com) | CC BY 4.0 | https://incompetech.com/music/royalty-free/ （ISRC USUAN1100655） | Lightless Dawn.mp3 |
 

@@ -30,8 +30,6 @@
     km_ossuary5rest: { f: 'km_ossuary5rest.ogg', g: 1, tail: 6 }, // Ossuary 5 - Rest (Kevin MacLeod, CC BY 4.0)
     vitalezzz_hunter: { f: 'vitalezzz_hunter.ogg', g: 1 }, // Hunter-class Lifeform (vitalezzz, CC0)
     km_industrialcinematic: { f: 'km_industrialcinematic.ogg', g: 1.24, tail: 6 }, // Industrial Cinematic (Kevin MacLeod, CC BY 4.0)
-    km_blackvortex: { f: 'km_blackvortex.ogg', g: 1, tail: 4 }, // Black Vortex (Kevin MacLeod, CC BY 4.0)
-    km_ossuary4animate: { f: 'km_ossuary4animate.ogg', g: 1, tail: 4 }, // Ossuary 4 - Animate (Kevin MacLeod, CC BY 4.0)
     tg_fellsilent: { f: 'tg_fellsilent.ogg', g: 1 }, // The World Fell Silent (Tsorthan Grove, CC0)
     tg_stillwater: { f: 'tg_stillwater.ogg', g: 1 }, // Infection in the Walls (Tsorthan Grove, CC0)
     hael_forest: { f: 'hael_forest.ogg', g: 1, tail: 6 }, // Creepy Forest (F) (HaelDB, CC0)
@@ -45,6 +43,8 @@
     tg_labx11: { f: 'tg_labx11.ogg', g: 1 }, // Laboratory X11 (Tsorthan Grove, CC0)
     tg_palewindow: { f: 'tg_palewindow.ogg', g: 1 }, // Light Through a Pale Window (Tsorthan Grove, CC0)
     vitalezzz_neural: { f: 'vitalezzz_neural.ogg', g: 1 }, // Neural Malfunction (vitalezzz, CC0)
+    vitalezzz_flawless: { f: 'vitalezzz_flawless.ogg', g: 1 }, // A Flawless Getaway (vitalezzz, CC0)
+    vitalezzz_corrupted: { f: 'vitalezzz_corrupted.ogg', g: 1, tail: 6 }, // Corrupted Minds (vitalezzz, CC0)
   };
   // where each track plays (one line each: change a name to change the music there; null = silence)
   B.TABLE = {
@@ -75,7 +75,8 @@
     shop: 'yd_dungeon', // the merchant's hall (and the preparation area before a guardian)
     room: 'km_ossuary5rest', // the quiet rooms (shrine, forge, alchemy, casino, bank, auction, mercenaries, offering, event)
     // the guardians, from the moment the fight starts (the approach keeps the field's music, and so does the arena once it is won)
-    boss: { last: 'km_ossuary4animate', deep: 'km_blackvortex', machine: 'km_industrialcinematic', other: ['vitalezzz_neural', 'vitalezzz_hunter'] }, // (other: in turn, segment by segment),
+    // (other and deep: in turn, segment by segment; the last one of every run has Neural Malfunction)
+    boss: { last: 'vitalezzz_neural', deep: ['vitalezzz_corrupted', 'vitalezzz_hunter'], machine: 'km_industrialcinematic', other: ['vitalezzz_neural', 'vitalezzz_flawless'] },
   };
   B.MACHINE = ['plant', 'foundry', 'mine']; // the fields whose guardian fights take boss.machine
   // the overall level under the two sliders: kept low, so that the steps, the foes and the ambience stay in front
@@ -118,7 +119,7 @@
     if (o.st === 'title' || o.stage === 'title' || o.stage === 'lobby' || !o.stage) return T.title; // (the hall of descent goes on with the title's: lobby.js)
     if (o.stage === 'shop') return T.shop;
     if (((G.Areas && G.Areas.ROOMS) || ROOMS).includes(o.stage)) return T.room;
-    if (o.stage === 'boss' && o.fight) return o.last ? T.boss.last : o.blue ? T.boss.deep : B.MACHINE.includes(o.field) ? T.boss.machine : inTurn(T.boss.other, o.seg);
+    if (o.stage === 'boss' && o.fight) return o.last ? T.boss.last : o.blue ? inTurn(T.boss.deep, o.seg) : B.MACHINE.includes(o.field) ? T.boss.machine : inTurn(T.boss.other, o.seg);
     if (o.blue && T.deep && T.deep.length) return T.deep[Math.max(0, o.seg || 0) % T.deep.length];
     return o.field && T.field[o.field] !== undefined ? T.field[o.field] : T.fieldOther;
   };

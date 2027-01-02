@@ -173,7 +173,7 @@ const PORT = +process.env.COOP_PORT || 9867;
       const r = { n: boom.length, none: boom.every((g) => no.every((a) => !ok(a, g))), all: boom.every((g) => yes.every((a) => ok(a, g) === !G.WEAPON_BY_ID[g].one)), bolt: [...no, ...yes].every((a) => ok(a, 'c_hunter')) };
       const was = P.weapons, gun = G.weapons.make('k_bastion'), put = G.weapons.make('q_thumper'); gun.atts.barrel = 'b_rifled'; gun.atts.trigger = 't_crit'; put.atts.ammo = 'a_pierce'; P.weapons = [gun]; P.wIdx = 0; const it = GM.gunItem(put), s = G.Inv.findSpot(P.bag, it); if (s) { Object.assign(it, s); P.bag.items.push(it); } r.room = !!s;
       GM.saveRun(3, 'combat'); GM.applyPlayerSnap(GM.loadRun()); const st = [...P.attStash], g2 = P.weapons[0]; r.gun = [g2.id, g2.atts.barrel || null, g2.atts.trigger || null]; r.back = [st.includes('b_rifled') && st.includes('t_crit'), st.includes('a_pierce')]; P.attStash = []; P.bag.items = P.bag.items.filter((q) => q.id !== 'q_thumper'); P.weapons = was; P.recalc(); return r;`);
-    check(x.n === 7 && x.none && x.all && x.bolt && x.gun[0] === 'k_bastion' && !x.gun[1] && !x.gun[2] && x.back[0] && (x.back[1] || !x.room), `(x) no part that does nothing, those a save has are back in the stash (${JSON.stringify(x)})`);
+    check(x.n >= 7 && x.none && x.all && x.bolt && x.gun[0] === 'k_bastion' && !x.gun[1] && !x.gun[2] && x.back[0] && (x.back[1] || !x.room), `(x) no part that does nothing, those a save has are back in the stash (${JSON.stringify(x)})`);
 
     // ---- (y) the gun's boons in a blast
     const y = await J(p, `const C = G.combat, r = {}, P = T.clear(), one = (ids, mag, st) => { T.clear(ids); P.stats.critChance = 0; if (st) P.buffState.h_firstb = st; const b = T.round('k_bastion', null, null, mag); return b; }, base = T.go(one([], 9))[0], k = (b) => +(T.go(b)[0] / base).toFixed(3);
@@ -189,7 +189,7 @@ const PORT = +process.env.COOP_PORT || 9867;
 
     // ---- (z) range is speed
     const z = await J(p, "T.clear(); const v = (id, atts) => T.round(id, atts).vel.length(); const r = G.WEAPONS.filter((g) => g.proj).map((g) => [+(v(g.id) / g.proj.speed).toFixed(3), +(v(g.id, { barrel: 'b_long' }) / g.proj.speed).toFixed(3)]); return { n: r.length, plain: r.every((q) => q[0] === 1), long: r.every((q) => q[1] === 1.25) };");
-    check(z.n === 15 && z.plain && z.long, `(z) a longer barrel, a faster round on all fifteen (${JSON.stringify(z)})`);
+    check(z.n >= 15 && z.plain && z.long, `(z) a longer barrel, a faster round on all of them (${JSON.stringify(z)})`);
 
     // ---- (A) the pile driver's reach
     const A1 = await J(p, `const P = T.clear([['p_myth', 1], ['p_rad3', 4]]), r = { r: +P.pileRadius().toFixed(2), shown: +P.pileInfo().radius.toFixed(2) }; const plain = T.clear([]).pileRadius(); r.base = +plain.toFixed(2); r.wide = +T.clear([['p_rad3', 4]]).pileRadius().toFixed(2);

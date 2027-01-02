@@ -100,9 +100,7 @@ drawings made for this game; their small corner badges reuse the game-icons.net 
 
 Music by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0 License (http://creativecommons.org/licenses/by/4.0/):
 
-- "Ossuary 4 - Animate" Kevin MacLeod (incompetech.com)
 - "Ossuary 5 - Rest" Kevin MacLeod (incompetech.com)
-- "Black Vortex" Kevin MacLeod (incompetech.com)
 - "Industrial Cinematic" Kevin MacLeod (incompetech.com)
 - "Lightless Dawn" Kevin MacLeod (incompetech.com)
 

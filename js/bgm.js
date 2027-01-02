@@ -44,7 +44,9 @@
       plant: 'yd_factory', foundry: 'yd_factory', mine: 'tg_machines', // machines
       sanctum: 'tg_drone', pillars: 'tg_drone', ruin: 'tg_drone', spire: 'tg_drone', // the abyss
       fightpit: 'yd_insistent',
+      snowpeak: 'tg_drone', // the top of a mountain in the wind
       jukai: 'tg_drone', // the mist under the great trees
+      shroom: 'tg_drone', // (the air under the great caps)
       library: 'yd_insistent',
       station: 'tg_drone', // (above the air)
       highrise: 'tg_machines', // (the cranes at work)

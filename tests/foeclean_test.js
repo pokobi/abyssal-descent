@@ -178,10 +178,11 @@ function halls() {
   const mine = (b) => T.lit((o) => o.mbOwner === b), fast = (b) => { const F = flying(b); return mine(b).filter((o) => !o.free && !F.includes(o)); };
   T.moves = () => { const b = me(); return b.attackList ? b.attackList() : b.S.attacks.map((a) => a.id || a.k); };
   const ready = (b) => {
+    if (b.def.id === 'fb_snowpeak') b.phase = 1;
     if (b.def.id === 'fb_frozen') { b.phase = 2; if (b.chestOut) { b.chestP.hp = 1; b.refreeze(); } }
     if (b.def.id === 'fb_grave' && b.lanOut > 0) b.relight();
     if (b.def.id === 'fb_foundry' || b.def.id === 'fb_sanctum') b.phase = 1;
-    if (b.def.id === 'fb_jukai') b.phase = 1;
+    if (b.def.id === 'fb_jukai' || b.def.id === 'fb_shroom') b.phase = 1;
     if (b.def.id === 'fb_halls' && !b.split) for (const a of b.arms) if (!a.alive) { a.alive = true; a.part.alive = true; a.part.hp = a.part.maxHp; }
     if (b.def.id === 'fb_flooded') for (const a of b.arms) { a.regrowT = 0; a.g = 1; a.cutAt = null; a.part.alive = true; a.ctl.scale.setScalar(1); }
     if (b.def.id === 'fb_highrise') { b.cut = false; b.armP.alive = true; b.armP.hp = b.aSeen = b.armP.maxHp; for (const k in b.ps.st) b.ps.st[k].off = 0; }
@@ -189,8 +190,9 @@ function halls() {
   };
   // what is done to each to cut its move short, as the fight does it
   const CUT = {
-    fb_backroom: (b) => { b.lamp.hp = 0; }, fb_jukai: (b) => { b.hp = b.maxHp * 0.6; }, fb_mall: (b) => { b.bunch.hp = 0; }, fb_fightpit: (b) => { b.caught(); },
+    fb_backroom: (b) => { b.lamp.hp = 0; }, fb_snowpeak: (b) => { b.hp = b.maxHp * 0.6; }, fb_jukai: (b) => { b.hp = b.maxHp * 0.6; }, fb_mall: (b) => { b.bunch.hp = 0; }, fb_fightpit: (b) => { b.caught(); },
     fb_library: (b) => { b.book.hp = 0; },
+    fb_shroom: (b) => { b.hp = b.maxHp * 0.6; },
     fb_highrise: (b) => { b.armP.hp = 0; },
     fb_frozen: (b) => { b.chestP.hp = 0; }, fb_grave: (b) => { b.lantern.hp = 0; },
     fb_shaft: (b) => { if (!b.airborne()) return false; b.crashCd = 0; b.wingAcc = b.maxHp; }, fb_foundry: (b) => { b.hp = b.maxHp * 0.6; },
@@ -343,7 +345,7 @@ function hunt() {
         await p.eval("(() => { const w = G.world, P = G.player; P.pos.set(w.arenaCenter.x, 0.1, w.ledgeZ ? w.ledgeZ - 4 : w.arenaD - 6); P.vel.set(0, 0, 0); return 1; })()");
         await p.eval(`(() => { FC.step(900, 1 / 30, () => G.bosses.all().length === ${n} && G.bosses.all().every((b) => !b._intro && b.state !== "intro")); return 1; })()`);
       };
-      for (const f of ['frozen', 'grave', 'shaft', 'foundry', 'plant', 'sanctum', 'pillars', 'flooded', 'halls', 'fightpit', 'jukai'].filter((k) => want(k) || want('fb_' + k))) {
+      for (const f of ['frozen', 'grave', 'shaft', 'foundry', 'plant', 'sanctum', 'pillars', 'flooded', 'halls', 'fightpit', 'snowpeak', 'shroom', 'jukai'].filter((k) => want(k) || want('fb_' + k))) {
         await area(7, f, 'boss', null, 'G.bosses.all().length === 1 && !G.bosses.all().some((b) => b._intro || b.state === "intro")');
         await enter(1); if (first) { await p.eval(`(${halls})()`); first = false; }
         const L = await J('FC.moves()'); let n = 0; const row = [];

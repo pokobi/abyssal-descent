@@ -99,6 +99,7 @@
   const travel = (m) => ({ x0: Math.min(m.x0, m.x0 + (m.dx || 0)), x1: Math.max(m.x1, m.x1 + (m.dx || 0)), z0: Math.min(m.z0, m.z0 + (m.dz || 0)), z1: Math.max(m.z1, m.z1 + (m.dz || 0)) });
   // why the square round (x, z), FH each way, will not do for these (null: it will)
   function blocked(w, x, z, M, FH) {
+    if (w.noShrineAt && w.noShrineAt(x, z)) return 'field';   // (a field keeps a place free of it: before a gate)
     const x0 = x - FH, z0 = z - FH, x1 = x + FH, z1 = z + FH;
     for (const ex of w.exits || []) { const ez = ex.z !== undefined ? ex.z : -1; if (ex.x > x0 - 5 && ex.x < x1 + 5 && ez > z0 - 5 && ez < z1 + 5) return 'exit'; }
     for (const t of w.triggers || []) if (t.kind === 'exit') { const r = t._r || t; if (r.x1 !== undefined && r.x1 > x0 - 3 && r.x0 < x1 + 3 && r.z1 > z0 - 3 && r.z0 < z1 + 3) return 'trigger'; }

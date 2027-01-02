@@ -30,7 +30,9 @@
     temple: ['moss', 'thorns', 'water'], catacombs: ['poison', 'oil', 'mud'], ruins: ['moss', 'mud', 'thorns', 'water'],
     bloodmoon: ['thorns', 'poison', 'mud', 'oil'], sky: ['vent', 'vent', 'moss'], hamlet: ['mud', 'water', 'thorns', 'moss'], battlefield: ['mud', 'thorns', 'oil', 'mud'], shaft: ['oil', 'vent', 'mud', 'poison'], mine: ['oil', 'poison', 'mud', 'vent'], pillars: ['vent', 'ice', 'poison', 'ice'], dusk: ['moss', 'thorns', 'mud', 'oil'], castle: ['thorns', 'oil', 'poison', 'mud'], foundry: ['lava', 'oil', 'oil', 'vent'], plant: ['oil', 'water', 'oil', 'mud'], sanctum: ['vent', 'vent', 'moss', 'moss'], void: ['poison', 'vent', 'ice'], abyss: ['poison', 'lava', 'vent'],
   };
+  BIOME.snowpeak = ['ice'];
   BIOME.jukai = ['moss', 'moss', 'mud', 'thorns', 'water'];
+  BIOME.shroom = ['moss', 'water', 'moss'];
   const ANY = ['water', 'moss', 'mud', 'poison', 'oil', 'thorns', 'vent', 'ice', 'lava'];
   BIOME.highrise = ['oil', 'water', 'oil'];
 

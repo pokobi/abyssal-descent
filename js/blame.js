@@ -68,6 +68,7 @@
     ff_spacesuit: { tool: '工具投げ', ring: '工具の連投', gas: 'ガス噴射' },
     ff_parasite: { leap: '跳びつき', slam: '腕の叩きつけ', spines: '棘飛ばし' },
     ff_mannequin: { chop: '打ち下ろし', hug: '抱きつき' }, ff_guard: { taser: '電気銃', baton: '警棒' },
+    ff_sporeman: { rake: '腕の薙ぎ払い', puff: '胞子玉', run: '菌糸の走り' }, ff_toad: { tongue: '長い舌', pounce: 'のしかかり', bite: '噛みつき' },
   };
   { const N = (G.FoeMoves && G.FoeMoves.AIRNAME) || {}; for (const k in N) FOE[k] = Object.assign(FOE[k] || {}, { [N[k][0]]: N[k][1] }); }   // (foemoves_air.js)
   B.FOE = FOE;
@@ -89,6 +90,7 @@
     fb_dusk: { sweep: '鐘の薙ぎ', drop: '鐘落とし', toll: '鐘の音', throw: '鐘投げ', lash: '鎖鎌', whirl: '大回し' },
     fb_flooded: { slam: '腕の叩きつけ', sweep: '腕の薙ぎ払い', grab: '締め付け', ink: '墨', hurl: '瓦礫投げ', dive: '潜り', barrage: '腕の連打', whirl: '渦' },
     fb_foundry: { slam: '叩きつけ', swipe: '薙ぎ払い', spit: '溶鉄の弾', river: '溶鉄の流れ', wave: '溶鉄の波', throw: '鉱滓投げ', sink: '浮上', geyser: '噴き上がる溶鉄' },
+    fb_snowpeak: { rake: '爪の薙ぎ払い', slam: '叩きつけ', shake: '身震い', slide: '雪崩滑り', icicle: '氷柱落とし', spines: '氷の棘', wave: '雪の壁', burrow: '雪潜り' },
     fb_frozen: { sweep: '牙の薙ぎ払い', gore: '牙の突き上げ', trunk: '鼻の叩きつけ', stomp: '踏み鳴らし', charge: '突進', breath: '吹雪の息', icicles: '氷柱落とし', pulse: '冷気の波' },
     fb_gate: { thrust: '槌の突き', sweep: '横薙ぎ', slam: '地割れ', charge: '突進', hurl: '槌投げ', wall: '盾の壁' },
     fb_grave: { sweep: '薙ぎ払い', slam: '叩きつけ', fling: '墓石投げ', whirl: '棺の振り回し', throw: '棺投げ', pits: '墓穴', summon: '亡者', burst: '青い火' },

@@ -210,6 +210,7 @@
     ff_lost: { eye: [0.034, 0.19, 0.09] }, ff_wiring: { a: -0.26, b: 0.24, x: 0.17 },
     ff_treant: { a: -0.3, b: 0.42, x: 0.32, h: 1.5, eye: [0.053, 0.208, 0.11] }, ff_orbspider: { h: 1.1, crown: 0.5, x: 0.2 },
     ff_spacesuit: { eye: [0.05, 0.19, 0.1] }, ff_parasite: { h: 0.9, x: 0.2 },
+    ff_sporeman: { a: -0.28, b: 0.3, x: 0.2 }, ff_toad: { h: 1.15, crown: 0.5, x: 0.34 },
   };
   // the one of several trunks whose turn it is
   let OF = 1, TURN = 0;

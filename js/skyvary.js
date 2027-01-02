@@ -82,6 +82,10 @@
       D('rain', '静かな雨', 2, { fogD: 1.12, fog: '#7e8e88', k: 0.45, moonI: 0.7, amb: 0.95, sky: ['#5a6a6c', '#84938f', '#a4b0a8'], sunK: 0.2, p: [P.rain], el: 'water', cl: CL.rain }),
       D('ray', '木漏れ日', 2, { fogD: 0.85, fog: '#b4c0a4', k: 0.35, moonI: 1.25, sunK: 1.2, cl: CL.mist }),
     ],
+    shroom: [
+      D('clear', '静かな光', 4, {}),
+      D('spore', '舞う胞子', 2, { fogD: 1.15, fog: '#0a1020', k: 0.4, p: [Object.assign({}, P.spore, { col: 0xa8b8ff, n: 320 })] }),
+    ],
     battlefield: [
       D('clear', '夜明け前', 4, { cl: CL.dawn }),
       D('mist', '朝霧', 3, { fogD: 2.6, fog: '#8a9098', k: 0.65, amb: 1.05, sunK: 0.5, cl: CL.mist, haze: 1.5 }),

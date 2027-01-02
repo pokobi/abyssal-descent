@@ -132,7 +132,7 @@
   const fly = (a, P, v, lo) => Math.max(A_.HOLD + 0.03, a.distanceTo(P) / (v * 1.8));
   MV.S.airHeave = (pos, v) => mk(pos, 0.5, v || 0.9, (k) => { k.nz({ buf: 'pink', f: [['bandpass', 480, 1, 1900, 0.14]], g: 1, a: 0.03, d: 0.16 }); k.nz({ t: k.t + 0.02, buf: 'brown', f: [['lowpass', 420]], g: 0.7, a: 0.01, d: 0.14 }); });
   MV.S.airKnock = (pos) => mk(pos, 0.4, 0.9, (k) => { k.nz({ f: [['bandpass', 620, 2]], g: 0.9, a: 0.001, d: 0.06 }); k.tn({ type: 'triangle', f0: 410, f1: 250, g: 0.5, a: 0.001, d: 0.1 }); });
-  // one that throws: o { id, W, v, r, g, k, kind, all, from(e), lo, R (how far off), hit }
+  // one that throws (plain: with no mark about the one it is meant for - what is in its hands is the warning): o { id, W, v, r, g, k, kind, all, from(e), lo, R (how far off), hit }
   const wnd = (e, W) => Math.max(A_.WIND, W * (more(e) ? 0.66 : 0.9));   // (the wind-up of the first of a row, and of each after it)
   const thrower = (o) => ({
     id: o.id, gap: o.gap, stop, away: (A) => !!A.fl, pose: o.pose, fx: o.fx, own: o.own,
@@ -441,4 +441,48 @@
 
   // (what each is called where it is told what struck you, and in the book of foes: blame.js)
   MV.AIRNAME = { brute: ['airleap', '跳び叩き'], worm: ['airbreach', '噛み上げ'], ff_sentinel: ['airray', '陽光の反射'], ff_slag: ['airgob', '溶鉄弾'], ff_icewarden: ['airice', '氷柱'], ff_pikeman: ['airpike', '投げ槍'], ff_rockwarden: ['airrock', '投岩'], ff_rover: ['aircable', '電撃ケーブル'], ff_mannequin: ['airarm', '腕投げ'], ff_rigger: ['airspanner', 'スパナ投げ'], ff_welder: ['airoffcut', '鉄板投げ'] };
+
+  // ================================================================ the yeti: an armful of snow dug up, held over its head in both hands, and thrown up; it bursts on whoever it strikes
+  const SK = MV.snowKit;
+  if (SK && MV.T.ff_yeti) {
+    const r = 0.17 * SK.k;
+    THROW.snow = {
+      make: () => lump(SK.geo(), SK.mat(), SK.k), fly(o, p, v, dt) { o.g.rotation.x += dt * 6; o.g.rotation.z += dt * 2.5; let n = dt * 60; while (n > 0) { if (Math.random() < n) SK.flakes(p, null, 2, 0.7, r); n -= 1; } if (Math.random() < dt * 30) SK.cloud(p, null, 1, 0.25, 0.15, 0.35); },
+      end(p) { SK.flakes(p, V(0, 1, 0), 40, 4.2, 0.35); SK.cloud(p, V(0, 0.3, 0), 10, 2, 0.4, 0.5); FX().debris(p, SK.chip(), 9, 0.12, 4); if (MV.S.nsSplat) MV.S.nsSplat(p); },
+    };
+    const act = (e, J, q) => { if (e.model.strike) e.model.strike('heave', q); };
+    reg('ff_yeti', thrower({
+      id: 'airsnow', kind: 'snow', plain: true, W: 1.0, v: 22, r, g: 9, all: 1.9, hit: { slow: 2 }, from: (e, y) => V(e.pos.x + sin(y) * 0.3, e.pos.y + 2.65 * size(e), e.pos.z + cos(y) * 0.3),
+      begin(e) { if (MV.S.nsScoop) MV.sound('nsScoop', e.pos.clone()); }, sent(e, A, a) { if (MV.S.nsThrow) MV.sound('nsThrow', a); }, pose: act,
+      fx(e, q) { if (q.ph || q.w > 0.66 || Math.random() > q.dt * 34) return; const p = H.at(e.model.J.arms[Math.random() < 0.5 ? 0 : 1].hand, 0, -0.2, 0); SK.flakes(p, null, 3, 0.9, 0.2); if (q.w < 0.4) SK.cloud(p, null, 1, 0.6, 0.15, 0.4); },
+    }));
+    ROW.ff_yeti = 5; UPK.ff_yeti = 1.3;
+    MV.AIRNAME.ff_yeti = ['airsnow', '大雪玉'];
+  }
+
+  // ================================================================ the glowing wood: the spore man throws the ball off its nape; the toad's throat fills, and it spits what was in it
+  const GK = MV.glowKit;
+  if (GK && MV.T.ff_sporeman && MV.T.ff_toad) {
+    const mats = {}, mat = (k, h) => mats[k] || (mats[k] = new THREE.MeshStandardMaterial({ color: 0x0c1206, emissive: h, emissiveIntensity: 2.1, roughness: 0.35 })), LM = [0.5, 0.95, 0.22], GS = 0.2;
+    const light = (key, h, c) => ({
+      make: () => lump(gobGeo(), mat(key, h), GS),
+      fly(o, p, v, dt) { o.g.quaternion.setFromUnitVectors(UP, v.clone().normalize()); const w = 1 + 0.14 * sin(o.t * 26); o.g.scale.set(1 / w, 1.15 * w, 1 / w); let n = dt * 80; while (n > 0) { if (Math.random() < n) GK.mote(p.x + R(-0.12, 0.12), p.y + R(-0.12, 0.12), p.z + R(-0.12, 0.12), R(-0.3, 0.3), R(-0.5, 0.2), R(-0.3, 0.3), R(0.3, 0.7), 0.06, 1, c); n -= 1; } if (Math.random() < dt * 16) GK.mist(p, 1, 0.1, 0.25); },
+      end(p) { GK.burst(p, 34, 4.2, 0.09, 1.2, c); GK.mist(p, 5, 0.5, 0.3); if (MV.S.shBurst) MV.S.shBurst(p); },
+    });
+    THROW.spore = light('spore', 0xa6f04a, LM); THROW.spit = light('spit', 0xff8a24, GK.AM); MV.WARM.push(() => new THREE.Mesh(gobGeo(), mat('spore', 0xa6f04a)));
+    const act = (k) => (e, J, q) => { q.now = true; if (e.model.strike) e.model.strike(k, q); };
+    reg('ff_sporeman', thrower({
+      id: 'airspore', kind: 'spore', plain: true, W: 1.0, v: 21, r: 0.3, g: 3, all: 1.8, k: 1, from: (e, y) => V(e.pos.x + sin(y) * 0.35 - cos(y) * 0.2, e.pos.y + 1.85 * size(e), e.pos.z + cos(y) * 0.35 + sin(y) * 0.2),
+      begin(e) { if (MV.S.shPick) MV.sound('shPick', e.centerPos()); }, sent(e, A, a) { if (MV.S.shThrow) MV.sound('shThrow', a); }, pose: act('puff'),
+    }));
+    const spit = thrower({
+      id: 'airspit', kind: 'spit', plain: true, W: 1.0, v: 23, r: 0.3, g: 7, all: 1.8, k: 1, from: (e, y) => V(e.pos.x + sin(y) * 0.72 * size(e), e.pos.y + 0.82 * size(e), e.pos.z + cos(y) * 0.72 * size(e)),
+      begin(e) { if (MV.S.toadFill) MV.sound('toadFill', e.centerPos()); }, sent(e, A, a) { if (MV.S.toadLick) MV.sound('toadLick', a); MV.show('airSpit', a); }, pose: act('tongue'),
+      fx(e, q) { if (q.ph || q.w < 0.2 || Math.random() > q.dt * 30 * q.w) return; const m = GK.gate(e); GK.mote(m.x + R(-0.25, 0.25), m.y - 0.35 + R(-0.15, 0.15), m.z + R(-0.25, 0.25), 0, R(0.1, 0.4), 0, 0.5, 0.05, 0.9, GK.AM); },
+    }), can0 = spit.can;
+    spit.can = (e, ...a) => (GK.calm(e) && e.grounded ? can0(e, ...a) : null);   // (not out of a leap)
+    MV.V.airSpit = (a) => GK.burst(a, 12, 2.4, 0.06, 1, GK.AM);
+    reg('ff_toad', spit); ROW.ff_sporeman = ROW.ff_toad = 4; UPK.ff_sporeman = UPK.ff_toad = 1.15;
+    MV.AIRNAME.ff_sporeman = ['airspore', '胞子の投げ玉']; MV.AIRNAME.ff_toad = ['airspit', '粘液吐き'];
+  }
 })();

@@ -10,8 +10,8 @@ const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
 const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.COOP_PORT || 9887;
 const VARS = process.argv.includes('--vars'), only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
-// (made only from a roof or a ledge above you: not on this flat ground)
-const ABOVE = new Set(['ff_ghoul drop']);
+// (made only from a roof or a ledge above you, or at who floats well over the floor: not on this flat ground)
+const ABOVE = new Set(['ff_ghoul drop', 'ff_icehawk darts']);
 
 function setup() {
   const V = (x, y, z) => new THREE.Vector3(x, y, z), GM = G.game, P = G.player, MV = G.FoeMoves, H = MV.H, E = G.enemies, C = G.combat;

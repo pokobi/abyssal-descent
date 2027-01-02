@@ -6,7 +6,7 @@
 //   node tests/priestrun_check.js [-n 8] [-s 1] [field,field]     -n: how many areas (some ten seconds each)  -s: the first seed     (exit code 0 = all fine)
 const { execFile } = require('child_process');
 const FIELDS = ['grave', 'gate', 'halls', 'sanctum', 'battlefield', 'plant', 'shaft', 'mine', 'pillars', 'catacombs', 'castle', 'backroom', 'mall', 'hamlet', 'dusk', 'flooded', 'foundry', 'frozen', 'jukai', 'station', 'highrise'];
-FIELDS.push('fightpit');
+FIELDS.push('fightpit', 'snowpeak', 'shroom');
 FIELDS.push('library');
 const KINDS = ['combat', 'elite', 'combat', 'cursed', 'boss', 'defense'];
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf(k); return i < 0 ? d : +argv.splice(i, 2)[1]; };

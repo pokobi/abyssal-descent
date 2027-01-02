@@ -12,6 +12,7 @@
   const SK = (E.SKY = { h: 3, off: 2.2, see: 0.4, wait: 0.6, lead: 0.45, gap: 0.5, kinds: {
     bat: { k: 1.35, acc: 20, near: 6, lvl: 1.8, rest: 1.2, dive: 0.85, w: 0.4 }, ff_crow: { k: 1.2, acc: 17, near: 4, lvl: 1.2, rest: 1.5 }, ff_vulture: { k: 1.2, acc: 10, near: 8, lvl: 2.6, rest: 1.3, dive: 0.9 },
     ff_bookswarm: { k: 1.35, acc: 12, near: 5.5, lvl: 1.4, rest: 1.3, dive: 0.5 }, gargoyle: { k: 1.9, acc: 8, near: 8.5, lvl: 1.8, rest: 1.4, dive: 0.8, as: 'rockthrow', w: 1, far: 20 }, ff_cloudguard: { k: 1.8, acc: 7, near: 7.5, lvl: 1.4, rest: 1.3, dive: 0.4 }, ff_voidray: { k: 1.35, acc: 8, near: 7, lvl: 1.8, rest: 1.3, dive: 0.65 },
+    ff_icehawk: { k: 1.25, acc: 14, near: 6.5, lvl: 2, rest: 1.3, dive: 0.5 },
   }, other: { k: 1.3, acc: 11, near: 6.5, lvl: 1.6, rest: 1.3 } });
   const row = (e) => SK.kinds[MV.keyOf(e.def)] || SK.other;
   const floorOf = (t) => { const w = G.world, y = w.floorBelow(t.pos.x, t.pos.y + 0.3, t.pos.z); return y > -50 ? y : t.pos.y - 99; };

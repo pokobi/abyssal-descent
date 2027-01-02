@@ -2,6 +2,7 @@
 // the parts of three.js (r158) that place things: quaternions, matrices, eulers, the scene tree (written from the usual formulas)
 module.exports = function (T, dummy) {
   const V3 = T.Vector3;
+  if (!V3.prototype.clampLength) V3.prototype.clampLength = function (lo, hi) { const l = Math.hypot(this.x, this.y, this.z), k = Math.max(lo, Math.min(hi, l)) / (l || 1); this.x *= k; this.y *= k; this.z *= k; return this; };
   class Quaternion {
     constructor(x, y, z, w) { this._x = x || 0; this._y = y || 0; this._z = z || 0; this._w = w === undefined ? 1 : w; this._cb = null; }
     get x() { return this._x; } set x(v) { this._x = v; this._c(); } get y() { return this._y; } set y(v) { this._y = v; this._c(); }
@@ -161,6 +162,9 @@ module.exports = function (T, dummy) {
       const pw = this.type === 'chordal' ? 0.5 : 0.25; let a = p0.distanceToSquared(p1) ** pw, b = p1.distanceToSquared(p2) ** pw, c = p2.distanceToSquared(p3) ** pw; if (b < 1e-4) b = 1; if (a < 1e-4) a = b; if (c < 1e-4) c = b;
       return (o || new V3()).set(f(p0.x, p1.x, p2.x, p3.x, a, b, c), f(p0.y, p1.y, p2.y, p3.y, a, b, c), f(p0.z, p1.z, p2.z, p3.z, a, b, c)); }
     getPointAt(t, o) { return this.getPoint(t, o); } getTangent(t, o) { const a = this.getPoint(Math.max(0, t - 1e-4)), b = this.getPoint(Math.min(1, t + 1e-4)); return (o || new V3()).copy(b).sub(a).normalize(); } getTangentAt(t, o) { return this.getTangent(t, o); }
+    // (the frames along it, each turned from the one before by as much as the way bends)
+    computeFrenetFrames(n) { const T = [], N = [], B = []; for (let i = 0; i <= n; i++) T.push(this.getTangent(i / n)); const t = T[0], x = Math.abs(t.x), y = Math.abs(t.y), z = Math.abs(t.z), a = x <= y && x <= z ? new V3(1, 0, 0) : y <= z ? new V3(0, 1, 0) : new V3(0, 0, 1), v = new V3().crossVectors(t, a).normalize(); N.push(new V3().crossVectors(t, v)); B.push(new V3().crossVectors(t, N[0]));
+      for (let i = 1; i <= n; i++) { const q = N[i - 1].clone(); q.addScaledVector(T[i], -q.dot(T[i])).normalize(); N.push(q); B.push(new V3().crossVectors(T[i], q)); } return { tangents: T, normals: N, binormals: B }; }
     getPoints(n) { const r = []; for (let i = 0; i <= n; i++) r.push(this.getPoint(i / n)); return r; } getSpacedPoints(n) { return this.getPoints(n); } getLength() { let l = 0; const p = this.getPoints(50); for (let i = 1; i < p.length; i++) l += p[i].distanceTo(p[i - 1]); return l; }
   }
   return { Quaternion, Euler, Matrix4, Object3D: Obj, Group: class Group extends Obj {}, Scene: class Scene extends Obj {}, PerspectiveCamera: Camera, OrthographicCamera: Camera, Camera, Mesh, Bone, Skeleton, SkinnedMesh, InstancedMesh, CatmullRomCurve3, Points: Mesh, LineSegments: Mesh, Line: Mesh, Sprite: class Sprite extends Mesh { constructor(m) { super(undefined, m); this.center = { x: 0.5, y: 0.5, set(x, y) { this.x = x; this.y = y; return this; } }; } } };

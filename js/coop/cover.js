@@ -996,6 +996,37 @@
     W(q) { const th = 0.22, top = this.run(q, -2.2, 2.2, -0.42, 0.42, [[-2.2, 2.2, H3 - th]]); void top; capping(q, -2.2, 2.2, H3 - th, -0.42, 0.42, th, { mk: 'fpStone', over: 0.06 }); },
     B(q) { this.run(q, -2.6, 2.6, -0.44, 0.44, fall(q, -2.6, 2.6, 2.6)); litter(q, 0.2, 2.9, -0.95, 0.95, 12, { mk: 'fpBrick', s: 1.1 }); },
   });
+  // ---------------- the blizzard peak: walls of dry stone with snow along their heads, blocks cut from hard snow, a pillar and a stub of
+  // ice. Drawn with the field's own hand (field_snowpeak.js, G.Snowpeak.T): its light lies in the colours of what is drawn
+  function snowpeak(q) {
+    if (q.sp) return q.sp;
+    const T = G.Backroom.T, M = q.M, w = M.w || G.world, y0 = q.y0, B = { _grp: (k) => M.g[k] || (M.g[k] = { p: [], n: [], u: [], c: [], i: [] }), geo: (k, g, m, o) => M.geo(k, g, m, Object.assign({ gy: y0 - 9 }, o)) }, m = T.MM(q.X(0, 0), y0, q.Z(0, 0), 0, -q.r * PI / 2, 0);
+    const lit = (a, y, b) => (w && w._sp ? w._sp.light(q.X(a, b), y0 + y, q.Z(a, b)) : [0.98, 0.98, 1]);
+    const box = (mk, a0, ya, b0, a1, yb, b1, c, o) => { const n = Math.max(1, Math.round((a1 - a0) / 1.2)); for (let i = 0; i < n; i++) { const u0 = lerp(a0, a1, i / n), u1 = lerp(a0, a1, (i + 1) / n), L = lit((u0 + u1) / 2, (ya + yb) / 2, (b0 + b1) / 2); T.bxm(B, m, mk, u0, ya, b0, u1, yb, b1, { uv: (o && o.uv) || 2.4, g: 0, tint: c.map((v, k) => v * L[k]), uo: (o && o.uo) || 0 }); } };
+    // a pillar of ice, seven or so sides, a cap of snow
+    const ice = (a, b, r, h, k, N) => {
+      const x = q.X(a, b), z = q.Z(a, b), ys = [0, 0.35, 1, 2, h].filter((v, i, L) => i === L.length - 1 || v < h - 0.2), ph = q.h(k) * 6, L0 = lit(a, 1, b), R = (an, y) => r * (0.985 + 0.018 * Math.cos(an * 7 + ph)) * (1 + 0.03 * Math.exp(-y / 0.4)), g = B._grp('spIce'), at = g.p.length / 3;
+      for (let j = 0; j < ys.length; j++) for (let i = 0; i <= N; i++) { const an = (i % N) / N * 2 * PI, e = R(an, ys[j]), t = 0.72 + 0.4 * Math.min(1, ys[j] / h); g.p.push(x + Math.cos(an) * e, y0 + ys[j], z + Math.sin(an) * e); g.n.push(Math.cos(an), 0, Math.sin(an)); g.u.push(i / N * Math.max(1, Math.round(r * 2.1)) + ph, ys[j] / 3); g.c.push(t * 0.95 * L0[0], t * 1.02 * L0[1], t * 1.08 * L0[2]); }
+      for (let j = 0; j < ys.length - 1; j++) for (let i = 0; i < N; i++) { const p = at + j * (N + 1) + i; g.i.push(p, p + N + 1, p + 1, p + 1, p + N + 1, p + N + 2); }
+      const t = B._grp('spSnow'), o = t.p.length / 3; t.p.push(x, y0 + h, z); t.n.push(0, 1, 0); t.u.push(0, 0); t.c.push(...L0); for (let i = 0; i <= N; i++) { const an = (i % N) / N * 2 * PI, e = R(an, h) + 0.004; t.p.push(x + Math.cos(an) * e, y0 + h, z + Math.sin(an) * e); t.n.push(0, 1, 0); t.u.push(Math.cos(an) * e / 5, Math.sin(an) * e / 5); t.c.push(...L0); if (i < N) t.i.push(o, o + i + 2, o + i + 1); }
+    };
+    const round = (a, b, r, h) => { for (const [u, v] of [[0.98, 0.26], [0.89, 0.5], [0.71, 0.71], [0.5, 0.89], [0.26, 0.98]]) q.hit(a - r * u, 0, b - r * v, a + r * u, h, b + r * v, 'stone'); };
+    return (q.sp = { box, ice, round });
+  }
+  field('snowpeak', {
+    st: { mk: 'spWall', tr: 'spSnow' }, arm: 0.36, edge: 0.56,
+    run(q, a0, a1, b0, b1, S) { const p = snowpeak(q); S.forEach((s, i) => { const u0 = Math.max(a0, s[0]), u1 = Math.min(a1, s[1]); if (u1 - u0 < 0.04) return; p.box('spWall', u0, 0, b0 + 0.01, u1, s[2] - 0.08, b1 - 0.01, [1, 1, 1.02], { uo: q.h(i + 20) }); p.box('spSnow', u0 - 0.004, s[2] - 0.085, b0, u1 + 0.004, s[2], b1, [1, 1, 1], { uv: 5 }); q.hit(u0, 0, b0, u1, s[2], b1, 'stone'); }); },
+    // blocks of hard snow in two courses
+    low(q, a0, a1, b0, b1) { const p = snowpeak(q), n = Math.max(2, Math.round((a1 - a0) / 0.8)), h = LOW / 2; for (let r = 0; r < 2; r++) for (let i = 0; i < n + r; i++) { const u0 = Math.max(a0, a0 + (a1 - a0) * (i - r * 0.5) / n), u1 = Math.min(a1, a0 + (a1 - a0) * (i + 1 - r * 0.5) / n), k = 0.9 + 0.12 * q.h(i + r * 9 + 50), d = 0.012 * q.h(i + r * 5 + 70); p.box('spSnow', u0 + 0.012, r * h + 0.004, b0 + d, u1 - 0.012, (r + 1) * h - (r ? 0 : 0.012), b1 - d, [k * 0.95, k * 0.98, k * 1.02], { uv: 3, uo: q.h(i + 80) }); } p.box('spIce', a0 + 0.03, 0, b0 + 0.05, a1 - 0.03, LOW - 0.03, b1 - 0.05, [0.8, 0.9, 1], { uv: 3 }); q.hit(a0, 0, b0, a1, LOW, b1, 'stone'); },
+    P(q) { const p = snowpeak(q), r = 0.74, H = 3.3; p.ice(0, 0, r, H, 7, 28); p.round(0, 0, r, H); },
+    W(q) { this.run(q, -2.2, 2.2, -0.38, 0.38, [[-2.2, 2.2, H3]]); },
+    B(q) { this.run(q, -2.6, 2.6, -0.38, 0.38, [[-2.6, -1.0, 2.6], [-1.0, 0.9, 1.75], [0.9, 2.6, 0.95]]); },
+    L(q) { this.low(q, -1.75, 1.75, -0.34, 0.34); },
+    U(q) { const p = snowpeak(q), r = 0.86; p.ice(0, 0, r, LOW, 9, 28); p.round(0, 0, r, LOW); },
+    C(q) { this.P(q.sub(0, 0, 0, 5)); for (const t of [0, 2]) { const h = q.sub(0, 0, t, 9), w = this.arm; this.run(h, -3.65, -0.7, -w, w, [[-3.65, -2.95, 1.8], [-2.95, -0.7, 2.6]]); this.low(h.sub(-3.65 + w, w + (2.85 - w) / 2, 1, 3), -(2.85 - w) / 2, (2.85 - w) / 2, -w, w); } },
+    M(q) { const w = 0.34; for (const t of [0, 2]) this.low(q.sub(0, 0, t, 4), 0.5, 2.75, -w, w); const p = snowpeak(q); p.ice(0, 0, 0.56, 2.16, 6, 22); p.round(0, 0, 0.56, 2.16); },
+  });
+
   // ---------------- the wood in the mist: trunks set close in a row, beams hewn square and laid on each other, a broken tree, a stump. Drawn
   // with the field's own hand (field_jukai.js, G.Jukai.T): its light lies in the colours of what is drawn
   function jukai(q) {
@@ -1031,6 +1062,41 @@
     U(q) { const p = jukai(q), r = 0.86; p.pole(0, 0, r, LOW, 9, 22, BK[2]); p.round(0, 0, r, LOW); },
     C(q) { this.P(q.sub(0, 0, 0, 5)); for (const t of [0, 2]) { const h = q.sub(0, 0, t, 9), w = this.arm; this.run(h, -3.65, -0.7, -w, w, [[-3.65, -2.95, 1.8], [-2.95, -0.7, 2.6]]); this.low(h.sub(-3.65 + w, w + (2.85 - w) / 2, 1, 3), -(2.85 - w) / 2, (2.85 - w) / 2, -w, w); } },
     M(q) { const w = 0.34; for (const t of [0, 2]) this.low(q.sub(0, 0, t, 4), 0.5, 2.75, -w, w); const p = jukai(q); p.pole(0, 0, 0.56, 2.16, 6, 18, BK[1]); p.round(0, 0, 0.56, 2.16); },
+  });
+
+  // ---------------- the glowing wood: stems of great mushrooms, their caps long gone, set side by side; a wall of the cave's own stones, moss on
+  // its head, little ones that shine along its foot. Nothing here throws one up: no cap is among it (field_shroom.js, G.Shroom.T)
+  function shroom(q) {
+    if (q.sr) return q.sr;
+    const J = G.Shroom.T, T = G.Backroom.T, M = q.M, w = M.w || G.world, y0 = q.y0, B = { _grp: (k) => M.g[k] || (M.g[k] = { p: [], n: [], u: [], c: [], i: [] }), geo: (k, g, m, o) => M.geo(k, g, m, Object.assign({ gy: y0 - 9 }, o)) }, m = T.MM(q.X(0, 0), y0, q.Z(0, 0), 0, -q.r * PI / 2, 0);
+    const lit = (a, y, b) => (w && w._sr ? w._sr.light(q.X(a, b), y0 + y, q.Z(a, b)) : [0.9, 0.95, 1.1]);
+    const box = (mk, a0, ya, b0, a1, yb, b1, c, o) => { const n = Math.max(1, Math.round((a1 - a0) / 1.2)); for (let i = 0; i < n; i++) { const u0 = lerp(a0, a1, i / n), u1 = lerp(a0, a1, (i + 1) / n), L = o && o.raw ? [1, 1, 1] : lit((u0 + u1) / 2, (ya + yb) / 2, (b0 + b1) / 2); T.bxm(B, m, mk, u0, ya, b0, u1, yb, b1, { uv: (o && o.uv) || 4, g: 0, tint: c.map((v, k) => v * L[k]) }); } };
+    // a stem that stands, broken off at h: pale, dark at its foot, its broken top dark and rotten, a thin light along the break
+    const pole = (a, b, r, h, k, N, c) => {
+      const x = q.X(a, b), z = q.Z(a, b), ys = [0, 0.35, 1, 2, h].filter((v, i, L) => i === L.length - 1 || v < h - 0.2), ph = q.h(k) * 6, L0 = lit(a, 1, b), P0 = J.PAL[Math.floor(q.h(k + 2) * 3)].gill, R = (an, y) => r * (0.995 + 0.005 * Math.sin(an * 4 + ph) + 0.004 * Math.sin(an * 8 + ph * 2)), g = B._grp('srStem'), at = g.p.length / 3, rep = Math.max(1, Math.round(r * 3));
+      for (let j = 0; j < ys.length; j++) for (let i = 0; i <= N; i++) { const an = (i % N) / N * 2 * PI, e = R(an, ys[j]), t = c.map((v) => v * (0.5 + 0.5 * Math.min(1, ys[j] / 1.2))); g.p.push(x + Math.cos(an) * e, y0 + ys[j], z + Math.sin(an) * e); g.n.push(Math.cos(an), 0, Math.sin(an)); g.u.push(i / N * rep + Math.floor(ph), ys[j] / 2); g.c.push(t[0] * L0[0], t[1] * L0[1], t[2] * L0[2]); }
+      for (let j = 0; j < ys.length - 1; j++) for (let i = 0; i < N; i++) { const p = at + j * (N + 1) + i; g.i.push(p, p + N + 1, p + 1, p + 1, p + N + 1, p + N + 2); }
+      const t = B._grp('srMoss'), o = t.p.length / 3, d = L0.map((v) => v * 0.6), G0 = B._grp('srGlow'), e0 = G0.p.length / 3; t.p.push(x, y0 + h, z); t.n.push(0, 1, 0); t.u.push(x / 2, z / 2); t.c.push(...d); for (let i = 0; i <= N; i++) { const an = (i % N) / N * 2 * PI, e = R(an, h), cx = Math.cos(an), cz = Math.sin(an); t.p.push(x + cx * e, y0 + h, z + cz * e); t.n.push(0, 1, 0); t.u.push((x + cx * e) / 2, (z + cz * e) / 2); t.c.push(...d); if (i < N) t.i.push(o, o + i + 2, o + i + 1); for (const s of [0, 1]) { G0.p.push(x + cx * (e + 0.006), y0 + h - 0.05 + 0.05 * s, z + cz * (e + 0.006)); G0.n.push(cx, 0, cz); G0.u.push(0, 0); G0.c.push(P0[0] * 0.8, P0[1] * 0.8, P0[2] * 0.8); } if (i < N) { const p = e0 + i * 2; G0.i.push(p, p + 1, p + 2, p + 2, p + 1, p + 3); } }
+    };
+    const round = (a, b, r, h) => { for (const [u, v] of [[0.98, 0.26], [0.89, 0.5], [0.71, 0.71], [0.5, 0.89], [0.26, 0.98]]) q.hit(a - r * u, 0, b - r * v, a + r * u, h, b + r * v, 'wood'); };
+    return (q.sr = { J, T, B, box, pole, round });
+  }
+  const SRC = [[1, 0.97, 1], [0.9, 0.88, 0.94], [1.06, 1, 1]];
+  field('shroom', {
+    st: { mk: 'srRock', tr: 'srMoss' }, arm: 0.36, edge: 0.56,
+    run(q, a0, a1, b0, b1, S) {
+      const p = shroom(q), r0 = (b1 - b0) / 2, m = (b0 + b1) / 2; S = S.map((s) => [Math.max(a0, s[0]), Math.min(a1, s[1]), s[2]]).filter((s) => s[1] - s[0] > 0.04);
+      S.forEach((s, i) => { const n = Math.max(1, Math.round((s[1] - s[0]) / (r0 * 1.9))), e = (s[1] - s[0]) / n; if (n > 1) q.hit(s[0] + 0.02, 0, m - r0 * 0.6, s[1] - 0.02, s[2] - 0.05, m + r0 * 0.6, 'wood'); for (let k = 0; k < n; k++) { const h = s[2] - 0.05 * q.h(i * 7 + k + 60), a = s[0] + (k + 0.5) * e, r = Math.max(r0 * 0.97, e / 2 * 0.99); p.pole(a, m, r, h, i * 5 + k + 20, 14, SRC[Math.floor(q.h(k + i * 3 + 90) * 3)]); q.hit(a - r * 0.62, 0, m - r * 0.9, a + r * 0.62, h, m + r * 0.9, 'wood'); } });
+    },
+    // the cave's stones laid on each other, moss along their heads
+    low(q, a0, a1, b0, b1) { const p = shroom(q), n = Math.max(1, Math.round((a1 - a0) / 0.8)); for (let j = 0; j < 2; j++) for (let i = 0; i < n + j; i++) { const u0 = lerp(a0, a1, Math.max(0, (i - j * 0.5) / n)), u1 = lerp(a0, a1, Math.min(1, (i + 1 - j * 0.5) / n)), d = 0.02 + 0.03 * q.h(i * 3 + j + 40), v = 0.75 + 0.3 * q.h(i + j * 9 + 50); p.box('srRock', u0 + 0.008, j * 0.5 + 0.005, b0 + d, u1 - 0.008, j ? LOW - 0.055 : 0.49, b1 - d, [v, v, v * 1.06]); } p.box('srMoss', a0 - 0.01, LOW - 0.06, b0 - 0.01, a1 + 0.01, LOW, b1 + 0.01, [1, 1, 1], { uv: 2 }); q.hit(a0, 0, b0, a1, LOW, b1, 'stone'); },
+    P(q) { const p = shroom(q), r = 0.74, H = 3.3; p.pole(0, 0, r, H, 7, 22, SRC[0]); p.round(0, 0, r, H); },
+    W(q) { this.run(q, -2.2, 2.2, -0.38, 0.38, [[-2.2, 2.2, H3]]); },
+    B(q) { this.run(q, -2.6, 2.6, -0.38, 0.38, [[-2.6, -1.0, 2.6], [-1.0, 0.9, 1.75], [0.9, 2.6, 0.95]]); },
+    L(q) { this.low(q, -1.75, 1.75, -0.34, 0.34); },
+    U(q) { const p = shroom(q), r = 0.86; p.pole(0, 0, r, LOW, 9, 22, SRC[2]); p.round(0, 0, r, LOW); },
+    C(q) { this.P(q.sub(0, 0, 0, 5)); for (const t of [0, 2]) { const h = q.sub(0, 0, t, 9), w = this.arm; this.run(h, -3.65, -0.7, -w, w, [[-3.65, -2.95, 1.8], [-2.95, -0.7, 2.6]]); this.low(h.sub(-3.65 + w, w + (2.85 - w) / 2, 1, 3), -(2.85 - w) / 2, (2.85 - w) / 2, -w, w); } },
+    M(q) { const w = 0.34; for (const t of [0, 2]) this.low(q.sub(0, 0, t, 4), 0.5, 2.75, -w, w); const p = shroom(q); p.pole(0, 0, 0.56, 2.16, 6, 18, SRC[1]); p.round(0, 0, 0.56, 2.16); },
   });
 
   // ---------------- the station: bulkheads in white panels on a dark foot, an orange edge along the tops one can stand on; racks, a padded

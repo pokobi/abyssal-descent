@@ -380,7 +380,7 @@
     const fw = still ? 0 : downNow('forward') - downNow('back'), rt = still ? 0 : downNow('right') - downNow('left'), sn = Math.sin(p.yaw), cs = Math.cos(p.yaw);
     let wx = -sn * fw + cs * rt, wz = -cs * fw - sn * rt; const wl = Math.hypot(wx, wz); if (wl > 0) { wx /= wl; wz /= wl; }
     const ac = G.MOVE_BASE.air, top = p.walkSpeed(), free = wl === 0 && !p.has('m_bunny'), drag = Math.exp(-0.6 * SIM), pos = _pp.copy(p.pos), v = _v.copy(A.leapVel(sk)), pp0 = w.pp;
-    let coy = p.coyote, out = null, on = false;
+    let coy = p.coyote, out = null, on = false, wt = w.windAir ? w.wind.up() : 0;
     w.pp = true;
     try {
       for (let i = 1; i <= (G.gravK() < 1 ? 420 : 210); i++) {
@@ -394,7 +394,9 @@
           if (free) { v.x *= drag; v.z *= drag; }
         }
         v.y -= g * SIM;
-        const vm = _vm.set(v.x - (v.x - x0) * lf, v.y + g * SIM * lf, v.z - (v.z - z0) * lf), mx = vm.x, my = vm.y, mz = vm.z;
+        const vm = _vm.set(v.x - (v.x - x0) * lf, v.y + g * SIM * lf, v.z - (v.z - z0) * lf);
+        if (w.windAir && !on) { wt += SIM; const q = w.wind.air(wt, wl > 0); vm.x += w.wind.x * q; vm.z += w.wind.z * q; }
+        const mx = vm.x, my = vm.y, mz = vm.z;
         for (let k = 0; k < 2; k++) w.moveBox(pos, vm, SIM / 2, p.hw, p.height, { canStep: on || coy > 0, stepH: 0.5 });
         if (mx !== 0 && vm.x === 0) v.x = 0; if (my !== 0 && vm.y === 0) v.y = 0; if (mz !== 0 && vm.z === 0) v.z = 0;
         const gy = w.groundAt(pos, p.hw, 0.08);

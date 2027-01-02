@@ -127,6 +127,7 @@
   const feet = (m, r) => { if (band(m)) { const s = side(m), a = m.len / 2 - 0.05; return [m.pos, V(m.pos.x + s.x * a, m.pos.y, m.pos.z + s.z * a), V(m.pos.x - s.x * a, m.pos.y, m.pos.z - s.z * a)]; } return [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].map(([x, z]) => V(m.pos.x + x, m.pos.y, m.pos.z + z)); };
   // all of it on one plate: that plate; on ground that stays: null; partly on a plate that will leave it over nothing: false
   function footing(m, r) {
+    if (G.world.srCaps && feet(m, r).some((q) => G.world.query(q.x - 0.02, q.y - 0.3, q.z - 0.02, q.x + 0.02, q.y + 0.1, q.z + 0.02).some((c) => c.srCap))) return false;   // (a cap throws up what comes on it, field_shroom.js)
     if (!(G.world.movers || []).length) return null;
     const L = feet(m, r), c = plateAt(m.pos); if (c && L.every((q) => plateAt(q) === c)) return c;
     return L.every(stillAt) ? null : false;

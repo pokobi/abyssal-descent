@@ -713,4 +713,85 @@
     fb_jukai: { hs: 0.38, row: 5 }, fb_pillars: { hs: 0.39, ht: 0.39, row: 3, pow: 0.9 },
   };
   for (const k in TUNE) if (REG[k]) { Object.assign(REG[k], TUNE[k]); if (REG[k].hi) Object.assign(REG[k].hi, TUNE[k], { ht: undefined }); }
+
+  // ------------------------------------------------ the snowy peak and the glowing wood
+  // Both throw: a thing taken up, held till it is let go of, and then on its own way - in a bow, past whoever it misses, to the first wall, roof or floor.
+  // No mark is drawn about the one it is meant for (plain): the body, the thing itself and its sound are the warning.
+  // one on its way: o { p, m: 'fly', ... } -> from a to be at P in T s, falling at g; r: how near the body it strikes; end(o, hit): what is seen where it breaks
+  AIR.lob = function (b, o, P0, T, g, x) { o.m = 'fly'; o.g = g; o.v = V(P0.x - o.p.x, P0.y - o.p.y, P0.z - o.p.z).multiplyScalar(1 / T); o.v.y += g * T / 2; o.t = 0; o.tk = {}; Object.assign(o, x); (b._lobs = b._lobs || []).push(o); return o; };
+  // (run by the guardian itself every frame, whatever else it is doing)
+  AIR.lobs = function (b, dt) {
+    const L = b._lobs; if (!L || !L.length || !(dt > 0)) return;
+    for (let i = L.length - 1; i >= 0; i--) {
+      const o = L[i]; if (b.dead || o.m !== 'fly') { o.m = ''; if (o.gone) o.gone(); L.splice(i, 1); continue; }
+      const p0 = o.p.clone(), d = V(o.v.x * dt, o.v.y * dt - o.g * dt * dt / 2, o.v.z * dt), n = d.length() || 1e-4, w = G.world, h = w && w.raycast ? w.raycast(p0, d.clone().multiplyScalar(1 / n), n + 0.25) : null;
+      o.t += dt; o.v.y -= o.g * dt; if (h) o.p.copy(h.point || p0.clone().addScaledVector(d, Math.max(0, h.t - 0.05) / n)); else o.p.add(d); if (o.fly) o.fly(o, dt);
+      let hit = false; const q = o.p.clone(); b.each(o.tk, 0, { h: false }, () => { if (!o.tk.h && AIR.nearLine(p0, q) < o.r && AIR.open(q, AIR.chest())) { o.tk.h = hit = true; b.hurtPlayer(AIR.most(o.dmg, b.dmgScale), 'ranged', q.clone(), o.elem || null); } });
+      if (hit || h || o.t > 5 || o.p.y < -6) { o.m = ''; L.splice(i, 1); if (hit || h) o.end(o, hit); else if (o.gone) o.gone(); }
+    }
+  };
+  // 白魔: both paws into the snow, a block of the old ice under it clasped and heaved up as it rears, back over its head, and thrown with the whole of its back
+  REG.fb_snowpeak = {
+    plain: true, hint: '氷塊投げ — 切り返せ', dmg: 27, r: 1.15, wind: 1.5, again: 1.25, rest: 0.9, hs: 0.42, row: 6, min: 3, eye: (b) => fpos(b, 5), ok: (b) => b.alt === 0 && !b.air,
+    // (right under them: back first, as long as that takes, and only then down on the snow)
+    more(b) { const c = AIR.chest(); return (b.slabW = c.y - (b.pos.y || 0) > 16 ? 0 : Math.max(0, Math.min(1, (9.5 - hd(b.pos, c)) / 5))); },
+    from: (b, a) => (a.s && a.s.m ? a.s.p.clone() : fpos(b, 6).addScaledVector(b.fwd(), 2.5)),
+    // (its forepaws, in the frame of its chest - reared, +z is up and -y before it: in the snow, clasped to it, back over its head, let go of, through)
+    KEY: [[1.25, -2.3, 3.3], [1.05, -2.5, 2.5], [0.95, -0.1, 4.5], [0.95, -1.7, 4.2], [0.75, -2.6, 1.6]],
+    paws(b, i, e) { const T = b.T, p = this.KEY[i], q = this.KEY[i + 1]; T.fl = 1; T.flx = lerp(p[0], q[0], e); T.fly = lerp(p[1], q[1], e); T.flz = lerp(p[2], q[2], e); },
+    pose(b, a, k, dt) {
+      const T = b.T, w = b.slabW / a.W, f = b.fwd().clone();
+      if (k < w) { const c = a.at, L = hd(b.pos, c), g = f.clone(); if (L > 0.8) g.set((c.x - b.pos.x) / L, 0, (c.z - b.pos.z) / L); b.stepMove(-g.x, -g.z, 5, dt); b.face(P().pos, dt, 3.4); T.pitch -= 0.06; T.n1 -= 0.2; T.jaw = 0.4; T.ear = 1; return; }
+      k = (k - w) / (1 - w); const y0 = b.pos.y || 0, c = V(b.pos.x + f.x * 4.3, y0 + 0.2, b.pos.z + f.z * 4.3), dig = seg(k, 0, 0.18), up = seg(k, 0.3, 0.6), bk = seg(k, 0.56, 0.84), fw = seg(k, 0.88, 1); b.face(P().pos, dt, 3.4);
+      // down on it, tearing at the snow; up on its hind legs with the block clasped; bent back with it; and over
+      b.reared(up, {}); const d = dig * (1 - up); T.hy += -0.62 * d; T.hz += 0.35 * d; T.pitch += 0.24 * d - 0.16 * bk + 0.34 * fw; T.n1 = lerp(T.n1, 0.62, d); T.hp = lerp(lerp(T.hp, 0.3, d), -0.3 + 0.35 * bk, up); T.n1 += 0.3 * bk; T.jaw = 0.3 * d + 0.35 * up + 0.4 * fw; T.ear = 1; b.look.burn = 0.5 + 0.7 * k; b.look.mist = 1; b.kP = k > 0.86 ? 34 : 13;
+      if (fw > 0) this.paws(b, 2, fw); else if (bk > 0) this.paws(b, 1, bk); else this.paws(b, 0, up); if (up <= 0) { T.fl = dig; T.flz += Math.sin(k * (a.W - b.slabW) * 23) * 0.3 * (1 - seg(k, 0.16, 0.24)); }
+      if (a.dg !== a.i) { a.dg = a.i; snd('monster', fpos(b, 3), 'growl', 0.5, 1); snd('stoneGrind', c.clone(), 0.8); }
+      if (k < 0.34 && Math.random() < dt * 36) { const p = V(c.x + (Math.random() - 0.5) * 2, c.y, c.z + (Math.random() - 0.5) * 2); puff(p, 0xe4edf4, 3); G.fx.debris(p, b.clod, 2, 0.24, 6); }
+      if (k > 0.2 && a.tk0 !== a.i) { a.tk0 = a.i; a.s = b.slab.find((s) => !s.m) || null; if (a.s) { a.s.m = 'up'; a.s.u = 0; } }
+      const s = a.s; if (!s) return; s.u = seg(k, 0.2, 0.33); s.ahead = lerp(lerp(0.55, 0.95, up), lerp(0.35, 0.8, fw), bk); s.over = lerp(0.25, lerp(0.95, 0.7, fw), bk); s.ry = b.yaw + 0.3; s.rx = -0.5 * up - 0.9 * bk + 1.1 * fw; s.rz = 0.12 * Math.sin(k * 9);
+      if (k > 0.3 && a.out !== a.i) { a.out = a.i; puff(c, 0xe4edf4, 16); G.fx.debris(c, b.clod, 14, 0.3, 8); G.fx.debris(c.clone(), b.chip, 8, 0.2, 7); snd('breakObj', c, 'ice'); snd('impact', c.clone(), 'stone'); }
+      if (k > 0.34 && Math.random() < dt * 26) puff(s.p.clone().setY(s.p.y - 0.7), 0xeef4f8, 1);
+      if (fw > 0 && a.wh !== a.i) { a.wh = a.i; G.sfx.whoosh(0.5, 0.9); }
+    },
+    loosed(b, a) {
+      const s = a.s; snd('monster', fpos(b, 5), 'snarl', 0.5, 1.2); if (!s || !s.m) return; const sp = this;
+      AIR.lob(b, s, a.at, a.H, 9, { r: sp.r, dmg: sp.dmg, fly(o, dt) { o.rx += dt * 5.5; o.rz += dt * 2.2; if (Math.random() < dt * 45) puff(o.p, 0xeef4f8, 2); if (Math.random() < dt * 20) G.fx.debris(o.p, b.clod, 1, 0.14, 2); },
+        end(o, hit) { const p = o.p.clone(); if (hit) drawn(); if (G.fx.iceBurst) G.fx.iceBurst(p.clone(), 34, 8, 2.3); G.fx.debris(p, b.chip, 14, 0.34, 9); G.fx.debris(p.clone(), b.clod, 8, 0.26, 6); puff(p, 0xe4edf4, 12); snd('breakObj', p, 'ice'); snd('impact', p.clone(), 'ice'); } });
+      a.s = null; puff(a.from, 0xeef4f8, 8); G.sfx.whoosh(1, 0.55);
+    },
+    thrown(b, e, q) { b.reared(e, { jaw: 0.9 * e, hp: lerp(b.T.hp, -0.3, e) }); b.T.pitch += (0.18 + 0.2 * q) * e; this.paws(b, 3, q); b.T.fl = e; },
+    strike(b, a, k) { this.thrown(b, 1, seg(k, 0, 0.5)); b.kP = 26; return null; },
+    back(b, a, k) { this.thrown(b, 1 - sm(k), 1); b.kP = 11; if (k >= 1) { b.A.fl = 0; b.setFeet([0, 1]); } },
+    off(b, a) { for (const s of b.slab) if (s.m === 'up') { s.m = ''; puff(s.p, 0xe4edf4, 8); G.fx.debris(s.p.clone(), b.chip, 8, 0.3, 4); } if (a) a.s = null; },
+  };
+  // 胞子の母: the cap let open and its near rim drawn up, the hand in under it, a ripe sac plucked from beside the heart; swung back low at arm's length, and slung up
+  REG.fb_shroom = {
+    plain: true, hint: '胞子嚢投げ — 切り返せ', dmg: 35, r: 1.05, wind: 1.4, again: 1.05, rest: 0.8, hs: 0.43, row: 6, min: 3, eye: (b) => fpos(b, 5), ok: (b) => !(b.A.sink > 0.5),
+    more(b) { const c = AIR.chest(); return (b.sacW = c.y > 17 ? 0 : Math.max(0, Math.min(1, (10.5 - hd(b.pos, c)) / 4.5))); },
+    from: (b, a) => (a.s && a.s.mode === 'held' ? a.s.p.clone() : b.wd(V(), 2.2, 5.4, 5)),
+    // (its left hand: the tip and which way it points - under the cap, drawn out with the sac, swung back, let go of, through)
+    KEY: [[1.0, 5.75, 1.2, -0.35, 0.8, -0.1], [3.9, 3.5, 2.6, 0.4, -0.2, 0.7], [4.6, 3.1, -3.0, 0.5, -0.15, -0.85], [2.1, 5.7, 5.2, -0.1, 0.62, 0.75], [-1.2, 6.6, 4.2, -0.75, 0.6, 0.3]],
+    hand(b, i, e, sp) { const p = this.KEY[i], q = this.KEY[i + 1]; b.aim('L', ...p.map((x, n) => lerp(x, q[n], e)), sp, 1, 0, 0); b.aim('R', -3.9, 2.4, 1.6, -0.5, -0.5, 0.5, 5); },
+    open(b, e) { const T = b.T; b.bloom(e, 0.2); T.tilt = -0.3 * e; T.bend = -0.16 * e; },
+    pose(b, a, k, dt) {
+      const T = b.T, w = b.sacW / a.W; this.open(b, a.i ? 1 : seg(k, 0, 0.3)); b.face(P().pos, dt, 3);
+      if (k < w) { const c = a.at, L = hd(b.pos, c), g = V(Math.sin(b.yaw), 0, Math.cos(b.yaw)); if (L > 0.8) g.set((c.x - b.pos.x) / L, 0, (c.z - b.pos.z) / L); b.stepMove(-g.x, -g.z, 4.5, dt); }
+      k = Math.max(0, (k - w) / (1 - w)); const out = seg(k, 0.34, 0.56), bk = seg(k, 0.52, 0.84), fw = c01((k - 0.86) / 0.14); b.kP = k > 0.84 ? 20 : 8;
+      if (fw > 0) this.hand(b, 2, fw * fw * (3 - 2 * fw), 40); else if (bk > 0) this.hand(b, 1, bk, 14); else this.hand(b, 0, out, k < 0.34 ? 11 : 14);
+      T.tw = 0.1 - 0.15 * out + 0.75 * bk - 1.0 * fw; T.pitch = 0.06 + 0.1 * bk - 0.22 * fw; T.drop = 0.5 * bk - 0.6 * fw; T.sz = -0.35 * bk + 0.6 * fw; T.roll = 0.1 * bk - 0.12 * fw; T.swell = k < 0.34 ? 0.7 * seg(k, 0.1, 0.3) : 0.15; b.hotW = 1.3 + 0.5 * seg(k, 0.1, 0.32) * (1 - out); b.veinW = 0.8 + 0.8 * bk;
+      if (a.dg !== a.i) { a.dg = a.i; snd('monster', fpos(b, 5), 'hiss', 0.45, 1); }
+      if (k > 0.3 && a.tk0 !== a.i) { a.tk0 = a.i; const s = (a.s = b.junk.find((c) => c.mode === 'off') || null); if (s) { s.mode = 'held'; s.q.set(0, a.i * 1.3, 0); const p = b.tipW('L', V()); puff(p, 0x8fae86, 7); G.fx.sparks(p, null, 12, b.J.v.hot, 5); snd('breakObj', p, 'wood'); snd('impact', p.clone(), 'flesh'); } }
+      if (a.s && Math.random() < dt * 22) { if (Math.random() < 0.5) puff(a.s.p.clone(), 0x8fae86, 1); G.fx.sparks(a.s.p.clone(), null, 1, b.J.v.hot, 1.5); }
+      if (fw > 0 && a.wh !== a.i) { a.wh = a.i; G.sfx.whoosh(0.5, 1); }
+    },
+    loosed(b, a) {
+      const c = a.s; if (!c || c.mode !== 'held') return; const sp = this, hot = b.J.v.hot, n = b.junk.indexOf(c); c.mode = 'air'; a.s = null; puff(a.from, 0x8fae86, 5); G.fx.sparks(a.from.clone(), null, 8, hot, 4); G.sfx.whoosh(0.9, 0.7); snd('hiss', a.from.clone(), 0.6);
+      AIR.lob(b, { p: c.p, c }, a.at, a.H, 6, { r: sp.r, dmg: sp.dmg, elem: 'poison', fly(o, dt) { c.q.x += dt * 6; c.q.z += dt * (n % 2 ? 2.6 : -2.6); if (Math.random() < dt * 50) puff(o.p, 0x8fae86, 1); if (Math.random() < dt * 50) G.fx.sparks(o.p.clone(), null, 2, hot, 1.6); },
+        end(o, hit) { const p = o.p.clone(); c.mode = 'off'; if (hit) drawn(); for (let i = 0; i < 7; i++) { const q = i * 0.9; G.fx.smoke(V(p.x + Math.sin(q) * 0.5, p.y + (i % 3 - 1) * 0.4, p.z + Math.cos(q) * 0.5), 2, 1.4, 0x8fae86, 0.5, 1.2); } G.fx.sparks(p, null, 26, hot, 9); G.fx.debris(p.clone(), b.J.M.stk, 7, 0.2, 6); snd('explosion', p.clone(), 0.45); snd('impact', p.clone(), 'flesh'); }, gone() { c.mode = 'off'; } });
+    },
+    strike(b, a, k) { const e = seg(k, 0, 0.55); this.open(b, 1); this.hand(b, 3, e, 26); Object.assign(b.T, { tw: -0.25 - 0.3 * e, pitch: -0.14 + 0.24 * e, drop: -0.1 + 0.35 * e, sz: 0.25, roll: -0.05 }); b.kP = 16; b.hotW = 1.3; return null; },
+    back(b, a, k) { const e = 1 - sm(k), last = a.i >= a.n - 1; this.open(b, last ? Math.max(0.3, e) : 1); this.hand(b, 3, 1, 6); Object.assign(b.T, { tw: -0.55 * e, pitch: 0.1, drop: 0.25 * e }); b.kP = 7; },
+    off(b, a) { for (const c of b.junk) if (c.mode === 'held') { c.mode = 'off'; puff(c.p.clone(), 0x8fae86, 6); } if (a) a.s = null; },
+  };
 })();

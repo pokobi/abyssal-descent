@@ -4136,8 +4136,10 @@
     pillars: [['amb_deep', 0.45]], flooded: [['amb_deep', 0.35], ['amb_water', 0.4]], foundry: [['amb_deep', 0.45], ['amb_fire', 0.4]], frozen: [['amb_wind', 0.45]],
     hamlet: [['amb_wind', 0.4]], battlefield: [['amb_wind', 0.5]], dusk: [['amb_wind', 0.4]],
     fightpit: [['amb_deep', 0.25]],
+    snowpeak: [['amb_wind', 0.6]],
     jukai: [['amb_wind', 0.45]],
     library: [['amb_deep', 0.3]],
+    shroom: [['amb_deep', 0.4], ['amb_water', 0.12]], // (a great hollow, water somewhere in it)
     station: [['amb_deep', 0.4]], // (its machines, far down in it)
     mall: [['amb_deep', 0.3]], // (the air going through a big empty building)
     backroom: [], // (no recording: the rumble underneath is the air going through its ducts, and the tubes hum over it, A.tubes)

@@ -542,6 +542,7 @@
       if (this.elFrozen > 0) targetSpeed = 0; // 凍結 on you (element.js)
       if (this.inWater) targetSpeed *= 0.9;
       targetSpeed *= this.fieldSpeed || 1;
+      if (G.world.windWalk && wl > 0) targetSpeed *= G.world.windWalk(wx, wz); // (the wind of a mountain top: field_snowpeak.js)
 
       const g = 22 * (st.lowGrav > 0 ? 0.55 : 1) * G.gravK();
       // What this frame's steady pushes (the legs, the fall, a slide's drag, the rope) change the speed by is laid along the way (see LEAD):
@@ -602,6 +603,7 @@
           const l = Math.hypot(this.vel.x, this.vel.z), v0 = Math.max(l, cur), v1 = Math.max(v0, Math.min(AIR_TOP * this.runDrag(), v0 + AIR_GAIN * tq)); if (l > 0 && l < v1) { this.vel.x *= v1 / l; this.vel.z *= v1 / l; }
         }
         corr.x = (this.vel.x - ax0) * lf; corr.z = (this.vel.z - az0) * lf;
+        if (G.world.windAir) G.world.windAir(this, corr, dt, wl > 0);
       }
       // vertical (_gN: the fall laid on this frame; _ay: the speed up it changes by, a second, for the landing's own speed in physics)
       this._gN = 0; this._ay = 0;

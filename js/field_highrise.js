@@ -330,7 +330,7 @@
   // a floodlight on its three legs: two square lamps, looking the way (dx, dz)
   const WARM = [1, 0.80, 0.52], OUT = [0.09, 0.09, 0.10];   // (OUT: a lamp that is dead)
   function flood(w, x, z, y, dx, dz, o) {
-    o = o || {}; const K = kit(w), h = o.h || 2.5, a = Math.atan2(dx, dz); stop(w, x - 0.14, y, z - 0.14, x + 0.14, y + h + 0.1, z + 0.14, 'metal'); const on = o.keep || hsh(x, z, 92) < 0.5, two = hsh(z, x, 93) < 0.4; if (on) { w.addLight(x + dx * 1.2, y + h, z + dz * 1.2, { flame: 0, emit: false, steady: true, intensity: o.I || 6.5, range: o.R || 15, color: '#ffe9c8', prio: o.prio || 1 }); K.emit(x + dx * 1.6, y + h * 0.8, z + dz * 1.6, WARM, o.k || 1.25, 5); }
+    o = o || {}; const K = kit(w), h = o.h || 2.5, a = Math.atan2(dx, dz); stop(w, x - 0.14, y, z - 0.14, x + 0.14, y + h + 0.1, z + 0.14, 'metal').bars = true; const on = o.keep || hsh(x, z, 92) < 0.5, two = hsh(z, x, 93) < 0.4; if (on) { w.addLight(x + dx * 1.2, y + h, z + dz * 1.2, { flame: 0, emit: false, steady: true, intensity: o.I || 6.5, range: o.R || 15, color: '#ffe9c8', prio: o.prio || 1 }); K.emit(x + dx * 1.6, y + h * 0.8, z + dz * 1.6, WARM, o.k || 1.25, 5); }
     K.draw(() => { const m = MM(x, y, z, 0, a, 0), B = (mk, p, q, r, s, t, u, c, oo) => K.box(mk, p, q, r, s, t, u, Object.assign({ c, uv: 2, g: 0 }, oo), m); for (let i = 0; i < 3; i++) { const t = a + i * TAU / 3; K.pipe('hrPaint', [[x + Math.sin(t) * 0.5, y, z + Math.cos(t) * 0.5, 0.022], [x, y + 0.95, z, 0.022]], 5, YEL, {}); } K.pipe('hrPaint', [[x, y + 0.5, z, 0.035], [x, y + h - 0.1, z, 0.03]], 6, YEL, {}); B('hrPaint', -0.62, h - 0.14, -0.03, 0.62, h - 0.08, 0.03, DRK); for (const s of [-0.33, 0.33]) { B('hrPaint', s - 0.26, h - 0.08, -0.02, s + 0.26, h + 0.32, 0.1, DRK); B('hrGlow', s - 0.22, h - 0.04, 0.1, s + 0.22, h + 0.28, 0.115, on && (two || s < 0) ? [2.5, 2.3, 1.9] : OUT, { raw: true }); } if (on) K.halo(x + dx * 0.14, y + h + 0.12, z + dz * 0.14, [dx, 0, dz], 1.0, [1, 0.92, 0.78], 0.34); });
   }
   // lamps on a cable hung from p to q
@@ -472,7 +472,7 @@
       // (the gear under it that runs on the mast's rack)
       bx('hrPaint', mx ? Math.min(mx * (R - 0.6), mx * (R + 0.02)) : -0.6, -1.0, mz ? Math.min(mz * (R - 0.6), mz * (R + 0.02)) : -0.6, mx ? Math.max(mx * (R - 0.6), mx * (R + 0.02)) : 0.6, -0.3, mz ? Math.max(mz * (R - 0.6), mz * (R + 0.02)) : 0.6, DRK); void tb;
     }, K, cx, y0, cz); w.deferred.push((grp) => mk(grp, m));
-    const px = cx + mx * (R + 0.42), pz = cz + mz * (R + 0.42), top = y1 + 6.5; stop(w, px - 0.3, DEEP, pz - 0.3, px + 0.3, top, pz + 0.3, 'metal'); K.draw(() => { lattice(K, px, pz, -24, top, 0.27, 0.06, 1.1, YEL); K.box('hrPaint', px - 0.34, top - 0.05, pz - 0.34, px + 0.34, top + 0.05, pz + 0.34, { c: DRK, uv: 2, g: 0 }); K.box('hrGlow', px - 0.08, top + 0.05, pz - 0.08, px + 0.08, top + 0.22, pz + 0.08, { c: [2.8, 0.4, 0.2], raw: true, g: 0 }); });
+    const px = cx + mx * (R + 0.42), pz = cz + mz * (R + 0.42), top = y1 + 6.5; stop(w, px - 0.3, DEEP, pz - 0.3, px + 0.3, top, pz + 0.3, 'metal').bars = true; K.draw(() => { lattice(K, px, pz, -24, top, 0.27, 0.06, 1.1, YEL); K.box('hrPaint', px - 0.34, top - 0.05, pz - 0.34, px + 0.34, top + 0.05, pz + 0.34, { c: DRK, uv: 2, g: 0 }); K.box('hrGlow', px - 0.08, top + 0.05, pz - 0.08, px + 0.08, top + 0.22, pz + 0.08, { c: [2.8, 0.4, 0.2], raw: true, g: 0 }); });
     return m;
   }
   // a mast of four legs and the braces between them, r half its breadth, s m a bay

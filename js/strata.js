@@ -770,7 +770,7 @@
         const ux = sg * Math.cos(phi), uz = -sg * Math.sin(phi);
         for (const [a, b] of [[0.05, wd / 2], [wd / 2, wd - 0.02]]) {
           const x0 = d.plane + ux * a, z0 = hz + uz * a, x1 = d.plane + ux * b, z1 = hz + uz * b;
-          d.leafCols.push(w.addCollider(Math.min(x0, x1) - 0.06, d.y, Math.min(z0, z1) - 0.06, Math.max(x0, x1) + 0.06, d.y + d.h, Math.max(z0, z1) + 0.06, { surf: 'metal', tag: 'grate' })); // (bars: seen through, and they stop you)
+          d.leafCols.push(w.addCollider(Math.min(x0, x1) - 0.06, d.y, Math.min(z0, z1) - 0.06, Math.max(x0, x1) + 0.06, d.y + d.h, Math.max(z0, z1) + 0.06, { surf: 'metal', tag: 'grate', bars: true })); // (bars: seen through, and they stop you)
         }
       }
       const Pl = G.player; if (!built && Pl && Pl.pos && w.depenetrate) w.depenetrate(Pl.pos, Pl.hw, Pl.height); // (not while the area is being put up: you are not in it yet)

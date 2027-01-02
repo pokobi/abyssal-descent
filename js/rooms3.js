@@ -312,7 +312,7 @@
         geo(w, 'woodDark', PG.cyl8, S(0, 1.05, 0, 0, 0, 0, 0.02, 0.19, 0.02), [0.32, 0.27, 0.24]);
         geo(w, 'woodDark', PG.sph, S(0, 1.16, 0, 0, 0, 0, 0.035, 0.03, 0.035), [0.75, 0.72, 0.7]);
       }
-      w.addCollider(x - 0.25, 0, z - 0.85, x + 0.45, 1.05, z + 0.85, { surf: 'wood', tag: 'grate' });
+      w.addCollider(x - 0.25, 0, z - 0.85, x + 0.45, 1.05, z + 0.85, { surf: 'wood', tag: 'grate', bars: true });
     }
     // -- a bench and a bucket by the east wall: rest between bouts
     {

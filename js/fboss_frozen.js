@@ -713,7 +713,7 @@
         if (!a.dir) {
           const P = Pl(); a.dir = P.pos.clone().sub(this.pos).setY(0); a.dir.normalize();
           let L = Math.min(40, hd(P.pos, this.pos) + 10);
-          const h = w.raycast ? w.raycast(V(this.pos.x, 1.6, this.pos.z), a.dir, L + 3) : null; a.wall = !!(h && h.t < L + 3); if (h && h.t < L + 3) L = Math.max(4, h.t - this.S.radius + 0.6);
+          const h = w.raycast ? w.raycast(V(this.pos.x, 1.6, this.pos.z), a.dir, L + 3, { bars: true }) : null; a.wall = !!(h && h.t < L + 3); if (h && h.t < L + 3) L = Math.max(4, h.t - this.S.radius + 0.6);
           for (let q = 3; q < L; q += 1) { const x = this.pos.x + a.dir.x * q, z = this.pos.z + a.dir.z * q; if (!floorOK(x, z) || !inHall(w, x, z, this.S.radius)) { L = Math.max(3, q - 2); a.wall = false; break; } }
           a.L = L; a.from = this.pos.clone(); a.yaw = Math.atan2(a.dir.x, a.dir.z);
           G.fx.teleLine(this.pos.clone().setY(0), this.pos.clone().addScaledVector(a.dir, L + 3).setY(0), 4.8, W - a.t, 0xff4020); // (the second run begins part of the way into its wind-up)

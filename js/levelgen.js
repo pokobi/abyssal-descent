@@ -370,7 +370,7 @@
       // (an exit opened at once - a room's, as you come in - has its portcullis up at once: it stayed down until the next frame lifted it,
       // a grille across a way already open, nothing behind it to stop you)
       { let ot = 0; Object.defineProperty(exit, 'openT', { get: () => ot, set: (v) => { ot = v; if (v >= 1.99 && exit.portcullis) exit.portcullis.position.y = 5.6; }, enumerable: true, configurable: true }); }
-      exit.col = w.addCollider(gx0, 0, -0.35, gx1, gh, 0.05, { surf: 'metal', tag: 'portcullis' });
+      exit.col = w.addCollider(gx0, 0, -0.35, gx1, gh, 0.05, { surf: 'metal', tag: 'portcullis', bars: !LG.shutGates.has(w.biome) });   // (shots pass the grille, and end in the passage behind it)
       w.deferred.push((grp) => {
         const pc = portcullis(w, gx1 - gx0, gh); pc.position.set(gx, exit.open && exit.openT >= 1.99 ? 5.6 : 0, -0.15); grp.add(pc); exit.portcullis = pc;
         const pm = new THREE.Mesh(new THREE.PlaneGeometry(gx1 - gx0, gh), new THREE.MeshBasicMaterial({ map: G.Tex.spr.portal, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.0 }));
@@ -2531,7 +2531,7 @@
   function hard(w, mk, x0, y0, z0, x1, y1, z1, o) {
     if (x1 - x0 < 0.001 || y1 - y0 < 0.001 || z1 - z0 < 0.001) return null;
     o = o || {};
-    const c = w.addCollider(x0, y0, z0, x1, y1, z1, { surf: o.surf || (mk.startsWith('wood') ? 'wood' : mk === 'iron' ? 'metal' : mk === 'ice' ? 'ice' : 'stone'), noGrapple: o.noGrapple, tag: o.tag });
+    const c = w.addCollider(x0, y0, z0, x1, y1, z1, { surf: o.surf || (mk.startsWith('wood') ? 'wood' : mk === 'iron' ? 'metal' : mk === 'ice' ? 'ice' : 'stone'), noGrapple: o.noGrapple, tag: o.tag, bars: o.bars });
     c.vis = true; c.mk = mk; if (w._gateFrame) c.gateFrame = true;
     return c;
   }
@@ -2696,6 +2696,8 @@
     run(8.36, 8.56, 0.04, 0.16, [-OUT - 0.1, -1.7, 1.2, OUT + 0.1], 5);
     run(8.56, 8.9, 0.3, 0.32, [-4.6, -2.2, 0.4, 2.8, 4.6], 6);
   }
+  // the fields whose gates are doors and shutters in the grille's place: nothing is seen through those
+  LG.shutGates = new Set(['backroom', 'highrise', 'jukai', 'mall', 'station', 'glitch', 'neon', 'shroom', 'snowpeak', 'twister']);
   function portcullis(w, wd, h) {
     const g = new THREE.Group();
     const geo = new THREE.BoxGeometry(0.08, h, 0.08);
@@ -3190,7 +3192,7 @@
     o = o || {};
     const c = Math.cos(ry), s = Math.sin(ry);
     const Q = [[u0, d0], [u1, d0], [u1, d1], [u0, d1]].map(([u, d]) => [ox + c * u + s * d, oz - s * u + c * d]);
-    const xs = Q.map((p) => p[0]), zs = Q.map((p) => p[1]), co = { surf: o.surf || 'stone', tag: o.tag };
+    const xs = Q.map((p) => p[0]), zs = Q.map((p) => p[1]), co = { surf: o.surf || 'stone', tag: o.tag, bars: o.bars };
     if (Math.abs(Math.sin(2 * ry)) < 1e-3) return [w.addCollider(Math.min(...xs), y0, Math.min(...zs), Math.max(...xs), y1, Math.max(...zs), co)];
     const zAt = (x) => { let lo = Infinity, hi = -Infinity; for (let i = 0; i < 4; i++) { const a = Q[i], b = Q[(i + 1) % 4]; if (a[0] === b[0] || (x - a[0]) * (x - b[0]) > 0) continue; const z = a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); if (z < lo) lo = z; if (z > hi) hi = z; } return [lo, hi]; };
     const x0 = Math.min(...xs), x1 = Math.max(...xs), n = Math.max(1, Math.ceil((x1 - x0) / (o.step || 0.14))), out = [];
@@ -3293,7 +3295,7 @@
         stop(-R.w / 2, R.w / 2, BW, BW + R.sd, 0, R.sill, { surf: 'wood' });
         stop(-R.w / 2, R.w / 2, BW, BW + R.board, 0, R.h + 0.08, { surf: 'wood', step: 0.08 });
         for (const u of R.bays) sl(u, BW + R.pz + 0.06, R.peg, { rack: true });
-        { const p = wp(-hl + 0.72, BW + 0.3); Pr.put(w, 'ar_swordrack_a', p[0], 0, p[1], ry); stop(-hl + 0.72 - 0.62, -hl + 0.72 + 0.62, BW, BW + 0.55, 0, 1.62, { surf: 'wood', tag: 'grate' }); }
+        { const p = wp(-hl + 0.72, BW + 0.3); Pr.put(w, 'ar_swordrack_a', p[0], 0, p[1], ry); stop(-hl + 0.72 - 0.62, -hl + 0.72 + 0.62, BW, BW + 0.55, 0, 1.62, { surf: 'wood', tag: 'grate', bars: true }); }
         { const p = wp(hl - 0.75, BW + 0.55); Pr.put(w, 'ar_barrel', p[0], 0, p[1], ry + 0.3); roundCol(w, p[0], p[1], 0.33, 0, 0.9, { surf: 'wood' }); }
         const lp = wp(0, 1.6); w.addLight(lp[0], 3.6, lp[1], { flame: 0, emit: false, intensity: 7, range: 7, color: '#ffe6c0', prio: 1.4, steady: true });
       } else if (kind === 'stands' && G.GFX && G.GFX.propGeo && G.GFX.propGeo('fg_stand_bare')) {
@@ -3449,7 +3451,7 @@
     dressed('brig', 2.3, 8.4, [0.34, 0.2, 1.97]);
     if (Pr.put(w, 'fg_trestle', 4.9, 0, 12.9, 0.35)) { const c = Math.abs(Math.cos(0.35)), sn = Math.abs(Math.sin(0.35)); w.addCollider(4.9 - (0.95 * c + 0.36 * sn), 0, 12.9 - (0.95 * sn + 0.36 * c), 4.9 + 0.95 * c + 0.36 * sn, 0.82, 12.9 + 0.95 * sn + 0.36 * c, { surf: 'wood' }); }
     if (G.Arsenal) {
-      Pr.put(w, 'ar_swordrack_a', 1.5, 0, 35.2, Math.PI / 2); w.addCollider(1.5 - 0.14, 0, 35.2 - 0.62, 1.5 + 0.22, 1.62, 35.2 + 0.62, { surf: 'wood', tag: 'grate' });   // (an open frame of blades: as the armoury's)
+      Pr.put(w, 'ar_swordrack_a', 1.5, 0, 35.2, Math.PI / 2); w.addCollider(1.5 - 0.14, 0, 35.2 - 0.62, 1.5 + 0.22, 1.62, 35.2 + 0.62, { surf: 'wood', tag: 'grate', bars: true });   // (an open frame of blades: as the armoury's)
       for (const [x, z, r] of [[1.8, 38.9, 0.2], [2.7, 38.1, 1.1]]) { Pr.put(w, 'ar_barrel', x, 0, z, r); w.roundCollider(x, z, 0.34, 0, 0.9, { surf: 'wood' }); }
       Pr.put(w, 'ar_table', 8.4, 0, 41.9, 0.08); turnedCol(w, 8.4, 41.9, 0.08, -0.86, 0.86, -0.37, 0.37, 0.7, 0.88, { surf: 'wood', step: 0.1 });
     }

@@ -22,9 +22,9 @@
       const box = (u0, y0, u1, y1, t) => { if (alongX) w.visual('woodDark', u0, y0, c - t, u1, y1, c + t, { uv: 1 }); else w.visual('woodDark', c - t, y0, u0, c + t, y1, u1, { uv: 1 }); };
       box(p, h * 0.42, q, h * 0.42 + 0.09, 0.04); box(p, h * 0.82, q, h * 0.82 + 0.09, 0.04);
       for (let u = p; u <= q + 0.01; u += Math.max(1.4, (q - p) / Math.ceil((q - p) / 2.2))) box(Math.min(u, q) - 0.07, 0, Math.min(u, q) + 0.07, h + 0.12, 0.07);
-      // (tag 'grate': you see through between its rails, and it stops you)
-      if (alongX) w.addCollider(p, 0, c - 0.08, q, h, c + 0.08, { surf: 'wood', tag: 'grate' });
-      else w.addCollider(c - 0.08, 0, p, c + 0.08, h, q, { surf: 'wood', tag: 'grate' });
+      // (you see and shoot through between its rails, and it stops you)
+      if (alongX) w.addCollider(p, 0, c - 0.08, q, h, c + 0.08, { surf: 'wood', tag: 'grate', bars: true });
+      else w.addCollider(c - 0.08, 0, p, c + 0.08, h, q, { surf: 'wood', tag: 'grate', bars: true });
     }
   };
   // a timber palisade: sharpened stakes side by side (the guardian's ring in the hamlet)
@@ -63,12 +63,14 @@
     w.solid('wood', x - hx, y, z - hz, x + hx, y + 0.14, z + hz, { uv: 1.5 });
     for (const sd of [-1, 1]) { if (alongX) w.solid('woodDark', x - hx, y + 0.14, z + sd * (hz - 0.06) - 0.06, x + hx, y + 0.62, z + sd * (hz - 0.06) + 0.06, { uv: 1 }); else w.solid('woodDark', x + sd * (hx - 0.06) - 0.06, y + 0.14, z - hz, x + sd * (hx - 0.06) + 0.06, y + 0.62, z + hz, { uv: 1 }); }
     // wheels (one lies broken on the ground) and the shaft
+    const wh = [];
     for (const sd of [-1, 1]) {
       if (sd > 0 && rng.chance(0.4)) { w.batch.geo('woodDark', PG().cyl8, Mx(x + (alongX ? 1.6 : 1.8), 0.05, z + (alongX ? 1.8 : 1.6), 0.55, 0.08, 0.55)); continue; }
       if (alongX) w.batch.geo('woodDark', PG().cyl8, Mx(x, 0.55, z + sd * (hz + 0.08), 0.55, 0.1, 0.55, Math.PI / 2, 0, 0));
       else w.batch.geo('woodDark', PG().cyl8, Mx(x + sd * (hx + 0.08), 0.55, z, 0.55, 0.1, 0.55, 0, 0, Math.PI / 2));
+      const d = sd * ((alongX ? hz : hx) + 0.08); wh.push(alongX ? [x - 0.42, 0.06, z + d - 0.05, x + 0.42, 1.04, z + d + 0.05] : [x + d - 0.05, 0.06, z - 0.42, x + d + 0.05, 1.04, z + 0.42]);
     }
-    w.addCollider(x - hx, 0, z - hz, x + hx, y + 0.14, z + hz, { surf: 'wood' });
+    w.openWork(w.addCollider(x - hx, 0, z - hz, x + hx, y + 0.14, z + hz, { surf: 'wood' }), wh);   // (under its bed, but for the wheels, one shoots through)
     if (alongX) w.visual('woodDark', x + hx, 0.5, z - 0.05, x + hx + 1.6, 0.6, z + 0.05, { uv: 1 }); else w.visual('woodDark', x - 0.05, 0.5, z + hz, x + 0.05, 0.6, z + hz + 1.6, { uv: 1 });
     if (rng.chance(0.6)) P().crate(w, x + rng.range(-0.4, 0.4), z + rng.range(-0.3, 0.3), y + 0.14, rng, 0.8);
   }

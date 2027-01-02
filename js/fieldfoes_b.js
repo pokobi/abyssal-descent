@@ -48,7 +48,7 @@
   // how much room there is over a point (a roof or the gallery's ceiling within max m), max if none
   const roomAbove = (p, max) => { _o.set(p.x + 0.013, p.y + 0.4, p.z + 0.017); const h = G.world.raycast(_o, UP, max); return h ? h.t + 0.4 : max; };
   // the first wall along a level direction from a point at waist height (its distance and the bounce off it), or null
-  const wallAlong = (p, dir, max) => { _o.set(p.x, p.y + 0.6, p.z); _d.set(dir.x, 0.0001, dir.z).normalize(); const h = G.world.raycast(_o, _d, max); if (!h || Math.abs(h.normal.y) > 0.5) return null; return { t: h.t, n: V(h.normal.x, 0, h.normal.z) }; };
+  const wallAlong = (p, dir, max) => { _o.set(p.x, p.y + 0.6, p.z); _d.set(dir.x, 0.0001, dir.z).normalize(); const h = G.world.raycast(_o, _d, max, { bars: true }); if (!h || Math.abs(h.normal.y) > 0.5) return null; return { t: h.t, n: V(h.normal.x, 0, h.normal.z) }; };
   // a thing thrown in an arc from `from` to land on `to` after T s, no higher than `apex` over the higher end (a low roof keeps it down).
   // It is only what is seen flying: a projectile (sent to the other screens as every foe's is, coop host.js) that hurts only whoever it
   // strikes on the way; what it does where it lands is worked out by the attack itself

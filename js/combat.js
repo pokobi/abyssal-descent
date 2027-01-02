@@ -2003,7 +2003,7 @@
     C.slams.push({ e, dmg, t: 0.6, wait: 0.03, info: hi, dx: x.dir && e.rival ? x.dir.x : undefined, dz: x.dir && e.rival ? x.dir.z : undefined });
   };
   // (a rival in a bout is moved by its own page, coop/versus.js: here it is asked whether it has a wall close before it, the way it was thrown)
-  C.metWall = (e, dx, dz) => { const l = Math.hypot(dx, dz); return l > 1e-3 && !!G.world.raycast(e.centerPos(), V(dx / l, 0, dz / l), (e.radius || 0.5) + 0.3); };
+  C.metWall = (e, dx, dz) => { const l = Math.hypot(dx, dz); return l > 1e-3 && !!G.world.raycast(e.centerPos(), V(dx / l, 0, dz / l), (e.radius || 0.5) + 0.3, { bars: true }); };
   // (A foe thrown up to a wall is often stopped short of touching it: enemies.js halts a body where floor it cannot walk to begins - the
   // strip along a wall, a step, a pit's lip - and drops its speed to nothing. Stopped dead like that while still flying (1.5 m/s and
   // faster the frame before), it has met the wall too: the way it was going says where)

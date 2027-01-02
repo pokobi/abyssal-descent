@@ -2,6 +2,7 @@
 // World container: merged static geometry, AABB colliders + spatial hash, raycasts, kinematic box movement, nav grid & flow field.
 (function () {
   const CS = 4; // hash cell size (m)
+  const RAILS = { bars: true, filter: (c) => c.bars };
   // the 8 nav directions; for a diagonal, the indices of its two straight parts (corner-cutting check)
   const DIRS = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
   const dirIdx = (dx, dz) => { const k = (dz + 1) * 3 + dx + 1; return k > 4 ? k - 1 : k; }; // (the index in DIRS)
@@ -1372,6 +1373,7 @@
     _hkey(cx, cz) { return (cx + 64) * 4096 + (cz + 64); }
     addCollider(x0, y0, z0, x1, y1, z1, o) {
       const c = { x0: Math.min(x0, x1), y0: Math.min(y0, y1), z0: Math.min(z0, z1), x1: Math.max(x0, x1), y1: Math.max(y0, y1), z1: Math.max(z0, z1), surf: (o && o.surf) || 'stone', noGrapple: !!(o && o.noGrapple), dest: (o && o.dest) || null, alive: true, st: 0, idx: this.colliders.length, tag: o && o.tag };
+      if (o && o.bars) c.bars = true; // (open work - a rail, a fence, a grille: it stops a body, shots and sight pass it. See raycast, railBetween)
       this.colliders.push(c);
       const ax = Math.floor(c.x0 / CS), bx = Math.floor(c.x1 / CS), az = Math.floor(c.z0 / CS), bz = Math.floor(c.z1 / CS);
       for (let cx = ax; cx <= bx; cx++) for (let cz = az; cz <= bz; cz++) {
@@ -1382,6 +1384,13 @@
       return c;
     }
     removeCollider(c) { c.alive = false; }
+    // c made open work: it stops bodies, shots and sight pass it, but for its solid parts, boxes [x0, y0, z0, x1, y1, z1] that stop shots and
+    // nothing else (a table's top, a pump on its frame, a rail's thick coping). The nav and whoever walks see c alone, as before
+    openWork(c, solid) {
+      c.bars = true;
+      for (const b of solid || []) { const q = this.addCollider(b[0], b[1], b[2], b[3], b[4], b[5], { surf: c.surf, noGrapple: c.noGrapple }); q.shotOnly = q.navIgnore = q.noFire = true; if (c.vis) q.vis = true; if (c.mk) q.mk = c.mk; }
+      return c;
+    }
     // a round thing standing at (x, z), radius r, from y0 to y1: two boxes in a cross (a square round it would stand out of it at its
     // corners, one inside it would let you walk into its sides); returns both
     roundCollider(x, z, r, y0, y1, o) {
@@ -1401,7 +1410,7 @@
       o = o || {};
       if (x1 - x0 < 0.001 || y1 - y0 < 0.001 || z1 - z0 < 0.001) return null;
       this.batch.box(mk, x0, y0, z0, x1, y1, z1, o);
-      const c = this.addCollider(x0, y0, z0, x1, y1, z1, { surf: o.surf || (mk.startsWith('wood') ? 'wood' : mk === 'iron' ? 'metal' : mk === 'ice' ? 'ice' : 'stone'), noGrapple: o.noGrapple, tag: o.tag });
+      const c = this.addCollider(x0, y0, z0, x1, y1, z1, { surf: o.surf || (mk.startsWith('wood') ? 'wood' : mk === 'iron' ? 'metal' : mk === 'ice' ? 'ice' : 'stone'), noGrapple: o.noGrapple, tag: o.tag, bars: o.bars });
       c.vis = true; c.mk = mk; if (this._gateFrame) c.gateFrame = true; // (drawn: it hides what is behind it; a bare addCollider is unseen. mk: what it is built of)
       return c;
     }
@@ -1482,7 +1491,7 @@
           if (c.enemyOnly) continue;
           if (c.ghost && !(opts && opts.ghost)) continue; // invisible anti-perch walls don't stop shots, sight or the grapple
           if (filt && !filt(c)) continue;
-          if (c.bars && !(opts && opts.bars)) continue; // cell bars: shots and sight pass between them
+          if (c.bars && !(opts && opts.bars)) continue; // cell bars, rails, fences: shots and sight pass between them
           let t1 = (c.x0 - o.x) * ix, t2 = (c.x1 - o.x) * ix;
           let tmin = Math.min(t1, t2), tmax = Math.max(t1, t2), ax = 0;
           t1 = (c.y0 - o.y) * iy; t2 = (c.y1 - o.y) * iy;
@@ -1969,6 +1978,14 @@
       let lo = r, hi = this.W - r;
       if (this.nooks) for (const n of this.nooks) if (z > n.a0 - 0.2 && z < n.a1 + 0.2 && y > n.y0 - 1.2 && y < n.y1 + 1) { if (n.side === 'W') lo = Math.min(lo, n.lo + r); else hi = Math.max(hi, n.hi - r); }
       return [lo, hi];
+    }
+    // open work (c.bars: a rail, a fence) across the straight way from a to b at the knee of who walks it? It is seen through, not walked
+    // through: round it, as the nav has it
+    railBetween(a, b, ha, hb) {
+      if (this._rails === undefined) this._rails = this.colliders.some((c) => c.bars);
+      if (!this._rails) return false;
+      ha = ha || 0.65; const d = new THREE.Vector3(b.x - a.x, b.y + (hb || ha) - a.y - ha, b.z - a.z), L = d.length(); if (L < 0.01) return false;
+      return !!this.raycast(new THREE.Vector3(a.x, a.y + ha, a.z), d.divideScalar(L), L, RAILS);
     }
     // prison bars (or a shut cell gate) between a and b on the same storey? Sight and shots pass through them, a walker does not:
     // it has to go round through the doorway (and batter a shut gate down) instead of heading straight at you

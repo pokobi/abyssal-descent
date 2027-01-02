@@ -724,7 +724,7 @@
           const w = this.world; a.to.x = U.clamp(a.to.x, 3, w.W - 3); a.to.z = U.clamp(a.to.z, 3, (w.arenaD || w.D) - 3);
           const sy = this.floorOf(5); // (one up on something: it comes down there with them, not past them on the floor beyond)
           if (sy > 0.2 && !this.landY(a.to)) a.to.set(P.pos.x, 0, P.pos.z);
-          const h = G.world.raycast ? G.world.raycast(V(a.from.x, sy + 1, a.from.z), a.dir, hd(a.to, a.from)) : null; if (h && h.t < L) a.to.copy(a.from).addScaledVector(a.dir, Math.max(4, h.t - 1.2));
+          const h = G.world.raycast ? G.world.raycast(V(a.from.x, sy + 1, a.from.z), a.dir, hd(a.to, a.from), { bars: true }) : null; if (h && h.t < L) a.to.copy(a.from).addScaledVector(a.dir, Math.max(4, h.t - 1.2));
           for (let k = 0; k < 12 && !floorOK(a.to.x, a.to.z) && hd(a.to, a.from) > 4; k++) a.to.addScaledVector(a.dir, -1.5);   // (it lands on floor)
           G.fx.teleLine(a.from, a.to, 3.4, W - UN, 0xff4020); a.to.y = this.landY(a.to); this.mark(a.to, 3, W - UN + FL, 0xff4020);   // (the lane it flies down, and the blast where it lands)
           this.hint('throw', '⚠ 棺投げ — 線から出ろ'); G.sfx.chain && G.sfx.chain(0.6, 0.7);

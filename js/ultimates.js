@@ -1171,7 +1171,7 @@
       // nothing under it ahead (the edge of the world): it ends there. (A drop to a floor below is run off; in the air the look runs
       // further ahead, as far as the next half second takes you. A wall in the way is slid along: what lies behind it is not looked at)
       const ah = P.grounded ? 1.2 : Math.max(1.2, BR.spd * 0.5), eye = V(P.pos.x, P.pos.y + 1.0, P.pos.z);
-      if (!G.world.raycast(eye, f, ah)) {
+      if (!G.world.raycast(eye, f, ah, { bars: true })) {
         const fl = G.world.floorBelow(P.pos.x + f.x * ah, P.pos.y + 0.6, P.pos.z + f.z * ah);
         if (fl < -50 || fl < G.world.killY + 1) { B.edge = true; stop(dt); return false; }
       }

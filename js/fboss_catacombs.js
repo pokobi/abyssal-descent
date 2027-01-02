@@ -401,7 +401,7 @@
           const L = U.clamp(dir.length() + 3 * RK, 6 * RK, 13 * RK); dir.normalize(); a.dir = dir; a.yaw = Math.atan2(dir.x, dir.z);
           a.from = this.pos.clone().setY(0); a.back = a.from.clone().addScaledVector(dir, -1.3); inHall(w, a.back, 2);
           a.to = a.from.clone().addScaledVector(dir, L);
-          const h = w.raycast ? w.raycast(V(a.from.x, 1, a.from.z), dir, L) : null; if (h && h.t < L) a.to.copy(a.from).addScaledVector(dir, Math.max(3, h.t - 1.5));
+          const h = w.raycast ? w.raycast(V(a.from.x, 1, a.from.z), dir, L, { bars: true }) : null; if (h && h.t < L) a.to.copy(a.from).addScaledVector(dir, Math.max(3, h.t - 1.5));
           inHall(w, a.to, 2);
           for (let k = 0; k < 10 && !floorOK(a.to.x, a.to.z) && hd(a.to, a.from) > 3; k++) a.to.addScaledVector(dir, -1.2);
           // (to where its jaws reach, past the head's own middle; the second bite begins part of the way into its wind-up)

@@ -93,8 +93,8 @@
     let best = null;
     for (const [x, z] of DIR8) {
       if ((x * toT.x + z * toT.z) / l > 0.3) continue;
-      const d = V(x, 0, z), a = w.raycast(lo, d, maxD); if (!a || Math.abs(a.normal.y) > 0.5) continue;
-      if (!w.raycast(hi, d, maxD + 0.4)) continue;
+      const d = V(x, 0, z), a = w.raycast(lo, d, maxD, { bars: true }); if (!a || Math.abs(a.normal.y) > 0.5) continue;
+      if (!w.raycast(hi, d, maxD + 0.4, { bars: true })) continue;
       if (!best || a.t < best.t) best = { t: a.t, x, z };
     }
     return best;
@@ -319,9 +319,9 @@
   // a low thing between it and you (a fence, a gravestone, a tomb), with nothing over it: a leap clears it
   const lowBetween = (e, tgt, d) => {
     const w = W(), dir = flat(tgt.pos.x - e.pos.x, tgt.pos.z - e.pos.z);
-    const a = w.raycast(V(e.pos.x, e.pos.y + 0.45, e.pos.z), dir, d - 0.6); if (!a || !a.c) return 0;
+    const a = w.raycast(V(e.pos.x, e.pos.y + 0.45, e.pos.z), dir, d - 0.6, { bars: true }); if (!a || !a.c) return 0;
     const top = a.c.y1 - e.pos.y; if (top < 0.35 || top > 1.6) return 0;
-    if (w.raycast(V(e.pos.x, e.pos.y + top + 0.5, e.pos.z), dir, d)) return 0;
+    if (w.raycast(V(e.pos.x, e.pos.y + top + 0.5, e.pos.z), dir, d, { bars: true })) return 0;
     return top;
   };
   const dogVault = {
@@ -422,7 +422,7 @@
           if (isP(t)) {
             const P = Pl(); P.vel.x += A.dir.x * JAIL.knock; P.vel.z += A.dir.z * JAIL.knock; P.vel.y = Math.max(P.vel.y, 3.5); P.grounded = false;
             // a wall behind you: thrown against it
-            const h = W().raycast(V(t.pos.x, t.pos.y + 1.0, t.pos.z), A.dir, 3.5);
+            const h = W().raycast(V(t.pos.x, t.pos.y + 1.0, t.pos.z), A.dir, 3.5, { bars: true });
             if (h && Math.abs(h.normal.y) < 0.5) { E.per(A, t).wall = { at: 0.1 + h.t / 10, p: h.point }; A.flung = true; }
           }
         });

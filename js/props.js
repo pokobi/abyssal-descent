@@ -1870,7 +1870,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   P.brazier = function (w, x, y, z, s, collide) {
     s = s || 1;
     put(w, 'brazier', x, y, z, hsh(x, z) * 2, s);   // (three legs of wrought iron, a basket of bars, coals: gfx.js)
-    if (collide !== false) w.addCollider(x - 0.42 * s, y, z - 0.42 * s, x + 0.42 * s, y + 1.05 * s, z + 0.42 * s, { surf: 'metal' });
+    if (collide !== false) w.openWork(w.addCollider(x - 0.42 * s, y, z - 0.42 * s, x + 0.42 * s, y + 1.05 * s, z + 0.42 * s, { surf: 'metal' }), [[x - 0.32 * s, y + 0.56 * s, z - 0.32 * s, x + 0.32 * s, y + s, z + 0.32 * s]]);   // (between its legs one shoots through; the basket stops it)
     w.addLight(x, y + 1.0 * s, z, { flame: 2.2 * s, intensity: 16 * s, range: 16 * s, prio: 1.4 });
     // (its flames, over the coals: they burn whoever stands in them - on the basket, or jumping over it. player.js fireTouch)
     (w.fireSpots || (w.fireSpots = [])).push({ k: 'brazier', x, z, r: 0.3 * s, y0: y + 0.9 * s, y1: y + 1.9 * s });
@@ -2038,7 +2038,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     const h = 2.2;
     w.solid('iron', x - s / 2, y, z - s / 2, x + s / 2, y + 0.1, z + s / 2, { uv: 1 });
     put(w, 'cage', x, y, z, Math.floor(hsh(x, z) * 4) * Math.PI / 2, 1, { sx: s / 1.4, sy: 1, sz: s / 1.4 });   // (posts, bars, rails, a door with its lock: gfx.js)
-    w.addCollider(x - s / 2, y + 0.1, z - s / 2, x + s / 2, y + h, z + s / 2, { surf: 'metal', tag: 'grate' });
+    w.addCollider(x - s / 2, y + 0.1, z - s / 2, x + s / 2, y + h, z + s / 2, { surf: 'metal', tag: 'grate', bars: true });
     if (rng && rng.chance(0.6)) { P.bones(w, x, y + 0.1, z, rng); }
   };
   P.well = function (w, x, z, y) {
@@ -2097,7 +2097,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     const hx = alongX ? 1.0 : 0.2, hz = alongX ? 0.2 : 1.0;
     w.solid('woodDark', x - hx, y, z - hz, x + hx, y + 0.12, z + hz, { uv: 1 });
     put(w, 'rack', x, y + 0.1, z, alongX ? 0 : Math.PI / 2);   // (posts, a rail with pegs, a rest; pikes, a great sword, an axe, a shield: gfx.js)
-    w.addCollider(x - hx, y + 0.12, z - hz, x + hx, y + 1.7, z + hz, { surf: 'wood', tag: 'grate' }); // (a rack: you see through it between the weapons, and it stops you)
+    w.addCollider(x - hx, y + 0.12, z - hz, x + hx, y + 1.7, z + hz, { surf: 'wood', tag: 'grate', bars: true }); // (a rack: you see through it between the weapons, and it stops you)
   };
   P.gravestone = function (w, x, z, y, ry, rng) {
     const t = rng ? rng.int(0, 2) : 0;

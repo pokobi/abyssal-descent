@@ -674,7 +674,7 @@
   const EP = E.Enemy.prototype, move0 = EP.decideMove;
   const facing = (e, s) => {
     const p = V(e.pos.x, e.pos.y + 1.1, e.pos.z); let best = 2.3, a = null;
-    for (let i = 0; i < 8; i++) { const y = i / 8 * TAU, r = G.world.raycast(p, V(sin(y), 0, cos(y)), 2.3); if (r && r.t < best) { best = r.t; a = y; } }
+    for (let i = 0; i < 8; i++) { const y = i / 8 * TAU, r = G.world.raycast(p, V(sin(y), 0, cos(y)), 2.3, { bars: true }); if (r && r.t < best) { best = r.t; a = y; } }
     if (a === null) { s.next = 1.5; return; }
     s.face = a; s.wall = U.rand(1.5, 2.5); s.next = U.rand(8, 13);
   };

@@ -222,7 +222,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     const nx = Math.ceil((x1 - x0) / s), nz = Math.ceil((z1 - z0) / s), open = new Map(), out = []; o = o || {};
     for (let j = 0; j <= nz; j++) {
       const row = new Map(); if (j < nz) for (let i = 0, a = -1; i <= nx; i++) { const q = i < nx && inside(x0 + (i + 0.5) * s, z0 + (j + 0.5) * s); if (q && a < 0) a = i; if (!q && a >= 0) { row.set(a + ':' + i, [a, i]); a = -1; } }
-      for (const [k, r] of [...open]) if (!row.has(k)) { const c = stop(w, x0 + r[0] * s, y0, z0 + r[2] * s, x0 + r[1] * s, y1, z0 + j * s, o.surf, o.mk); if (o.tag) c.tag = o.tag; if (o.nav === false) c.navIgnore = true; out.push(c); open.delete(k); }
+      for (const [k, r] of [...open]) if (!row.has(k)) { const c = stop(w, x0 + r[0] * s, y0, z0 + r[2] * s, x0 + r[1] * s, y1, z0 + j * s, o.surf, o.mk); if (o.tag) c.tag = o.tag; if (o.bars) w.openWork(c, o.bars.map((h) => [c.x0, h[0], c.z0, c.x1, h[1], c.z1])); if (o.nav === false) c.navIgnore = true; out.push(c); open.delete(k); }
       for (const [k, r] of row) if (!open.has(k)) open.set(k, [r[0], r[1], j]);
     }
     return out;
@@ -414,7 +414,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     const B = w.batch, f = chord(p, q, off(p, [-(q[1] - p[1]), q[0] - p[0]], 1)), L = f.L; if (L < 0.12) return; o = o || {}; const wood = o.wood, mk = wood ? 'fpPlank' : 'fpStone';
     if (wood) { bx(B, f, mk, 0, y + 0.88, -0.06, L, y + 1.0, 0.06, mul(ONE, 1.1), ''); bx(B, f, mk, 0, y + 0.42, -0.03, L, y + 0.54, 0.03, ONE, ''); const n = Math.max(1, Math.round(L / 1.9)); for (let i = 0; i <= n; i++) { const u = Math.min(L - 0.07, Math.max(0.07, L * i / n)); bx(B, f, mk, u - 0.07, y - 0.25, -0.07, u + 0.07, y + 1.06, 0.07, mul(ONE, 0.9), ''); } }
     else { bx(B, f, mk, 0, y, -0.14, L, y + 0.16, 0.14, mul(ONE, 0.9), ''); bx(B, f, mk, 0, y + 0.84, -0.17, L, y + 1.0, 0.17, mul(ONE, 1.08), ''); const n = Math.max(1, Math.round(L / 0.46)), g = tg('balu', () => new THREE.LatheGeometry([[0.09, 0], [0.055, 0.1], [0.105, 0.33], [0.055, 0.54], [0.09, 0.68]].map(([r, h]) => new THREE.Vector2(r, h)), 6)); for (let i = 0; i < n; i++) { const c = f.P((i + 0.5) * L / n, y + 0.16, 0); B.geo(mk, g, M4(c[0], c[1], c[2], 1, 1, 1), { tint: mul(ONE, 0.95) }); } }
-    if (o.box !== false) { const a = wood ? 0.07 : 0.16, ex = Math.abs(p[0] - q[0]) < 1e-6 ? a : 0, ez = ex ? 0 : a, c = w.addCollider(Math.min(p[0], q[0]) - ex, y, Math.min(p[1], q[1]) - ez, Math.max(p[0], q[0]) + ex, y + 1.0, Math.max(p[1], q[1]) + ez, { surf: wood ? 'wood' : 'stone', tag: 'grate' }); c.vis = true; c.noFire = true; }
+    if (o.box !== false) { const a = wood ? 0.07 : 0.16, ex = Math.abs(p[0] - q[0]) < 1e-6 ? a : 0, ez = ex ? 0 : a, c = w.addCollider(Math.min(p[0], q[0]) - ex, y, Math.min(p[1], q[1]) - ez, Math.max(p[0], q[0]) + ex, y + 1.0, Math.max(p[1], q[1]) + ez, { surf: wood ? 'wood' : 'stone', tag: 'grate' }); c.vis = true; c.noFire = true; w.openWork(c, (wood ? [[0.42, 0.54], [0.88, 1.0]] : [[0, 0.16], [0.84, 1.0]]).map((h) => [c.x0, y + h[0], c.z0, c.x1, y + h[1], c.z1])); }
   }
   // a straight floor up at y; under it beams of timber (a stage) or a flat vault of stone
   function deck(w, x0, z0, x1, z1, y, wood, tag) {
@@ -466,10 +466,10 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     const bay = (a) => Math.min(n - 1, Math.floor((a - a0) / da)), inBay = (x, z) => { const a = ang(x, z), i = bay(a); return [i, (a - a0 - (i + 0.5) * da) * r0]; }, hw = Math.min(1.75, da * r0 / 2 - 0.45);
     const shut = (i) => (i + key) % 4 === 3;
     R((x, z) => { if (!IN(x, z, r0, r0 + ws)) return false; const [, u] = inBay(x, z); return Math.abs(u) > hw - 0.1; }, 0, UP - SLAB);
-    R((x, z) => { if (!IN(x, z, r0 + 0.05, r0 + 0.6)) return false; const [i, u] = inBay(x, z); return shut(i) && Math.abs(u) <= hw; }, 0, 3.4, { tag: 'grate', surf: 'metal' });
+    R((x, z) => { if (!IN(x, z, r0 + 0.05, r0 + 0.6)) return false; const [i, u] = inBay(x, z); return shut(i) && Math.abs(u) <= hw; }, 0, 3.4, { tag: 'grate', surf: 'metal', bars: [] });
     R((x, z) => { if (!IN(x, z, rb, r1)) return false; return !way(bay(ang(x, z))); }, 0, UP - SLAB);
-    R((x, z) => IN(x, z, r0 - 0.24, r0 + 0.5), UP, UP + 1.0, { tag: 'grate', nav: false });
-    R((x, z) => IN(x, z, r1 - 0.5, r1) && !(landings || []).some((l) => x > l[0] && x < l[2] && z > l[1] && z < l[3]), UP, UP + 1.0, { tag: 'grate', nav: false });
+    R((x, z) => IN(x, z, r0 - 0.24, r0 + 0.5), UP, UP + 1.0, { tag: 'grate', nav: false, bars: [[UP, UP + 0.16], [UP + 0.84, UP + 1.0]] });
+    R((x, z) => IN(x, z, r1 - 0.5, r1) && !(landings || []).some((l) => x > l[0] && x < l[2] && z > l[1] && z < l[3]), UP, UP + 1.0, { tag: 'grate', nav: false, bars: [[UP, UP + 0.16], [UP + 0.84, UP + 1.0]] });
     // ---- drawn
     const Q = (mk, V4, nn, k, su) => quad(B._grp(mk), V4, nn, V4.map((v) => [v[0] / su, -v[2] / su]), mul(ONE, k));
     for (let i = 0; i < n; i++) {
@@ -492,7 +492,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     }
     // (both ends: the thickness of it, drawn as an arch over the walk)
     for (const [a, sg] of [[a0, -1], [a1, 1]]) { const p = at(r0, a), q = at(r1, a), f = chord(p, q, at((r0 + r1) / 2, a + sg * 0.2)), uc = (ws + rb - r0) / 2, h2 = (rb - r0 - ws) / 2 - 0.25; archPanel(B, f, 'fpBrick', 0, f.L, 0, UP - SLAB, uc, h2, 2.3, 1.1); archRing(B, f, uc, h2, 2.3, 1.1, 0.3, 0.05, 0.5, 0); bx(B, f, 'fpStone', 0, UP - SLAB, -0.2, f.L, UP, 0.14, mul(ONE, 1.05)); const e = a + (sg < 0 ? 0.2 : -0.2) / r0; rail(w, at(r0 + 0.2, e), at(r1 - 0.2, e), UP, { box: false }); drape(B, f, f.L - 1.5, 1.6, UP - 0.1, 3.1, 0.16, { point: 0.3 }); }
-    const ends = 0.5; R((x, z) => { if (!IN(x, z, r0, r1)) return false; const a = ang(x, z), r = rad(x, z); return Math.min(a - a0, a1 - a) * r < ends; }, UP, UP + 1.0, { tag: 'grate', nav: false });
+    const ends = 0.5; R((x, z) => { if (!IN(x, z, r0, r1)) return false; const a = ang(x, z), r = rad(x, z); return Math.min(a - a0, a1 - a) * r < ends; }, UP, UP + 1.0, { tag: 'grate', nav: false, bars: [[UP, UP + 0.16], [UP + 0.84, UP + 1.0]] });
     for (const a of [a0, a1]) { const sg = a === a0 ? 1 : -1; R((x, z) => { if (!IN(x, z, r0, r1)) return false; const r = rad(x, z), u = r - r0 - (ws + rb - r0) / 2; return (ang(x, z) - a) * sg * r < 0.5 && Math.abs(u) > (rb - r0 - ws) / 2 - 0.3; }, 0, UP - SLAB); }
     for (let z = Math.floor(Z - r1); z < Z + r1 + 1; z++) for (let x = Math.floor(X - r1); x < X + r1 + 1; x++) if (IN(x + 0.5, z + 0.5, r0 - 0.9, r1 + 0.9)) occ.mark(x, z, x + 1, z + 1, 2);
     for (let i = 0; i < n; i += 3) { const p = at((r0 + r1) / 2, a0 + (i + 0.5) * da); if ((landings || []).some((l) => Math.hypot(p[0] - (l[0] + l[2]) / 2, p[1] - (l[1] + l[3]) / 2) < 5)) continue; w.platTops.push({ x0: p[0] - 1.5, z0: p[1] - 1.5, x1: p[0] + 1.5, z1: p[1] + 1.5, y: UP, cx: p[0], cz: p[1] }); }
@@ -608,7 +608,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   // a beast's cage of iron, its door down; nobody in it
   function den(w, x, z, al) {
     const B = w.batch, hx = al ? 1.5 : 1.0, hz = al ? 1.0 : 1.5, h = 2.0; B.geo('fpPlank', ubox(), M4(x, 0.09, z, hx * 2, 0.18, hz * 2), { tint: [0.8, 0.8, 0.8] }); B.geo('fpIron', ubox(), M4(x, h, z, hx * 2 + 0.06, 0.08, hz * 2 + 0.06), {}); for (const [n, f, L] of [[0, face('x', z - hz, -1, x - hx), hx * 2], [1, face('x', z + hz, 1, x - hx), hx * 2], [2, face('z', x - hx, -1, z - hz), hz * 2], [3, face('z', x + hx, 1, z - hz), hz * 2]]) { void n; const k = Math.round(L / 0.22); for (let i = 0; i <= k; i++) tube(B, 'fpIron', f.P(L * i / k, 0.18, 0), f.P(L * i / k, h, 0), i % k ? 0.018 : 0.04, IR); bx(B, f, 'fpIron', 0, 1.05, -0.02, L, 1.12, 0.02, IR, ''); }
-    P().bones(w, x, 0.19, z, new G.RNG((Math.floor(hsh(x, z, 72) * 1e9)) >>> 0)); const c = w.addCollider(x - hx, 0, z - hz, x + hx, h + 0.04, z + hz, { surf: 'metal', tag: 'grate' }); c.vis = true; c.noFire = true;
+    P().bones(w, x, 0.19, z, new G.RNG((Math.floor(hsh(x, z, 72) * 1e9)) >>> 0)); const c = w.addCollider(x - hx, 0, z - hz, x + hx, h + 0.04, z + hz, { surf: 'metal', tag: 'grate' }); c.vis = true; c.noFire = true; w.openWork(c, [[x - hx, 0, z - hz, x + hx, 0.18, z + hz], [x - hx, h - 0.04, z - hz, x + hx, h + 0.04, z + hz]]);
   }
   function flag(w, x, y, z, s) { drape(w.batch, face('x', z, 1, x), s * 0.6, 1.0, y, 1.9, 0.0, { point: 0.5 }); }
   // ---- the gate's own grille: squared bars as thick as an arm, riveted, spiked below; lifted as any gate is (levelgen.js perimeter: exit.portcullis)

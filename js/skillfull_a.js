@@ -130,7 +130,7 @@
   function way(e, f, max) {
     const w = G.world, r = Math.max(0.35, e.radius || 0.5), h = e.height || 1.8, ok0 = e.flyer || E.walkOk(e.pos.x, e.pos.z, e.pos.y), ys = [e.pos.y], q = V(e.pos.x, e.pos.y, e.pos.z);
     let L = 0, end = 'far', y = e.pos.y, wall = 0, looked = null;
-    const look = () => { wall = max - L + r + 0.01; for (const hy of e.flyer ? [0.15, h * 0.9] : [0.68, Math.max(1, h * 0.85)]) for (const s of [-0.7, 0, 0.7]) { const c = w.raycast(V(q.x - f.z * r * s, y + hy, q.z + f.x * r * s), f, wall); if (c && c.t < wall) wall = c.t; } wall += L; looked = y; };
+    const look = () => { wall = max - L + r + 0.01; for (const hy of e.flyer ? [0.15, h * 0.9] : [0.68, Math.max(1, h * 0.85)]) for (const s of [-0.7, 0, 0.7]) { const c = w.raycast(V(q.x - f.z * r * s, y + hy, q.z + f.x * r * s), f, wall, { bars: true }); if (c && c.t < wall) wall = c.t; } wall += L; looked = y; };
     while (L < max - 1e-6) {
       if (looked === null || Math.abs(y - looked) > 0.2) look();
       const n = Math.min(STEP, max - L);

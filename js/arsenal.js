@@ -547,7 +547,7 @@
       put(w, sx < 0 ? 'ar_gunrack_a' : 'ar_gunrack_b', x, 0, 12.6, ry);
       put(w, sx < 0 ? 'ar_gunrack_b' : 'ar_gunrack_a', x, 0, 21.2, ry);
       put(w, sx < 0 ? 'ar_swordrack_a' : 'ar_swordrack_b', x - sx * 0.05, 0, 16.9, ry);
-      { const [a, b] = out(-0.14, 0.22); w.addCollider(a - sx * 0.05, 0, 16.9 - 0.62, b - sx * 0.05, 1.62, 16.9 + 0.62, { surf: 'wood', tag: 'grate' }); }
+      { const [a, b] = out(-0.14, 0.22); w.addCollider(a - sx * 0.05, 0, 16.9 - 0.62, b - sx * 0.05, 1.62, 16.9 + 0.62, { surf: 'wood', tag: 'grate', bars: true }); }
       for (const z of [14.85, 18.95]) lamp(x, z, 0, 1.6, 0.34);
       w.addLight(x - sx * 1.6, 2.8, 16.9, { flame: 0, intensity: 1.4, range: 7, color: '#ffd2a0', emit: false, prio: 0.8, steady: true });
     }
@@ -557,7 +557,7 @@
       put(w, 'ar_cage', x, 0, 8.4, ry);
       const zc = 8.4 - 0.045 * Math.cos(ry), xc = x - 0.045 * Math.sin(ry); colR(xc, zc, 0.98, 0.3, ry, 0, 2.23);
       const zb = 8.4 + 0.3 * Math.cos(ry), xb = x + 0.3 * Math.sin(ry), c = Math.abs(Math.cos(ry)), s = Math.abs(Math.sin(ry)), ax = 0.96 * c + 0.05 * s, az = 0.96 * s + 0.05 * c;
-      w.addCollider(xb - ax, 0, zb - az, xb + ax, 2.23, zb + az, { surf: 'metal', tag: 'grate' });
+      w.addCollider(xb - ax, 0, zb - az, xb + ax, 2.23, zb + az, { surf: 'metal', tag: 'grate', bars: true });
     }
     // -- crates: stacked by the cupboards and by the gates' walls, one open near the way in; a barrel of polearms, the cleaning table
     const crates = [[17.15, 8.3, 0.06, 0], [17.1, 8.32, -0.1, 1], [22.85, 8.3, -0.05, 0], [7.2, 8.6, 0.3, 0], [7.0, 9.3, -0.2, 0], [7.15, 8.95, 0.12, 1], [32.8, 8.8, -0.25, 0], [33.0, 9.6, 0.2, 0],

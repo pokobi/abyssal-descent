@@ -361,7 +361,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   const PAINT = { mach: [0.5, 0.58, 0.5], mach2: [0.46, 0.52, 0.56], board: [0.62, 0.64, 0.6], yellow: [0.95, 0.72, 0.18], red: [0.6, 0.12, 0.08], dkgreen: [0.3, 0.36, 0.3], cream: [0.9, 0.86, 0.74], green: [0.42, 0.52, 0.42], grey: [0.5, 0.5, 0.48] };
 
   // ---------------------------------------------------------------- building parts
-  // a handrail from (ax, az) to (bx, bz) on a floor at y: posts, a top rail and a knee rail of tube, a toe board; a thin box stops you
+  // a handrail from (ax, az) to (bx, bz) on a floor at y: posts, a top rail and a knee rail of tube, a toe board; a thin box stops you, not a shot (bars)
   function rail(ax, az, bx, bz, y, o) {
     const len = Math.hypot(bx - ax, bz - az); if (len < 0.3) return;
     const n = Math.max(1, Math.ceil(len / 1.9)), dx = (bx - ax) / len, dz = (bz - az) / len, H1 = 1.07;
@@ -370,7 +370,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     rod('prust', ax, y + 0.55, az, bx, y + 0.55, bz, 0.017, 5);
     const tz = dz ? 0 : 0.004, tx2 = dx ? 0 : 0.004;
     vb('prust', ax - tx2, y, az - tz, bx + tx2, y + 0.1, bz + tz, { uv: 1, grad: false });
-    if (!(o && o.noCol)) { const c = w.addCollider(Math.min(ax, bx) - (dz ? 0.05 : 0), y, Math.min(az, bz) - (dx ? 0.05 : 0), Math.max(ax, bx) + (dz ? 0.05 : 0), y + 1.1, Math.max(az, bz) + (dx ? 0.05 : 0), { surf: 'metal', tag: 'grate' }); c.vis = true; }
+    if (!(o && o.noCol)) { const c = w.addCollider(Math.min(ax, bx) - (dz ? 0.05 : 0), y, Math.min(az, bz) - (dx ? 0.05 : 0), Math.max(ax, bx) + (dz ? 0.05 : 0), y + 1.1, Math.max(az, bz) + (dx ? 0.05 : 0), { surf: 'metal', tag: 'grate', bars: true }); c.vis = true; }
   }
   // the rails round a rect at y, but for the open stretches: open = { N: [[a, b]], S: ..., W: ..., E: ... } (N: the z0 side, W: the x0 side)
   function railRect(x0, z0, x1, z1, y, open) {
@@ -428,7 +428,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       rod('prust', KT[0], KT[1], KT[2], KB[0], KB[1], KB[2], 0.017, 6);
       for (let i = 1; i < n; i += 3) { const u = e + sg * (i + 0.5) * run, y = h1 - i * rise, p = P3(u, y, v + sd * 0.03); rod('prust', p[0], y, p[2], p[0], y + 1.02, p[2], 0.02, 6); }
       // (its side: per tread, a thin box from the tread up: you do not step off the side of a stair)
-      for (let i = 1; i < n; i++) { const top = h1 - i * rise, a = e + sg * i * run, b = e + sg * (i + 1) * run, p0 = P3(Math.min(a, b), top, v + sd * 0.02), p1 = P3(Math.max(a, b), top + 1.05, v + sd * 0.08); const k = w.addCollider(Math.min(p0[0], p1[0]), top, Math.min(p0[2], p1[2]), Math.max(p0[0], p1[0]), top + 1.05, Math.max(p0[2], p1[2]), { surf: 'metal', tag: 'grate' }); k.vis = true; }
+      for (let i = 1; i < n; i++) { const top = h1 - i * rise, a = e + sg * i * run, b = e + sg * (i + 1) * run, p0 = P3(Math.min(a, b), top, v + sd * 0.02), p1 = P3(Math.max(a, b), top + 1.05, v + sd * 0.08); const k = w.addCollider(Math.min(p0[0], p1[0]), top, Math.min(p0[2], p1[2]), Math.max(p0[0], p1[0]), top + 1.05, Math.max(p0[2], p1[2]), { surf: 'metal', tag: 'grate', bars: true }); k.vis = true; }
     }
     const f0 = P3(Math.min(uT, uB), 0, c - wd / 2), f1 = P3(Math.max(uT, uB), 0, c + wd / 2);
     mark(f0[0], f0[2], f1[0], f1[2]);
@@ -614,7 +614,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       for (let i = 0; i < 4; i++) for (let j = 0; j < 6; j++) { const hv = hsh(w0 + i * 3.1, plane + j * 1.7, 9); if (hv > 0.3) continue; const A = P2(w0 + i * cw + 0.02, y0 + j * ch + 0.02, fd), B = P2(w0 + (i + 1) * cw - 0.02, y0 + (j + 1) * ch - 0.02, fd + 0.004); vb(hv < 0.08 ? 'prust' : 'pglass', A[0], A[1], A[2], B[0], B[1], B[2], { uv: 1, grad: false, tint: hv < 0.08 ? [0.6, 0.6, 0.6] : [1, 1, 1], skip: alongX ? { px: true, nx: true, top: true, bottom: true } : { pz: true, nz: true, top: true, bottom: true } }); }
       { const st = P2((w0 + w1) / 2, (y0 + 1.15) / 2, -0.013); decal(6, st[0], st[1], st[2], (w1 - w0) * 0.9, y0 - 1.15, 'w', alongX ? 0 : -out, alongX ? -out : 0); }
       if (o.dark) { const A = P2(w0 - 0.3, y0 - 0.3, t + 1.2), B = P2(w1 + 0.3, y1 + 0.3, t + 1.3); vb('rock', A[0], A[1], A[2], B[0], B[1], B[2], { uv: 4, grad: false, flat: true, tint: [0.22, 0.22, 0.22] }); }
-      col(...(() => { const A = P2(w0, y0, 0), B = P2(w1, y1, t); return [Math.min(A[0], B[0]), A[1], Math.min(A[2], B[2]), Math.max(A[0], B[0]), B[1], Math.max(A[2], B[2])]; })(), { tag: 'grate' });
+      col(...(() => { const A = P2(w0, y0, 0), B = P2(w1, y1, t); return [Math.min(A[0], B[0]), A[1], Math.min(A[2], B[2]), Math.max(A[0], B[0]), B[1], Math.max(A[2], B[2])]; })(), { tag: 'grate', bars: true });
     }
     // the pilasters (H columns proud of the inner face), their bases and the haunches of the roof truss over them
     for (const p of pilAt) { if (holes.some((h) => h[0] - 0.3 < p && h[1] + 0.3 > p && h[2] < 1)) continue; const A = P2(p, 0, -0.2), B = P2(p, RY, -0.2); mem('prust', hsecG(0.4, 0.3, 0.014, 0.02), A[0], 0, A[2], B[0], RY, B[2], alongX ? 0 : 1, 0, alongX ? 1 : 0); const c0 = P2(p - 0.18, 0, -0.42), c1 = P2(p + 0.18, RY, 0); col(Math.min(c0[0], c1[0]), 0, Math.min(c0[2], c1[2]), Math.max(c0[0], c1[0]), RY, Math.max(c0[2], c1[2])); const b0 = P2(p - 0.3, 0, -0.5), b1 = P2(p + 0.3, 0.25, 0); vb('pconc', b0[0], 0, b0[2], b1[0], 0.25, b1[2], { uv: 1, tint: [0.7, 0.68, 0.65] }); }
@@ -908,7 +908,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     rod('iron', xc, sy, zFS + 1.5, xc, sy, zEX + 1.5, 0.22, 12);
     for (const sx of [-1, 1]) { rod('pcopper', xc + sx * 1.9, ML + 0.18, zFS + 0.3, xc + sx * 1.9, ML + 0.18, zEX + 1.2, 0.03, 6); rod('prust', xc + sx * 1.86, ML + 0.32, zFS + 0.3, xc + sx * 1.86, ML + 0.32, zEX + 1.2, 0.04, 6); for (let z = zFS + 0.8; z < zEX + 1; z += 1.8) vb('prust', xc + sx * 1.82 - 0.05, ML, z - 0.03, xc + sx * 1.82 + 0.1 * sx, ML + 0.36, z + 0.03, { uv: 1 }); }
     // a gauge board on the walk at the HP end, a tool chest, oil drums at the far end
-    { const gx = xc + 3.2, gz = z0 + 1.6; for (const dz of [-0.35, 0.35]) rod('prust', gx, ML, gz + dz, gx, ML + 1.75, gz + dz, 0.025, 6); vb('ppaint', gx - 0.02, ML + 0.9, gz - 0.45, gx + 0.02, ML + 1.7, gz + 0.45, { uv: 1, tint: PAINT.board }); for (let k = 0; k < 4; k++) gauge(gx - 0.03, ML + 1.12 + (k > 1 ? 0.34 : 0), gz + (k % 2 ? 0.2 : -0.2), -1, 0, 0.12, k); col(gx - 0.08, ML, gz - 0.45, gx + 0.08, ML + 1.75, gz + 0.45); }
+    { const gx = xc + 3.2, gz = z0 + 1.6; for (const dz of [-0.35, 0.35]) rod('prust', gx, ML, gz + dz, gx, ML + 1.75, gz + dz, 0.025, 6); vb('ppaint', gx - 0.02, ML + 0.9, gz - 0.45, gx + 0.02, ML + 1.7, gz + 0.45, { uv: 1, tint: PAINT.board }); for (let k = 0; k < 4; k++) gauge(gx - 0.03, ML + 1.12 + (k > 1 ? 0.34 : 0), gz + (k % 2 ? 0.2 : -0.2), -1, 0, 0.12, k); w.openWork(col(gx - 0.08, ML, gz - 0.45, gx + 0.08, ML + 1.75, gz + 0.45), [[gx - 0.03, ML + 0.9, gz - 0.45, gx + 0.03, ML + 1.7, gz + 0.45]]); }
     // the rails round the table (open where the bridges and stairs meet it: middle())
     S.tables = S.tables || []; S.tables.push({ x0: xc - TH, z0: Z0, x1: xc + TH, z1: Z1, row, set });
   }
@@ -1204,13 +1204,13 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
       vb('pconc', x - 0.55, -0.05, z - 0.55, x + 0.55, 0.3, z + 0.55, { uv: 1, tint: [0.68, 0.66, 0.62] });
       for (const [dx, dz] of [[-s, -s], [s, -s], [-s, s], [s, s]]) gg('prust', angG(0.1, 0.01), angM(x + dx, 0.3, z + dz, x + dx, yt, z + dz, [-Math.sign(dx), 0, 0], [0, 0, -Math.sign(dz)]), { su: 0.3, sv: 11 });
       for (let y = 0.3, j = 0; y < yt - 0.3; y += 0.7, j++) for (const [ax, az, bx, bz] of [[-s, -s, s, -s], [s, -s, s, s], [s, s, -s, s], [-s, s, -s, -s]]) { const up = j % 2; gg('prust', boxG(), memM(x + (up ? ax : bx), y, z + (up ? az : bz), x + (up ? bx : ax), y + 0.7, z + (up ? bz : az), 0, 1, 0, 0.04, 0.04), { su: 0.2, sv: 1 }); if (j % 3 === 0) gg('prust', boxG(), memM(x + ax, y, z + az, x + bx, y, z + bz, 0, 1, 0, 0.035, 0.035), { su: 0.2, sv: 1 }); }
-      col(x - s - 0.05, 0, z - s - 0.05, x + s + 0.05, yt, z + s + 0.05);
+      w.openWork(col(x - s - 0.05, 0, z - s - 0.05, x + s + 0.05, yt, z + s + 0.05), [[x - 0.55, 0, z - 0.55, x + 0.55, 0.3, z + 0.55]]);
       mark(x - 0.8, z - 0.8, x + 0.8, z + 0.8);
     }
     for (const y of [yb, yt]) for (const dz of [-s, s]) gg('prust', angG(0.1, 0.01), angM(xa, y, z + dz, xb, y, z + dz, [0, y === yb ? 1 : -1, 0], [0, 0, -Math.sign(dz)]), { su: 0.3, sv: 19 });
     for (let x = xa; x < xb - 0.3; x += 0.8) for (const dz of [-s, s]) gg('prust', boxG(), memM(x, yb, z + dz, x + 0.8, yt, z + dz, 0, 0, 1, 0.035, 0.035), { su: 0.2, sv: 1 });
     for (let x = xa; x < xb; x += 1.6) for (const y of [yb, yt]) gg('prust', boxG(), memM(x, y, z - s, x, y, z + s, 0, 1, 0, 0.035, 0.035), { su: 0.2, sv: 0.6 });
-    col(xa, yb, z - s, xb, yt, z + s);
+    w.openWork(col(xa, yb, z - s, xb, yt, z + s));
     for (const x of [74, 78, 82]) { gg('pporc', discG(7), Mx(x, yb - 0.05, z, 1, 1, 1)); gg('pcast', discCapG(7), Mx(x, yb - 0.05, z, 1, 1, 1)); gg('pcast', boxG(), Mx(x, yb - 1.12, z, 0.08, 0.12, 0.26)); }
     sign(xa + s + 0.02, 1.8, z, 1, 0, 0.36, 0);
   }
@@ -1322,7 +1322,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     // pipes along the east wall on their brackets (two big lagged mains, a small bare line), valves at their feet where they go down
     for (const [za, zb] of [[8, 40.2], [47.8, 78.5]]) for (const y of [3.35, 3.9]) pipe([[BX - 0.45, y, za], [BX - 0.45, y, zb], [BX - 0.45, 0, zb]], y > 3.6 ? 0.2 : 0.26, { lag: y > 3.6, fl: y > 3.6 ? 0 : 3.1 });
     for (let z = 9; z < 79; z += 3) if (z < 40 || z > 48) { vb('prust', BX - 0.85, 3.0, z - 0.05, BX, 3.07, z + 0.05, { uv: 1 }); rod('prust', BX - 0.82, 3.07, z, BX - 0.82, 4.25, z, 0.022, 5); }
-    for (const z of [12, 27, 52, 70]) { pipe([[BX - 0.45, 3.35, z], [BX - 1.4, 3.35, z], [BX - 1.4, 0, z]], 0.14, {}); valve(BX - 1.4, 1.2, z, 0.16, -1, 0); col(BX - 1.65, 0, z - 0.25, BX - 1.15, 2.3, z + 0.25); mark(BX - 2, z - 0.6, BX, z + 0.6); }
+    for (const z of [12, 27, 52, 70]) { pipe([[BX - 0.45, 3.35, z], [BX - 1.4, 3.35, z], [BX - 1.4, 0, z]], 0.14, {}); valve(BX - 1.4, 1.2, z, 0.16, -1, 0); w.openWork(col(BX - 1.65, 0, z - 0.25, BX - 1.15, 2.3, z + 0.25), [[BX - 1.53, 0, z - 0.13, BX - 1.27, 2.3, z + 0.13]]); mark(BX - 2, z - 0.6, BX, z + 0.6); }
     // fire extinguishers on the columns, signs
     for (const z of [9, 27, 51, 69, 87]) { gg('ppaint', cylG(12), Mx(16.32, 1.0, z, 0.09, 0.55, 0.09), { tint: PAINT.red }); gg('pcast', cylG(8), Mx(16.32, 1.32, z, 0.035, 0.1, 0.035)); }
     for (const [x, z, fx, fz, k] of [[25.19, 21.6, -1, 0, 0], [56.81, 26.5, 1, 0, 1], [16.01, 43.5, 1, 0, 0], [32.81, 64.4, 1, 0, 1], [BX - 0.01, 60, -1, 0, 0]]) sign(x, 1.9, z, fx, fz, 0.45, k);
@@ -1353,7 +1353,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     vb('prust', x - 0.95, 0.25, z - 0.36, x + 0.95, 0.27, z + 0.36, { uv: 1 });
     gg('pcast', boxG(), Mx(x + 0.7, 1.0, z, 0.16, 0.14, 0.24)); rod('prust', x + 0.7, 1.02, z - 0.2, x + 0.7, 1.02, z + 0.25, 0.012, 5);
     gg('ppaint', boxG(), Mx(x - 0.4, 1.02, z + 0.1, 0.5, 0.2, 0.25, 0, 0.2, 0), { tint: PAINT.red });
-    col(x - 1.0, 0, z - 0.4, x + 1.0, 0.92, z + 0.4);
+    w.openWork(col(x - 1.0, 0, z - 0.4, x + 1.0, 0.92, z + 0.4), [[x - 1.0, 0.85, z - 0.4, x + 1.0, 0.92, z + 0.4]]);
   }
   function scaffold(x, z) {
     for (const dx of [-0.9, 0.9]) for (const dz of [-0.9, 0.9]) rod('prust', x + dx, 0, z + dz, x + dx, 5.8, z + dz, 0.024, 6);

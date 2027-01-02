@@ -164,7 +164,7 @@
     // a point the player will be near a moment from now, kept inside the arena
     lead(k) { const P = Pl(), w = this.world; const p = P.pos.clone().addScaledVector(P.vel, k || 0); p.x = U.clamp(p.x, 3, w.W - 3); p.z = U.clamp(p.z, 3, (w.arenaD || w.D) - 3); p.y = 0; return p; }
     // how far the floor runs from p along d before a wall (at waist height), up to max
-    room(p, d, max) { const h = G.world.raycast(V(p.x, 1, p.z), V(d.x, 0, d.z), max); return h ? Math.max(0, h.t - this.S.radius - 0.3) : max; }
+    room(p, d, max) { const h = G.world.raycast(V(p.x, 1, p.z), V(d.x, 0, d.z), max, { bars: true }); return h ? Math.max(0, h.t - this.S.radius - 0.3) : max; }
     kill() { super.kill(); for (const o of this.objs) if (o.parent) o.parent.remove(o); }
     updateDeath(dt) {
       // a small body does not crumble like a giant: it staggers, flickers, and bursts into its own colour

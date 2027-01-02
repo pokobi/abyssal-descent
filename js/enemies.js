@@ -1330,33 +1330,39 @@
       if (!f) { const l = distH || 1; o.x = toT.x / l; o.z = toT.z / l; }
       return o;
     }
-    // prison bars / a shut gate between this walker and its target (looked up a few times a second)
+    // prison bars / a shut gate / a rail or a fence between this walker and its target (looked up a few times a second)
     barredFrom(tgt) {
       const w = G.world;
-      if (this.flyer || !w.barsBetween || (!w.nbk && !w.nfe && !(w.doors && w.doors.length))) return false;
-      if (!this._barC || G.game.time - this._barC.t > 0.15) this._barC = { t: G.game.time, v: w.barsBetween(this.pos, tgt.pos) };
+      if (this.flyer || !w.barsBetween) return false;
+      if (!this._barC || G.game.time - this._barC.t > 0.15) this._barC = { t: G.game.time, v: ((w.nbk || w.nfe || (w.doors && w.doors.length)) && w.barsBetween(this.pos, tgt.pos)) || (!!w.railBetween && w.railBetween(this.pos, tgt.pos)) };
       return this._barC.v;
+    }
+    // (one that flies: a grille or a high fence between it and you, over the low rails)
+    netted(tgt) {
+      const w = G.world; if (!this.flyer || !w.railBetween) return false;
+      if (!this._netC || G.game.time - this._netC.t > 0.15) this._netC = { t: G.game.time, v: w.railBetween(this.pos, tgt.pos, 0.5, 1.5) };
+      return this._netC.v;
     }
     decideMove(tgt, toT, distH, dt) {
       const def = this.def, ai = def.ai, w = G.world;
       const out = { x: 0, z: 0 };
       // (risen for a dive that was cut short - a stun, ice: back down to where it hovers. The crow stayed 7 m up, out of its own pecks' reach)
       if (this.flyer && this.alt > 5) this.alt = Math.max(5, this.alt - dt * 3);
-      const flow = (o) => {
+      const sees = this.hasLOS && !this.netted(tgt), flow = (o) => {
         // strata fields: flyers follow the air routes (open air across the chasm, between the slabs of the storeys)
         if (this.flyer && w.navLayers > 1) {
           const band = this._band || (this._band = { lo: 0, hi: 0 });
-          if (!this.hasLOS && w.airDir(this.pos.x, this.pos.z, this.pos.y, o)) { band.lo = o.lo; band.hi = o.hi; this.airOn = true; this._airLast = { x: o.x, z: o.z, t: G.game.time };
+          if (!sees && w.airDir(this.pos.x, this.pos.z, this.pos.y, o)) { band.lo = o.lo; band.hi = o.hi; this.airOn = true; this._airLast = { x: o.x, z: o.z, t: G.game.time };
             // the next stretch of air is lower / higher than where we hover (a gap in a slab, then a storey under it): first change height in the open, don't fly into the slab edge
             if (this.pos.y > o.hi + 0.2 || this.pos.y < o.lo - 0.6) { o.x *= 0.12; o.z *= 0.12; }
             return o; }
           // no route known for this cell right now (the field is only refreshed a few times a second): keep the last heading instead of turning round
-          if (!this.hasLOS && this._airLast && G.game.time - this._airLast.t < 0.7) { o.x = this._airLast.x * 0.5; o.z = this._airLast.z * 0.5; this.airOn = !!w.airBand(this.pos.x, this.pos.z, this.pos.y, band); return o; }
+          if (!sees && this._airLast && G.game.time - this._airLast.t < 0.7) { o.x = this._airLast.x * 0.5; o.z = this._airLast.z * 0.5; this.airOn = !!w.airBand(this.pos.x, this.pos.z, this.pos.y, band); return o; }
           const l = distH || 1; o.x = toT.x / l; o.z = toT.z / l; this.airOn = !!w.airBand(this.pos.x, this.pos.z, this.pos.y, band);
           return o;
         }
         // flyers go straight while they can see you; otherwise they follow the ground flow field around walls
-        if (this.flyer && (this.hasLOS || !w.flowDir(this.pos.x, this.pos.z, o, this.pos.y))) { const l = distH || 1; o.x = toT.x / l; o.z = toT.z / l; return o; }
+        if (this.flyer && (sees || !w.flowDir(this.pos.x, this.pos.z, o, this.pos.y))) { const l = distH || 1; o.x = toT.x / l; o.z = toT.z / l; return o; }
         if (this.flyer) return o;
         // on the rim of a slab the grid doesn't hold: off it first, and on the way it began to fall (the first moment off the rim, the route
         // of the surface below would turn it straight back onto it)
@@ -1387,7 +1393,7 @@
         return out;
       }
       if (ai === 'flyer') {
-        if (!this.hasLOS || this.repoT > 0) return flow(out); // (going round to a better place after a dive that could not reach you)
+        if (!sees || this.repoT > 0) return flow(out); // (going round to a better place after a dive that could not reach you)
         const l = distH || 1;
         if (distH > 6) { out.x = toT.x / l; out.z = toT.z / l; }
         else { out.x = -toT.z / l; out.z = toT.x / l; out.speed = this.speed * 0.6; }
@@ -1926,7 +1932,7 @@
     }
     // circle vs AABB push-out within a vertical band; returns true if blocked
     flyClear(a, b) {
-      const w = G.world; if (!w.los(a, b)) return false;
+      const w = { los: (p, q) => { const v = q.clone().sub(p), l = v.length(); return l < 0.01 || !G.world.raycast(p, v.divideScalar(l), l - 0.05, { bars: true }); } }; if (!w.los(a, b)) return false;   // (a body's way: no grille lets it through)
       const d = b.clone().sub(a); d.y = 0; const L = d.length(); if (L < 0.01) return true;
       const sx = -d.z / L * this.radius * 0.7, sz = d.x / L * this.radius * 0.7;
       return w.los(V(a.x + sx, a.y, a.z + sz), V(b.x + sx, b.y, b.z + sz)) && w.los(V(a.x - sx, a.y, a.z - sz), V(b.x - sx, b.y, b.z - sz));
@@ -2391,7 +2397,7 @@
   // it strikes (measured on the bodies, and as big as they are) and half of you
   E.ARM = { slash: (e) => 1.7 * e.model.scale + 0.35, bite: (e) => e.radius + 1.1, dash: (e) => e.radius + 0.85, worm: (e) => e.radius + 1.3 };
   // E.clearTo: how far along d from a (on the floor) it is clear, up to L, at h over the floor
-  E.clearTo = (a, d, L, h) => { const r = G.world.raycast(V(a.x, a.y + (h || 1), a.z), d, L); return r ? r.t : L; };
+  E.clearTo = (a, d, L, h) => { const r = G.world.raycast(V(a.x, a.y + (h || 1), a.z), d, L, { bars: true }); return r ? r.t : L; };
   // Whom a blow gets that takes a piece of the floor, an arc or the way it goes: fn(t) looks whether t stands in it, by its own shape, and strikes.
   // Alone, only the one it goes for is looked at (you, or a mercenary, a decoy). In a shared game (its host.js puts its own here) that one first, then
   // every other player by where they stand. (A bite, a hold, a shot at someone: theirs only, not by way of this.) o:

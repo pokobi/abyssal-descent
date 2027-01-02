@@ -565,7 +565,7 @@
     const gx0 = gx - 2.5, gx1 = gx + 2.5, tz = -9;
     w.solid('block', gx0 - 2, 0, tz, gx0, 7, -1, { uv: 3 }); w.solid('block', gx1, 0, tz, gx1 + 2, 7, -1, { uv: 3 }); w.solid('block', gx0 - 2, 6, tz, gx1 + 2, 8, -1, { uv: 3 }); w.solid('floor', gx0, -1, tz, gx1, 0, -1, { uv: 3, grad: false }); w.solid('rock', gx0 - 2, -4, tz - 2, gx1 + 2, 8, tz, { uv: 4 });
     const ex = { idx: 0, x: gx, z: -1, gx0, gx1, open: false, openT: 0, portcullis: null, type: 'combat' };
-    ex.col = w.addCollider(gx0, 0, -1, gx1, 6, 0.05, { surf: 'metal', tag: 'portcullis' });
+    ex.col = w.addCollider(gx0, 0, -1, gx1, 6, 0.05, { surf: 'metal', tag: 'portcullis', bars: true });
     w.deferred.push((grp) => { const pc = H.portcullis(w, 5, 6); pc.position.set(gx, 0, -0.15); grp.add(pc); ex.portcullis = pc; const pm = new THREE.Mesh(new THREE.PlaneGeometry(5, 6), new THREE.MeshBasicMaterial({ map: G.Tex.spr.portal, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 })); pm.position.set(gx, 3, tz + 0.3); grp.add(pm); ex.glow = pm; });
     w.addLight(gx, 3, tz + 2, { flame: 0, intensity: 0, range: 18, color: '#ffc080', prio: 3, steady: true, exitLight: true, emit: false }); ex.light = w.lightSources[w.lightSources.length - 1]; ex.light.on = false;
     X.exit = ex;

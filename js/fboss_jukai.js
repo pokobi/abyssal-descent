@@ -556,7 +556,7 @@
         if (free(p.x, p.z)) return p; for (let d = 1; d <= 14; d++) for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; if (free(x, z)) { p.x = x; p.z = z; return p; } } p.x = this.pos.x; p.z = this.pos.z; return p;
       }
       // how far it is open along f from o (walls; the edge of the floor in extra's last hall), at most L; side: how wide it must be
-      openLen(o, f, L, side) { const w = this.world; let l = L; if (w.raycast) for (const q of side ? [-side, 0, side] : [0]) { const h = w.raycast(T2.set(o.x + f.z * q, 1.4, o.z - f.x * q), f, L); if (h) l = Math.min(l, h.t); } if (w.tiles) { let k = 1; while (k < l && this.floorUnder(o.x + f.x * k, o.z + f.z * k, side ? 1.4 : 0.5)) k += 0.8; l = Math.min(l, k); } return l; }
+      openLen(o, f, L, side) { const w = this.world; let l = L; if (w.raycast) for (const q of side ? [-side, 0, side] : [0]) { const h = w.raycast(T2.set(o.x + f.z * q, 1.4, o.z - f.x * q), f, L, { bars: true }); if (h) l = Math.min(l, h.t); } if (w.tiles) { let k = 1; while (k < l && this.floorUnder(o.x + f.x * k, o.z + f.z * k, side ? 1.4 : 0.5)) k += 0.8; l = Math.min(l, k); } return l; }
       // where the antlers are this step, and whether they have gone into them since the last (o: the blow, which keeps that they were looked at)
       rakeSet() { const J = this.J; for (const q of RAKE) { const A = J.ant[q.i], j = q.top ? A.top : A.base; q.pa.copy(q.wa); q.pb.copy(q.wb); q.wa.copy(q.a).applyMatrix4(j.matrixWorld); q.wb.copy(q.b).applyMatrix4(j.matrixWorld); } }
       raked(pad, y0) {
@@ -631,7 +631,7 @@
           this.each(a, 1, { hitP: false }, () => { const x = P.pos.x - this.pos.x, z = P.pos.z - this.pos.z, al = x * a.f.x + z * a.f.z, si = x * a.f.z - z * a.f.x; if (!a.hitP && (this.raked(0.05) || (al > -2.4 && al < 4 && Math.abs(si) < 1.25 && P.pos.y < 4.4))) { a.hitP = true; this.hit(a.dmg, 'melee', this.pos.clone().setY(1.5), null); P.vel.addScaledVector(a.f, 10).addScaledVector(T4.set(a.f.z, 0, -a.f.x), 9 * (si >= 0 ? 1 : -1)); P.vel.y = Math.max(P.vel.y, 6); sfx('impact', P.pos.clone(), 'wood'); } });
           if (Math.random() < rdt * 20) FX().debris(this.pos.clone().setY(0.2), this.chip, 2, 0.15, 5); P.addShake(rdt * Math.max(0, 1.5 - this.playerDistH() * 0.06));
           // (the antlers' front at a wall)
-          const h = this.world.raycast ? [-1.2, 0, 1.2].map((q) => this.world.raycast(T2.set(this.pos.x + a.f.z * q, 1.3, this.pos.z - a.f.x * q), a.f, TIP)).find((q) => q && q.t < TIP - 0.7) : null;
+          const h = this.world.raycast ? [-1.2, 0, 1.2].map((q) => this.world.raycast(T2.set(this.pos.x + a.f.z * q, 1.3, this.pos.z - a.f.x * q), a.f, TIP, { bars: true })).find((q) => q && q.t < TIP - 0.7) : null;
           if (h && a.went > 0.5) { const c = this.pos.clone().addScaledVector(a.f, h.t).setY(1.6); FX().debris(c, this.chip, 20, 0.35, 9); FX().dust(c, T3.copy(a.f).negate().clone(), DUST, 26); sfx('impact', c.clone(), 'wood'); sfx('explosion', c.clone(), 0.8); sfx('breakObj', c.clone(), 'wood'); P.addShake(0.7); this.act = null; BS.callOff(this); this.state = 'stuck'; this.stuckT = NUM.stuck; this.cd = NUM.cd[this.phase - 1]; G.ui.toast(`💫 ${this.def.name}の角が刺さった！ 好機だ`, 'good'); return false; }
           if ((bl && a.went > 1) || a.went >= a.len || a.t > W + 4) { a.end = a.t; a.v = bl ? 0 : SP * 0.8; sfx('stoneGrind', this.pos.clone(), 0.5); }
           return false;

@@ -1154,7 +1154,7 @@
     const d = R.d;
     if (hit) {
       // run into it: a knock on the wall, grit off it
-      const o = P.chestPos(), wh = G.world.raycast(o, d, 1.2);
+      const o = P.chestPos(), wh = G.world.raycast(o, d, 1.2, { bars: true });
       if (wh) { G.fx.dust(wh.point, wh.normal, 0x8a8070, 5); G.sfx.impact(wh.point, wh.c && wh.c.surf); }
       P.vel.set(0, P.grounded ? 0 : Math.min(0, P.vel.y), 0); P.addShake(0.22);
     } else P.vel.set(d.x * 5, P.grounded ? 0 : d.y * 5, d.z * 5); // (the body's own weight carries on a little)
@@ -1281,7 +1281,7 @@
   // e^(-6t)), so that on every screen it hits the wall when it gets there
   function chargeSlamWatch(R, e, kd, kn) {
     const f = (kn || A.CHARGE_KNOCK) * (e.def.plan === 'golem' ? 0.3 : e.big ? 0.5 : 1), rr = e.radius || 0.5;
-    const o = e.centerPos(), wh = G.world.raycast(o, kd, f / 6 + rr);
+    const o = e.centerPos(), wh = G.world.raycast(o, kd, f / 6 + rr, { bars: true });
     if (!wh || !wh.normal) return;
     const q = 1 - 6 * Math.max(0, wh.t - rr) / f; if (q <= 0.05) return;
     A.task(() => chargeSlam(R, e, wh.point.clone(), wh.normal.clone()), -Math.log(q) / 6);
@@ -1306,7 +1306,7 @@
     const d = R.d;
     if (why) {
       // met a wall (or a guardian that would not give): a crash on the shield's face
-      const o = P.chestPos(), wh = why === 'wall' ? G.world.raycast(o, d, 1.4) || G.world.raycast(P.pos.clone().setY(P.pos.y + 0.45), d, 1.4) : null;
+      const o = P.chestPos(), wh = why === 'wall' ? G.world.raycast(o, d, 1.4, { bars: true }) || G.world.raycast(P.pos.clone().setY(P.pos.y + 0.45), d, 1.4, { bars: true }) : null;
       if (wh || why === 'boss') {
         const at = wh ? wh.point.clone() : P.pos.clone().addScaledVector(d, 0.8).setY(P.pos.y + 1.15), n = wh && wh.normal ? wh.normal.clone() : d.clone().negate();
         // (no flash of light: an arm's length from the stone any lamp burned the wall white; the sparks are the light of it. The chips
@@ -1817,7 +1817,7 @@
         if (l > 0.3) {
           to.divideScalar(l);
           const step = Math.min(l, K.CHASE * m.x_chase * dt), nx = z.pos.x + to.x * step, nz = z.pos.z + to.z * step;
-          const wall = G.world.raycast(V(z.pos.x, z.pos.y + 0.6, z.pos.z), to, step + 0.3);
+          const wall = G.world.raycast(V(z.pos.x, z.pos.y + 0.6, z.pos.z), to, step + 0.3, { bars: true });
           const fl = G.world.floorBelow(nx, z.pos.y + 1.5, nz);
           if (!wall && fl > -50 && Math.abs(fl - z.pos.y) < 1.2) {
             z.pos.set(nx, fl, nz);

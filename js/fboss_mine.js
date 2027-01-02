@@ -773,7 +773,7 @@
           const P = Pl(); a.dir = P.pos.clone().sub(this.pos).setY(0); a.dir.normalize();
           a.yaw = Math.atan2(a.dir.x, a.dir.z);
           a.from = this.pos.clone(); let L = MAXL;
-          const h = G.world.raycast ? G.world.raycast(V(a.from.x, 1.2, a.from.z), a.dir, MAXL) : null; if (h && h.t < L) L = Math.max(4, h.t);
+          const h = G.world.raycast ? G.world.raycast(V(a.from.x, 1.2, a.from.z), a.dir, MAXL, { bars: true }) : null; if (h && h.t < L) L = Math.max(4, h.t);
           a.to = a.from.clone().addScaledVector(a.dir, L); this.inArena(a.to, 2.6);
           this.tg(a, G.fx.teleLine(a.from, a.to, 6.0, W - a.t, 0xff4020)); this.hint('charge'); G.sfx.monster(this.pos, 'chitter', 0.5, 1); a.run = 0;
         }
@@ -1002,7 +1002,7 @@
         if (L.t < AIM) {
           if (!L.dir) {
             const P = Pl(); L.dir = P.pos.clone().sub(this.pos).setY(0).normalize(); L.from = this.pos.clone(); let len = 32;
-            const h = G.world.raycast ? G.world.raycast(V(L.from.x, 1.5, L.from.z), L.dir, len) : null; if (h && h.t < len) len = Math.max(3, h.t);
+            const h = G.world.raycast ? G.world.raycast(V(L.from.x, 1.5, L.from.z), L.dir, len, { bars: true }) : null; if (h && h.t < len) len = Math.max(3, h.t);
             // (the lane goes on to where its front comes, past the middle of it: brought up short by a ledge, it still strikes one at the edge)
             L.to = L.from.clone().addScaledVector(L.dir, len); this.inArena(L.to, 2.6); L.run = 0;
             this.tg(a, G.fx.teleLine(L.from, L.to.clone().addScaledVector(L.dir, 2.6), 5.4, AIM, 0xff4020)); G.sfx.stoneGrind && G.sfx.stoneGrind(this.pos, 0.5);

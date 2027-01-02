@@ -579,7 +579,7 @@
   }
   function step(e, d, n) {
     const w = G.world, x = e.pos.x + d.x * n, z = e.pos.z + d.z * n, r = Math.max(0.3, e.radius || 0.5), h = e.height || 1.8;
-    for (const y of e.flyer ? [0.2, h * 0.8] : [0.7, Math.max(1, h * 0.8)]) if (w.raycast(V(e.pos.x, e.pos.y + y, e.pos.z), d, r + n)) return false;
+    for (const y of e.flyer ? [0.2, h * 0.8] : [0.7, Math.max(1, h * 0.8)]) if (w.raycast(V(e.pos.x, e.pos.y + y, e.pos.z), d, r + n, { bars: true })) return false;
     if (e.flyer) return E.pullTo(e, d, n);
     const f = floorAt(x, e.pos.y + 0.7, z), g = floorAt(x + d.x * 0.45, e.pos.y + 0.7, z + d.z * 0.45);   // (floor under its toes too)
     if (f === null || g === null || f < e.pos.y - 2.4 || g < e.pos.y - 2.4 || (w.trench && !w.walkerSafe(e.pos, x, z)) || !E.pullTo(e, d, n)) return false;

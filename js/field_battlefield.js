@@ -97,7 +97,8 @@
     const r = rig(w, x, y, z, along ? 0 : Math.PI / 2);
     r.part('woodDark', 0, 0.55, 0, 0.36, len, 0.36, 0, 0, Math.PI / 2, PG().cyl8);
     for (let u = -len / 2 + 0.4; u < len / 2; u += 0.75) for (const s of [-1, 1]) { r.part('wood', u, 0.62, 0, 0.09, 2.3, 0.09, s * 0.72, 0, 0); r.part('iron', u, 0.62 + Math.cos(0.72) * 1.15, s * Math.sin(0.72) * 1.15, 0.1, 0.22, 0.1, s * 0.72, 0, 0, PG().cone); }
-    r.col(0, 0, len / 2, 0.75, -0.2, 1.05, { tag: 'grate' }); // (a barrier of stakes: you see through it between them, and it stops you)
+    const n0 = w.colliders.length; r.col(0, 0, len / 2, 0.18, 0.37, 0.73); for (let i = n0; i < w.colliders.length; i++) { const c = w.colliders[i]; c.shotOnly = c.navIgnore = c.noFire = true; } // (the log stops shots)
+    r.col(0, 0, len / 2, 0.75, -0.2, 1.05, { tag: 'grate', bars: true }); // (a barrier of stakes: you see through it between them, and it stops you)
   }
   // spears left standing in the ground, a helm and a shield among them
   function spears(w, rng, x, y, z, n) {
@@ -111,7 +112,7 @@
         if (h1 <= h0) continue;
         const a = base.clone().addScaledVector(dir, h0 / dir.y), b = base.clone().addScaledVector(dir, h1 / dir.y);
         if (b.y < y) continue;
-        w.addCollider(Math.min(a.x, b.x) - 0.07, Math.max(y, a.y), Math.min(a.z, b.z) - 0.07, Math.max(a.x, b.x) + 0.07, b.y, Math.max(a.z, b.z) + 0.07, { surf: 'wood' });
+        w.addCollider(Math.min(a.x, b.x) - 0.07, Math.max(y, a.y), Math.min(a.z, b.z) - 0.07, Math.max(a.x, b.x) + 0.07, b.y, Math.max(a.z, b.z) + 0.07, { surf: 'wood', bars: true });
       }
       w.batch.geo('iron', PG().cone, Mx(px + tip.x, y + L * 0.4 + tip.y, pz + tip.z, 0.07, 0.3, 0.07, rx, 0, rz));
     }

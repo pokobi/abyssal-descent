@@ -90,7 +90,7 @@ window.T = {
     const s2 = await J(p, "return { t: document.querySelector(':is(.pk-title, .np-perk .nu-ttl)').textContent, txt: document.querySelector(':is(.pk-wrap, .np-perk)').textContent };");
     check(/二の巻/.test(s2.t) && /撃ち放題/.test(s2.txt) && /全速射撃/.test(s2.txt) && /会得した秘伝.*血の昂り/.test(s2.txt), '2nd guardian: 二の巻, with what was taken before');
     await p.eval("document.querySelectorAll(':is(.pk-card, .nu-pk)')[0].click(); document.querySelectorAll(':is(.pk-card, .nu-pk)')[0].click(); 1"); await sleep(700); await back(p);
-    check(await p.eval("G.player.perks.join() === 'assault_1b,assault_2a' && G.Classes.perkDue() === 0"), 'a click takes a card: 血の昂り and 撃ち放題 now');
+    check(await p.eval("G.player.perks.join() === 'assault_1b,assault_2b' && G.Classes.perkDue() === 0"), 'a click takes a card: 血の昂り and 全速射撃 now');
     await guardian(21);
     await sleep(3500);
     check(await p.eval("!document.querySelector(':is(.pk-card, .nu-pk)') && G.Classes.perkDue() === 0 && G.Tome.list.length === 0"), 'the last guardian (the run ends): no 秘伝, no scroll');

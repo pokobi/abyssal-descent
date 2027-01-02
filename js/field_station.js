@@ -19,7 +19,7 @@
   const hsh = (x, z, k) => { let h = Math.imul(Math.round(x * 97) | 0, 374761393) ^ Math.imul(Math.round(z * 89) | 0, 668265263) ^ Math.imul((k | 0) + 1, 1442695041); h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 
   G.Tex.BIOMES.station = {
-    name: '宇宙ステーション', stone: '#c9ced4', stone2: '#8d959e', floor: '#5a626b', trim: '#dfe3e7', rock: '#767e87', wood: '#8b939c', fog: '#0a0f17', fogD: 0.0035, hemiS: '#dfeaf6', hemiG: '#4c5561', amb: 0.55, hemiI: 0.83,
+    name: '宇宙ステーション', stone: '#c9ced4', stone2: '#8d959e', floor: '#5a626b', trim: '#dfe3e7', rock: '#767e87', wood: '#8b939c', fog: '#0a0f17', fogD: 0.0035, hemiS: '#dfeaf6', hemiG: '#4c5561', amb: 0.42, hemiI: 0.64,
     moon: '#fff4e2', moonI: 1.5, sunDir: [0.92, 0.5, -0.36], torch: '#cfe6ff', flame: '#9fd0ff', cloth: '#2c5f8c', accent: 'bones', floorTex: 'earth', mood: { c: '#a8c8e8', vig: 0.3, p: 0, dread: 0.05, moon: 0.2, edge: '#0b1624' },
   };
   if (G.Run && G.Run.NO_BLUE) G.Run.NO_BLUE.add('station');   // (white light and a blue world outside of it: neither is turned)
@@ -223,7 +223,22 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){ 
 float h3(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
 float fb(vec3 p, int o){ float a = .5, s = 0.; for (int i = 0; i < 6; i++) { if (i >= o) break; s += a * n3(p); p = p * 2.03 + 7.1; a *= .5; } return s; }
-float star(vec3 d, float n, float th){ vec3 p = d * n, i = floor(p + .5); float h = h3(i + n); if (h < th) return 0.; vec3 o = (vec3(h3(i + 1.7), h3(i + 5.3), h3(i + 9.1)) - .5) * .5; float r = length(p - i - o); return smoothstep(.16, .0, r) * (h - th) / (1. - th); }
+float star(vec3 d, float n, float th){ vec3 p = d * n, i = floor(p + .5); float h = h3(i + n); if (h < th) return 0.; vec3 o = (vec3(h3(i + 1.7), h3(i + 5.3), h3(i + 9.1)) - .5) * .5; float r = length(p - i - o); return smoothstep(.22, .0, r) * (h - th) / (1. - th); }
+// the other worlds of this sky, far off: a giant with a ring, a grey moon, a small rust-red world. C: where it stands, R: how wide
+float pit(vec3 p, float n){ p *= n; vec3 i = floor(p); float s = 0.; for (int x = -1; x < 2; x++) for (int y = -1; y < 2; y++) for (int z = -1; z < 2; z++) { vec3 g = i + vec3(float(x), float(y), float(z)); float h = h3(g + n); if (h < .55) continue; float q = length(g + .2 + .6 * vec3(h3(g + 1.7), h3(g + 5.3), h3(g + 9.1)) - p) / (.18 + .5 * (h - .55)); s += smoothstep(.75, 1., q) * smoothstep(1.35, 1., q) - .8 * smoothstep(1., .5, q); } return s; }
+vec4 ball(vec3 d, vec3 C, float R, out vec3 n){ float b = dot(d, C); vec3 q = (d - C * b) / R; float r = length(q); n = q - C * sqrt(max(0., 1. - r * r)); return vec4(r, b > 0. ? smoothstep(1., 1. - .0016 / R, r) : 0., max(0., dot(n, uS)), b); }
+vec3 worlds(vec3 d, vec3 c){
+  vec3 n; vec3 C = normalize(vec3(-.93, .19, -.30)); float R = .15; vec4 k = ball(d, C, R, n);
+  vec3 N = normalize(vec3(.24, .93, .30)); float den = dot(d, N), t = abs(den) < 1e-4 ? -1. : dot(C, N) / den; vec3 p = d * t - C; float rr = length(p) / R, ring = 0.; vec3 rc = vec3(0.);
+  if (t > 0. && rr > 1.3 && rr < 2.45) { float g = n3(vec3(rr * 26., 3., 1.)) * .6 + n3(vec3(rr * 90., 7., 2.)) * .4; ring = smoothstep(1.3, 1.42, rr) * smoothstep(2.45, 2.36, rr) * (.25 + .75 * g) * (1. - .9 * smoothstep(.035, .012, abs(rr - 1.98))); float l = dot(p, uS); vec3 o = p - uS * l; float sh = l < 0. ? smoothstep(.97, 1.03, length(o) / R) : 1.; rc = mix(vec3(.34, .28, .21), vec3(.50, .45, .38), g) * (.03 + .97 * sh) * .8; }
+  if (k.y > 0.) { float la = dot(n, N), w = fb(n * vec3(3., 3., 3.) + vec3(0., la * 9., 0.), 4) - .45, y = la * 8. + w * .9; float b1 = n3(vec3(y, 2., 5.)), b2 = n3(vec3(y * 3.1 + w * 2., 8., 1.)); vec3 g = mix(vec3(.30, .18, .10), vec3(.62, .50, .36), b1); g = mix(g, vec3(.42, .25, .14), b2 * .55); vec3 a = n - N * la; float u = atan(a.x, a.z); g = mix(g, vec3(.44, .17, .08), smoothstep(1., .5, length(vec2((u + 1.9) * 2.6, (la + .28) * 8.)))); float l = k.z * (.35 + .65 * sqrt(max(0., 1. - k.x * k.x))); c = mix(c, g * l * .95, k.y); }
+  if (ring > 0. && (k.y <= 0. || t < k.w)) c = mix(c, rc, ring * .92);
+  C = normalize(vec3(-.42, .47, -.78)); k = ball(d, C, .052, n);
+  if (k.y > 0.) { float h = fb(n * 4., 5), e = pit(n + 3., 3.) * .6 + pit(n + 9., 8.) * .4; c = mix(c, vec3(.36, .35, .335) * (.35 + 1.1 * h) * (1. + .5 * e) * mix(1., .55, smoothstep(.46, .6, fb(n * 1.7 + 4., 3))) * smoothstep(-.02, .5, k.z) * .8, k.y); }
+  C = normalize(vec3(.34, .23, .91)); k = ball(d, C, .034, n);
+  if (k.y > 0.) { float h = fb(n * 3.3 + 2., 5); vec3 g = mix(vec3(.20, .075, .04), vec3(.52, .25, .13), smoothstep(.3, .65, h)); g = mix(g, vec3(.75, .72, .70), smoothstep(.86, .93, n.y + h * .1)); c = mix(c, g * smoothstep(-.02, .6, k.z) * .9, k.y); }
+  return c;
+}
 void main(){
   vec3 d = normalize(vD), c = vec3(0.);
   float b = dot(d, uC), q = b * b - (1. - uR * uR);
@@ -231,24 +246,58 @@ void main(){
   if (q > 0. && b > 0.) {
     float t = b - sqrt(q); vec3 n = (d * t - uC) / uR, v = -d; float nl = dot(n, uS), day = smoothstep(-.08, .3, nl), nv = max(dot(n, v), 0.);
     vec3 p = n * 3.1 + vec3(4., 1., 2.); float land = smoothstep(.585, .612, fb(p * .8, 6) + .05 * (fb(p * 9., 4) - .45)), alt = fb(p * 3.2, 4) * .7 + fb(p * 17., 4) * .3;
-    vec3 sea = mix(vec3(.010, .062, .20), vec3(.022, .19, .36), smoothstep(.40, .56, fb(p * .8, 3))), gr = mix(vec3(.045, .075, .028), vec3(.21, .165, .095), smoothstep(.35, .62, alt)); gr = mix(gr, vec3(.5), smoothstep(.72, .9, abs(n.y)));
+    vec3 sea = mix(vec3(.008, .030, .078), vec3(.020, .085, .14), smoothstep(.40, .56, fb(p * .8, 3))), gr = mix(vec3(.045, .075, .028), vec3(.21, .165, .095), smoothstep(.35, .62, alt)); gr = mix(gr, vec3(.5), smoothstep(.72, .9, abs(n.y)));
     vec3 s = mix(sea, gr, land);
     vec3 w = vec3(fb(p * 1.3, 3), fb(p * 1.3 + 9., 3), fb(p * 1.3 + 17., 3)) - .45; float cl = smoothstep(.47, .72, fb(p * vec3(1.7, 3.0, 1.7) + w * 3.4, 6)); cl = max(cl, .6 * smoothstep(.5, .72, fb(p * 7. + w * 5., 5))); cl *= .72 + .5 * fb(p * 26. + w * 9., 3); cl = min(cl, 1.);
     float sp = pow(max(dot(reflect(-uS, n), v), 0.), 40.) * (1. - land) * (1. - cl);
-    s = mix(s, vec3(.86, .9, .95), cl * .93); c = s * day * 1.9 * max(.16, nl) + vec3(1., .85, .6) * sp * .7 * day;
+    s = mix(s, vec3(.86, .9, .95), cl * .93); c = s * day * 1.55 * max(.06, nl) + vec3(1., .85, .6) * sp * .7 * day;
     c += vec3(.95, .6, .25) * step(.62, n3(p * 60.)) * n3(p * 21.) * land * (1. - cl) * smoothstep(.02, -.12, nl) * .5;
-    float air = pow(1. - nv, 3.2); c = mix(c, vec3(.16, .42, 1.) * (day * 1.25 + .02), air * .85); c += vec3(.06, .17, .42) * day * (.14 + .5 * pow(1. - nv, 1.5));
+    float air = pow(1. - nv, 5.); c = mix(c, vec3(.20, .40, .74) * (day * .95 + .004), air * .8); c += vec3(.05, .10, .19) * day * (.06 + .4 * pow(1. - nv, 2.2));
   } else {
-    float k = star(d, 90., .982) * 1.6 + star(d, 190., .986) * .8 + star(d, 41., .992) * 3.; vec3 tn = mix(vec3(.75, .85, 1.2), vec3(1.25, .95, .7), h3(floor(d * 60.)));
-    float band = exp(-pow(dot(d, normalize(vec3(.5, .62, -.6))) * 3.2, 2.)), m = fb(d * 5., 5); c = tn * k * (.8 + band) + vec3(.026, .030, .05) * band * smoothstep(.3, .75, m) + vec3(.0012, .0018, .0035);
-    float ha = exp(lim * 34.) * step(lim, 0.); vec3 e = normalize(d - uC * b); float l = smoothstep(-.35, .7, dot(normalize(e * .9 - uC * .25), uS)); c += vec3(.12, .38, 1.) * ha * (.05 + 1.5 * l);
-    float sd = dot(d, uS); c += vec3(1., .93, .8) * (smoothstep(.99955, .9998, sd) * 30. + pow(max(sd, 0.), 900.) * 1.6 + pow(max(sd, 0.), 60.) * .10);
+    float k = star(d, 90., .968) * 3.4 + star(d, 190., .958) * 1.5 + star(d, 41., .988) * 8.; vec3 tn = mix(vec3(.88, .93, 1.08), vec3(1.12, .97, .84), h3(floor(d * 60.)));
+    float band = exp(-pow(dot(d, normalize(vec3(.5, .62, -.6))) * 3.2, 2.)), m = fb(d * 5., 5); c = tn * k * (.8 + band) + vec3(.0062, .0057, .0054) * band * smoothstep(.42, .8, m);
+    float ha = exp(lim * 150.) * step(lim, 0.); vec3 e = normalize(d - uC * b); float l = smoothstep(-.35, .7, dot(normalize(e * .9 - uC * .25), uS)); c += vec3(.16, .36, .72) * ha * (.02 + .85 * l);
+    float sd = dot(d, uS); c += vec3(1., .93, .8) * (smoothstep(.99955, .9998, sd) * 30. + pow(max(sd, 0.), 900.) * 1.6 + pow(max(sd, 0.), 60.) * .03);
+    c = worlds(d, c);
   }
   gl_FragColor = vec4(c * uK, 1.);
   #include <colorspace_fragment>
 }`;
+  // Stones adrift outside: a belt of them past the windows, each turning slowly. Nothing of the station is ever behind one, so they are written
+  // just before the sky in depth (the picture's own steps take them for sky), lit by the sun alone and black on the far side
+  const ROCK_VS = 'attribute vec4 aS; uniform float uT; varying vec3 vN; varying vec3 vL; varying vec3 vO; vec3 tn(vec3 v, vec3 a, float r){ float c = cos(r), s = sin(r); return v * c + cross(a, v) * s + a * dot(a, v) * (1. - c); } void main(){ float r = aS.w + uT * aS.z; vec3 a = normalize(vec3(sin(aS.w * 7.), cos(aS.w * 5.), sin(aS.w * 3.) + .2)); mat3 m = mat3(instanceMatrix); vO = position + aS.w; vN = m * normal; vN = tn(normalize(vN), a, r); vL = vec3(aS.x, aS.y, 0.); vec3 p = tn(m * position, a, r) + instanceMatrix[3].xyz; p.y += sin(uT * .05 + aS.w) * .8; vec4 q = projectionMatrix * viewMatrix * vec4(p, 1.); float z = clamp(q.w / 600., 0., 1.); q.z = (1. - 2. * (1. - z) * 7e-6) * q.w; gl_Position = q; }';
+  const ROCK_FS = `precision highp float; varying vec3 vN; varying vec3 vL; varying vec3 vO; uniform vec3 uS;
+float h3(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+float f3(vec3 p){ return n3(p * 3.) * .5 + n3(p * 7.) * .3 + n3(p * 17.) * .2; }
+void main(){ float h = f3(vO), e = .03; vec3 g = vec3(f3(vO + vec3(e, 0., 0.)), f3(vO + vec3(0., e, 0.)), f3(vO + vec3(0., 0., e))) - h; vec3 n = normalize(normalize(vN) - g * 5.); float l = max(0., dot(n, uS)) * smoothstep(-.12, .15, dot(normalize(vN), uS));
+  vec3 c = mix(vec3(.10, .088, .078), vec3(.30, .268, .235), smoothstep(.3, .7, h)) * mix(.75, 1.2, vL.x); gl_FragColor = vec4(c * (l * 1.15 + .004), 1.);
+  #include <colorspace_fragment>
+}`;
+  let rockMat = null; const rockGeo = [];
+  function rocks(w) {
+    w.deferred.push((grp) => {
+      if (!rockMat) rockMat = new THREE.ShaderMaterial({ name: 'station-rocks', uniforms: { uT: { value: 0 }, uS: { value: V(...G.Tex.BIOMES.station.sunDir).normalize() } }, vertexShader: ROCK_VS, fragmentShader: ROCK_FS, fog: false });
+      // three makes of stone: a ball knocked out of round, with flats struck off it
+      if (!rockGeo.length) for (let k = 0; k < 3; k++) { const g = new THREE.IcosahedronGeometry(1, k ? 3 : 7), P = g.attributes.position, v = new THREE.Vector3(), cuts = []; for (let i = 0; i < 9; i++) cuts.push([V(hsh(i, k, 1) - 0.5, hsh(i, k, 2) - 0.5, hsh(i, k, 3) - 0.5).normalize(), 0.56 + 0.3 * hsh(i, k, 4)]);
+        for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).normalize(); let m = 1 + 0.1 * Math.sin(v.x * 4.1 + k) * Math.cos(v.y * 3.7 + k * 2) + 0.06 * Math.sin(v.z * 9 + v.x * 7); for (const [n, d] of cuts) { const q = v.dot(n); if (q > 0.05) m = Math.min(m, d / q + 0.05 * (1 - q)); } v.multiplyScalar(m); P.setXYZ(i, v.x, v.y, v.z); }
+        const key = new Map(); g.deleteAttribute('uv'); g.computeVertexNormals(); const N = g.attributes.normal; for (let i = 0; i < P.count; i++) { const id = [P.getX(i), P.getY(i), P.getZ(i)].map((q) => Math.round(q * 1e4)).join(), s = key.get(id) || [0, 0, 0]; s[0] += N.getX(i); s[1] += N.getY(i); s[2] += N.getZ(i); key.set(id, s); }
+        for (let i = 0; i < P.count; i++) { const s = key.get([P.getX(i), P.getY(i), P.getZ(i)].map((q) => Math.round(q * 1e4)).join()), l = Math.hypot(...s) || 1; N.setXYZ(i, s[0] / l, s[1] / l, s[2] / l); } rockGeo.push(g); }
+      const cx = w.W / 2, cz = w.D / 2, L = [[], [], []], q = new THREE.Quaternion(), e = new THREE.Euler();
+      for (let i = 0; i < 96; i++) {
+        const big = i < 9, a = (big ? (i + 0.6 * hsh(i, 1, 51)) / 9 : hsh(i, 2, 51)) * PI * 2, c = Math.cos(a), s = Math.sin(a), edge = Math.min(Math.abs(c) < 1e-3 ? 1e9 : (cx + 6) / Math.abs(c), Math.abs(s) < 1e-3 ? 1e9 : (cz + 20) / Math.abs(s));
+        const far = big ? 45 + 90 * hsh(i, 3, 51) : 26 + 200 * Math.pow(hsh(i, 3, 51), 1.3), D = edge + far, size = big ? 5 + 9 * hsh(i, 4, 51) : 0.35 + 3.2 * Math.pow(hsh(i, 4, 51), 3) * (1 + far / 120), y = 3 + far * (0.16 + 0.13 * Math.sin(a * 2 + 1) + (hsh(i, 5, 51) - 0.5) * 0.34);
+        L[big ? 0 : 1 + (i & 1)].push([cx + c * D, y, cz + s * D, size, i]);
+      }
+      L.forEach((l, k) => { const g = rockGeo[k].clone(), A = new Float32Array(l.length * 4), m = new THREE.InstancedMesh(g, rockMat, l.length), M = new THREE.Matrix4();
+        l.forEach(([x, y, z, s, i], j) => { e.set(i * 1.7, i * 2.3, i * 0.9); q.setFromEuler(e); M.compose(V(x, y, z), q, V(s * (0.8 + 0.7 * hsh(i, 6, 51)), s * (0.6 + 0.4 * hsh(i, 7, 51)), s)); m.setMatrixAt(j, M); A.set([hsh(i, 8, 51), 0, (hsh(i, 9, 51) - 0.5) * (k ? 0.24 : 0.05), i * 1.13], j * 4); });
+        g.setAttribute('aS', new THREE.InstancedBufferAttribute(A, 4)); m.name = 'stRocks'; m.userData.noAudit = true; m.frustumCulled = false; m.castShadow = m.receiveShadow = false; m.onBeforeRender = () => { rockMat.uniforms.uT.value = performance.now() / 1000; }; grp.add(m); });
+    });
+  }
+
   let domeMat = null;
   function dome(w) {
+    rocks(w);
     w.deferred.push((grp) => {
       if (!domeMat) { const s = G.Tex.BIOMES.station.sunDir; domeMat = new THREE.ShaderMaterial({ name: 'station-sky', uniforms: { uC: { value: V(...PLANET.c).normalize() }, uR: { value: PLANET.r }, uS: { value: V(...s).normalize() }, uK: { value: 1 } }, vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position = p.xyww; }', fragmentShader: DOME_FS, side: THREE.BackSide, depthWrite: false, fog: false }); }
       const m = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), domeMat); m.name = 'stSky'; m.userData.noAudit = true; m.frustumCulled = false; m.renderOrder = 50; m.castShadow = m.receiveShadow = false; grp.add(m);
@@ -406,7 +455,7 @@ void main(){
   const sstop = (w, S, u0, y0, d0, u1, y1, d1, surf, o) => { const a = PT(S, u0, y0, d0), b = PT(S, u1, y1, d1); return stop(w, a[0], y0, a[2], b[0], y1, b[2], surf, o); };
   const glassQ = (w, p, n) => { (w._stGlass || (w._stGlass = [])).push([p, n]); };
   let glassM = null;
-  const glassMat = () => glassM || (glassM = Object.assign(new THREE.MeshStandardMaterial({ color: 0x9fc4e6, roughness: 0.12, metalness: 0, transparent: true, opacity: 0.05, depthWrite: false, side: THREE.DoubleSide, fog: false }), { name: 'stGlass', envMapIntensity: 0.05 }));
+  const glassMat = () => glassM || (glassM = Object.assign(new THREE.MeshStandardMaterial({ color: 0x8c9094, roughness: 0.12, metalness: 0, transparent: true, opacity: 0.02, depthWrite: false, side: THREE.DoubleSide, fog: false }), { name: 'stGlass', envMapIntensity: 0.05 }));
   function glassDone(w) {
     const L = w._stGlass; delete w._stGlass; if (!L || !L.length) return;
     w.deferred.push((grp) => {
@@ -538,7 +587,7 @@ void main(){
     const f = 0.12, fr = (p, y0, q, y1) => scham(S, p, y0, -0.44, q, y1, -0.02, 'stPlain', 0.035, WHITE); fr(a - 0.08, sy - 0.08, b + 0.08, sy + f); fr(a - 0.08, hy - f, b + 0.08, hy + 0.08); fr(a - 0.08, sy + f - 0.02, a + f, hy - f + 0.02); fr(b - f, sy + f - 0.02, b + 0.08, hy - f + 0.02);
     if (hy - sy > 4) { const y = sy + (hy - sy) * 0.42; sbox(S, a, y - 0.05, -0.36, b, y + 0.05, -0.12, 'stPlain', GREY); if (b - a > 3) { const m = (a + b) / 2; sbox(S, m - 0.05, sy, -0.36, m + 0.05, hy, -0.12, 'stPlain', GREY); } }
     glassQ(w, [PT(S, a, sy, -0.2), PT(S, b, sy, -0.2), PT(S, b, hy, -0.2), PT(S, a, hy, -0.2)], NR(S, 0, 0, 1));
-    { const nu = Math.max(1, Math.round((b - a) / 2.4)), nv = Math.max(1, Math.round((hy - sy) / 2.6)), su = (b - a) / nu, sv = (hy - sy) / nv; for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const k = hsh(a + i * 3, S.at + j, 238); if (k < 0.12 || (j > 1 && k < 0.6)) continue; wdec(S, a + (i + 0.5) * su, sy + j * sv, su, sv, 'scratch', k > 0.5, -0.19); } if (hsh(b, S.at, 243) < 0.3) wdec(S, (a + b) / 2, 0.3, 1.4, sy - 0.32, 'run', false); }
+    { const nu = Math.max(1, Math.round((b - a) / 2.4)), nv = Math.max(1, Math.round((hy - sy) / 2.6)), su = (b - a) / nu, sv = (hy - sy) / nv; for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const k = hsh(a + i * 3, S.at + j, 238); if (k < 0.72) continue; wdec(S, a + (i + 0.5) * su, sy + j * sv, su, sv, 'scratch', k > 0.5, -0.19); } if (hsh(b, S.at, 243) < 0.3) wdec(S, (a + b) / 2, 0.3, 1.4, sy - 0.32, 'run', false); }
   }
   // over an opening: the wall of the higher room down to the opening's head, on the higher room's own plane
   function overRun(w, R, S, a, b, y0) {

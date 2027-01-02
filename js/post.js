@@ -467,7 +467,7 @@ void main(){
   c = mix(c, c * c * (3. - 2. * c), .16 * grade);
   float bk = blw ? smoothstep(0., .06, uBlow.z) * (1. - smoothstep(.4, 1., uBlow.z)) * uBlow.w : 0.;   // (its colour drawn out while the world stands)
   c = mix(vec3(l), c, (1. + .05 * grade) * sat * (1. - .45 * bk));
-  c += vec3(-.004, .001, .008) * (1. - smoothstep(0., .35, l)) * grade * cool;
+  c += vec3(-.004, .001, .008) * (1. - smoothstep(0., .35, l)) * grade * (cool < 0. ? step(texture2D(tDepth, uv).x, .99999) : cool);   // (under 0: black space outside the windows, left black)
   c *= mix(vec3(1.), vec3(1.025, 1.0, .965), smoothstep(.35, .95, l) * grade);
   // (the corners fall off along a curve with no bend in it anywhere - a smoothstep's start drew an ellipse on a bright even sky - and
   // less where the picture is bright)
@@ -713,7 +713,7 @@ void main(){
     }
     const u = mFin.uniforms;
     u.tScene.value = rtScene.texture; u.tGun.value = rtGun.texture; u.gunOn.value = gunOn ? 1 : 0; u.tAO.value = rtAO.texture; u.tBloom.value = bloomTex || rtAO.texture;
-    u.time.value = time; u.aoAmt.value = Post.ao && camera ? s.aoAmt : 0; u.bloomAmt.value = bloomTex && Post.bloom ? s.bloomAmt : 0; u.exposure.value = R.toneMappingExposure * s.gain; u.res.value.set(W, H); u.grade.value = s.grade; u.sat.value = s.sat; u.cool.value = G.world && G.world.field === 'backroom' ? 0 : 1;
+    u.time.value = time; u.aoAmt.value = Post.ao && camera ? s.aoAmt : 0; u.bloomAmt.value = bloomTex && Post.bloom ? s.bloomAmt : 0; u.exposure.value = R.toneMappingExposure * s.gain; u.res.value.set(W, H); u.grade.value = s.grade; u.sat.value = s.sat; u.cool.value = G.world && G.world.field === 'backroom' ? 0 : G.world && G.world.station ? -1 : 1;
     // (motion blur: this frame's camera undone, the last frame's applied. Its length is brought to what a sixtieth of a second would give,
     // so a slow frame does not smear further; nothing on the first frame, nor when the camera has jumped - a new area, a return to life)
     let mb = 0;

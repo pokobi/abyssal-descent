@@ -13,7 +13,7 @@ try {
   I.mouse = [false, false, false]; I.mpressed = [false, false, false];
   PR.hud = () => {}; G.PriestFx = null;
   const sk = P.skills[1], S = CL.state;
-  check(sk.id === 'sk_sacrament' && P.skills[0].id === 'ult_miracle' && P.melee.id === 'm_mace' && P.weapon.id === 'p_viper' && P.stats.maxHp === 100, 'the kit');
+  check(sk.id === 'sk_sacrament' && P.skills[0].id === 'ult_miracle' && P.melee.id === 'm_mace' && P.weapon.id === 'c_hunter' && P.stats.maxHp === 100, 'the kit');
   check(G.Flask.max() === 1 && P.flask === 1, 'one draught in the flask'); P.cls = 'soldier'; check(G.Flask.max() === 3, 'three for the others'); P.cls = 'priest';
   const tick = (s) => { for (let i = 0; i < s * 60; i++) { G.game.time += 1 / 60; PR.tick(1 / 60); } };
   const set = (f, r) => { S().faith = f; if (r) PR.choose(r); P.temps.clear(); P.recalc(); };

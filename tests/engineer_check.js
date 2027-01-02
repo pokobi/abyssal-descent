@@ -14,7 +14,7 @@ try {
   I.mouse = [false, false, false]; I.mpressed = [false, false, false];
   EN.hud = () => {}; G.EngFx = null;
   const sk = P.skills[1], w = G.world;
-  check(sk.id === 'sk_build' && P.skills[0] && P.skills[0].id === 'ult_robot' && P.melee.id === 'm_wrench' && P.weapon.id === 's_wasp' && P.stats.maxHp === 100, `the kit: ${P.skills.map((s) => s && s.id)}, ${P.melee.id}, ${P.weapon.id}`);
+  check(sk.id === 'sk_build' && P.skills[0] && P.skills[0].id === 'ult_robot' && P.melee.id === 'm_wrench' && P.weapon.id === 't_rivet' && P.stats.maxHp === 100, `the kit: ${P.skills.map((s) => s && s.id)}, ${P.melee.id}, ${P.weapon.id}`);
   let skmod = null; const tick = (s) => { for (let i = 0; i < Math.max(1, Math.round(s * 60)); i++) { G.game.time += 1 / 60; EN.tick(1 / 60); } };
   const mod = (o) => { skmod = P._skm = { sk_build: new Proxy(o, { get: (t, k) => t[k] || 0 }) }; }, clear = () => { for (const m of EN.list.slice()) EN.drop(m, 'gone'); };
   const lv0 = sk.lv, lv = (n) => { sk.lv = n - 1; };
@@ -55,7 +55,7 @@ try {
   clear(); tick(0.1); const w0 = P.weapons[0], st = Object.assign({}, W.stats(w0));
   { const m = set('gun', 0, -4); tick(1); e.hp = 1e6; m.mag = 1e9; const n = shots(m, 5), one = (1e6 - e.hp) / Math.max(1, n); check(near(n / 5, st.rpm / 60, 1) && one / st.dmg > 0.2 && one / st.dmg < 0.32, `銃座: ${(n / 5).toFixed(1)} a second (the gun ${(st.rpm / 60).toFixed(1)}), ${(one / st.dmg * 100).toFixed(0)}% a shot`);
     m.mag = 1; tick(0.3); check(m.rel > 0 && near(m.rel0, st.reload, 0.05), `empty: it reloads by itself (${m.rel0} s, the gun ${st.reload})`); tick(st.reload + 0.1); check(!(m.rel > 0) && m.mag > 1, 'and goes on');
-    P.weapons[0] = W.make('g_breacher'); tick(0.2); check(m.w.def.id === 's_wasp', 'another gun taken in hand: it keeps its own'); P.weapons[0] = w0;
+    P.weapons[0] = W.make('g_breacher'); tick(0.2); check(m.w.def.id === 't_rivet', 'another gun taken in hand: it keeps its own'); P.weapons[0] = w0;
     e.pos.z = at.z - 40; tick(1); check(shots(m, 1) === 0, 'nothing past 20 m'); back();
     P.perks = ['engineer_1b']; check(near(EN.share(sk, 0), 0.42) && near(EN.hpOf('gun', sk, 0), 200), '最高傑作: x1.4, HP x2'); P.perks = ['engineer_1a']; check(near(EN.share(sk, 0), 0.225) && EN.guns() === 2, '量産: two, 75% each'); P.perks = [];
     const of = (a) => (G.WEAPONS.find((x) => x.arch === a) || {}).id;

@@ -30,13 +30,13 @@
       fav: (o) => (o.kind === 'weapon' && (o.arch === 'gl' || o.arch === 'rocket' || o.arch === 'carbine' || o.trait === 'explosiveRounds' || o.trait === 'cluster')) || (o.kind === 'item' && o.cat === 'grenade'),
       look: '肩から斜めに掛けた弾帯、厚手の防爆の上着、煤けた顔、腰に並べたグレネード', role: '爆発で群れを崩す' },
     // 神官: 信仰 instead of a cooldown for its own skill's four rites (js/priest.js), shield and mace; one draught of the flask
-    { id: 'priest', name: '神官', icon: '✝', col: '#f0dc9a', gun: 'p_viper', melee: 'm_mace', skill: 'sk_sacrament', ult: 'ult_miracle', grapple: 18, hp: 100, stars: ['heal', 'hp', 'def', 'dmg'],
-      mods: {}, plus: '魔法にクールタイムなし・蘇生の時間-40%', minus: '薬瓶が3回から1回になる', favName: '盾・盾＆メイス、回復・防御・支援の加護',
-      fav: (o) => o.kind === 'melee' && (o.mcat === 'mace' || (!!o.guard && o.guard[0] >= 0.75)), look: '生成りの祭服に金の縁取り、胸に銀の十字、フードと首掛け', role: '味方を癒し敵を弱らせる' },
+    { id: 'priest', name: '神官', icon: '✝', col: '#f0dc9a', gun: 'c_hunter', melee: 'm_mace', skill: 'sk_sacrament', ult: 'ult_miracle', grapple: 18, hp: 100, stars: ['heal', 'hp', 'def', 'dmg'],
+      mods: {}, plus: '魔法にクールタイムなし・蘇生の時間-40%', minus: '薬瓶が3回から1回になる', favName: 'クロスボウ・盾・盾＆メイス、回復・防御・支援の加護',
+      fav: (o) => (o.kind === 'weapon' && o.arch === 'crossbow') || o.kind === 'melee' && (o.mcat === 'mace' || (!!o.guard && o.guard[0] >= 0.75)), look: '生成りの祭服に金の縁取り、胸に銀の十字、フードと首掛け', role: '味方を癒し敵を弱らせる' },
     // 技師: スクラップ instead of a cooldown for the six machines it sets up (js/engineer.js), the great wrench (js/wrench.js)
-    { id: 'engineer', name: '技師', icon: G.Icons && G.Icons.ch ? G.Icons.ch('cls:engineer', '🔧') : '🔧', col: '#34c07c', gun: 's_wasp', melee: 'm_wrench', skill: 'sk_build', ult: 'ult_robot', grapple: 18, hp: 100, stars: ['dmg', 'hp', 'reload', 'skill'],
-      mods: {}, plus: '機械を設置できる・スクラップを次のエリアへ持ち越せる', minus: '不意打ちと機械の届かない遠くの敵に弱い', favName: 'サブマシンガン・大型レンチ、リロードと防御の加護',
-      fav: (o) => (o.kind === 'weapon' && o.arch === 'smg') || (o.kind === 'melee' && o.id === 'm_wrench'), look: '油の染みた作業服に革の前掛け、額にゴーグル、背中に道具箱', role: '機械を置いて陣地を築く' },
+    { id: 'engineer', name: '技師', icon: G.Icons && G.Icons.ch ? G.Icons.ch('cls:engineer', '🔧') : '🔧', col: '#34c07c', gun: 't_rivet', melee: 'm_wrench', skill: 'sk_build', ult: 'ult_robot', grapple: 18, hp: 100, stars: ['dmg', 'hp', 'reload', 'skill'],
+      mods: {}, plus: '機械を設置できる・スクラップを次のエリアへ持ち越せる', minus: '不意打ちと機械の届かない遠くの敵に弱い', favName: 'ネイルガン・サブマシンガン・大型レンチ、リロードと防御の加護',
+      fav: (o) => (o.kind === 'weapon' && (o.arch === 'nail' || o.arch === 'smg')) || (o.kind === 'melee' && o.id === 'm_wrench'), look: '油の染みた作業服に革の前掛け、額にゴーグル、背中に道具箱', role: '機械を置いて陣地を築く' },
     // 空挺兵: the jet pack and its fuel (js/para.js), the rocket carbine (js/carbine.js)
     { id: 'para', name: '空挺兵', icon: '🪂', col: '#3fcfe0', gun: 'para_carbine', melee: 'm_basic', skill: 'sk_missile', ult: 'ult_bombrun', grapple: 18, hp: 100, stars: ['dmg', 'reload', 'crit', 'move'],
       mods: {}, plus: '空中に長くとどまれる', minus: '空中にいる間、被ダメージ+20%', favName: 'ロケットカービン・グレネードランチャー、機動とリロードの加護',

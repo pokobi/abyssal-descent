@@ -231,6 +231,7 @@
 .nu .nu-card.on .nu-desc { margin-top: calc(12*var(--u)); }
 .nu .nu-pickgo { position: absolute; top: calc(740*var(--u)); left: calc(calc(960 + var(--gi, 0)) * var(--u)); transform: translateX(-50%); }
 .nu .nu-cards.low { --fl: 760; } .nu .nu-cards.low ~ .nu-pickgo { top: calc(784*var(--u)); }
+.nu .nu-cards.full .nu-card .nu-card-art { width: calc(88*var(--u)); height: calc(88*var(--u)); margin-bottom: calc(8*var(--u)); }
 .nu .nu-cards.tall .nu-card.on .nu-card-art { width: calc(112*var(--u)); height: calc(112*var(--u)); margin-bottom: calc(12*var(--u)); } .nu .nu-cards.tall .nu-card.on .nu-name { line-height: calc(36*var(--u)); }
 .nu .nu-pickgo.none { opacity: 0; pointer-events: none; }
 /* five: a little narrower, still on one floor */

@@ -28,7 +28,7 @@
   const toneOf = (r, bad) => (bad ? 'blood' : tierOf(r) >= 4 ? 'gold' : 'iron');
   // the cards' floor, held while one of them is chosen: as high as the tallest of them stands with none chosen (tall ones: the chosen
   // one's picture does not grow, there is no room for it under the title)
-  const floor = (s) => { const b = s.querySelector('.nu-cards'); if (!b) return; b.style.removeProperty('--ch'); const h = b.offsetHeight / N.u(); b.classList.toggle('tall', h > 540); b.style.setProperty('--ch', `calc(${h.toFixed(1)} * var(--u))`); };
+  const floor = (s) => { const b = s.querySelector('.nu-cards'); if (!b) return; b.style.removeProperty('--ch'); b.classList.remove('full'); let h = b.offsetHeight / N.u(); if (!document.documentElement.classList.contains('sp') && h > (b.classList.contains('low') ? 665 : 650) && !b.classList.contains('many')) { b.classList.add('full'); h = b.offsetHeight / N.u(); } b.classList.toggle('tall', h > 540); b.style.setProperty('--ch', `calc(${h.toFixed(1)} * var(--u))`); };
   const up = (s) => { N.redeal(s); floor(s); N.bake(s); N.live(s); };
 
   // ---------------- a boon as a card ----------------
@@ -136,7 +136,7 @@
     }
     if (d.kind === 'weapon' || d.rpm) {
       const s = W.gunView({ id: d.id, def: d, atts: {}, ver: 0 }), c = P.weapon ? W.gunView(P.weapon) : {}, hot = G.heatGun(d), ch = P.weapon && !G.heatGun(P.weapon) ? c : {}, tr = G.traitInfo(d), f1 = (v) => v.toFixed(1);
-      return { kind: esc(d.cat || '') + G.Labels.html(d), desc: kv('ダメージ', R0(s.shot), N.diff(s.shot, c.shot, R0)) + kv('連射', R0(s.rpm), N.diff(s.rpm, c.rpm, R0)) + kv('DPS', R0(s.dps), N.diff(s.dps, c.dps, R0))
+      return { kind: esc(d.cat || ''), lb: G.Labels.html(d), desc: kv('ダメージ', R0(s.shot), N.diff(s.shot, c.shot, R0)) + kv('連射', R0(s.rpm), N.diff(s.rpm, c.rpm, R0)) + kv('DPS', R0(s.dps), N.diff(s.dps, c.dps, R0))
         + (hot ? kv('過熱まで', W.heatText().fill) + kv('過熱で停止', W.heatText().lock) : kv('装弾', R0(s.mag), N.diff(s.mag, ch.mag, R0)) + kv('リロード', f1(s.reload) + '<small>秒</small>', N.diff(s.reload, ch.reload, f1, true)))
         + (tr ? say(`<b>${esc(tr.name)}</b>${esc(tr.desc)}`) : '') + G.armPoints(d).map((p) => say(esc(p.t))).join('') + (d.desc ? say(esc(d.desc), 'dim') : '') };
     }
@@ -152,7 +152,7 @@
   NP.resultPage = function (options, o) {
     const n = options.length, cs = options.map((x) => {
       const f = facts(x) || { kind: '', desc: x.sub || '' }, big = /nu-kv/.test(f.desc), nm = x.label.replace(/^【[^】]*】/, ''), k = /^【([^】]*)】/.exec(x.label);
-      return { r: x.rar, art: thingArt(x), kind: `<b>${esc(x.rarName || N.rarName(x.rar))}</b>${k ? `<span>${k[1]}</span>` : ''}${f.kind ? `<span>${f.kind}</span>` : ''}${x.d && !x.inst ? elOf(x.d) : ''}`, name: esc(nm), desc: f.desc, long: big ? 2 : longOf(f.desc), cls: (big ? 'np-num' : '') + (x.inst ? ' np-arm' : ''), hi: tierOf(x.rar) >= 4 };
+      return { r: x.rar, art: thingArt(x), kind: `<b>${esc(x.rarName || N.rarName(x.rar))}</b>${k ? `<span>${k[1]}</span>` : ''}${f.kind ? `<span>${f.kind}</span>` : ''}${f.lb || ''}${x.d && !x.inst ? elOf(x.d) : ''}`, name: esc(nm), desc: f.desc, long: big ? 2 : longOf(f.desc), cls: (big ? 'np-num' : '') + (x.inst ? ' np-arm' : ''), hi: tierOf(x.rar) >= 4 };
     });
     const m = o.mats, against = cs.some((c) => /nu-tri/.test(c.desc)); // (said only where an arrow is shown: nothing in hand, or the same numbers, none)
     return N.page({

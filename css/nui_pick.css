@@ -42,7 +42,7 @@
 .nu .np-to { align-self: center; flex: none; width: calc(30*var(--u)); height: calc(64*var(--u)); margin-right: calc(26*var(--u)); color: var(--bone); }
 .nu .np-to svg { width: 100%; height: 100%; }
 .nu .nu-cards.np-swap { --cg: 24; }
-.nu .nu-cards.np-swap.four { --cw: 262; --cg: 16; } .nu .np-swap.four .nu-card:not(.np-new) { padding-left: calc(20*var(--u)); padding-right: calc(16*var(--u)); } .nu .np-swap.four .nu-name > small { margin-left: calc(6*var(--u)); }
+.nu .nu-cards.np-swap.four { --cw: 298; --cg: 16; } .nu .np-swap.four .nu-card:not(.np-new) { padding-left: calc(20*var(--u)); padding-right: calc(16*var(--u)); } .nu .np-swap.four .nu-name > small { margin-left: calc(6*var(--u)); }
 .nu .nu-cards.np-swap > .nu-card.np-new { margin-right: calc(8*var(--u)); }
 .nu .nu-cards.np-swap > .np-to { margin-right: calc(8*var(--u)); }
 /* the posters: paper on the dark, nailed up, sealed when chosen */

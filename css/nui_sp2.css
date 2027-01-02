@@ -549,6 +549,20 @@ html.sp #screens .nu .nz-lines.ops h4 { margin: 0; padding: 6px 0 2px; font: 800
 html.sp #screens .nu .nz-fig, html.sp #screens .nu.one .nz-fig { left: auto; right: var(--x1); top: calc(var(--y0) + 92px); bottom: var(--y1); width: 160px; height: auto; -webkit-mask: none; mask: none; }
 html.sp #screens .nu .nz-fig .tu-hd { --u: 1.1px; position: absolute; inset: 0; } html.sp #screens .nu .nz-fig .tp { left: 38%; top: 40%; width: 84px; height: 84px; margin: -42px 0 0 -42px; } html.sp #screens .nu .nz-fig .at { left: 38%; top: 40%; }
 html.sp #screens .nu .nz-fig .dm-b { position: absolute; left: 38%; top: 40%; translate: -50% -50%; font-size: 40px; } html.sp #screens .nu .nz-fig .dm-b .tu-st { --u: 1.25px; }
+/* (the guide's own buttons, where there are more of them than the top row holds - the first time in the hall, a priest; a narrow phone's settings always -:
+   in two lines, clear of the title and the tabs) */
+@media (max-width: 900px) {
+  html.sp #screens .nu.nz .nz-out:has(> #nz-quit, > #nz-priest) { gap: 10px; }
+  html.sp #screens .nu.nz .nz-out:has(> #nz-quit, > #nz-priest) > .nu-btn:is(#nz-quit, #nz-pro, #nz-priest, #nz-again, [data-sp="drill"]) { max-width: calc(4.3em + 8px); line-height: 17px; white-space: normal; word-break: auto-phrase; text-wrap: balance; text-align: center; } html.sp #screens .nu.nz .nz-out:has(> #nz-quit, > #nz-priest) > #nz-again.nu-btn { max-width: calc(8.3em + 8px); } html.sp #screens .nu.nz .nz-out:has(> #nz-quit, > #nz-priest) > [data-sp="drill"].nu-btn:not(#nz-again) { max-width: calc(5.3em + 8px); }
+  html.sp #screens .nu.nz .nz-out:has(> #nz-quit, > #nz-priest) > .nu-btn:is(#nz-quit, #nz-pro, #nz-priest, #nz-again, [data-sp="drill"])::before { bottom: 1px; }
+}
+@media (max-width: 740px) {
+  html.sp #screens .nu.nz :is(.nu-top, .nz-menu, .nz-out) { --tx: min(var(--tx0, 1), 1); }
+  html.sp #screens .nu.nz .nz-m[data-p="reset"] { display: flex; align-items: center; width: 4.3em; line-height: 17px; white-space: normal; word-break: auto-phrase; }
+  html.sp #screens .nu.nz:not(.one) .nz-out { gap: 10px; }
+  html.sp #screens .nu.nz:not(.one) .nz-out > .nu-btn:is(#nz-quit, #nz-pro, #nz-priest, #nz-again, [data-sp="drill"]) { max-width: calc(4.3em + 8px); line-height: 17px; white-space: normal; word-break: auto-phrase; text-wrap: balance; text-align: center; } html.sp #screens .nu.nz:not(.one) .nz-out > #nz-again.nu-btn { max-width: calc(8.3em + 8px); }
+  html.sp #screens .nu.nz:not(.one) .nz-out > .nu-btn:is(#nz-quit, #nz-pro, #nz-priest, #nz-again, [data-sp="drill"])::before { bottom: 1px; }
+}
 /* (the title: 設定 and ゲーム終了 side by side in the middle; nothing on these pages slides to the side) */
 html.sp #screens .nu .nm-tm.title-menu { display: grid; grid-template-columns: 1fr 1fr; justify-items: stretch; } html.sp #screens .nu .nm-tm > .nm-t { grid-column: 1 / -1; grid-row: auto; width: 100%; min-width: 0; margin: 0; } html.sp #screens .nu .nm-tm > :is(#t-settings, #t-quit) { grid-column: auto; padding: 8px 0; }
 html.sp #screens .nu .nm-tm > :is(#t-settings, #t-quit) > .nu-lamp { left: 6px; right: 6px; } html.sp #screens .nu .nm-tm > :is(#t-settings, #t-quit).on > b { font-size: 18px; line-height: 28px; letter-spacing: .04em; }

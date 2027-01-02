@@ -288,6 +288,16 @@ const CLEAR = String.raw`(() => { document.querySelectorAll('#loot-feed > *, #it
       await verify(m, `${tag}_combat`);
       await m.eval(GUIDE); await sleep(900);
       await verify(m, `${tag}_guide`);
+      // (a banner come while the guide's words are up: the words step aside for it, and come again after it)
+      if (!ONLY || `${tag}_guide_banner`.includes(ONLY)) {
+        const word = "document.getElementById('tu').classList.contains('on')", free = "!G.ui.bigBusy() && !document.getElementById('gain-host').firstChild";
+        check(await m.until(`${free} && ${word}`, 20000).catch(() => false), `${tag}: the guide's words are up with nothing else in the middle`);
+        await verify(m, `${tag}_guide_word`);
+        await m.eval("G.ui.banner('第2波/3', '— 次の波が現れた —'); 1"); await sleep(500);
+        const r = await verify(m, `${tag}_guide_banner`);
+        if (r) check(r.names.includes('#banner') && !r.names.includes('#tu.on .tu-row'), `${tag}: the banner stands alone, the guide's words wait`);
+        check(await m.until(`${free} && ${word}`, 20000).catch(() => false), `${tag}: the guide's words come again after it`);
+      }
       await m.eval(GUIDE_OFF);
       await hpCheck(m, `${tag}_health`);
       // (the health block moved and made larger in the layout editor: mobile.js placePanels)

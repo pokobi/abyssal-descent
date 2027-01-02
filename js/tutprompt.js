@@ -132,8 +132,8 @@
   // ---------------- each frame while something is up ----------------
   const screenUp = () => { const s = document.getElementById('screens'); return !!(s && s.childElementCount) || !!(G.InvUI && G.InvUI.isOpen && G.InvUI.isOpen()); };
   const inPlay = () => { const g = GM(), p = P(); return !!(g && p && g.run && !g.transitioning && !g._warming && !p.dead); };
-  // (a phone: the card of what was just gained stands where the words do - they wait for it)
-  const carded = () => { if (!phone()) return false; const h = document.getElementById('gain-host'); return !!(h && h.firstChild); };
+  // (a phone: the card of what was just gained, a banner's great words, an anomaly's card stand where the words do - they wait for it)
+  const carded = () => { if (!phone()) return false; const h = document.getElementById('gain-host'); return !!(h && h.firstChild) || !!(G.ui && G.ui.bigBusy && G.ui.bigBusy()); };
   T.waits = () => !!cur && !cur.o.over && cur.o.on !== 'screen' && carded(); // (over a screen the card is out of sight: nothing to wait for)
   let readAt = 0;
   function frame(now) {

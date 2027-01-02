@@ -10,7 +10,8 @@
 //    5. come back, the guest has the constructs under the host's numbers, the tile that is gone, and the reversal under way; its blow on
 //       a construct breaks that one on the host.
 //  sky: the second form
-//    6. come back after the crown broke, the guest stands on the sky floor, with its segments, constructs and vortex as the host has them.
+//    6. come back after the crown broke, the guest stands on the sky floor, with its segments, constructs and vortex as the host has them, and
+//       its page lets no segment fall by itself.
 //  fallen: 7. come back while the Avatar falls: on the sky floor all the same, with the rift.
 //  turn: 8. come back in the middle of the change of form: carried up with it, onto the sky floor.
 //  graves: 9. told how an area stands, a guest is rid of the graves woken already.
@@ -38,7 +39,8 @@ const PORT = +process.env.COOP_PORT || 10049;
       setInterval(() => {
         const b = window.G && G.bosses && G.bosses.active; if (!b) return;
         if (b.act && b.act.k === 'gravity' && window.__gv === undefined) window.__gv = b.act.t;
-        if (b.holes && b.holes[0] && window.__hv === undefined) window.__hv = b.holes[0].t;
+        // (seen, and out of the way: its pull would carry the guest off the floor, and how long it is there is not what is asked)
+        if (b.holes && b.holes[0] && window.__hv === undefined) { const o = b.holes[0]; window.__hv = o.t; window.__hc = [Math.round(o.c.x), Math.round(o.c.z)]; b.dropHole(o); }
       }, 5);
     })()`;
     const h = await ch.page(`http://127.0.0.1:${PORT}/coop.html?room=${room}&host=1&name=Host${q}`);
@@ -174,7 +176,7 @@ const PORT = +process.env.COOP_PORT || 10049;
       await h.eval(`__hook((go) => {
         const b = G.bosses.active, T = G.bosses.terrain, w = G.world;
         for (let i = 0; i < 3; i++) b.spawnConstruct();
-        b.constructs[0].p.die();
+        b.constructs[0].p.die(); b.conCd = b.conT = 1e6;
         const free = T.tiles().filter((t) => t.state === 'up' && !b.constructs.some((c) => c.tile === t)).sort((x, y) => x.cz - y.cz);
         T.collapse([free[0]], 0.05);
         b.act = { k: 'gravity', t: 0 };
@@ -198,6 +200,8 @@ const PORT = +process.env.COOP_PORT || 10049;
     const FEET = "(() => { const P = G.player, T = G.bosses.terrain, b = G.bosses.active; return { y: +P.pos.y.toFixed(1), stage: !!(T.stage && T.stage.w === G.world), two: !!(b && b.stage2), st: b && b.state, form: b && b.form }; })()";
     const turn = "(() => { const b = G.bosses.active; if (!b.stage2 && b.state !== 'transform') { if (b.act) b.end(99); b.state = 'fight'; b.beginTransform(); } return 1; })()";
     const once = 'const once = () => { const b = G.bosses.active; if (!(b.stage2 && b.state === "fight")) return setTimeout(once, 50); __hold(b);';
+    // (held from the first moment of the second form: a guest slow to load left it time to tear at the floor and to bring things out by itself)
+    const still = `(() => { ${once} }; once(); return 1; })()`;
     if (want('turn')) {
       say('turn');
       await h.eval(`__hook((go) => { ${turn}; setTimeout(go, 4500); }); 1`);
@@ -215,21 +219,23 @@ const PORT = +process.env.COOP_PORT || 10049;
           Object.assign(S[9], { state: 'warn', warn: 0.05, timer: 0.05, rot: 1 });
           Object.assign(S[11], { state: 'warn', warn: 200, timer: 200, rot: 1 });
           gone(S[13]); Object.assign(S[13], { state: 'wait', timer: 200 });
-          b.spawnConstruct(); b.spawnConstruct(); b.spawnHole(); b.holes[0].dur = 60;
-          setTimeout(go, 700);
+          b.spawnConstruct(); b.spawnConstruct(); b.conCd = b.conT = 1e6; b.spawnHole(); b.holes[0].dur = 1e6;
+          const told = () => b.holes[0]._sent && b.holes[0].t >= 0.6 ? go() : setTimeout(told, 50); told();
         }; once(); }); 1`);
-      await h.eval(turn);
+      await h.eval(turn); await h.eval(still);
       await back();
       await g.until('!!G.bosses.active && G.bosses.active.constructs.length === 2 && G.bosses.active.stage2', 25000).catch(() => {});
       await sleep(300);
       const HO = '((G.bosses.active || {}).holes || []).map((o) => [Math.round(o.c.x), Math.round(o.c.z)])';
-      const o0 = await J(h, HO), o1 = await J(g, HO), hv = await J(g, '[window.__hv === undefined ? null : +window.__hv.toFixed(2)]');
+      const o0 = await J(h, HO), o1 = await J(g, '[window.__hc].filter(Boolean)'), hv = await J(g, '[window.__hv === undefined ? null : +window.__hv.toFixed(2)]');
       check(o0.length === 1 && JSON.stringify(o0) === JSON.stringify(o1) && hv[0] >= 0.4, `come back, the vortex is where the host has it: host ${JSON.stringify(o0)} guest ${JSON.stringify(o1)}, ${hv[0]} s old at first sight`);
       const a = await J(h, CONS), b = await J(g, CONS);
       check(a.length === 2 && alike(a, b), `the constructs under the host's numbers: host ${JSON.stringify(a)} guest ${JSON.stringify(b)}`);
       const x = await J(h, SEGS), y = await J(g, SEGS);
       check(x.length === 3 && same(x, y), `the sky floor as it stands: host ${JSON.stringify(x)} guest ${JSON.stringify(y)}`);
-      await g.eval('(() => { const b = G.bosses.active; if (b && b.holes) for (const o of b.holes.slice()) b.dropHole(o); return 1; })()'); await g.gameFor(1.5);
+      // (its own clock for the floor run out)
+      await g.eval('G.bosses.active.segT = 0.05; 1'); await g.gameFor(1.5);
+      { const p = await J(h, SEGS), q = await J(g, SEGS); check(p.length === 3 && p.map((r) => r[0] + r[1]).join() === q.map((r) => r[0] + r[1]).join(), `no segment falls there that stands on the host: host ${JSON.stringify(p)} guest ${JSON.stringify(q)}`); }
       const f = await J(g, FEET);
       check(f.two && f.stage && f.y > 149 && f.st === 'fight' && f.form === 2, 'and the guest stands up there ' + JSON.stringify(f));
       await h.eval('(() => { const b = G.bosses.active; for (const o of b.holes.slice()) b.dropHole(o); return 1; })()');
@@ -237,7 +243,7 @@ const PORT = +process.env.COOP_PORT || 10049;
     if (want('fallen')) {
       say('fallen');
       await h.eval(`__hook((go) => { ${once} __fell(); go(); }; once(); }); 1`);
-      await h.eval(turn);
+      await h.eval(turn); await h.eval(still);
       await back();
       await h.until('G.game.areaCleared && !!G.Rift.at()', 40000).catch(() => {});
       await g.until('G.game.areaCleared && !!G.Rift.at()', 8000).catch(() => {});

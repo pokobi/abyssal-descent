@@ -52,10 +52,12 @@ try {
   E.raycastAll = (o, d, m, ex) => E.list.filter((x) => x.alive).map((x) => ({ e: x, t: x.pos.distanceTo(o), part: 'body' })).filter((h) => h.t <= m && !(ex && ex.has(h.e))).sort((a, b) => a.t - b.t); E.raycast = () => null;
   { const rc = P.recalc; P.recalc = function () { const r = rc.apply(P, arguments); P.stats.critChance = 0; if (skmod) P._skm = skmod; return r; }; P.recalc(); }
   const dealt = (s) => { e.hp = 1e6; tick(s); return 1e6 - e.hp; }, shots = (m, s) => { const n = m.shots || 0; tick(s); return (m.shots || 0) - n; };
+  // (measured with a gun whose round lands at once: nothing flies in this world without a screen)
+  P.weapons[0] = W.make('s_wasp'); P.recalc();
   clear(); tick(0.1); const w0 = P.weapons[0], st = Object.assign({}, W.stats(w0));
   { const m = set('gun', 0, -4); tick(1); e.hp = 1e6; m.mag = 1e9; const n = shots(m, 5), one = (1e6 - e.hp) / Math.max(1, n); check(near(n / 5, st.rpm / 60, 1) && one / st.dmg > 0.2 && one / st.dmg < 0.32, `銃座: ${(n / 5).toFixed(1)} a second (the gun ${(st.rpm / 60).toFixed(1)}), ${(one / st.dmg * 100).toFixed(0)}% a shot`);
     m.mag = 1; tick(0.3); check(m.rel > 0 && near(m.rel0, st.reload, 0.05), `empty: it reloads by itself (${m.rel0} s, the gun ${st.reload})`); tick(st.reload + 0.1); check(!(m.rel > 0) && m.mag > 1, 'and goes on');
-    P.weapons[0] = W.make('g_breacher'); tick(0.2); check(m.w.def.id === 't_rivet', 'another gun taken in hand: it keeps its own'); P.weapons[0] = w0;
+    P.weapons[0] = W.make('g_breacher'); tick(0.2); check(m.w.def.id === 's_wasp', 'another gun taken in hand: it keeps its own'); P.weapons[0] = w0;
     e.pos.z = at.z - 40; tick(1); check(shots(m, 1) === 0, 'nothing past 20 m'); back();
     P.perks = ['engineer_1b']; check(near(EN.share(sk, 0), 0.42) && near(EN.hpOf('gun', sk, 0), 200), '最高傑作: x1.4, HP x2'); P.perks = ['engineer_1a']; check(near(EN.share(sk, 0), 0.225) && EN.guns() === 2, '量産: two, 75% each'); P.perks = [];
     const of = (a) => (G.WEAPONS.find((x) => x.arch === a) || {}).id;

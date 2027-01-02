@@ -898,7 +898,8 @@
       const b = BS.active, k = Math.min(1, dt * 14);
       if (b.state === 'transform' && b.updateTransform) { try { b.trT = b.trT || 0; b.updateTransform(dt); } catch (e) { console.error(e); } }
       if (G.world.final && G.world.tiles && BS.terrain && K._flT !== GM.time) { K._flT = GM.time; BS.terrain.update(dt); } // (once a frame: with two or three guardians the tiles fell that much sooner here)
-      if (b.stage2 && b.segTick) { try { b.segTick(dt); } catch (e) { console.error(e); } }
+      // (which of its segments go, and when, is the host's to say: left to its own clock the floor of this page fell where the host's stood)
+      if (b.stage2 && b.segTick) { b.segT = 1e9; try { b.segTick(dt); } catch (e) { console.error(e); } }
       if (b.stage2 && b.updateHoles) { b.bhT = 1e9; try { b.updateHoles(dt); } catch (e) { console.error(e); } }
       if (K._gact && b.act === K._gact) {
         const a = b.act; a.t += dt * (b.atkRate ? b.atkRate() : 1);

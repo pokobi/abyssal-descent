@@ -29,7 +29,7 @@ let clickR = 0, clickL = 0;
 function frame(dt, r, l, clk) {
   T += dt; GM.time += dt; const c = clk || 0.13, a = (w) => { const s = W.stats(w); return s.auto || s.charge || s.flame; };
   const press = (on, was, w, k) => { if (!on) return false; if (!was) return true; if (a(w)) return false; const q = Math.floor(T / c); if (q !== (k ? clickL : clickR)) { if (k) clickL = q; else clickR = q; return true; } return false; };
-  I.mpressed[0] = P.weapon ? press(r, I.mouse[0], P.weapon, 0) : r && !I.mouse[0]; I.mpressed[2] = D.left() ? press(l, I.mouse[2], D.left(), 1) : l && !I.mouse[2]; I.mouse[0] = !!r; I.mouse[2] = !!l;
+  const R = D.on() ? 2 : 0, L = 2 - R; I.mpressed[R] = P.weapon ? press(r, I.mouse[R], P.weapon, 0) : r && !I.mouse[R]; I.mpressed[L] = D.left() ? press(l, I.mouse[L], D.left(), 1) : l && !I.mouse[L]; I.mouse[R] = !!r; I.mouse[L] = !!l; // (the left button the left gun, the right one the right gun; one gun: the left one fires)
   W.update(dt); CL.tick(dt); K.hit.clear(); if (W.anim.throwT > 0) W.anim.throwT -= dt; /* (W.animate does it) */ let gone = false; for (const [k, t] of P.temps) if ((t.t -= dt) <= 0) { P.temps.delete(k); gone = true; } if (gone) { P.recalc(); W.dirty = true; }
 }
 const go = (sec, r, l, dt) => { dt = dt || 1 / 60; for (let i = Math.round(sec / dt); i-- > 0;) frame(dt, r, l); };
@@ -48,7 +48,7 @@ S.A1 = () => {
       for (const k of ['rpm', 'rl', 'mag']) if (Math.abs(x[k] - b[k]) > 1e-6) e.push(k + ' ' + x[k] + '/' + b[k]);
       // (two guns: an empty one is loaded there and then, not at the next pull of the trigger - up to two frames sooner)
       const late = (t) => (b.L.length && t > b.L[0][0] - 0.02 ? 0.034 * (1 + b.L.filter((q) => q[1] && q[0] <= t).length) : 0.0171);
-      if (Math.abs(x.ev.length - b.ev.length) > (b.L.length ? 1 : 0)) e.push('shots ' + x.ev.length + '/' + b.ev.length); else { const i = x.ev.findIndex((q, j) => b.ev[j] && (Math.abs(q[0] - b.ev[j][0]) > late(q[0]) || q[2] !== b.ev[j][2] || Math.abs(q[1] / b.ev[j][1] - 0.85) > 1e-3)); if (i >= 0) e.push('shot ' + i + ' ' + x.ev[i] + ' | ' + b.ev[i]); }
+      if (Math.abs(x.ev.length - b.ev.length) > (b.L.length ? 1 : 0)) e.push('shots ' + x.ev.length + '/' + b.ev.length); else { const i = x.ev.findIndex((q, j) => b.ev[j] && (Math.abs(q[0] - b.ev[j][0]) > late(q[0]) || q[2] !== b.ev[j][2] || Math.abs(q[1] / b.ev[j][1] - 1) > 1e-3)); if (i >= 0) e.push('shot ' + i + ' ' + x.ev[i] + ' | ' + b.ev[i]); }
       if (b.mag > 1 && Math.abs(x.L.length - b.L.length) > 1 || b.mag > 1 && x.L.some((q, j) => b.L[j] && (Math.abs(q[0] - b.L[j][0]) > late(q[0]) || Math.abs(q[2] - b.L[j][2]) > 1e-3 || q[3] !== b.L[j][3]))) e.push('reload ' + JSON.stringify(x.L.slice(0, 3)) + ' | ' + JSON.stringify(b.L.slice(0, 3)));
       if (Math.abs(x.kick / Math.max(1, x.ev.length) - b.kick / Math.max(1, b.ev.length)) > 0.03 * b.kick / Math.max(1, b.ev.length) + 1e-6) e.push('kick ' + x.kick + '/' + b.kick);
       if (!b.ev.length) RE.push(id); if (e.length) bad.push(id + ' ' + n + ': ' + e.join('; '));

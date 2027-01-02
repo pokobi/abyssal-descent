@@ -1595,7 +1595,9 @@
     const uc = A.useCut;
     if (uc) {
       // (a gun that fires a shot a pull, or a burst, fires off the trigger's buffer: kept full while the trigger is held through the draw)
-      if (W.switchT > 0 && uc.fire && I.mouse[0]) W.trigBuf = Math.max(W.trigBuf || 0, 0.13);
+      const du = !!G.Dual && G.Dual.on() && G.Dual.sided(); // (a gun in each hand: each button its own)
+      if (W.switchT > 0 && uc.fire && I.mouse[0]) { if (du) G.Dual.buf('L', 0.13); else W.trigBuf = Math.max(W.trigBuf || 0, 0.13); }
+      if (W.switchT > 0 && uc.ads && du && I.mouse[2]) G.Dual.buf('R', 0.13);
       if (!(W.switchT > 0)) A.useCut = null;
     }
     if (!(f || a)) return;

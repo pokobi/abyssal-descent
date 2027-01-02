@@ -368,7 +368,7 @@
   const NOTES = [
     { id: 'faith', when: () => P().cls === 'priest' && areaT() > 4, icon: '🙏', title: '信仰', text: 'しゃがんで静止すると祈りで信仰がたまる', keys: ['crouch'] },
     { id: 'rites', when: () => P().cls === 'priest' && areaT() > 12 && P().skills.some((s) => s && s.id === 'sk_sacrament'), icon: '📿', title: '神聖魔法', text: '長押しで4つの魔法から選ぶ', get keys() { return ['skill' + (P().skills.findIndex((s) => s && s.id === 'sk_sacrament') + 1)]; } },
-    { id: 'dual', when: () => G.Dual && G.Dual.on() && areaT() > 4, icon: '🔫', title: '両手撃ち', text: '左手の銃を撃つ', keys: ['mouse:r'] },
+    { id: 'dual', when: () => G.Dual && G.Dual.on() && areaT() > 4, icon: '🔫', title: '両手撃ち', text: window.G_MOBILE ? '左手の銃を撃つ' : '右手の銃を撃つ', keys: ['mouse:r'] },
     { id: 'dualone', when: () => G.Dual && G.Dual.on() && areaT() > 14, icon: '🔫', title: '1丁で構える', text: pc('もう一度押すと1丁を両手で構えてズームできる', '武器の表示を上へはじくと1丁を両手で構えてズームできる'), get keys() { return pc(['w' + Math.max(1, G.weapons.order().indexOf(P().weapon) + 1)], []); } },
     { id: 'jet', when: () => P().cls === 'para' && areaT() > 4, icon: '🚀', title: 'ジェットパック', text: '空中で長押しすると燃料で上昇', keys: ['jump'] },
     { id: 'bike', when: () => P().cls === 'rider' && areaT() > 4 && !G.Bike.on(), icon: '🔥', title: '騎乗', text: '炉心を使ってバイクに乗る　もう一度押すと降りる', get keys() { return ['skill' + (P().skills.findIndex((s) => s && s.id === 'sk_ride') + 1)]; } },
@@ -515,7 +515,7 @@
     { name: '戦闘', rows: () => [
       { id: 'shoot', t: '撃つ', k: ['mouse:l'], n: '頭は大ダメージ' }, { id: 'ads', t: pc('構える', '構える・解除'), k: ['mouse:r'], hold: pc(true, false) }, { id: 'reload', t: 'リロード', k: ['reload'], n: '空になると自動' },
       phone() ? { id: 'swap', t: '武器の切り替え', k: ['gun'], n: 'タップか左右へはじく' } : { id: 'swap', t: '銃の切り替え', k: ['w1', 'w2', '/', 'mouse:w'] },
-      ...(P().cls === 'assault' ? [{ h: '両手撃ち' }, { id: 'shoot', t: '右の銃を撃つ', k: ['mouse:l'] }, { id: 'shoot', t: '左の銃を撃つ', k: ['mouse:r'] }, { id: 'swap', t: '1丁を両手で構える', k: phone() ? ['gun'] : ['w1', '/', 'w2'], n: pc('持っている銃のキー　もう一度で両手撃ちに戻る', '武器の表示を上へはじく　もう一度で両手撃ちに戻る') }] : []),
+      ...(P().cls === 'assault' ? [{ h: '両手撃ち' }, { id: 'shoot', t: phone() ? '右の銃を撃つ' : '左の銃を撃つ', k: ['mouse:l'] }, { id: 'shoot', t: phone() ? '左の銃を撃つ' : '右の銃を撃つ', k: ['mouse:r'] }, { id: 'swap', t: '1丁を両手で構える', k: phone() ? ['gun'] : ['w1', '/', 'w2'], n: pc('持っている銃のキー　もう一度で両手撃ちに戻る', '武器の表示を上へはじく　もう一度で両手撃ちに戻る') }] : []),
       { h: '近接武器' }, ...(phone() ? [] : [{ id: 'swap', t: '近接武器に切り替え', k: ['w3'] }]), { id: 'melee', t: '連撃', k: ['mouse:l'] }, { id: 'heavy', t: '重撃', k: ['mouse:r'] }, { id: 'guard', t: '近接防御', k: ['reload'], hold: true, n: '正面からの被ダメージを軽減' }], lines: () => ['軽い近接武器ほど移動が速い'] },
     { name: 'スキル', rows: () => (phone() ? [
       { id: 'skill', t: 'スキル', k: [firstS()], n: '左・下・右へはじく' }, { id: 'skill', t: 'スキル4', k: ['skill5'], n: '持っていなければ最初のスキル' }, { id: 'ult', t: 'アルティメット', k: ['skill1'], n: '上へはじく' },

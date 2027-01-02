@@ -1,7 +1,7 @@
 'use strict';
 // 両手撃ち (突撃兵): a gun in each hand, each with everything of its own.
-//   the right hand's: the gun in hand as ever (P.weapon, W.cool, W.anim ...), fired by the trigger. The left hand's: the next of the guns
-//   carried in the order of their keys, fired by the button that aims; with one gun carried, its twin (D.twin): one more of the same, of
+//   the right hand's: the gun in hand as ever (P.weapon, W.cool, W.anim ...), fired by the button that aims. The left hand's: the next of the guns
+//   carried in the order of their keys, fired by the trigger (each button the gun on its own side; on a phone the other way round: D.sided); with one gun carried, its twin (D.twin): one more of the same, of
 //   which only the magazine and what its fire does to it are its own. It is never among P.weapons: not sold, not dropped, not saved.
 //   weapons.js runs a gun a frame (W.gunTick) with whatever W and P hold for the hand; D.asLeft puts the left hand's own in their place for
 //   as long as it has its turn (P.handGun is the gun P.weapon gives then), so that traits, boons, recoil, rounds and wear go by the gun that fired.
@@ -72,10 +72,15 @@
   // the melee weapon in hand it is as the trigger is: held, the gun taken up fires. seen: what it was pressed for this frame, 1 the gun, 2 another thing)
   let spent = false, seen = 0;
   const wanted = () => G.GrenHold.active() || G.ItemAnim.busy() || !!(G.abilities.flareHeld && G.abilities.flareHeld());
+  // the mouse's left button is the left gun's, its right one the right gun's. Inside D.run they stand as weapons.js reads them: 0 the right gun's,
+  // 2 the left one's (a phone's buttons do as they are: the big one is the gun in hand's)
+  D.sided = () => !window.G_MOBILE;
+  D.buf = (sd, v) => { const o = sd === 'L' ? LW : W; o.trigBuf = Math.max(o.trigBuf || 0, v); };
+  let turned = false;
   D.asLeft = function (f) {
     const p = P(), w = D.left(); if (side === 'L' || !w) return f();
     const V = G.DualView, m = W.useModel((V && V.model && V.model('L')) || stub(w)), m0 = I.mouse[0], p0 = I.mpressed[0], h0 = p.handGun;
-    side = 'L'; p.handGun = w; swap(W, LW, OWN); swap(W.anim, H.L.anim, KICK); D.firing = 'L'; const b = spent || !!(V && V.leftBusy && V.leftBusy()); I.mouse[0] = !!I.mouse[2] && !b; I.mpressed[0] = !!I.mpressed[2] && !b;
+    side = 'L'; p.handGun = w; swap(W, LW, OWN); swap(W.anim, H.L.anim, KICK); D.firing = 'L'; const b = (spent && !turned) || !!(V && V.leftBusy && V.leftBusy()); I.mouse[0] = !!I.mouse[2] && !b; I.mpressed[0] = !!I.mpressed[2] && !b;
     try { return f(); } finally { D.firing = null; I.mouse[0] = m0; I.mpressed[0] = p0; swap(W.anim, H.L.anim, KICK); swap(W, LW, OWN); p.handGun = h0; side = 'R'; W.useModel(m); }
   };
   const quiet = () => { for (const x of ['flameLoop', 'spinLoop']) if (LW[x]) { LW[x].stop(); LW[x] = null; } };
@@ -98,9 +103,15 @@
 
   // ---------------- a frame of both (weapons.js W.update) ----------------
   D.run = function (w, s, dt) {
+    if (I.mpressed[2]) seen = wanted() ? 2 : 1; else if (W.anim.throwT > 0) seen = 2;
+    if (!D.sided()) return both(w, s, dt);
+    const m = I.mouse, d = I.mpressed, m0 = m[0], m2 = m[2], d0 = d[0], d2 = d[2];
+    m[0] = !!m2 && !spent; d[0] = !!d2 && !spent; m[2] = m0; d[2] = d0; turned = true;
+    try { both(w, s, dt); } finally { turned = false; m[0] = m0; m[2] = m2; d[0] = d0; d[2] = d2; }
+  };
+  function both(w, s, dt) {
     const l = sync(dt), sl = W.stats(l);
     if (I.hit('reload')) q = true;
-    if (I.mpressed[2]) seen = wanted() ? 2 : 1; else if (W.anim.throwT > 0) seen = 2;
     W.gunTick(w, s, dt, true);
     // both held, both of a like rate: the left one's first round falls half way between two of the right one's
     { const iv = 60 / s.rpm / W.fireK(w, s), t = now(), a = t - H.R.shotT; if (I.mouse[0] && I.mouse[2] && iv < AUTO && Math.abs(s.rpm / sl.rpm - 1) < 0.02 && !s.burst && !sl.burst && !sl.charge && !sl.spinup && a >= 0 && iv > dt && a < iv / 2 && t - H.L.shotT > Math.max(iv * 1.6, dt * 2.5) && LW.cool <= 0) LW.cool = Math.min(FAR, iv / 2 - a) + dt; }
@@ -109,7 +120,7 @@
       W.gunTick(l, sl, dt, true);
     });
     reloads(w, W.stats(w), l, W.stats(l)); noteDue(w, W.cool); noteDue(l, LW.cool);
-  };
+  }
   // What the hands are at goes before a reload
   const taken = function () {
     const p = P(), A = G.abilities, an = W.anim;

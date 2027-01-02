@@ -18,7 +18,7 @@ window.T = {
     const o = P.pos.clone().add(new THREE.Vector3(0, 1.6, 0)); let best = -1, by = 0; for (let k = 0; k < 16; k++) { const y = k * Math.PI / 8, h = G.world.raycast(o, new THREE.Vector3(-Math.sin(y), 0, -Math.cos(y)), 40), t = h ? h.t : 40; if (t > best) { best = t; by = y; } } T.yaw = P.yaw = by; P.pitch = 0; T.room = best; GM.step(0.02, 25); return P; },
   n: [0, 0], r: 0, l: 0, hold(r, l) { T.r = r; T.l = l; },
   // (the buttons as the mouse gives them; a gun that fires once a pull is pulled again and again)
-  step(sec, keep) { const I = G.input, P = G.player; for (let i = Math.max(1, Math.round(sec / 0.02)); i-- > 0;) { for (const [b, on] of [[0, T.r], [2, T.l]]) { const was = I.mouse[b], tap = on === 2; I.mouse[b] = tap ? !was : !!on; if (I.mouse[b] && !was) I.mpressed[b] = true; } if (!keep) { P.pitch = 0; P.yaw = T.yaw; } G.game.step(0.02, 1); } },
+  step(sec, keep) { const I = G.input, P = G.player; for (let i = Math.max(1, Math.round(sec / 0.02)); i-- > 0;) { for (const [b, on] of (G.Dual.on() ? [[2, T.r], [0, T.l]] : [[0, T.r], [2, T.l]])) { const was = I.mouse[b], tap = on === 2; I.mouse[b] = tap ? !was : !!on; if (I.mouse[b] && !was) I.mpressed[b] = true; } if (!keep) { P.pitch = 0; P.yaw = T.yaw; } G.game.step(0.02, 1); } },
   key(c, up) { window.dispatchEvent(new KeyboardEvent(up ? 'keyup' : 'keydown', { code: c, key: c, bubbles: true })); },
 };
 { const W = G.weapons; for (const n of ['shoot', 'fireFlame']) { const f = W[n]; W[n] = function () { T.n[G.Dual.side() === 'L' ? 1 : 0]++; return f.apply(this, arguments); }; } } 1;`;
@@ -35,7 +35,7 @@ window.T = {
       r = await J("const P = G.player; if (P.cls !== 'assault') { P.cls = 'assault'; P.resetRun(); } G.game.step(0.02, 20); return { w: P.weapons.map((w) => w.id), same: P.weapons[0] === P.weapons[1], on: G.Dual.on() };");
       check(r.w.join() === 's_wasp,s_wasp' && !r.same && r.on, `a run begins with two of the gun, one in each hand (${r.w})`);
       r = await J("T.as(); const q = []; for (const [a, b] of [[1, 0], [0, 1], [1, 1], [0, 0]]) { T.n = [0, 0]; T.hold(a, b); T.step(0.6); q.push(T.n.join('/')); T.hold(0, 0); T.step(0.1); } return q;");
-      check(/^[1-9]\d*\/0$/.test(r[0]) && /^0\/[1-9]/.test(r[1]) && /^[1-9]\d*\/[1-9]/.test(r[2]) && r[3] === '0/0', `the trigger the right one, the button that aims the left one (right, left, both, none: ${r.join('  ')})`);
+      check(/^[1-9]\d*\/0$/.test(r[0]) && /^0\/[1-9]/.test(r[1]) && /^[1-9]\d*\/[1-9]/.test(r[2]) && r[3] === '0/0', `the right button the right one, the left button the left one (right, left, both, none: ${r.join('  ')})`);
       // ---- everything done with both held
       const ACTS = ['reload', 'sprint', 'crouch', 'jump', 'grapple', 'grenade', 'cycleGrenade', 'flask', 'item1', 'interact', 'inspect', 'w1', 'w2', 'w3', 'skill1', 'skill2', 'skill3', 'skill4', 'inventory', 'status', 'forward', 'back'];
       r = await J(`const out = []; for (const a of ${JSON.stringify(ACTS)}) { T.clean(); T.as(); const P = G.player; P.grenades = Object.assign({}, P.grenades, { g_frag: 9 }); const c = (G.input.slots(a) || [])[0]; let er = null; try { T.hold(1, 1); T.step(0.3); if (c && !/Wheel|Mouse/.test(c)) T.key(c); T.step(0.5); if (c) T.key(c, true); T.step(0.6); T.hold(0, 0); if (G.game.state !== 'playing') { G.ui.clearScreen(); if (G.UIV && G.UIV.close) G.UIV.close(); G.ui.statusOverlay(false); G.game.state = 'playing'; } T.step(0.06); T.n = [0, 0]; T.step(1); } catch (e) { er = e.stack.split('\\n').slice(0, 3).join(' '); }
@@ -52,7 +52,7 @@ window.T = {
       r = await J("T.as(); const a = []; T.key('Digit1'); T.step(0.04); T.key('Digit1', true); T.step(0.6); a.push(G.Dual.one(), G.Dual.on()); T.n = [0, 0]; T.hold(0, 1); T.step(0.6); a.push(G.player.adsActive || G.weapons.adsT > 0.5, T.n.join('/')); T.hold(0, 0); T.step(0.3); T.key('Digit1'); T.step(0.04); T.key('Digit1', true); T.step(0.6); a.push(G.Dual.on(), G.weapons.adsT); return a;");
       check(r[0] && !r[1] && r[2] && r[3] === '0/0' && r[4] && r[5] < 0.01, `its key again: the one gun in both hands, aimed with the button; once more: two (${r})`);
       // ---- the button that stays down by itself (the setting)
-      r = await J("const S = G.save.data.settings, k = Object.keys(S).filter((x) => /ads/i.test(x) && typeof S[x] === 'boolean'), a = k.map((x) => S[x]); for (const x of k) S[x] = true; T.as(); T.hold(0, 1); T.step(0.3); T.hold(0, 0); T.step(0.04); T.n = [0, 0]; T.step(0.6); k.forEach((x, i) => { S[x] = a[i]; }); return [k.join(), T.n.join('/'), G.weapons.adsT];"); check(r[1] === '0/0' && r[2] < 0.01, `with the aim set to stay (${r[0]}): the left gun still fires only while its button is held (${r[1]})`);
+      r = await J("const S = G.save.data.settings, k = Object.keys(S).filter((x) => /ads/i.test(x) && typeof S[x] === 'boolean'), a = k.map((x) => S[x]); for (const x of k) S[x] = true; T.as(); T.hold(1, 0); T.step(0.3); T.hold(0, 0); T.step(0.04); T.n = [0, 0]; T.step(0.6); k.forEach((x, i) => { S[x] = a[i]; }); return [k.join(), T.n.join('/'), G.weapons.adsT];"); check(r[1] === '0/0' && r[2] < 0.01, `with the aim set to stay (${r[0]}): the right gun still fires only while its button is held (${r[1]})`);
       lap('A');
     }
     if (/B/.test(part)) {

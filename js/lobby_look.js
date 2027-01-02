@@ -1353,7 +1353,9 @@
   // helm, a shield, a blade or a staff), the class's own gun stood beside it, the class's banner over it on the wall, its name painted
   // on the cloth. The class worn is marked: its banner lit and a glow on the dais at its foot (userData.setCur(id)). Its back to the wall
   // at z = +1.5
-  const ARM = { zb: 1.5, n: 10, dx: 0.87, z: 0.78, yk: 1.4, pier: 4.62, lint: 4.3, dais: 0.16 };
+  const ARM = { zb: 1.5, z: 0.78, yk: 1.4, pier: 4.62, lint: 4.3, dais: 0.16 };
+  // (as many stands as there are classes, closer together the more there are. Under ARM_MIN apart they stand in one another: the alcove has to grow)
+  const ARM_MIN = 0.78, armStep = (n) => Math.min(0.87, (2 * ARM.pier - 1.36) / Math.max(1, n - 1));
   const CLASS_GEAR = {
     soldier: { cuirass: [0.74, 0.72, 0.7], helm: 1 },
     assault: { cuirass: [0.6, 0.52, 0.46] },
@@ -1365,6 +1367,7 @@
     priest: { cape: [2.5, 2.2, 1.65], shield: 1, stole: 1 },
     engineer: { apron: [0.95, 0.62, 0.4], wrench: 1 },
     para: { jet: [2.3, 2.1, 1.7] },
+    rider: { jacket: [0.3, 0.27, 0.26], wheel: 1 },
   };
   // a class's banner: the cloth in the class's colour, darkened and worn, its name across it, a band of old gold at the head and the hem
   const classBannerTex = (c) => canvasTex('lobby_clsban_' + c.id, 192, 384, (g, w, h) => {
@@ -1399,7 +1402,7 @@
     const root = new THREE.Group(), B = new G.Batch(), lights = [], A = ARM, zb = A.zb;
     const LIST = (G.Classes && G.Classes.LIST) || [];
     const name = (G.Lobby && G.Lobby.LAYOUT && G.Lobby.LAYOUT.stations.armory && G.Lobby.LAYOUT.stations.armory.name) || '';
-    const xOf = (i) => (A.n - 1) / 2 * A.dx - i * A.dx;
+    const step = armStep(LIST.length), xOf = (i) => (LIST.length - 1) / 2 * step - i * step;
     // the alcove: the piers (a plinth, courses of dressed stone, a cap), the lintel, the dais of flags with a kerb
     for (const sx of [-1, 1]) {
       const x0 = sx * A.pier - 0.25, x1 = sx * A.pier + 0.25;
@@ -1416,7 +1419,7 @@
     B.geo('iron', boxUV(merge([cy(0.022, 2 * A.pier - 0.5, [0, 3.98, zb - 0.16], [0, 0, HX], 8)].concat([-1, 0, 1].map((t) => cb(0.04, 0.12, 0.16, 0.006, t * (A.pier - 0.6), 3.98, zb - 0.08)))), 2), new THREE.Matrix4(), { tint: [0.42, 0.39, 0.36] });
     // the stands, the gear on them, the guns beside them, the banners over them
     const wd = [], gear = {}, foe = GX().foeGear ? (n) => GX().foeGear(n) : () => null, yk = A.yk, banners = {};
-    LIST.slice(0, A.n).forEach((c, i) => {
+    LIST.forEach((c, i) => {
       const ax = xOf(i), az = A.z, y0 = A.dais, G0 = CLASS_GEAR[c.id] || { cuirass: [0.7, 0.68, 0.66] };
       // (the stand: a square platform on four feet, a post, a shoulder yoke with turned knobs at its ends, a waist bar)
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) wd.push(cb(0.08, 0.05, 0.08, 0.01, ax + sx * 0.21, y0 + 0.025, az + sz * 0.21));
@@ -1452,6 +1455,19 @@
         B.geo('iron', boxUV(merge([-1, 1].flatMap((sx) => [cy(0.095, 0.03, [ax + sx * 0.1, y - 0.24, z], [0, 0, 0], 14), cy(0.095, 0.03, [ax + sx * 0.1, y - 0.6, z], [0, 0, 0], 14), lathe([[0.03, -0.71], [0.035, -0.77], [0.026, -0.8], [0.058, -0.93], [0.05, -0.93], [0.0005, -0.82]], 12).translate(ax + sx * 0.1, y, z)]).concat([cb(0.3, 0.05, 0.05, 0.01, ax, y - 0.4, az - 0.05)])), 2), new THREE.Matrix4(), { tint: [0.4, 0.38, 0.36] });
         B.geo('leather', boxUV(merge([-1, 1].flatMap((sx) => [cb(0.05, 0.8, 0.012, 0.004, ax + sx * 0.24, y - 0.36, az - 0.05), cb(0.05, 0.012, 0.12, 0.004, ax + sx * 0.24, y + 0.036, az)]).concat([cb(0.54, 0.05, 0.014, 0.004, ax, y - 0.75, az - 0.05)])), 3), new THREE.Matrix4(), { tint: [0.6, 0.42, 0.3] });
       }
+      // (a jacket of black leather, a long red scarf wound over the yoke, and a wheel off the machine stood against the post)
+      if (G0.jacket) {
+        const y = y0 + yk, z = az - 0.2, sc = [];
+        B.geo('leather', cuirassGeo(), M4(ax, y - 1.48, az, 0.96, 0, 0, 0), { tint: G0.jacket });
+        sc.push(cb(0.44, 0.075, 0.2, 0.03, ax, y + 0.05, az), cb(0.1, 0.62, 0.016, 0.006, ax - 0.1, y - 0.28, z + 0.01), cb(0.09, 0.42, 0.016, 0.006, ax + 0.015, y - 0.18, z + 0.002));
+        B.geo('cloth2', boxUV(merge(sc), 3), new THREE.Matrix4(), { tint: [2.4, 0.3, 0.22] });
+      }
+      if (G0.wheel) {
+        const at = M4(ax - 0.02, y0 + 0.4, az - 0.34, 1, 0.14, 0, 0), sp = [];
+        B.geo('leather', boxUV(tor(0.235, 0.055, [0, 0, 0], [0, 0, 0], 10, 32), 4), at, { tint: [0.16, 0.15, 0.15] });
+        for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI; sp.push(cy(0.007, 0.37, [0, 0, k % 2 ? 0.012 : -0.012], [0, 0, a], 6)); }
+        B.geo('iron', boxUV(merge(sp.concat([tor(0.186, 0.014, [0, 0, 0], [0, 0, 0], 8, 32), cy(0.045, 0.1, [0, 0, 0], [HX, 0, 0], 14), tor(0.1, 0.008, [0, 0, -0.03], [0, 0, 0], 6, 24)])), 3), at, { tint: [1.5, 1.15, 0.62] });
+      }
       // (what is set on its post's top and leant against it)
       if (G0.helm) { const hl = foe('helm'); if (hl) borrow(gear, hl, [ax, y0 + yk + 0.12, az + 0.02], [0, Math.PI, 0], 0.9); }
       else wd.push(lathe([[0.0005, y0 + 1.5], [0.04, y0 + 1.5], [0.045, y0 + 1.53], [0.03, y0 + 1.57], [0.038, y0 + 1.6], [0.0005, y0 + 1.62]], 10).translate(ax, 0, az));
@@ -1469,13 +1485,13 @@
     bake(B, root, false);
     // the guns: each class's own, stood on its butt beside its stand, leant back toward the wall
     const guns = new THREE.Group(); root.add(guns);
-    LIST.slice(0, A.n).forEach((c, i) => { const def = G.WEAPON_BY_ID && G.WEAPON_BY_ID[c.gun]; if (def) standGun(guns, def, xOf(i) + 0.33, A.dais, A.z + 0.36, def.arch === 'pistol' || def.arch === 'revolver' ? 0.5 : 0.98, 0.16); });
+    LIST.forEach((c, i) => { const def = G.WEAPON_BY_ID && G.WEAPON_BY_ID[c.gun]; if (def) standGun(guns, def, xOf(i) + 0.33, A.dais, A.z + 0.36, def.arch === 'pistol' || def.arch === 'revolver' ? 0.5 : 0.98, 0.16); });
     // the banners (their own materials: the worn class's is lit), the glow at the worn class's foot, the plate on the lintel
     const bmats = {};
     for (const id in banners) {
       const c = LIST.find((q) => q.id === id), tex = classBannerTex(c), b = banners[id];
       const m = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.95, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide });
-      const geo = new THREE.PlaneGeometry(0.72, 1.44, 1, 6), p = geo.attributes.position;
+      const geo = new THREE.PlaneGeometry(Math.min(0.72, step - 0.08), 1.44, 1, 6), p = geo.attributes.position;
       for (let k = 0; k < p.count; k++) { const y = p.getY(k); p.setZ(k, 0.025 * Math.sin(p.getX(k) * 9 + y * 3) * (0.6 - y / 1.44)); }
       geo.computeVertexNormals();
       const mesh = new THREE.Mesh(geo, m); mesh.position.set(b.x, 3.2, zb - 0.2); mesh.rotation.y = Math.PI; mesh.castShadow = true; mesh.receiveShadow = true; root.add(mesh);
@@ -1512,7 +1528,9 @@
     // the class worn: its banner lit and the others dimmed, the glow at its foot, the candle at its side (and its light, once lit: the
     // station's lights as LL.attach keeps them, in the same order; before that, the place it is to be lit at - LL.station has turned it)
     const v3 = new THREE.Vector3();
+    root.userData.stands = { at: banners, gear: Object.keys(CLASS_GEAR), min: ARM_MIN, half: A.pier - 0.25 }; // (tests/hallstand_check.js)
     root.userData.setCur = (id) => {
+      root.userData.cur = banners[id] ? id : null;
       for (const k in bmats) { bmats[k].emissiveIntensity = k === id ? 0.75 : 0; bmats[k].color.setScalar(k === id || !banners[id] ? 1 : 0.5); }
       const b = banners[id]; glow.visible = !!b; cand.visible = !!b; if (b) { glow.position.x = b.x; cand.position.x = b.x; }
       const sr = root.userData.srcs && root.userData.srcs[lights.indexOf(canLight)], at = canAt();

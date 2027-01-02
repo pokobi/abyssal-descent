@@ -104,6 +104,11 @@
     for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const i2 = (i + 1) % n, j2 = (j + 1) % m, A = i * m + j, B = i2 * m + j, D = i * m + j2, E = i2 * m + j2; idx.push(A, D, B, B, D, E); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); return g;
   }
+  // an iron weight from the belt: a ball with a seam about it, an eye, and the three links left on it, which trail behind as it goes to +z
+  function weightParts() {
+    const A = [new THREE.SphereGeometry(0.25, 18, 12), new THREE.TorusGeometry(0.245, 0.022, 6, 26), new THREE.TorusGeometry(0.07, 0.022, 6, 12)]; A[1].rotateX(PI / 2); A[2].rotateY(PI / 2); A[2].translate(0, 0, -0.29);
+    for (let i = 0; i < 3; i++) { const g = new THREE.TorusGeometry(0.062, 0.019, 5, 12); g.scale(1, 1.35, 1); g.rotateX(PI / 2); if (i % 2) g.rotateZ(PI / 2); g.translate(0, 0, -0.41 - i * 0.12); A.push(g); } return A.map((g) => ({ g, m: 'iron' }));
+  }
   // (the blade, the guard, the grip, the ring: also what flies, combat.js projMesh by its name fpknife)
   function knifeParts(k) {
     const Z = [[0.05, 0.014], [0.12, 0.021], [0.2, 0.031], [0.26, 0.026], [0.34, 0]], P = [], t = (z, w) => 0.007 * (1 - 0.6 * (z - 0.05) / 0.29) * (w || z < 0.1 ? 1 : 0.1); for (let i = 0; i < Z.length - 1; i++) for (const s of [1, -1]) for (const q of [1, -1]) { const [z0, w0] = Z[i], [z1, w1] = Z[i + 1], a = [0, q * t(z0, w0), z0], b = [s * w0, 0, z0], c = [s * w1, 0, z1], d = [0, q * t(z1, w1), z1], f = s * q > 0 ? [b, a, d, b, d, c] : [a, b, d, d, b, c]; for (const v of f) P.push(v[1] * k, v[0] * k, v[2] * k); }
@@ -248,6 +253,7 @@
       const cz = 0.42, cy = -0.62, R = 0.72;
       Gm.sword = sculpt((x, y, z) => { const r = Math.hypot(z - cz, y - cy), a = Math.atan2(z - cz, y - cy), u = c01((a + 0.62) / 1.5), wd = 0.03 + 0.022 * Math.sin(u * PI) - 0.034 * Math.pow(u, 5), e = Math.abs(r - R - 0.012 * u); let d = Math.max(e - wd, Math.abs(x) - 0.011 * (1 - 0.75 * c01(e / 0.055)), (-0.62 - a) * R, (a - 0.9) * R); d = smin(d, S.box(x, y, z, 0, 0, 0.085, 0.03, 0.05, 0.013, 0.008), 0.006); return d; }, [-0.045, -0.2, 0.05], [0.045, 0.17, 1.04], 0.0092, (x, y, z, nx, ny, nz, o) => { const r = Math.hypot(z - cz, y - cy), e = c01((Math.abs(r - R) - 0.022) * 60), n = fbm(x * 30, y * 30, z * 30); for (let i = 0; i < 3; i++) o[i] = lerp(0.42, 0.86, e) * (0.75 + 0.4 * n); if (n > 0.63) { o[0] = lerp(o[0], BLOODC[0], 0.5); o[1] = lerp(o[1], BLOODC[1], 0.5); o[2] = lerp(o[2], BLOODC[2], 0.5); } }, 9);
       Gm.hilt = paint(cmerge([xf(cyl(0.02, 0.022, 0.2, 8), [0, 0, -0.01], [PI / 2, 0, 0]), xf(new THREE.SphereGeometry(0.034, 9, 7), [0, 0, -0.125]), ...Array.from({ length: 5 }, (_, i) => xf(tor(0.022, 0.0045, 4, 9), [0, 0, -0.07 + i * 0.033]))]), (x, y, z, nx, ny, nz, o) => (z < -0.095 ? metal(BRONZE, 57, 0.1) : leath(DARKL, 58))(x, y, z, nx, ny, nz, o), 9);
+      Gm.weight = paint(cmerge(weightParts().map((q) => q.g)), metal(IRON, 61, 0.14), 8);
       // a knife in flight is the game's own (combat.js): the one in the hand
       Gm.knife = knifeGeo(1, metal(STEEL, 59, 0.1), metal(BRONZE, 60), leath(DARKL, 61));
     }
@@ -294,13 +300,14 @@
         for (const l of L) { const r = l.s < 0; ar(l.kn, r ? Gm.greH : fl('greH', Gm.greH), M.metal); put(l.kn, r ? Gm.greHs : fl('greHs', Gm.greHs), M.leather); }
         J.wr = joint(rk, 0, 0, 0); put(J.wr, Gm.maulHd, M.iron); put(J.wr, Gm.maulHf, M.wood);
         J.wl = joint(rk, 0, 0, 0); put(J.wl, Gm.shield, M.shield); put(J.wl, Gm.shRim, M.metal);
+        J.wt = joint(rk, 0, 0, 0); { const o = put(J.wt, Gm.weight, M.iron); o.scale.setScalar(1.3 / K); o.castShadow = false; } J.wt.visible = false;
       } else {
         put(J.helm, Gm.maskF, M.mask); put(spine, Gm.bando, M.leather); J.belt6 = put(spine, Gm.knives, M.steel); ar(arms[1].sh, H.flipU(Gm.spauld, 'fpbspa'), M.mask);
         for (const A of arms) if (A.s > 0) put(A.el, H.flipU(Gm.wrapF, 'fpbwf'), M.cloth); for (const l of L) put(l.kn, l.s < 0 ? Gm.wrapS : H.flipU(Gm.wrapS, 'fpbws'), M.cloth);
         J.tail = []; { let p = joint(J.helm, 0, 0.385 * P.hd, -0.105); for (let i = 0; i < 3; i++) { put(p, Gm['tail' + i], M.crest); J.tail.push(p); p = joint(p, 0, [-0.15, -0.16][i] || 0, 0); } p.removeFromParent(); }
         J.wr = joint(rk, 0, 0, 0); put(J.wr, Gm.sword, M.steel); put(J.wr, Gm.hilt, M.leather);
         J.wl = joint(rk, 0, 0, 0); put(J.wl, Gm.sword, M.steel); put(J.wl, Gm.hilt, M.leather);
-        J.kn = joint(rk, 0, 0, 0); put(J.kn, Gm.knife, M.steel); J.kn.visible = false;
+        J.kn = joint(rk, 0, 0, 0); put(J.kn, Gm.knife, M.steel); for (const q of [-1, 1]) { const o = put(J.kn, Gm.knife, M.steel, q * 0.02, 0, 0, 0, q * 0.3, 0); o.castShadow = false; } J.kn.visible = false;
       }
       J.cuff = joint(arms[heavy ? 1 : 0].el, (heavy ? 1 : -1) * 0.078 * P.g, -P.A2 + 0.065, 0);
       const R = (n, r, part, x, y, z) => ({ n, r: r * K, part, o: V(x || 0, y || 0, z || 0) }), T = P.T, w = P.shX;
@@ -352,7 +359,7 @@
     _d.set(0, 0, 0); way(c.aw, c.ae, _d); _v.set(c.ax, c.ay + bob, c.az + sw); H.toSpine(J, _v); _w.copy(_d); H.dirToSpine(J, _w); H.reach(J.arms[0], P, _v.x, _v.y, _v.z, POLR, _w, 0); gripOf(J, 0, P, _v); holdAt(J.wr, _v.x, _v.y, _v.z, _d, c.ar);
     way(c.bw, c.be, _d); _v.set(c.bx, c.by + bob, c.bz - sw); H.toSpine(J, _v); _w.copy(_d); H.dirToSpine(J, _w);
     if (w.i === 0 && J.wl.visible) { _z.set(_w.z, 0, -_w.x); if (_z.lengthSq() < 0.01) _z.set(1, 0, 0); H.reach(J.arms[1], P, _v.x, _v.y, _v.z, POLL, _z.negate(), 0); gripOf(J, 1, P, _v); holdAt(J.wl, _v.x + _d.x * 0.13, _v.y + _d.y * 0.13, _v.z + _d.z * 0.13, _d, c.br); } // (the shield: its face along the way, the arm behind it)
-    else { H.reach(J.arms[1], P, _v.x, _v.y, _v.z, POLL, _w, 0); gripOf(J, 1, P, _v); holdAt(J.wl, _v.x, _v.y, _v.z, _d, c.br); if (J.kn) holdAt(J.kn, _v.x, _v.y, _v.z, _d, 0); }
+    else { H.reach(J.arms[1], P, _v.x, _v.y, _v.z, POLL, _w, 0); gripOf(J, 1, P, _v); holdAt(J.wl, _v.x, _v.y, _v.z, _d, c.br); if (J.kn) holdAt(J.kn, _v.x, _v.y, _v.z, _d, 0); if (J.wt) holdAt(J.wt, _v.x, _v.y, _v.z, _d, 0); }
     if (J.tail) { // (the horse's tail on the helm: it streams behind him)
       const v = Math.min(1, w.sp / 10), tg = 0.35 + v * 1.0 - J.spine.rotation.x * 0.4; w.tl = w.tl || [0, 0, 0]; for (let i = 0; i < 3; i++) { w.tl[i] = dt ? U.damp(w.tl[i], (i ? 0.15 + v * 0.1 : tg) + Math.sin(t * (3 + v * 6) - i * 1.1) * (0.05 + 0.1 * v), 7 - i, dt) : tg * (i ? 0.3 : 1); J.tail[i].rotation.set(w.tl[i] * (i ? 1 : 1), 0, clamp(-w.spin * 0.06, -0.8, 0.8) + Math.sin(t * 2.3 - i) * 0.04); } }
   }
@@ -411,9 +418,10 @@
     if (!G.BOSS_BY_ID[ID]) { G.BOSSES.push(DEF); G.BOSS_BY_ID = Object.fromEntries(G.BOSSES.map((b) => [b.id, b])); }
     const RN = (G.Run = G.Run || {}); (RN.FIELD_BOSS = RN.FIELD_BOSS || {}).fightpit = ID;
     if (G.Elem && G.Elem.BOSS) G.Elem.BOSS[ID] = [null, 'ice'];
-    if (G.Blame && G.Blame.BOSS) G.Blame.BOSS[ID] = { sweep: '鎖の薙ぎ払い', swing: '鎖の振り回し', slam: '大槌', bash: '盾の突進', swipe: '二刀の連斬', leap: '飛びかかり', volley: '投げナイフ', whip: '鎖の打ち下ろし', spin: '鎖の旋回', hook: '鎖の引き寄せ' };
+    if (G.Blame && G.Blame.BOSS) G.Blame.BOSS[ID] = { ...G.Blame.BOSS[ID], sweep: '鎖の薙ぎ払い', swing: '鎖の振り回し', slam: '大槌', bash: '盾の突進', swipe: '二刀の連斬', leap: '飛びかかり', volley: '投げナイフ', whip: '鎖の打ち下ろし', spin: '鎖の旋回', hook: '鎖の引き寄せ' };
     { const mo = BS.multiOk; if (mo) BS.multiOk = (id) => id === ID || mo(id); }
     if (G.FoeMoves && G.FoeMoves.shotShape) G.FoeMoves.shotShape('fpknife', () => knifeParts(1.75).map((g, i) => { g.rotateY(PI); g.translate(0, 0, 0.16); return { g, m: ['iron', 'brass', 'woodDark', 'iron'][i] }; }));
+    if (G.FoeMoves && G.FoeMoves.shotShape) G.FoeMoves.shotShape('fpweight', weightParts);
     // ---------------------------------------------------------------- what it sounds like (foemoves.js: heard on every page)
     const S = G.FoeMoves && G.FoeMoves.S;
     if (S && !S.fpTaut) {
@@ -422,6 +430,7 @@
       S.fpDrag = (p, d) => { d = d || 0.5; return G.sfx.make(p, d, 0.7, (k) => { const n = Math.round(d * 44); for (let i = 0; i < n; i++) { const t = k.t + i / n * d + Math.random() * 0.014; k.nz({ t, f: [['bandpass', k.vr(i % 3 ? 1500 : 2900, 0.35), 5]], g: 0.35 + 0.6 * Math.random(), d: 0.022 }); } k.nz({ buf: 'pink', f: [['bandpass', 620, 0.8]], g: 0.5, a: d * 0.3, d: d * 0.7 }); }); };
       S.fpThud = (p) => G.sfx.make(p, 0.9, 1.0, (k) => { k.tn({ f0: 105, f1: 34, g: 0.9, d: 0.32 }); k.nz({ buf: 'brown', f: [['lowpass', 420]], g: 1.3, d: 0.28 }); k.nz({ t: k.t + 0.01, buf: 'pink', f: [['bandpass', 1500, 0.8]], g: 0.5, d: 0.09 }); ring(k, k.t + 0.006, k.vr(260, 0.08), 0.13, 0.5); for (let i = 0; i < 6; i++) k.nz({ t: k.t + 0.08 + Math.random() * 0.35, f: [['bandpass', k.vr(2400, 0.5), 2]], g: 0.18, d: 0.04 }); });
       S.fpCut = (p) => G.sfx.make(p, 0.45, 0.8, (k) => { k.nz({ buf: 'pink', f: [['bandpass', 900, 1.6, 3600, 0.12]], g: 1, a: 0.05, d: 0.16 }); k.tn({ t: k.t + 0.03, type: 'triangle', f0: k.vr(2900, 0.1), f1: 2500, g: 0.06, a: 0.02, d: 0.3 }); });
+      S.fpDraw = (p) => G.sfx.make(p, 0.3, 0.6, (k) => { k.nz({ f: [['bandpass', 2600, 4, 5200, 0.1]], g: 0.6, a: 0.02, d: 0.1 }); k.tn({ t: k.t + 0.06, type: 'triangle', f0: k.vr(3300, 0.06), f1: 3100, g: 0.05, a: 0.004, d: 0.2 }); });
       S.fpStep = (p) => G.sfx.make(p, 0.3, 0.55, (k) => { k.tn({ f0: 88, f1: 42, g: 0.6, d: 0.12 }); k.nz({ buf: 'pink', f: [['bandpass', k.vr(700, 0.2), 0.9]], g: 0.5, d: 0.09 }); if (Math.random() < 0.6) k.nz({ t: k.t + 0.03, f: [['bandpass', k.vr(2600, 0.3), 7]], g: 0.25, d: 0.03 }); });
       S.fpSnap = (p) => G.sfx.make(p, 1.3, 1.0, (k) => { k.nz({ f: [['highpass', 1300]], g: 1.2, d: 0.03 }); k.tn({ f0: 190, f1: 50, g: 0.7, d: 0.2 }); ring(k, k.t + 0.005, 620, 0.2, 1.1); for (let i = 0; i < 12; i++) k.nz({ t: k.t + 0.06 + Math.pow(Math.random(), 1.4) * 0.8, f: [['bandpass', k.vr(2200, 0.5), 6]], g: 0.5, d: 0.03 }); });
       S.fpGate = (p, d) => { d = d || 1.2; return G.sfx.make(p, d + 0.3, 0.9, (k) => { const n = Math.round(d * 9); for (let i = 0; i < n; i++) { const t = k.t + i / n * d; k.nz({ t, buf: 'pink', f: [['bandpass', k.vr(1150, 0.2), 4]], g: 0.9, d: 0.05 }); k.tn({ t, f0: k.vr(150, 0.1), f1: 90, g: 0.22, d: 0.07 }); } k.nz({ buf: 'brown', f: [['bandpass', 240, 1]], g: 0.9, a: 0.1, d }); k.tn({ t: k.t + d, f0: 90, f1: 40, g: 0.6, d: 0.2 }); }); };
@@ -553,10 +562,12 @@
         const all = []; for (const b of BS.list && BS.list.length ? BS.list : [this]) { if (!b || b.dead || b._gone) continue; if (b.W && b.ch) { for (const w of b.W) if (w.up) all.push([w.pos.x, w.pos.z, w.i ? 1.3 : 1.6, w]); } else if (b.pos) all.push([b.pos.x, b.pos.z, BS.radiusOf(b), null]); }
         for (const w of this.W) { if (!w.up || w.y > 0.3) continue; for (const q of all) { if (q[3] === w) continue; const dx = w.pos.x - q[0], dz = w.pos.z - q[1], d = Math.hypot(dx, dz), ov = (w.i ? 1.3 : 1.6) + q[2] - d; if (ov > 0) this.go(w, d > 0.01 ? dx / d : 1, d > 0.01 ? dz / d : 0, Math.min(5, ov / Math.max(dt, 1e-3) * 0.5), dt); } }
       }
+      falling(w, dt) { if (!(w.drop > 0)) return; w.dv += 32 * dt; w.drop = Math.max(0, w.drop - w.dv * dt); w.y = (w.up ? 0 : w.y) + w.drop; w.noStep = true; if (!w.drop) { const c = w.pos.clone().setY(0.2); snd('fpThud', c); FX().dust(c, UP, SAND, 12); } }
       // what the frame's steps came to: the pace each of them goes at, his stride, his feet on the sand; the chain let out and taken in
       after(dt) {
-        const P = Pl(), ch = this.ch;
+        const P = Pl();
         for (const w of this.W) {
+          this.falling(w, dt);
           const vx = (w.pos.x - w.lx) / Math.max(dt, 1e-4), vz = (w.pos.z - w.lz) / Math.max(dt, 1e-4), v = Math.min(18, Math.hypot(vx, vz)); w.lx = w.pos.x; w.lz = w.pos.z; w.spin = U.wrapAngle(w.yaw - (w.py0 ?? w.yaw)) / Math.max(dt, 1e-4); w.py0 = w.yaw; const tn = Math.min(1, Math.abs(w.spin) * 0.35);
           w.sp = U.damp(w.sp, v, 10, dt); const air = w.y > 0.25 || !w.up || w.noStep; w.mv = U.damp(w.mv, air ? 0 : Math.max(c01(v / 1.6), v < 0.4 ? tn * 0.45 : 0), 12, dt); if (v > 0.5) w.ma += U.wrapAngle(Math.atan2(vx, vz) - w.yaw - w.ma) * Math.min(1, dt * 10); else w.ma += U.wrapAngle(0 - w.ma) * Math.min(1, dt * 4);
           const run = c01((w.sp - 4.5) / 4), S = lerp(0.95, 1.5, run) * w.J.K, w0 = w.walk; if (!air) w.walk += (Math.max(v, tn * 1.6) * dt) / S * 2 * PI * 0.55; if (Math.floor(w0 / PI) !== Math.floor(w.walk / PI) && w.mv > 0.3) this.foot(w, run);
@@ -659,10 +670,16 @@
       }
       startAct(spec) { this.act = Object.assign({ t: 0, step: 0 }, spec); this.lastK = spec.k; this.lastWho = spec.who; this.lastAt[spec.k] = this.t; }
       atkRate() { const cap = [1.15, 1.25, 1.35, 1.45][BS.diffRank ? BS.diffRank() : 1]; return Math.min(this.speedK * this.tempo, cap); }
-      endAct() { this.dropTeles(); this.act = null; for (const w of this.W) { if (w.y > 0 && w.up) w.y = 0; w.pc.tx = U.wrapAngle(w.pc.tx || 0); w.ps.tx = 0; } const k = this.J.B[1].kn; if (k) { k.visible = false; this.J.B[1].wl.visible = true; } }
+      // one of them left up in the air by a blow cut short: down he falls from where he is (after)
+      letDown() { for (const w of this.W) if (w.y > 0 && w.up) { if (w.y > 0.6) { w.drop = Math.max(w.drop || 0, w.y); w.dv = 0; } w.y = 0; } }
+      // what they have thrown and is still on its way goes with them
+      dropShots() { for (const p of C().projectiles) if (p.owner === 'enemy' && (p.look === 'fpknife' || p.look === 'fpweight') && (!p.attacker || this.parts2.includes(p.attacker))) { p.dmg = 0; p.life = 0; } }
+      endAct() { this.dropTeles(); this.act = null; this.letDown(); for (const w of this.W) { w.pc.tx = U.wrapAngle(w.pc.tx || 0); w.ps.tx = 0; } const k = this.J.B[1].kn; if (k) { k.visible = false; this.J.B[1].wl.visible = true; } this.J.B[0].wt.visible = false; }
       end(cd) { this.endAct(true); this.cd = cd ?? NUM.cd[this.phase - 1]; }
       runAct(dt) {
-        const a = this.act, r = this.atkRate(); if (a.solo && !this.solo || a.duo && this.solo || (a.who !== undefined && !this.W[a.who].up)) { this.end(0.1); return; } // (one the tests force out of its form)
+        const a = this.act, r = this.atkRate();
+        if (a.airB) { if (!a.by) a.by = a.sp.by ? a.sp.by(this) : [0, 1]; if (a.by.some((i) => !this.W[i].up)) this.end(0.1); else if (this['a_' + a.k](a) && this.act === a) this.end(0.3); return; } // (a blow at one up in the air, fboss_air.js: it keeps its own time, and its `who` is the player it goes for)
+        if (a.solo && !this.solo || a.duo && this.solo || (a.who !== undefined && !this.W[a.who].up)) { this.end(0.1); return; } // (one the tests force out of its form)
         FX().teleK = r; try { a.t += dt * r; if (!a.by) a.by = a.duo ? [0, 1] : a.solo ? [this.sv.i] : [a.who]; if (this['a_' + a.k](a, dt * r, dt)) { if (this.act === a) this.end(a.cdN); } } finally { FX().teleK = 1; }
       }
       wall(w, t, o) { w.open = Math.max(w.open, t); void o; }
@@ -832,9 +849,17 @@
       tipOf(w, z) { return w.J.wr.localToWorld(V(0, 0, z)); }
       endOf(w) { return w.J.cuff.getWorldPosition(V()); }
       ends() { this.root.updateMatrixWorld(true); this.J.B[0].cuff.getWorldPosition(this.ch.A); this.J.B[1].cuff.getWorldPosition(this.ch.B); }
+      // what he has thrown up out of his hand (flung: { o: its joint, at: where the point z along it is, d: the way it goes, a: how far it has turned
+      // over, mix: 0 in the air - 1 in the hand, home: nobody sees to it any more, it comes back by itself })
+      putFlung(w, dt) {
+        const f = w.flung, rk = w.J.rk; if (f.home) { f.mix = Math.min(1, f.mix + dt / 0.35); if (f.mix >= 1) { w.flung = null; return; } }
+        rk.updateWorldMatrix(true, false); T0.copy(f.o.position); T1.set(f.d.z, 0, -f.d.x); if (T1.lengthSq() < 1e-4) T1.set(1, 0, 0); T1.normalize(); // (T1: the level line it turns over about)
+        T2.copy(UP).applyAxisAngle(T1, f.a); M0.makeBasis(T1, T3.crossVectors(T2, T1), T2); Q0.setFromRotationMatrix(M0); rk.getWorldQuaternion(Q1); Q1.invert().multiply(Q0);
+        T3.copy(f.at).addScaledVector(T2, -f.z * w.J.K); rk.worldToLocal(T3); const k = sm(f.mix); f.o.position.copy(T3).lerp(T0, k); f.o.quaternion.copy(Q1.slerp(f.o.quaternion, k));
+      }
       animate(dt) {
         const J = this.J, W = this.W, ch = this.ch; J.gate[0].parent.position.set(this.pos.x, 0, this.pos.z); this.root.rotation.y = 0;
-        for (const w of W) { w.ox = this.pos.x; w.oz = this.pos.z; poseBody(w, dt, this.t); if (w.hurt > 0.03 && w.up) { w.J.spine.rotation.x -= w.hurt * 0.12; w.J.head.rotation.x -= w.hurt * 0.15; } }
+        for (const w of W) { w.ox = this.pos.x; w.oz = this.pos.z; poseBody(w, dt, this.t); if (w.flung) this.putFlung(w, dt); if (w.hurt > 0.03 && w.up) { w.J.spine.rotation.x -= w.hurt * 0.12; w.J.head.rotation.x -= w.hurt * 0.15; } }
         this.ends();
         if (dt > 0) { const d = ch.A.distanceTo(ch.B), want = this.lenTo ?? (this.solo && this.cut ? 7.5 : clamp(d * 1.16 + 0.8, 6, 14.5)); ch.len = U.damp(ch.len, want, this.act ? 14 : 4, dt); ch.step(dt, this.world.tiles && this.world.tiles.length && this.world.floorBelow ? (x, y, z) => { const f = this.world.floorBelow(x, Math.max(y, 0) + 0.6, z); return f > -1 ? f : -30; } : null); }
         for (let i = 0; i < NODES; i++) J.nd[i].position.set(ch.p[i].x - this.pos.x, Math.max(-20, ch.p[i].y), ch.p[i].z - this.pos.z);
@@ -850,7 +875,7 @@
         const J = this.J, M = J.M, h = J.sig.position.x, e = J.sig.position.y; layLinks(J); M.chain.emissiveIntensity = h * 0.85; M.eye.emissiveIntensity = e * 0.14;
         const L = this.light; if (!this._off) { const n = J.nd[J.sig.position.z > 0.5 ? 9 : 8].position; L.pos.set(this.root.position.x + n.x, Math.max(1.2, n.y + 0.6), this.root.position.z + n.z); L.intensity = h * 9 / (G.LIGHT_K || 1); }
       }
-      dispose() { super.dispose(); const L = this.world && this.world.lightSources, i = L ? L.indexOf(this.light) : -1; this.light.intensity = 0; if (i >= 0) L.splice(i, 1); this._off = 1; }
+      dispose() { super.dispose(); this.dropShots(); const L = this.world && this.world.lightSources, i = L ? L.indexOf(this.light) : -1; this.light.intensity = 0; if (i >= 0) L.splice(i, 1); this._off = 1; }
       // ---------------------------------------------------------------- the fall
       // (a guest's copy is posed by the host's snapshots and falls on its own from here: where each of them stands is taken back from its joints)
       adoptPose() {
@@ -859,11 +884,11 @@
         for (let i = 0; i < NODES; i++) { const p = this.ch.p[i].copy(J.nd[i].position); p.x += r.x; p.z += r.z; this.ch.q[i].copy(p); this.ch.o[i].copy(p); } this.cut = this.solo; if (this.solo) { if (this.lead) this.ch.pinA = false; else this.ch.pinB = false; } this.ch.len = 8; this.heat = J.sig.position.x;
       }
       kill() {
-        const own = !this._kPose; super.kill(); if (!own) this.adoptPose(); else this.endAct(true); this.state = 'dead'; if (!this.sv) this.sv = this.W[0]; this.lenTo = null; for (const w of this.W) { w.stun = w.open = 0; if (w.up) { w.y = Math.max(0, w.y); w.dk = 0; } } snd('fpTaut', this.ch.p[8].clone());
+        const own = !this._kPose; super.kill(); this.dropShots(); if (!own) this.adoptPose(); else this.endAct(true); this.state = 'dead'; if (!this.sv) this.sv = this.W[0]; this.lenTo = null; for (const w of this.W) { w.stun = w.open = 0; if (w.up) { w.y = Math.max(0, w.y); w.dk = 0; } } snd('fpTaut', this.ch.p[8].clone());
       }
       updateDeath(dt) {
         this.t += dt; const k0 = this.deathT, k = (this.deathT += dt), on = (t) => k0 < t && k >= t; this.ch.gd = 0; this.ch.way = null; this.lenTo = 8;
-        for (const w of this.W) { w.noStep = true; if (!w.up) { continue; } const d = w.i && !this.solo ? 0.3 : 0, q = k - d; if (w.y > 0) w.y = Math.max(0, w.y - dt * 12); w.ps.tx = w.ps.tr = 0;
+        for (const w of this.W) { w.noStep = true; if (!w.up) { continue; } const d = w.i && !this.solo ? 0.3 : 0, q = k - d; if (w.y > 0) w.y = Math.max(0, w.y - dt * 12); this.falling(w, dt); w.ps.tx = w.ps.tr = 0;
           // he goes to one knee, tries to rise on his weapon, and it does not hold him
           if (q < 1.1) Object.assign(w.ps, { hy: -0.46, rf: -0.42, lf: 0.24, pit: 0.55, hp: 0.3, yaw: 0, roll: 0, hz: 0, ax: -0.3, ay: 0.85, az: 0.52, aw: 0, ae: -1.3, bx: 0.3, by: 0.62, bz: 0.4, bw: 0, be: -1.2, ru: 0, lu: 0 });
           else if (q < 2.2) { const e = Math.sin(c01((q - 1.1) / 1.1) * PI); Object.assign(w.ps, { hy: -0.46 + 0.26 * e, pit: 0.55 - 0.45 * e, hp: 0.3 - 0.7 * e, hyw: Math.sin(q * 9) * 0.1, ax: -0.28, ay: 0.9 + 0.2 * e, az: 0.5 }); }

@@ -43,7 +43,7 @@ for (const id of ids) {
     const cut = [...S.keys()].slice(0, -1).filter((a) => a.ph < 1).length; check(S.size > 0 && cut === 0 && most === 1, `${id} x${n}: ${S.size} begun, ${cut} called off before the aim, ${most} at a time`);
   }
   { const a = go(); if (a) { step(40); b.act = null; step(60, () => { b.cd = 9; b.act = null; }); check(!b._air && !A.marks().length, id + ': cut short, nothing left of it'); } }
-  { const a = go(); if (a) { step(3); const m = A.marks().length; b.act = A.bossAct(b); step(2); const n = A.marks().length; b.act = null; step(60, () => { b.act = null; b.cd = 9; }); check(m > 0 && !A.marks().length, `${id}: one begun in the frame another was cut, ${m} then ${n} marks, ${A.marks().length} after`); } }
+  { const a = go(); if (a) { step(3); const m = A.marks().length, plain = a.sp.plain; /* (a thing thrown by hand has no mark) */ b.act = A.bossAct(b); step(2); const n = A.marks().length; b.act = null; step(60, () => { b.act = null; b.cd = 9; }); check((m > 0 || plain) && !A.marks().length, `${id}: one begun in the frame another was cut, ${m} then ${n} marks, ${A.marks().length} after`); } }
   check(!fault, id + ': no error ' + fault);
 }
 { const q = (m) => SUM[m][0] / Math.max(1, SUM[m][1]), s = (m) => m + ' ' + SUM[m].join('/'); check(q('side') >= 0.7, 'one who drifts straight on is struck: ' + s('side')); check(q('turn') <= 0.4 && q('turn') + q('drop') <= 1.1, 'one who turns about, or lets go, as it is aimed is out of it: ' + s('turn') + ', ' + s('drop')); }

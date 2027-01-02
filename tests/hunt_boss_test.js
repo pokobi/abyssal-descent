@@ -41,7 +41,7 @@ const PORT = +process.env.COOP_PORT || 9571;
     const live = `G.bosses.list.filter((b) => b && b.hu && !b._gone)`;
 
     // ---------------- (f) room in every field ----------------
-    const F = await J(`const R = G.Run, out = {}; const fs = [...new Set(R.TIERS.flat())].filter((f) => !R.RETIRED.has(f)); return fs;`);
+    const F = await J(`const R = G.Run, out = {}; const fs = [...new Set(R.TIERS.flat())].filter((f) => !R.RETIRED.has(f) && R.isField(f)); return fs;`);
     const room = { n: 0, three: 0, want: 0, rows: [] };
     for (const f of F) for (const seed of [7001, 9113]) {
       await enter(9, f, seed);
@@ -170,6 +170,7 @@ const PORT = +process.env.COOP_PORT || 9571;
               // (over it in a hop of its own, or out of sight: it goes on, and is out of it when it has come down)
               const over = () => b.pos.y - (b.hu.fy || 0) > 0.3 || G.Hunt.hop(b) > 0.3 || !!(b.root && !b.root.visible);
               wd.n++; step(0.1); if (hit().length && over()) wd.over = (wd.over || 0) + 1; for (let i = 0; i < 30 && hit().length && over(); i++) step(0.1);
+              if (hit().length) { wd.slow = (wd.slow || 0) + 1; step(0.2); }
               if (hit().length) { wd.left++; if (wd.at.length < 3) wd.at.push([x, z, b.pos.x, b.pos.z, b.pos.y - (b.hu.fy || 0), G.Hunt.hop(b)].map((v) => +v.toFixed(2)).concat(c.slice(0, 2).map((q) => q.surf + ' ' + [q.x0, q.y0, q.z0, q.x1, q.y1, q.z1].map((v) => v.toFixed(1)).join(',')))); }
             }
           }

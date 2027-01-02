@@ -1134,7 +1134,7 @@
     ember: { color: 0x2a1a12, emissive: 0x801800, emissiveIntensity: 0.9, roughness: 0.9 },
   };
   const pmats = {};
-  const pmat = (m, mats) => m === 'lamp' ? (Object.getPrototypeOf(mats).glow || mats.glow) : PMAT_DEF[m] ? (pmats[m] || (pmats[m] = new THREE.MeshStandardMaterial(PMAT_DEF[m]))) : mats[m] || mats.iron;
+  const pmat = (m, mats) => m.isMaterial ? m : m === 'lamp' ? (Object.getPrototypeOf(mats).glow || mats.glow) : PMAT_DEF[m] ? (pmats[m] || (pmats[m] = new THREE.MeshStandardMaterial(PMAT_DEF[m]))) : mats[m] || mats.iron;
   const SG_OWN = { icespear: 1, rock: 1, bigfire: 1 };   // (shaped in gfx.js too, but put together below: the ice's own ice, the stone's spin, the fire about its core)
   // (a ball of water, pulled about: 1 from its middle, give or take a sixth)
   let wG = null;
@@ -1160,7 +1160,7 @@
     // their glows are as they were. Without those shapes, the rods and cones below)
     const SG = !SG_OWN[kind] && G.GFX && G.GFX.shotGeo ? G.GFX.shotGeo(kind) : null;
     if (SG) {
-      for (const q of SG) { const mm = add(q.g, pmat(q.m, mats), 1, 1, 1); mm.castShadow = true; }
+      for (const q of SG) { const mm = add(q.g, pmat(q.m, mats), 1, 1, 1); mm.castShadow = true; } if (SG.roll) g.userData.roll = SG.roll; // (one that tumbles on its way, so fast)
       if (kind === 'rocket') glow(0xffa050, 0.6).position.z = 0.35; else if (kind === 'pa_rocket') glow(0xffa050, 0.34).position.z = 0.36; else if (kind === 'pa_missile') glow(0xffa858, 0.2).position.z = 0.27; else if (kind === 'minirocket') glow(0xffa858, 0.3).position.z = 0.16; else if (kind === 'spear') (g.userData.halo = glow(0xffe0a0, 0.5)).position.z = -1;
       else if (kind === 'acid') { const rim = new THREE.Mesh(SG[0].g, G.vfx.shellMat(0x56621c, 0x76862a, 'ice')); rim.scale.setScalar(1.02); g.add(rim); glow(0x9ad040, 0.45); } // (only its rim glows, faintly)
       else if (kind === 'sickle') glow(0xff8030, 0.5);
@@ -1567,6 +1567,7 @@
         p.mesh.position.copy(p.pos);
         if (p.vis) visStep(p);
         if (p.vel.lengthSq() > 0.01) { const fl = p.headFwd ? -1 : 1; p.mesh.lookAt(p.mesh.position.x + p.vel.x * fl, p.mesh.position.y + p.vel.y * fl, p.mesh.position.z + p.vel.z * fl); }
+        if (p.mesh.userData.roll) { const q = p.t * p.mesh.userData.roll; p.mesh.rotateX(q); p.mesh.rotateZ(q * 0.43); }
         if (p.look === 'sickle') { p.mesh.rotateX(p.t * 16); p.mesh.rotateY(Math.PI / 2); } // (a thrown blade wheels over and over, its blade upright along its way: the ring is turned into that plane, then spun top first)
         trail(p, sdt);
         // ward / orbs / player-side interceptors

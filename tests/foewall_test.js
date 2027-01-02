@@ -33,6 +33,7 @@ const LIST = [
   ['ff_bookswarm', 'ram', 6], ['ff_bookswarm', 'pages', 6], ['ff_bookswarm', 'rain', 5, { over: true }], ['ff_scribe', 'inkthrow', 6], ['ff_scribe', 'penlash', 1.8], ['ff_scribe', 'inkline', 6],
   ['ff_spacesuit', 'tool', 7], ['ff_spacesuit', 'ring', 8], ['ff_spacesuit', 'gas', 2.5], ['ff_parasite', 'leap', 5], ['ff_parasite', 'slam', 1.4], ['ff_parasite', 'spines', 6],
   ['ff_mannequin', 'chop', 1.7], ['ff_mannequin', 'hug', 3.6], ['ff_guard', 'taser', 7], ['ff_guard', 'baton', 1.8],
+  ['ff_rigger', 'rivets', 7], ['ff_rigger', 'hook', 2.2], ['ff_welder', 'shower', 3], ['ff_welder', 'cut', 6],
 ];
 
 function setup(off) {

@@ -1093,6 +1093,32 @@
     },
   });
 
+  // ---------------- the tower being built: walls as the forms left them with rods out of their heads, beams of red steel in two layers, a
+  // column cast square with rods in it. Drawn with the field's own surfaces (field_highrise.js, G.Highrise.T)
+  function highrise(q) {
+    if (q.hr) return q.hr;
+    const T = G.Backroom.T, M = q.M, w = M.w || G.world, y0 = q.y0, B = { _grp: (k) => M.g[k] || (M.g[k] = { p: [], n: [], u: [], c: [], i: [] }), geo: (k, g, m, o) => M.geo(k, g, m, Object.assign({ gy: y0 - 9 }, o)) }, m = T.MM(q.X(0, 0), y0, q.Z(0, 0), 0, -q.r * PI / 2, 0);
+    const lit = (a, y, b) => (w && w._hr ? w._hr.light(q.X(a, b), y0 + y, q.Z(a, b)) : [1, 0.97, 0.94]);
+    const box = (mk, a0, ya, b0, a1, yb, b1, c, o) => { const n = Math.max(1, Math.round((a1 - a0) / 1.2)); for (let i = 0; i < n; i++) { const u0 = lerp(a0, a1, i / n), u1 = lerp(a0, a1, (i + 1) / n), L = lit((u0 + u1) / 2, (ya + yb) / 2, (b0 + b1) / 2); T.bxm(B, m, mk, u0, ya, b0, u1, yb, b1, { uv: (o && o.uv) || 3.6, g: 0, tint: c.map((v, k) => v * L[k]), uo: (o && o.uo) || 0 }); } };
+    // rods out of a head, two rows along it; they stop nobody
+    const rods = (a0, a1, b0, b1, y, h, k) => { const n = Math.max(1, Math.round((a1 - a0) / 0.32)); for (let i = 0; i <= n; i++) for (const b of [b0, b1]) { const a = lerp(a0, a1, i / n), e = h * (0.8 + 0.3 * q.h(i + k)), L = lit(a, y, b), d = (q.h(i + k + 9) - 0.5) * 0.08; T.tube(B, m, 'hrRebar', [a, y - 0.03, b], [a + d, y + e, b + d * 0.6], 0.015, [0.34 * L[0], 0.17 * L[1], 0.1 * L[2]], 5); } };
+    // steel beams along a, their H seen at the ends
+    const steel = (a0, a1, b0, b1, y, h) => { const n = Math.max(1, Math.round((b1 - b0) / 0.34)), d = (b1 - b0) / n, t = 0.035; for (let i = 0; i < n; i++) { const p = b0 + i * d + 0.006, r = p + d - 0.012, k = 0.88 + 0.22 * q.h(i + y * 7), c = [k, k, k]; box('hrSteel', a0, y, p, a1, y + t, r, c, { uv: 2 }); box('hrSteel', a0, y + h - t, p, a1, y + h, r, c, { uv: 2 }); box('hrSteel', a0 + 0.01, y + t, (p + r) / 2 - 0.02, a1 - 0.01, y + h - t, (p + r) / 2 + 0.02, c, { uv: 2 }); } };
+    return (q.hr = { box, rods, steel });
+  }
+  field('highrise', {
+    st: { mk: 'hrForm', tr: 'hrSteel' }, arm: 0.34, edge: 0.5,
+    run(q, a0, a1, b0, b1, S) { const p = highrise(q); S.forEach((s, i) => { const u0 = Math.max(a0, s[0]), u1 = Math.min(a1, s[1]); if (u1 - u0 < 0.04) return; p.box('hrForm', u0, 0, b0, u1, s[2], b1, [1, 1, 1], { uo: q.h(i + 20) }); p.rods(u0 + 0.1, u1 - 0.1, b0 + 0.09, b1 - 0.09, s[2], 0.34, i * 13); q.hit(u0, 0, b0, u1, s[2], b1, 'stone'); }); },
+    low(q, a0, a1, b0, b1) { const p = highrise(q), h = (LOW - 0.08) / 2; for (const u of [0.15, 0.85]) { const a = lerp(a0, a1, u); p.box('hrPly', a - 0.06, 0, b0, a + 0.06, 0.08, b1, [0.7, 0.66, 0.6], { uv: 1.8 }); } p.steel(a0, a1, b0, b1, 0.08, h); p.steel(a0, a1, b0, b1, 0.08 + h, h); p.box('hrSteel', a0 + 0.015, 0, b0 + 0.03, a1 - 0.015, LOW - 0.02, b1 - 0.03, [0.42, 0.4, 0.4], { uv: 2 }); q.hit(a0, 0, b0, a1, LOW, b1, 'metal'); },
+    P(q) { const p = highrise(q), r = 0.66, H = 3.3; p.box('hrForm', -r, 0, -r, r, H, r, [1, 1, 1]); for (const y of [0.5, 2.6]) p.box('hrSteel', -r - 0.02, y, -r - 0.02, r + 0.02, y + 0.1, r + 0.02, [1, 1, 1], { uv: 2 }); p.rods(-r + 0.1, r - 0.1, -r + 0.1, r - 0.1, H, 0.6, 3); q.hit(-r, 0, -r, r, H, r, 'stone'); },
+    W(q) { this.run(q, -2.2, 2.2, -0.36, 0.36, [[-2.2, 2.2, H3]]); },
+    B(q) { this.run(q, -2.6, 2.6, -0.36, 0.36, [[-2.6, -1.0, 2.6], [-1.0, 0.9, 1.75], [0.9, 2.6, 0.95]]); },
+    L(q) { this.low(q, -1.75, 1.75, -0.34, 0.34); },
+    U(q) { const p = highrise(q), r = 0.78; for (let i = 0; i < 9; i++) { const y = 0.1 + i * (LOW - 0.1) / 9, e = 0.03 * (q.h(i + 40) - 0.5), k = 0.84 + 0.26 * q.h(i + 60); p.box('hrPly', -r + 0.016 + e, y, -r + 0.016 - e, r - 0.016 + e, y + (LOW - 0.1) / 9 - 0.012, r - 0.016 - e, [k, k, k], { uv: 1.8 }); } p.box('hrPly', -r + 0.02, 0, -r + 0.02, r - 0.02, LOW - 0.02, r - 0.02, [0.5, 0.46, 0.42], { uv: 1.8 }); for (const b of [-0.5, 0.5]) p.box('hrPly', -r, 0, b - 0.06, r, 0.1, b + 0.06, [0.7, 0.66, 0.6], { uv: 1.8 }); q.hit(-r, 0, -r, r, LOW, r, 'wood'); },
+    C(q) { this.P(q.sub(0, 0, 0, 5)); for (const t of [0, 2]) { const h = q.sub(0, 0, t, 9), w = this.arm; this.run(h, -3.65, -0.66, -w, w, [[-3.65, -2.95, 1.8], [-2.95, -0.66, 2.6]]); this.low(h.sub(-3.65 + w, w + (2.85 - w) / 2, 1, 3), -(2.85 - w) / 2, (2.85 - w) / 2, -w, w); } },
+    M(q) { const w = 0.34; for (const t of [0, 2]) this.low(q.sub(0, 0, t, 4), 0.5, 2.75, -w, w); this.run(q, -0.5, 0.5, -0.5, 0.5, [[-0.5, 0.5, 2.1]]); },
+  });
+
   // ================================================================ made, stood up, taken away
   // cur: what stands in the room. nxt: what is being made for the next bout, a piece a frame, not in the room yet. word, word2: the host's own
   // (this bout's and the next one's), as they go out in 'vsg'. CV.n goes up whenever the room changes: whoever keeps places of it (vsbot.js)

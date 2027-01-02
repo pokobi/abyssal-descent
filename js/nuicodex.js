@@ -171,6 +171,7 @@
   TINT.fightpit = ['#4a1a10', '#d8b070'];
   TINT.jukai = ['#26402f', '#a9bfae'];
   TINT.library = ['#2a1a0e', '#6fae84'];
+  TINT.highrise = ['#4a4a78', '#f0a070'];
   const tint = (k) => { const T = TINT[k]; if (T) return T; const B = G.Tex.BIOMES[k]; return [hex(B && B.fog ? B.fog : 0x2a2a30), '#a09888']; };
   const pages = () => { const l = layOf(P0.tab); return Math.max(1, Math.ceil(items.length / (l[0] * l[1]))); };
   function drawGrid() {

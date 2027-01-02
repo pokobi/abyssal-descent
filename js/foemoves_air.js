@@ -42,10 +42,11 @@
 
   // ------------------------------------------------ what they share
   const flat = (a, b) => H.flat(b.x - a.x, b.z - a.z);
+  // (plain: what is thrown by hand, no mark about them: what is seen of it is the body, the thing in the hand and the thing as it comes)
   // at (a, b) the mark with them, aimed at A.lk s (to: how long from then till it lands): true in the frame it is aimed. Down again by then: let go of
-  const take = (e, A, o) => { A.air = A_.aim(o.t, { from: o.from, T: o.T, r: o.r, col: o.col, tall: o.tall }); const mr = more(e); A_.start(e, o.all, true, mr); e._airLeft = mr ? e._airLeft - 1 : row(e) - 1; A_.room(o.T + 0.4, true); A.ty = o.t.pos.y; };
+  const take = (e, A, o) => { A.air = o.plain ? 0 : A_.aim(o.t, { from: o.from, T: o.T, r: o.r, col: o.col, tall: o.tall }); const mr = more(e); A_.start(e, o.all, true, mr); e._airLeft = mr ? e._airLeft - 1 : row(e) - 1; A_.room(o.T + 0.4, true); A.ty = o.t.pos.y; };
   const low = (t) => { const f = H.floor(t.pos.x, t.pos.y, t.pos.z); return f != null && t.pos.y - f < 3; };
-  const aimed = (e, A, tgt, T, from, at) => { if (low(tgt)) { A_.drop(A.air); A.air = 0; MV.end(e, 0.6); return false; } A.P = at || A_.lead(T, 1, tgt); A.lockYaw = true; A.yaw = Math.atan2(A.P.x - e.pos.x, A.P.z - e.pos.z); A_.lock(A.air, A.P, T, from); return true; };
+  const aimed = (e, A, tgt, T, from, at) => { if (low(tgt)) { A_.drop(A.air); A.air = 0; MV.end(e, 0.6); return false; } A.P = at || A_.lead(T, 1, tgt); A.lockYaw = true; A.yaw = Math.atan2(A.P.x - e.pos.x, A.P.z - e.pos.z); if (A.air) A_.lock(A.air, A.P, T, from); return true; };
   const stop = (A) => { if (A.air) MV.mirror(() => A_.drop(A.air)); };
   const turnTo = (e, A, dt) => { if (A.yaw !== undefined) e.yaw += U.wrapAngle(A.yaw - e.yaw) * Math.min(1, dt * 12); };
   // the way of a thing thrown from a so that it is at P in T s (g: how it falls): on past it, to the first thing in its way. At s seconds: way(o, s)
@@ -136,7 +137,7 @@
   const thrower = (o) => ({
     id: o.id, gap: o.gap, stop, away: (A) => !!A.fl, pose: o.pose, fx: o.fx, own: o.own,
     can: (e, t, toT, d) => (d < (o.R || 24) && A_.open(o.from(e, e.yaw), A_.chest(t)) ? wnd(e, o.W) : null),
-    begin(e, A, t) { take(e, A, { t, from: o.from(e, e.yaw), T: wnd(e, o.W), r: o.mark || o.r + 0.3, col: o.col, all: o.all }); G.sfx.monster(e.pos, e.def.sound, e.def.pitch, 0.8); if (o.begin) o.begin(e, A); },
+    begin(e, A, t) { take(e, A, { t, from: o.from(e, e.yaw), T: wnd(e, o.W), r: o.mark || o.r + 0.3, col: o.col, all: o.all, plain: o.plain }); G.sfx.monster(e.pos, e.def.sound, e.def.pitch, 0.8); if (o.begin) o.begin(e, A); },
     update(e, A, dt, tgt) {
       turnTo(e, A, dt); if (!A.on) return MV.STAND;
       if (!A.fl) { const P0 = A_.chest(tgt), T = fly(o.from(e, e.yaw), P0, o.v), P = A_.lead(T, 1, tgt), a = o.from(e, Math.atan2(P.x - e.pos.x, P.z - e.pos.z)); if (!aimed(e, A, tgt, T, a, P)) return MV.STAND; A.T = T; A.fl = thrown(a, A.P, T, o.g || 0, o.burst ? T : 2.4); A.f0 = A.s; send(o.kind, A.fl); MV.sound('airHeave', a, 1); if (o.sent) o.sent(e, A, a); }
@@ -326,6 +327,43 @@
     reg('ff_scribe', thrower({ id: 'airink', kind: 'ink', W: 0.95, v: 20, lo: 0.5, r: 0.45, g: 6, all: 1.9, hit: { slow: 2.5 }, from: nibAt, begin: (e) => { if (MV.S.inkDip) MV.sound('inkDip', e.centerPos()); }, sent: (e, A, a) => { if (MV.S.inkFling) MV.sound('inkFling', a); }, pose(e, J, q) { old.pose(e, J, q); q.add(J.spine.rotation, 'x', -0.3 * (q.ph ? 1 - ease((q.k - 0.4) / 0.4) : ease(q.w * 2))); }, fx: old.fx }));
   }
 
+  // ================================================================ what is thrown overarm by those with a hand free for it: taken from about the hip, drawn far back behind the
+  // head with the other arm out at you, the step, and over. o: P the body's measures, s the hand (0 right, 1 left), y how high the hips stand, at where it is taken from, T0 how long
+  // he stays so after, grip: how far past the hand its middle is
+  const overarm = (o) => (e, J, q) => {
+    const P = o.P, g = o.s ? 1 : -1, w = q.w, tk = q.ph ? 1 : ease(w / 0.24), up = q.ph ? 1 : ease((w - 0.26) / 0.4), th = q.ph ? 0.3 + 0.7 * ease(q.k / 0.16) : 0.3 * ease((w - 0.88) / 0.12), m = q.ph ? 1 - ease((q.k - 0.55) / 0.4) : ease(w * 6), b = up * (1 - th), tr = q.ph ? 0 : 0.008 * up * sin(q.gt * 43), hy = o.y - 0.07 * b - 0.05 * th;
+    hipsAt(q, J, hy, -0.13 * b + 0.16 * th, m); turn3(q, J.hips, 0, g * (0.5 * b - 0.3 * th), 0, m); turn3(q, J.spine, 0.2 * tk * (1 - up) - 0.4 * b + 0.32 * th + tr, g * (0.5 * b - 0.4 * th), -g * 0.1 * b, m); turn3(q, J.head, -0.3 * up - 0.2 * th, -g * (0.75 * b - 0.5 * th), 0, m);
+    foot(q, J.L[0], P, hy, o.s ? 0.26 + 0.12 * th : -0.3 - 0.06 * th, 0, o.s ? 0 : 0.4 * th, -0.11, m); foot(q, J.L[1], P, hy, o.s ? -0.3 - 0.06 * th : 0.26 + 0.12 * th, 0, o.s ? 0.4 * th : 0, 0.11, m);
+    // (th 0.3 as it leaves the hand, before him and over his head; then on down across him)
+    const r = c01(th / 0.3), f = c01((th - 0.3) / 0.7), x = lerp(lerp(lerp(o.at[0], 0.44, up), 0.24, r), -0.06, f), y = lerp(lerp(lerp(o.at[1], 1.86, up), 2.02, r), 1.0, f), z = lerp(lerp(lerp(o.at[2], -0.36, up), 0.42, r), 0.5, f);
+    armTo(q, J, J.arms[o.s], P, g * x, y, z, g * 0.9, lerp(-0.4, 0.2, up) - 0.9 * f, lerp(-0.3, -0.7, up), 0, m * tk); if (!o.one) armTo(q, J, J.arms[1 - o.s], P, -g * lerp(0.22, 0.38, th), lerp(1.75, 0.95, th), lerp(0.5, -0.1, th), -g * 0.9, -0.3, lerp(-0.2, -1, th), 0, m * up);
+  };
+  // where it leaves that hand
+  const handAt = (s) => (e, y) => { const z = size(e), g = s ? 1 : -1; return V(e.pos.x + (sin(y) * 0.5 + cos(y) * g * 0.22) * z, e.pos.y + 2.06 * z, e.pos.z + (cos(y) * 0.5 - sin(y) * g * 0.22) * z); };
+  // the thing in the hand, till it is let go
+  const held = (s, key, make, o) => (e, q) => { const A = e.model.J.arms[s], g = MV.on(e, key, A.hand, (g0) => { const m = make(); m.scale.multiplyScalar(0.94); g0.add(m); g0.position.set(0, -0.15, 0.02); }); g.visible = !q.ph && q.w > 0.2; if (o) o(e, q, g); };
+
+  // ---- the two of the tower being built. He of the rivets, for one his gun will not be turned up at: the big spanner off his belt, end over end, with the hand
+  // that is not at the trigger. He of the torch: the piece he has just cut off a plate, its edge still glowing
+  const PRG = { L1: 0.445, L2: 0.43, ank: 0.07, T: 0.48, A1: 0.315, A2: 0.27, gripY: 0.09 }, PWD = { L1: 0.425, L2: 0.412, ank: 0.078, T: 0.5, A1: 0.325, A2: 0.275, gripY: 0.095 };
+  const pieces = (key, L) => { const C0 = pieces.C || (pieces.C = {}), P = C0[key] || (C0[key] = L()), g = new THREE.Group(); for (const q of P) { const m = new THREE.Mesh(q.g, q.m()); m.castShadow = !q.hot; g.add(m); } g.children.forEach((m) => m.scale.setScalar(1.3)); return g; };
+  let bareM = null; const iron = () => { if (!bareM) { bareM = new THREE.MeshStandardMaterial({ color: 0xd4d8da, metalness: 0.15, roughness: 0.55, emissive: 0x34383c }); if (HB.coat) { HB.coat(bareM, 'steel', { roughness: 0.55, metalness: 0.15 }); bareM.vertexColors = false; bareM.color.setHex(0xd4d8da); } } return bareM; }, slab = (pts, d, z) => { const S = new THREE.Shape(pts.map((p) => new THREE.Vector2(p[0], p[1]))), g = new THREE.ExtrudeGeometry(S, { depth: d, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 1 }); g.translate(0, 0, (z || 0) - d / 2); return g; };
+  const spanner = () => pieces('spanner', () => {
+    const jaw = (y, s, r) => { const P = [], n = 14; for (let i = 0; i <= n; i++) { const a = -1.05 + (TAU - 1.1) * i / n + Math.PI / 2 + 0.55; P.push([cos(a) * r, y + s * (sin(a) * r)]); } P.push([-r * 0.42, y + s * r * 0.1], [r * 0.42, y + s * r * 0.1]); return s < 0 ? P.reverse() : P; };
+    return [{ g: slab([[-0.026, -0.2], [0.026, -0.2], [0.02, 0], [0.026, 0.2], [-0.026, 0.2], [-0.02, 0]], 0.022), m: iron }, { g: slab(jaw(0.24, 1, 0.074), 0.03), m: iron }, { g: slab(jaw(-0.235, -1, 0.06), 0.03), m: iron }];
+  });
+  const offcut = () => pieces('offcut', () => [{ g: slab([[-0.19, -0.13], [0.03, -0.18], [0.2, -0.1], [0.17, 0.09], [0.02, 0.16], [-0.16, 0.12]], 0.026), m: iron }, { g: slab([[0.03, -0.184], [0.204, -0.102], [0.174, 0.094], [0.02, 0.166], [0.015, 0.14], [0.145, 0.074], [0.17, -0.086], [0.03, -0.15]], 0.03), m: gobMat, hot: 1 }]);
+  MV.WARM.push(spanner, offcut);
+  MV.S.airHeft = (pos) => mk(pos, 0.45, 0.9, (k) => { k.nz({ t: k.t, buf: 'pink', f: [['bandpass', k.vr(1700, 0.1), 6]], g: 0.5, a: 0.003, d: 0.07 }); k.nz({ t: k.t + 0.09, buf: 'pink', f: [['bandpass', k.vr(2500, 0.1), 9]], g: 0.35, a: 0.003, d: 0.1 }); });
+  const clank = (p, wall) => { FX().sparks(p, null, wall ? 9 : 5, 0xffd090, 5); G.sfx.impact(p, 'metal'); };
+  THROW.spanner = { make: spanner, fly(o, p, v, dt) { o.g.rotation.y = Math.atan2(v.x, v.z) + Math.PI / 2; o.g.children.forEach((m) => { m.rotation.z -= dt * 17; }); if (Math.random() < dt * 40) puff(p.x, p.y, p.z, 0, 0, 0, 0.3, 0.05, 0.16, 0xd8dade, 0.3); }, end: clank };
+  THROW.offcut = {
+    make: offcut, fly(o, p, v, dt) { o.g.rotation.y = Math.atan2(v.x, v.z); o.g.rotation.x += dt * 11; o.g.rotation.z += dt * 3; if (Math.random() < dt * 45) FX().drops.spawn(p.x, p.y, p.z, R(-0.4, 0.4), R(-0.2, 0.5), R(-0.4, 0.4), R(0.3, 0.6), 0.02, 2.6, 1.0, 0.3, 9, 0.6, 0.03); if (Math.random() < dt * 22) puff(p.x, p.y, p.z, 0, R(0.1, 0.4), 0, 0.6, 0.06, 0.24, 0x4a4642, 0.35); },
+    end(p, wall) { clank(p, wall); for (let i = 0; i < 16; i++) FX().drops.spawn(p.x, p.y, p.z, R(-3, 3), R(-1, 3), R(-3, 3), R(0.3, 0.7), 0.025, 2.6, 0.95, 0.25, 9.8, 0.5, 0.03); },
+  };
+  reg('ff_rigger', thrower({ id: 'airspanner', kind: 'spanner', plain: true, W: 0.95, v: 21, r: 0.45, g: 7, all: 1.9, from: handAt(1), begin: (e) => MV.sound('airHeft', e.centerPos()), pose: overarm({ P: PRG, s: 1, y: 0.925, at: [0.2, 0.98, 0.06], one: true }), fx: held(1, 'airspanner', spanner) }));
+  reg('ff_welder', thrower({ id: 'airoffcut', kind: 'offcut', plain: true, W: 1.05, v: 20.5, r: 0.56, g: 8, all: 2.05, from: handAt(1), begin: (e) => MV.sound('airHeft', e.centerPos()), pose: overarm({ P: PWD, s: 1, y: 0.895, at: [0.24, 1.0, 0.1], one: true }), fx: held(1, 'airoffcut', offcut) }));
+
   // ================================================================ the ogre: down on its haunches, and up after you, the club brought over on top of you
   const LE = { W: 0.9, reach: 2.55, r: 1.35 };
   MV.S.airLeap = (pos) => mk(pos, 0.8, 1, (k) => { k.tn({ f0: 64, f1: 120, g: 0.9, a: 0.004, d: 0.22 }); k.nz({ buf: 'brown', f: [['lowpass', 420]], g: 1, a: 0.002, d: 0.26 }); k.nz({ t: k.t + 0.03, buf: 'pink', f: [['bandpass', 300, 0.9, 900, 0.3]], g: 0.7, a: 0.06, d: 0.34 }); });
@@ -402,5 +440,5 @@
   MV.airLive = live;
 
   // (what each is called where it is told what struck you, and in the book of foes: blame.js)
-  MV.AIRNAME = { brute: ['airleap', '跳び叩き'], worm: ['airbreach', '噛み上げ'], ff_sentinel: ['airray', '陽光の反射'], ff_slag: ['airgob', '溶鉄弾'], ff_icewarden: ['airice', '氷柱'], ff_pikeman: ['airpike', '投げ槍'], ff_rockwarden: ['airrock', '投岩'], ff_rover: ['aircable', '電撃ケーブル'], ff_mannequin: ['airarm', '腕投げ'] };
+  MV.AIRNAME = { brute: ['airleap', '跳び叩き'], worm: ['airbreach', '噛み上げ'], ff_sentinel: ['airray', '陽光の反射'], ff_slag: ['airgob', '溶鉄弾'], ff_icewarden: ['airice', '氷柱'], ff_pikeman: ['airpike', '投げ槍'], ff_rockwarden: ['airrock', '投岩'], ff_rover: ['aircable', '電撃ケーブル'], ff_mannequin: ['airarm', '腕投げ'], ff_rigger: ['airspanner', 'スパナ投げ'], ff_welder: ['airoffcut', '鉄板投げ'] };
 })();

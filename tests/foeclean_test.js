@@ -184,12 +184,14 @@ function halls() {
     if (b.def.id === 'fb_jukai') b.phase = 1;
     if (b.def.id === 'fb_halls' && !b.split) for (const a of b.arms) if (!a.alive) { a.alive = true; a.part.alive = true; a.part.hp = a.part.maxHp; }
     if (b.def.id === 'fb_flooded') for (const a of b.arms) { a.regrowT = 0; a.g = 1; a.cutAt = null; a.part.alive = true; a.ctl.scale.setScalar(1); }
+    if (b.def.id === 'fb_highrise') { b.cut = false; b.armP.alive = true; b.armP.hp = b.aSeen = b.armP.maxHp; for (const k in b.ps.st) b.ps.st[k].off = 0; }
     b.hp = b.maxHp; if (b.hpSeen !== undefined) b.hpSeen = b.hp; if (b.hp0 !== undefined) b.hp0 = b.hp; if (b._hp0 !== undefined) b._hp0 = b.hp;
   };
   // what is done to each to cut its move short, as the fight does it
   const CUT = {
     fb_backroom: (b) => { b.lamp.hp = 0; }, fb_jukai: (b) => { b.hp = b.maxHp * 0.6; }, fb_mall: (b) => { b.bunch.hp = 0; }, fb_fightpit: (b) => { b.caught(); },
     fb_library: (b) => { b.book.hp = 0; },
+    fb_highrise: (b) => { b.armP.hp = 0; },
     fb_frozen: (b) => { b.chestP.hp = 0; }, fb_grave: (b) => { b.lantern.hp = 0; },
     fb_shaft: (b) => { if (!b.airborne()) return false; b.crashCd = 0; b.wingAcc = b.maxHp; }, fb_foundry: (b) => { b.hp = b.maxHp * 0.6; },
     fb_plant: (b) => { b.insulBroken(0); }, fb_sanctum: (b) => { b.hp = b.maxHp * 0.58; }, fb_pillars: (b) => { b.flinch(); },

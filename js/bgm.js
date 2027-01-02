@@ -47,6 +47,7 @@
       jukai: 'tg_drone', // the mist under the great trees
       library: 'yd_insistent',
       station: 'tg_drone', // (above the air)
+      highrise: 'tg_machines', // (the cranes at work)
       mall: 'yd_insistent', // a mall with nobody in it
       backroom: null, // (the tubes' hum alone: audio.js A.tubes)
     },

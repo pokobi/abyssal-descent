@@ -21,6 +21,7 @@
   // reach: how far off it goes at all. ok(b, s): more that must hold. col: the mark's colour. gap: s between two.
   // pose(b,a,k,dt): the wind-up. from(b,a): where it comes from. loosed(b,a): the moment of the aim. strike(b,a,k,dt): k 0-1 to the blow; gives the place of what
   // flies or bites, or nothing where a shot of its own does the striking. land(b,a,hit): arrived. struck(b,a): one is struck. back(b,a,k,dt): the way back.
+  // plain: a thing thrown by hand: no mark about them, what is seen of it is the body, the thing in the hand and the thing as it comes.
   // min: nearer than this at the aim it is given up. off(b,a): whatever it had out is put back (also when it is cut short). tip: it strikes only as it arrives, not on the way.
   const FAR = 31;   // (higher than that over the floor nothing of theirs is sent)
   // (Q: how it is for all of them - the wind-ups after the first, the ways back, from the aim to the blow: thrown, or the body itself)
@@ -32,7 +33,7 @@
   function begin(b, a) {
     const sp = a.sp; a.ts = AIR.clock(); a.ph = 0; a.tk = {}; a.landed = a.shot = false; a.W = WIND(sp, a) + (sp.more ? sp.more(b) : 0);
     AIR.room(a.W + 0.4, true); a.at = AIR.chest(); a.from = sp.mouth ? sp.mouth(b, a) : sp.from(b, a);
-    a.mark = AIR.aim(null, { from: a.from, T: a.W, r: sp.r * Q.r, col: sp.col });
+    if (!sp.plain) a.mark = AIR.aim(null, { from: a.from, T: a.W, r: sp.r * Q.r, col: sp.col });
   }
   function run(b, a) {
     const sp = a.sp, now = AIR.clock(), dt = Math.min(0.1, Math.max(0, now - (a.lc === undefined ? now : a.lc))); a.lc = now;
@@ -48,6 +49,7 @@
       if (live(b, a)) a.at = AIR.chest();
       a.my = a.my === undefined ? a.at.y : a.my + (a.at.y - a.my) * Math.min(1, dt * 3);   // (the middle of their bobbing up and down on the pack)
       sp.pose(b, a, c01(t / a.W), dt);
+      if (a.quit) { AIR.drop(a.mark); return true; }   // (it can't be done from where they stand)
       if (t < a.W) return false;
       const bob = Math.abs(a.my - a.at.y) < 0.9; if (bob) a.at.y = a.my;
       a.ph = 1; a.ts = now; t = 0; a.from = sp.from(b, a);
@@ -58,7 +60,7 @@
       a.end = AIR.wayTo(a.from, a.at, sp.past || 0);
       const L = Math.max(0.5, a.from.distanceTo(a.at)); a.L = L; a.H = H;
       a.T = a.H * Math.max(0.3, a.from.distanceTo(a.end) / L);   // (past them, or as far as a wall)
-      AIR.lock(a.mark, a.at, a.H, a.from); if (sp.loosed) sp.loosed(b, a);
+      if (!sp.plain) AIR.lock(a.mark, a.at, a.H, a.from); if (sp.loosed) sp.loosed(b, a);
     }
     if (a.ph === 1) {
       const k = c01(t / a.T), p = sp.strike(b, a, k, dt);
@@ -74,13 +76,14 @@
     if (++a.i < a.n && AIR.room(WIND(sp, a) + 0.4) && AIR.up() && (!sp.ok || sp.ok(b, AIR.up(), AIR.chest()))) { begin(b, a); return false; }
     return true;
   }
-  const tidy = (b) => { const a = b._air; b._air = null; if (!a) return; if (a.ph === 0) AIR.drop(a.mark); if (a.sp.off) a.sp.off(b, a); };
+  const tidy = (b) => { const a = b._air; b._air = null; if (!a) return; if (a.ph === 0 || (a.ph === 1 && !a.sp.shot)) AIR.drop(a.mark); if (a.sp.off) a.sp.off(b, a); };
   const shot = (b, a, o) => AIR.shoot(b.main || b.parts[0], a.from, a.at, a.H, Object.assign({ dmg: AIR.most(a.sp.dmg * (a.sp.pow || 1), b.dmgScale) * b.dmgScale }, o));
   AIR.bossShot = shot;
 
   // may it strike at them now? (one guardian of a fight at a time)
   // (top: how high its own body gets; over that, hi: another for the same guardian)
-  const pick = (b) => { const sp = REG[b.airId]; return sp.hi && AIR.chest().y > sp.top ? sp.hi : sp; };
+  // (which(b): for one with more than these, the name of the one for now: 'B' itself, else one of its ways)
+  const pick = (b) => { const sp = REG[b.airId]; if (sp.which) { const k = sp.which(b); return k === 'B' ? sp : sp.ways[k]; } return sp.hi && AIR.chest().y > sp.top ? sp.hi : sp; };
   const gapOf = (b, sp) => (typeof sp.gap === 'function' ? sp.gap(b) : sp.gap) || AIR.GAP.boss;
   const mayIt = function (b, sp) {
     if (b.dead || b.state === 'intro' || (BS.list || []).some((q) => q && q !== b && !q.dead && q.act && q.act.airB)) return false;
@@ -94,9 +97,9 @@
     let r = null, bd = sp.reach || 30; for (const s of AIR.allUp()) { const p = s.h <= FAR && where(s.id), d = p ? hd(p, b.pos) : 1e9; if (d < bd) { bd = d; r = s.id; } } return r;
   };
   AIR.bossMay = mayIt; AIR.bossPick = pick;
-  AIR.bossAct = (b) => { const sp = pick(b), id = sp === REG[b.airId] ? 'airB' : 'airH'; return { t: 0, step: 0, id, k: id, name: id, airB: 1, sp }; };
+  AIR.bossAct = (b) => { const sp = pick(b), id = sp === REG[b.airId] ? 'airB' : 'air' + (sp.way || 'H'); return { t: 0, step: 0, id, k: id, name: id, airB: 1, sp }; };
   // what each is called, for the line of what felled you (blame.js)
-  AIR.bossNames = (id) => { const sp = REG[id], n = (o) => o.hint.split(' — ')[0]; return sp ? Object.assign({ airB: n(sp) }, sp.hi ? { airH: n(sp.hi) } : {}) : {}; };
+  AIR.bossNames = (id) => { const sp = REG[id], n = (o) => o.hint.split(' — ')[0]; return sp ? Object.assign({ airB: n(sp) }, sp.hi ? { airH: n(sp.hi) } : {}, ...Object.keys(sp.ways || {}).map((k) => ({ ['air' + k]: n(sp.ways[k]) }))) : {}; };
   // (none of the big moves that wait for one another, multiboss.js: it keeps its own turn, mayIt above. Taken for one it was called off as it began)
   // (put outermost as a guardian starts: some of their own files wrap isBig too, and later than this is read)
   const spare = () => { const big0 = BS.isBig; if (!big0 || big0._air) return; BS.isBig = function (b, m) { return m && m.airB ? false : big0.apply(this, arguments); }; BS.isBig._air = true; };
@@ -105,7 +108,7 @@
     const b = bs0.apply(this, arguments), sp = b && REG[id]; spare();
     if (sp && !b.airId) {
       { const pt = b.phaseText; b.phaseText = function () { const q = this.act; return q && q.airB ? '⚠ ' + q.sp.hint : pt.apply(this, arguments); }; }   // (the line under its bar)
-      b.airId = id; b.a_airB = b.a_airH = function (a) { return run(this, a); };
+      b.airId = id; b.a_airB = b.a_airH = function (a) { return run(this, a); }; for (const k in sp.ways) b['a_air' + k] = b.a_airB;
       const ch = b.choose; b.choose = function () { if (mayIt(this, pick(this))) { this.act = AIR.bossAct(this); return; } return ch.apply(this, arguments); };
     }
     return b;
@@ -535,6 +538,170 @@
     loosed(b, a) { shot(b, a, { kind: 'rock', radius: 0.75, swell: 2.9 }); snd('monster', a.from, 'hiss', 0.8, 0.8); puff(a.from, 0x7a7268, 6); },
     strike(b, a, k) { b.lookAt.copy(a.at); b.pz.mouth = 1; b.pz.sac = 1 - k; b.pz.rear = b.mode === 'floor' ? 0.5 : 0; b.J.head.rotation.x -= 0.2 * (1 - k); return null; },
     back(b, a, k) { b.lookAt.copy(a.at); b.pz.mouth = 1 - k; b.pz.rear = b.mode === 'floor' ? 0.5 * (1 - k) : 0; },
+  };
+
+  // 鎖の双子: what they have for it goes by who is left. B, the two of them: the quick one springs onto the heavy one's shield and is heaved up off it, blades first, and
+  // comes down onto it again. S, one alone: the torn chain, trailed out behind him in the sand, lashed up over his shoulder. H / T, too high or too far for those: the
+  // maul, or a hooked sword, slung up out of a whole turn of the body and caught as it comes down.
+  // Seven in ten, by hand: K, three knives from the strap across the quick one's breast; W, the heavy one alone, an iron weight off his belt, its end of chain behind it.
+  const DUO = {
+    mine: (b) => (b.airN = b.airN || { K: 0, o: 0 }),
+    SAND: 0x9a8258, UP0: 2.32, EDGE: 3.2,   // (the middle of the quick one's body over his feet: what he turns over about; from there to the middle of the blades held out before him)
+    fit: (w) => w.up && !(w.open > 0.15) && !(w.stun > 0) && !(w.drop > 0),
+    far: (w, h, c) => Math.hypot(c.x - w.pos.x, c.y - h, c.z - w.pos.z),
+    // the top of the shield held out flat
+    plate(b) { const p = b.W[0].J.wl.getWorldPosition(V()); p.y += 0.05; return p; },
+    bearer(b, dip, up) {
+      const H = b.W[0]; Object.assign(H.ps, { pit: lerp(lerp(0.22, 0.42, dip), -0.16, up), yaw: 0.1, hy: lerp(-0.14 - 0.3 * dip, -0.01, up), hp: lerp(-0.45, -0.7, up), rf: -0.36, lf: 0.34, rx: -0.14, lx: 0.14, bx: lerp(0.2, 0.24, up), by: lerp(1.16 - 0.3 * dip, 2.08, up), bz: lerp(0.62, 0.34, up), bw: 0, be: 1.45, br: 0, ax: -0.55, ay: lerp(0.95, 1.25, up), az: lerp(0.05, -0.25, up), aw: -0.5, ae: lerp(-0.7, 0.2, up) }); H.pr = up > 0 ? 34 : 12;
+    },
+    // the quick one's feet at p
+    stand(b, p) { const F = b.W[1]; F.pos.x = p.x; F.pos.z = p.z; F.y = p.y; F.noStep = true; },
+    tip(F, v) { F.ps.tx = F.pc.tx = v; },
+    // the heavy one goes after them, the other on his shield or not
+    after(b, c, v, dt) { const H = b.W[0]; if (hd(H.pos, c) > 7) b.toward(H, c.x, c.z, v, dt, 6.5); },
+    taut(b, d) { b.lenTo = d; b.ch.len = Math.max(b.ch.len, d); },
+    // the one who throws, and the joint of what he throws
+    thrower: (b, way) => (b.solo ? b.sv : b.W[way === 'T' ? 1 : 0]), arm: (w) => (w.i ? w.J.wl : w.J.wr),
+  };
+  const THROW = (way, hint, dmg) => ({
+    way, hint, dmg, r: 1.2, wind: 1.3, again: 0.95, rest: 1.1, min: 2.6, reach: 24, hs: 0.36, row: 4,
+    by: (b) => [DUO.thrower(b, way).i], eye: (b) => V(DUO.thrower(b, way).pos.x, 4, DUO.thrower(b, way).pos.z),
+    ok: (b) => DUO.fit(DUO.thrower(b, way)),
+    from(b) { const w = DUO.thrower(b, way); w.J.g.updateMatrixWorld(true); return DUO.arm(w).localToWorld(V(0, 0, 0.55)); },
+    mouth(b) { const w = DUO.thrower(b, way); return V(w.pos.x, 4, w.pos.z); },
+    pose(b, a, k, dt) {
+      const w = DUO.thrower(b, way), e = seg(k, 0, 0.35), q = seg(k, 0.42, 1); w.open = 0; b.turn(w, a.at.x, a.at.z, 8, dt);
+      if (k > 0.42) { w.ps.ty = w.pc.ty = 2 * PI * q - 2 * PI; if (a.wh !== a.i) { a.wh = a.i; G.sfx.whoosh(0.5, 0.8); snd('monster', w.pos, 'grunt', w.i ? 1.0 : 0.6, 0.9); } if (Math.random() < dt * 30) puff(V(w.pos.x, 0.15, w.pos.z), DUO.SAND, 3); }
+      Object.assign(w.ps, b.hands(w, { pit: 0.32 * e - 0.3 * q, yaw: 0, roll: (w.i ? -1 : 1) * 0.16 * e, hy: -0.26 * e + 0.16 * q, hp: -0.3 * e - 0.25 * q, rf: -0.34, lf: 0.34, rx: -0.14, lx: 0.14, wx: 0.62, wy: lerp(lerp(1.15, 0.8, e), 1.5, q), wz: lerp(0.1, 0.3, q), ww: lerp(1.9, 1.0, q), we: lerp(-0.3, 0.35, q), cx: 0.5, cy: 1.15, cz: 0.3, cw: 0.4, ce: 0 })); w.pr = 16;
+    },
+    loosed(b, a) { DUO.mine(b).o++; const w = DUO.thrower(b, way); w.ps.ty = w.pc.ty = 0; a.tw = w; w.flung = { o: DUO.arm(w), at: a.from.clone(), d: a.at.clone().sub(a.from).normalize(), a: 0, z: 0.55, mix: 0 }; G.sfx.whoosh(1, 0.55); snd('foeMove', 'fpCut', a.from.clone()); puff(V(w.pos.x, 0.2, w.pos.z), DUO.SAND, 12); },
+    reachUp(b, w, k) { Object.assign(w.ps, b.hands(w, { pit: -0.2 * k + 0.1, hy: -0.06, hp: -0.55, rf: -0.34, lf: 0.34, rx: -0.14, lx: 0.14, wx: 0.34, wy: lerp(1.5, 1.98, k), wz: 0.32, ww: 0, we: lerp(0.8, 1.35, k), cx: 0.55, cy: 1.05, cz: 0.1, cw: 0.5, ce: -0.2 })); w.pr = 24; },
+    strike(b, a, k, dt) { const w = a.tw, f = w.flung; this.reachUp(b, w, 1); if (!f) return null; f.at.copy(a.from).lerp(a.end, k); f.a += dt * 17; if (Math.floor(f.a / PI) !== a.hw) { a.hw = Math.floor(f.a / PI); G.sfx.whoosh(0.4, 1.1); } return f.at; },
+    struck() { drawn(); snd('impact', AIR.chest(), 'metal'); G.fx.sparks(AIR.chest(), null, 10, 0xffb060, 6); },
+    land(b, a) { a.turn = a.tw.flung ? a.tw.flung.at.clone() : a.end.clone(); if (a.end.distanceTo(a.at) < 0.1) return; snd('impact', a.end, 'stone'); G.fx.sparks(a.end.clone(), null, 12, 0xffb060, 7); },
+    back(b, a, k, dt) {
+      const w = a.tw, f = w.flung; this.reachUp(b, w, 1); if (!f) return; const g = DUO.grip(b, w);
+      f.at.copy(ballistic(a.turn, g, k * (0.55 + 0.45 * k), 0.8)); f.a += dt * 11; f.mix = c01((k - 0.72) / 0.28);
+      if (k >= 1) { w.flung = null; snd('foeMove', 'fpTaut', g); Object.assign(w.pc, { hy: w.pc.hy - 0.1 }); }
+    },
+    off(b, a) { for (const w of b.W) { if (w.flung) w.flung.home = 1; if (w.ps.ty) w.ps.ty = w.pc.ty = 0; } },
+  });
+  // (what is taken in hand, held and let go: the joint it hangs from is the guardian's own, and shows only while the hand has it)
+  const BYHAND = (o) => Object.assign({
+    plain: true, shot: true, reach: 28, min: 3.4, row: 9, eye: (b) => V(o.who(b).pos.x, 4, o.who(b).pos.z), by: (b) => [o.who(b).i], ok: (b) => DUO.fit(o.who(b)), mouth: (b) => o.held(b).getWorldPosition(V()), from: (b) => { b.root.updateMatrixWorld(true); return o.held(b).getWorldPosition(V()); },
+    pose(b, a, k, dt) {
+      const w = o.who(b), L = hd(w.pos, a.at), t = k * a.W; w.open = 0; b.turn(w, a.at.x, a.at.z, 9, dt);
+      if (L > 15) b.toward(w, a.at.x, a.at.z, 5, dt, 14); else if (L < 5) { const x = (w.pos.x - a.at.x) / (L || 1), z = (w.pos.z - a.at.z) / (L || 1); b.go(w, x, z, 3, dt); }
+      // (to the strap or the belt; drawn back; and over, so that it leaves the hand on the way forward)
+      const back = a.W - 0.11, take = Math.min(0.24, a.W * 0.35), e = seg(t, take, back - 0.1), th = seg(t, back, a.W); this.have(b, t > take * 0.8); if (t > take * 0.8 && a.tk2 !== a.i) { a.tk2 = a.i; snd('foeMove', o.take, w.pos.clone().setY(3.4)); }
+      if (t > back && a.sw !== a.i) { a.sw = a.i; G.sfx.whoosh(o.wh, o.wp); snd('monster', w.pos, 'grunt', w.i ? 1.05 : 0.6, 0.7); }
+      o.body(b, w, t < take ? 0 : e, th, 0, upTo(V(w.pos.x, 4, w.pos.z), a.at)); w.pr = th > 0 ? 46 : 15;
+    },
+    have: (b, y) => { o.held(b).visible = y; if (o.hide) o.hide(b, y); },
+    loosed(b, a) { const n = DUO.mine(b); n.K++; this.have(b, false); o.loose(b, a, AIR.most(a.sp.dmg * (a.sp.pow || 1), b.dmgScale) * b.dmgScale); },
+    strike(b, a, k) { const w = o.who(b); o.body(b, w, 1, 1, sm(c01(k * 1.6)), 0); w.pr = 24; return null; },
+    back(b, a, k) { const w = o.who(b); o.body(b, w, 1, 1, 1 - 0.5 * k, 0); w.pr = 12; },
+    off(b) { this.have(b, false); },
+  }, o.more);
+  // (where the hand is that is to catch it)
+  DUO.grip = (b, w) => { const A = w.J.arms[w.i ? 1 : 0]; return A.hand.getWorldPosition(V()); };
+  REG.fb_fightpit = {
+    hint: '盾の打ち上げ — 切り返せ', dmg: 24, r: 1.35, wind: 1.3, again: 0.95, rest: 0.8, min: 2.6, reach: 24, hs: 0.37, row: 4, by: () => [0, 1],
+    which(b) {
+      const n = DUO.mine(b), Q = b.solo ? b.sv : b.W[1]; if (n.K <= 2.2 * n.o && DUO.fit(Q)) return Q.i ? 'K' : 'W';
+      const c = AIR.chest(), [H, F] = b.W, d = b.solo ? DUO.far(b.sv, 3.5, c) : DUO.far(H, 5, c);
+      if (b.solo) return d < 14.5 ? 'S' : b.sv.i ? 'T' : 'H';
+      if (DUO.fit(H) && DUO.fit(F) && d > 4 && d < 15 && c.y < 15) return 'B';
+      return DUO.fit(H) || !DUO.fit(F) ? 'H' : 'T';
+    },
+    eye: (b) => V(b.W[0].pos.x, 4, b.W[0].pos.z),
+    ok(b, s, c) { const d = DUO.far(b.W[0], 5, c); return !b.solo && b.W.every(DUO.fit) && d > 3.6 && d < 16; },
+    more(b) { const [H, F] = b.W; return F.y > 1 ? 0 : Math.max(0, Math.min(1.3, (hd(H.pos, F.pos) - 3) / 11 - 0.4)); },   // (the further off, the longer he runs)
+    from(b, a) { const F = b.W[1], c = V(F.pos.x, F.y + DUO.UP0, F.pos.z), d = a.at.clone().sub(c); return c.addScaledVector(d.normalize(), DUO.EDGE); }, mouth: (b) => V(b.W[0].pos.x, 5, b.W[0].pos.z),
+    pose(b, a, k, dt) {
+      const [H, F] = b.W, left = a.W * (1 - k), L = hd(H.pos, a.at); H.open = F.open = 0;
+      b.turn(H, a.at.x, a.at.z, 8, dt); b.lenTo = Math.max(6, H.pos.distanceTo(F.pos) * 1.15);
+      if (!a.on2) {   // he runs to him, and springs
+        DUO.bearer(b, 0, 0); if (left > 0.62) DUO.after(b, a.at, 6, dt);
+        const f = b.fw(H), g = V(H.pos.x + f.x * 4.2, 0, H.pos.z + f.z * 4.2), D = hd(F.pos, H.pos);
+        if (!a.hop) {
+          b.turn(F, D > 5 ? g.x : H.pos.x, D > 5 ? g.z : H.pos.z, 12, dt); if (D > 3.4) b.toward(F, g.x, g.z, 11.5, dt, 0.3);
+          if (left > 0.66) return; if (D > 7.5) { a.quit = true; return; }
+          a.hop = { p: V(F.pos.x, 0, F.pos.z), t: 0 }; snd('monster', F.pos, 'grunt', 1.0, 0.8); puff(V(F.pos.x, 0.15, F.pos.z), DUO.SAND, 8); snd('foeMove', 'fpCut', F.pos.clone().setY(3));
+        }
+        a.hop.t += dt; const e = c01(a.hop.t / 0.3), p = DUO.plate(b), q = a.hop.p.clone().lerp(p, e); q.y = lerp(0, p.y, e) + Math.sin(e * PI) * 1.3; DUO.stand(b, q); b.turn(F, a.at.x, a.at.z, 14, dt);
+        Object.assign(F.ps, { hy: 0.02, pit: 0.45, ru: 0.4 * Math.sin(e * PI), lu: 0.3 * Math.sin(e * PI), ax: -0.55, ay: 1.3, az: -0.2, aw: -2.2, ae: 0.2, bx: 0.55, by: 1.3, bz: -0.2, bw: 2.2, be: 0.2 }); F.pr = 16;
+        if (e < 1) return; a.on2 = true; snd('foeMove', 'fpThud', p); G.fx.sparks(p, null, 8, 0xffb060, 4);
+      }
+      // both of them gather themselves
+      const e = sm(c01(1 - (left - 0.06) / 0.3)); if (left > 0.25) DUO.after(b, a.at, 7.5, dt); DUO.bearer(b, e, 0); DUO.stand(b, DUO.plate(b)); F.yaw = H.yaw; F.ps.tx = F.pc.tx = 0;
+      Object.assign(F.ps, { hy: -0.2 - 0.26 * e, pit: 0.3 + 0.4 * e, hp: -0.5, rf: 0.16, lf: -0.16, rx: -0.1, lx: 0.1, ax: -0.5, ay: 0.95, az: -0.28, aw: -2.6, ae: 0.1, bx: 0.5, by: 0.95, bz: -0.28, bw: 2.6, be: 0.1 }); F.pr = 16;
+      if (a.cr !== a.i && left < 0.3) { a.cr = a.i; snd('chain', 0.6, 0.9); }
+    },
+    loosed(b, a) { DUO.mine(b).o++; const F = b.W[1]; a.d = a.at.clone().sub(a.from).normalize(); a.el = PI / 2 - upTo(a.from, a.at); a.cut = false; F.yaw = Math.atan2(a.at.x - a.from.x, a.at.z - a.from.z); snd('monster', b.W[0].pos, 'roar', 0.7, 0.9); snd('foeMove', 'fpThud', a.from.clone().setY(a.from.y - 2)); G.sfx.whoosh(1, 0.7); puff(V(b.W[0].pos.x, 0.2, b.W[0].pos.z), DUO.SAND, 16); },
+    // (what bites is the blades, held out before him)
+    strike(b, a, k) {
+      const F = b.W[1], p = a.from.clone().lerp(a.end, k), c = p.clone().addScaledVector(a.d, -DUO.EDGE), o = sm(c01((k - 0.66) / 0.3));
+      DUO.bearer(b, 1, c01(k / 0.22)); DUO.stand(b, c.setY(c.y - DUO.UP0)); DUO.tip(F, a.el * sm(c01(k * 3))); DUO.taut(b, b.ch.A.distanceTo(b.ch.B) * 1.03);
+      // along the way he goes with the blades open before him, and shuts them across each other like shears
+      Object.assign(F.ps, { hy: 0.06, pit: 0.05, hp: -0.3, rf: 0.02, lf: -0.1, ru: 0, lu: 0.12, ax: lerp(-0.34, -0.08, o), ay: 1.95, az: 0.16, aw: lerp(-1.3, 1.3, o), ae: 1.08, bx: lerp(0.34, 0.08, o), by: 1.95, bz: 0.16, bw: lerp(1.3, -1.3, o), be: 1.08 }); F.pr = 34;
+      if (!a.cut && k > 0.66) { a.cut = true; snd('foeMove', 'fpCut', p.clone()); for (const t of [0.7, -0.7]) if (G.vfx.slash) G.vfx.slash(p.clone().addScaledVector(a.d, -0.3), a.d, 1.35, 1.5, 0xe8dcc8, { tilt: t, dur: 0.16, r0: 0.5 }); }
+      return p;
+    },
+    struck() { drawn(); G.fx.sparks(AIR.chest(), null, 8, 0xffe0b0, 5); },
+    land(b, a) { const F = b.W[1]; a.turn = V(F.pos.x, F.y, F.pos.z); snd('foeMove', 'fpTaut', b.ch.p[8].clone()); },
+    // the chain plucks him back: over once, and onto the shield (or the sand, after the last)
+    back(b, a, k, dt) {
+      const [H, F] = b.W, last = a.i >= a.n - 1, f = b.fw(H), g = last ? V(H.pos.x + f.x * 3.6, 0, H.pos.z + f.z * 3.6) : DUO.plate(b), e = k * (0.6 + 0.4 * k);
+      DUO.bearer(b, 0, last ? 0 : 0.35 * (1 - k)); if (!last) DUO.after(b, AIR.chest(), 7.5, dt); DUO.stand(b, ballistic(a.turn, g, e, 0.35)); DUO.tip(F, lerp(a.el, 2 * PI, sm(k))); b.lenTo = b.ch.A.distanceTo(b.ch.B) * 1.05; F.yaw += U.wrapAngle(H.yaw - F.yaw) * k;
+      const c = Math.sin(k * PI); Object.assign(F.ps, { hy: -0.1 - 0.2 * k, pit: 0.2 + 0.5 * c, ru: 0.45 * c, lu: 0.45 * c, rf: 0.14, lf: -0.14, ax: -0.6, ay: 1.3, az: 0, aw: -1.6, ae: 0.3, bx: 0.6, by: 1.3, bz: 0, bw: 1.6, be: 0.3 }); F.pr = 18;
+      if (k >= 1) { DUO.tip(F, 0); a.on2 = !last; if (last) F.y = 0; snd('foeMove', 'fpThud', g); puff(g.clone().setY(last ? 0.2 : g.y), DUO.SAND, last ? 14 : 4); if (!last) G.fx.sparks(g, null, 6, 0xffb060, 4); }
+    },
+    off(b) { const F = b.W[1]; F.ps.tx = 0; F.pc.tx = U.wrapAngle(F.pc.tx || 0); b.letDown(); },
+    ways: {
+      K: BYHAND({
+        who: (b) => b.W[1], held: (b) => b.J.B[1].kn, hide: (b, y) => { b.J.B[1].wl.visible = !y; }, take: 'fpDraw', wh: 0.6, wp: 1.3, more: { way: 'K', hint: '投げナイフ — 切り返せ', dmg: 27, r: 0.6, wind: 0.95, again: 0.95, rest: 0.3, hs: 0.345 },
+        body(b, w, e, th, af, el) {
+          Object.assign(w.ps, { pit: lerp(lerp(0.1, -0.22, e), 0.3 + 0.25 * af, th), yaw: lerp(0.85 * e, -0.7, th), roll: -0.1 * e * (1 - th), hy: -0.14 - 0.08 * th, hz: lerp(-0.08 * e, 0.12, th), hp: lerp(-0.3, -0.45, th) - 0.2 * el * (1 - th), rf: lerp(0.28, -0.34, e), lf: lerp(-0.3, 0.42, e), lu: 0.16 * Math.sin(PI * c01(e)) * (1 - th), rx: -0.12, lx: 0.12,
+            bx: lerp(lerp(0.02, 0.56, e), lerp(0.22, -0.16, af), th), by: lerp(lerp(1.36, 1.82, e), lerp(2.0, 0.95, af), th), bz: lerp(lerp(0.26, -0.3, e), lerp(0.5, 0.5, af), th), bw: 0, be: lerp(lerp(1.2, 1.9, e), lerp(el, -0.7, af), th), ax: lerp(-0.3, -0.52, th), ay: lerp(1.3, 1.1, th), az: lerp(0.5, -0.1, th), aw: lerp(0.1, -1, th), ae: 0.2 });
+        },
+        // (three from the one hand, side by side; they go on till they stand in something)
+        loose(b, a, dmg) { const d = a.at.clone().sub(a.from), x = V(d.z, 0, -d.x).normalize(); for (const i of [-1, 0, 1]) AIR.shoot(b.W[1].part, a.from.clone().addScaledVector(x, i * 0.16), a.at.clone().addScaledVector(x, i * 0.3), a.H, { kind: 'nail', look: 'fpknife', radius: 0.2, swell: 1.25, dmg: dmg / 3, life: 4 }); snd('foeMove', 'fpCut', a.from.clone()); },
+      }),
+      W: BYHAND({
+        who: (b) => b.W[0], held: (b) => b.J.B[0].wt, take: 'fpDrag', wh: 1, wp: 0.6, more: { way: 'W', hint: '鉄の分銅 — 切り返せ', dmg: 27, r: 0.7, wind: 1.05, again: 1.0, rest: 0.4, hs: 0.38 },
+        body(b, w, e, th, af, el) {
+          Object.assign(w.ps, { pit: lerp(lerp(0.3, -0.3, e), 0.35 + 0.25 * af, th), yaw: lerp(0.9 * e, -0.65, th), roll: -0.14 * e * (1 - th), hy: lerp(-0.14 - 0.12 * e, -0.1 - 0.12 * af, th), hz: lerp(-0.1 * e, 0.14, th), hp: lerp(-0.3, -0.45, th) - 0.2 * el * (1 - th), rf: lerp(0.2, -0.4, e), lf: lerp(-0.2, 0.44, e), lu: 0.14 * Math.sin(PI * c01(e)) * (1 - th), rx: -0.14, lx: 0.14,
+            bx: lerp(lerp(0.3, 0.62, e), lerp(0.26, -0.12, af), th), by: lerp(lerp(0.98, 1.62, e), lerp(2.1, 0.85, af), th), bz: lerp(lerp(0.16, -0.42, e), lerp(0.42, 0.55, af), th), bw: 0, be: lerp(lerp(-1.2, 2.2, e), lerp(0.9, -0.8, af), th), ax: -0.52, ay: 1.0, az: lerp(0.3, -0.15, th), aw: -0.5, ae: lerp(0.4, -0.3, th) });
+        },
+        // (heavy: lobbed, so that it comes down a little onto the place)
+        loose(b, a, dmg) { const g = 15, v = a.at.clone().sub(a.from).multiplyScalar(1 / a.H); v.y += g * a.H / 2; AIR.shoot(b.W[0].part, a.from, a.at, a.H, { kind: 'rock', look: 'fpweight', radius: 0.4, swell: 1.3, vel: v, grav: g, dmg, life: 5, onHitWorld: (h) => { const p = h.point.clone(); snd('foeMove', 'fpThud', p); G.fx.sparks(p, null, 8, 0xffb060, 6); puff(p, DUO.SAND, 10); } }); snd('foeMove', 'fpTaut', a.from.clone()); },
+      }),
+      S: {
+        way: 'S', hint: '鎖の跳ね上げ — 切り返せ', dmg: 27, r: 1.25, wind: 1.25, again: 0.95, rest: 0.7, min: 3, reach: 20, hs: 0.365, row: 4, by: (b) => [b.sv.i],
+        eye: (b) => V(b.sv.pos.x, 4, b.sv.pos.z), ok: (b, s, c) => b.solo && DUO.fit(b.sv) && DUO.far(b.sv, 3.5, c) < 16,
+        // where the torn end lies: behind him in the sand, on the side of the hand that has the chain
+        from(b) { const w = b.sv, f = b.fw(w), m = w.i ? -1 : 1, x = w.pos.x + f.z * m * 1.5, z = w.pos.z - f.x * m * 1.5, n = Math.max(0, Math.min(4.6, b.free(x, z, -f.x, -f.z, 5, 0.3))); return V(x - f.x * n, 0.35, z - f.z * n); },
+        mouth(b) { return this.from(b); },
+        low(b, k, t) { const e = this.from(b), q = b.sv; b.lead2(k, (u, o) => { o.lerpVectors(b.handW(), e, u); o.y = lerp(o.y, 0.16, c01(u * 3.5)); const s = Math.sin(u * 9 - t * 7) * 0.35 * u * (1 - u) * 2; o.x += Math.cos(q.yaw) * s; o.z -= Math.sin(q.yaw) * s; }); b.lenTo = 7; },
+        pose(b, a, k, dt) {
+          const w = b.sv, m = w.i ? -1 : 1, e = seg(k, 0, 0.7); w.open = 0; b.turn(w, a.at.x, a.at.z, 7, dt); if (hd(w.pos, a.at) > 6.5 && k < 0.75) b.toward(w, a.at.x, a.at.z, 5, dt, 6);
+          Object.assign(w.ps, b.hands(w, { pit: 0.2 + 0.45 * e, yaw: m * 0.75 * e, hy: -0.12 - 0.26 * e, hp: -0.3 - 0.35 * e, rf: w.i ? 0.4 : -0.4, lf: w.i ? -0.4 : 0.4, rx: -0.14, lx: 0.14, cx: 0.6, cy: lerp(1.0, 0.72, e), cz: lerp(0.1, -0.42, e), cw: 2.6, ce: -0.4, wx: 0.4, wy: 1.15, wz: 0.5, ww: 0.1, we: 0.6 })); w.pr = 11;
+          this.low(b, a.i ? 0.6 : lerp(0.03, 0.6, e * e), a.i + k * 2); if (a.dg !== a.i) { a.dg = a.i; snd('foeMove', 'fpDrag', this.from(b), 0.7); if (!a.i) snd('monster', w.pos, 'grunt', w.i ? 0.9 : 0.55, 0.9); }
+          if (Math.random() < dt * 26) { const p = b.ch.p[w.i ? Math.floor(Math.random() * 9) : 15 - Math.floor(Math.random() * 9)]; puff(V(p.x, 0.12, p.z), DUO.SAND, 2); }
+        },
+        loosed(b, a) { DUO.mine(b).o++; snd('foeMove', 'fpTaut', a.from.clone()); G.sfx.whoosh(1, 0.6); for (let i = 0; i < 5; i++) { const p = a.from.clone().lerp(b.sv.pos, i / 6); puff(p.setY(0.2), DUO.SAND, 7); } G.fx.sparks(a.from.clone(), null, 8, 0xffb060, 6); },
+        over(b, k) { const w = b.sv, m = w.i ? -1 : 1; Object.assign(w.ps, b.hands(w, { pit: lerp(0.3, -0.28, k), yaw: -m * 0.4 * k, hy: -0.08, hp: -0.55, rf: w.i ? 0.4 : -0.4, lf: w.i ? -0.4 : 0.4, rx: -0.14, lx: 0.14, cx: 0.3, cy: lerp(1.3, 2.05, k), cz: lerp(-0.1, 0.36, k), cw: 0, ce: 1.2, wx: 0.55, wy: 0.95, wz: -0.2, ww: 1.4, we: 0 })); w.pr = 32; },
+        // (the chain follows its end up, bellied out below the straight line, and is straight as it bites)
+        run(b, p, bow) { const q = p.clone(), h = b.handW(); DUO.taut(b, h.distanceTo(q) * 1.04 + bow * 0.5); b.lead2(0.985, (u, o) => { o.lerpVectors(h, q, u); o.y -= Math.sin(u * PI) * bow; }); },
+        strike(b, a, k) { this.over(b, c01(k / 0.4)); const p = a.from.clone().lerp(a.end, k); this.run(b, p, 1.6 * (1 - k)); if (Math.random() < 0.5) G.fx.sparks(p.clone(), null, 2, 0xffb060, 3); return p; },
+        struck() { drawn(); snd('foeMove', 'fpTaut', AIR.chest()); },
+        land(b, a) { a.turn = a.end.clone(); snd('foeMove', 'fpSnap', a.turn.clone()); G.fx.sparks(a.turn.clone(), null, 14, 0xffb060, 8); G.fx.flash(a.turn.clone(), 0xffc080, 12, 0.1, 9); },
+        // over his head and down behind him again
+        back(b, a, k) { const e = sm(k); this.over(b, 1 - e); if (k > 0.85) { this.low(b, 0.6, a.i); return; } const p = a.turn.clone().lerp(this.from(b), e); p.y += Math.sin(e * PI) * 1.5; this.run(b, p, -0.8 * Math.sin(e * PI)); b.lenTo = b.ch.len = Math.max(6, b.handW().distanceTo(p) * 1.05); if (!a.dn || a.dn !== a.i + 1) { if (k > 0.8) { a.dn = a.i + 1; snd('foeMove', 'fpDrag', this.from(b), 0.4); } } },
+      },
+      H: THROW('H', '大槌の投げ上げ — 切り返せ', 27), T: THROW('T', '曲刀の投げ上げ — 切り返せ', 24),
+    },
   };
 
   // ------------------------------------------------ how hard each is to get out of, as measured on one who keeps turning (docs: about six in ten strike), and

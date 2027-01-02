@@ -32,6 +32,7 @@
   };
   BIOME.jukai = ['moss', 'moss', 'mud', 'thorns', 'water'];
   const ANY = ['water', 'moss', 'mud', 'poison', 'oil', 'thorns', 'vent', 'ice', 'lava'];
+  BIOME.highrise = ['oil', 'water', 'oil'];
 
   // ---------------- placement (levelgen, normal areas) ----------------
   F.place = function (w, rng, occ, W, D, area) {

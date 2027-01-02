@@ -10,6 +10,7 @@ const FLAT = /playerDistH|\bhd\(|hypot|distH/;
 const HIGH = /pos\.y\)? ?[<>+-]|\.over\(|feet|felt\(|swept\(|armTouch|raked|inRing|inLane|inFan|pos\.distanceTo|[pP]os\(\)\.distanceTo|H\.over|toT\.y|hitY|reachY|\bdy\b|\byy\b|rel\.y|pAir|sees\(|inSight|centerPos\(\)|segD3|\bv\.y\b|inFall\(|downOn\(/;
 // file : words next before the blow : why it is right as it is
 const OK = [
+  ['fboss_highrise.js', 'const q = this.struck(), d = hd(P.pos, a.c), b = BANDS[ST[live]];', 'struck() is the ball itself gone through the body, feet to head'],
   ['fboss_library.js', 'hit(dmg, src, pos, elem) {', 'the guardian\'s own hit()'],
   ['fboss_pillars.js', 'this.letGo(false); this.pz.mouth = 0;', 'the bite of one its tongue has drawn in'],
   ['fieldfoes_b.js', 'S.done = true; if (S.held) {', 'one it already holds'],

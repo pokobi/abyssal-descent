@@ -171,6 +171,7 @@
   const BARREL = { plant: '爆発したドラム缶', mall: '破裂したヘリウムボンベ', backroom: '爆発した洗剤缶', station: '爆発したガスボンベ' };
   BARREL.fightpit = '爆発した油樽';
   BARREL.library = '爆発したランプ油';
+  BARREL.highrise = '爆発した燃料缶';
   B.barrel = (d) => (G.Run && G.game.run && BARREL[G.Run.field(G.game.area)]) || '爆発した樽';
   // yours, or a friend's: what a throwable, a launcher's round or a skill is called (runlog.js keys it)
   B.own = function (info) { const n = G.RunLog.nameOf(G.RunLog.key(info, 'explosion')); return n ? n[1] : '爆発'; };

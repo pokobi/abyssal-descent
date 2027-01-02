@@ -6,13 +6,13 @@
 // up there too; and from the highest ledge something still reaches you.
 //   node tests/boss_height_test.js [guardian ...]     (mine gate ...; all twelve: some 35 minutes, one: two to four)
 const path = require('path');
-const ALL = ['backroom', 'battlefield', 'castle', 'catacombs', 'dusk', 'foundry', 'frozen', 'gate', 'grave', 'hamlet', 'library', 'mine', 'plant', 'shaft', 'fightpit', 'station', 'jukai', 'mall'];
+const ALL = ['backroom', 'battlefield', 'castle', 'catacombs', 'dusk', 'foundry', 'frozen', 'gate', 'grave', 'hamlet', 'library', 'mine', 'plant', 'shaft', 'fightpit', 'station', 'jukai', 'mall', 'highrise'];
 
 // in the page. step(dt, you, vy): one step of the game, you held there; rest(): a breath for the page between two moves
 async function probe(G, step, field, rest) {
   // the moves to jump; ring: only what runs out from where it lands (it lands on you, and is left by walking: here it comes down 6 m short)
-  const JUMP = { backroom: ['swipe', 'slam', 'wires', 'lurk'], battlefield: ['sweep'], castle: ['sweep'], catacombs: ['lash'], dusk: ['drop'], foundry: ['swipe', 'wave'], frozen: ['sweep', 'pulse'], gate: ['sweep'], grave: ['slam', 'whirl'], hamlet: ['furrow'], library: ['swipe', 'slam'], mine: ['burrow', 'dive'], plant: ['swipe', 'hook', 'stomp', 'overload'], shaft: ['rings'], fightpit: ['sweep', 'slam', 'spin'], station: ['swipe', 'wire', 'drop', 'cross'], jukai: ['sweep', 'stomp'], mall: ['swipe', 'slam', 'leap'] }[field];
-  const RING = { backroom: ['lurk'], dusk: ['drop'], plant: ['hook'], mine: ['burrow', 'dive'], fightpit: ['slam'], jukai: ['stomp'], station: ['drop'], mall: ['leap'] }[field] || [], FAR = ['slam', 'furrow', 'wave', 'rings', 'overload', 'pulse'];
+  const JUMP = { backroom: ['swipe', 'slam', 'wires', 'lurk'], battlefield: ['sweep'], castle: ['sweep'], catacombs: ['lash'], dusk: ['drop'], foundry: ['swipe', 'wave'], frozen: ['sweep', 'pulse'], gate: ['sweep'], grave: ['slam', 'whirl'], hamlet: ['furrow'], library: ['swipe', 'slam'], mine: ['burrow', 'dive'], plant: ['swipe', 'hook', 'stomp', 'overload'], shaft: ['rings'], fightpit: ['sweep', 'slam', 'spin'], station: ['swipe', 'wire', 'drop', 'cross'], jukai: ['sweep', 'stomp'], mall: ['swipe', 'slam', 'leap'], highrise: ['drop', 'stamp', 'beam'] }[field];
+  const RING = { backroom: ['lurk'], dusk: ['drop'], plant: ['hook'], mine: ['burrow', 'dive'], fightpit: ['slam'], jukai: ['stomp'], station: ['drop'], mall: ['leap'], highrise: ['drop'] }[field] || [], FAR = ['slam', 'furrow', 'wave', 'rings', 'overload', 'pulse'];
   // what hurts by what it leaves or calls up, or not at all: not counted as a blow here
   const SOFT = ['horn', 'summon', 'eggs', 'dispatch', 'pits', 'river', 'cable', 'hush'];
   // a foundry's heap keeps its list by itself: from which stage each of its moves comes
@@ -31,7 +31,7 @@ async function probe(G, step, field, rest) {
   const stage = (p, you) => { for (let n = 0; n < 60 * 40 && (b.phase < p || b.state !== 'fight'); n++) { if (b.phase < p && b.state === 'fight') { b.hp = Math.min(b.hp, b.maxHp * (p === 2 ? (n < 600 ? 0.55 : 0.4) : 0.2)); drop(); } step(DT, you); } b.hp = b.maxHp * [1, 1, 0.5, 0.2][p]; return b.phase >= p; };
   // where to stand
   const open = (x, z, r) => x > 5 && z > 5 && x < w.W - 5 && z < AD - 5 && w.floorBelow(x, 0.3, z) < 0.05 && w.floorBelow(x, 0.3, z) > -1 && w.boxFree(x - r, 0.35, z - r, x + r, 3.5, z + r);
-  const from = (t, D) => { const r = []; for (const d of D || [3, 4.5, 6, 8, 10, 13]) for (let i = 0; i < 16; i++) { const an = i * Math.PI / 8 + 0.1, x = t.x + Math.sin(an) * d, z = t.z + Math.cos(an) * d; if (open(x, z, 2.4)) { r.push({ d, x, z, yaw: Math.atan2(t.x - x, t.z - z) }); break; } } return r; };
+  const from = (t, D, i0 = 0) => { const r = []; for (const d of D || [3, 4.5, 6, 8, 10, 13]) for (let i = 0; i < 16; i++) { const an = (i + i0) * Math.PI / 8 + 0.1, x = t.x + Math.sin(an) * d, z = t.z + Math.cos(an) * d; if (open(x, z, 2.4)) { r.push({ d, x, z, yaw: Math.atan2(t.x - x, t.z - z) }); break; } } return r; };
   // (a brazier's basket is no cover, and its fire no blow of the guardian's)
   const fires = w.fireSpots || [], hot = (x, z) => fires.some((q) => Math.hypot(q.x - x, q.z - z) < 1.2); w.fireSpots = [];
   // (nor is a height the hall keeps on fire a place to stand: game.js updateHighFire)
@@ -74,7 +74,7 @@ async function probe(G, step, field, rest) {
     const L = list.filter((q) => q[1] === p && !(q[2] && p > 1)); if (!L.length) continue; if (p > 1 && !stage(p, [ground.x, 0, ground.z])) { late = p; break; }
     for (const [id] of L) for (const [name, t] of floors) {
       if (rest) await rest();
-      const jumps = JUMP.includes(id), ring = RING.includes(id), S = ((field === 'backroom' || field === 'library') && id === 'slam' ? from(t, [10.8, 11.6, 12.4]) : field === 'mall' && id === 'slam' ? from(t, [12.2, 13, 14]) : from(t)).filter((s) => (ring || (jumps && FAR.includes(id)) ? s.d >= (id === 'slam' ? 8 : 6) : true)), r = { id, p, name, y: t.y, n: 0, hit: 0, marked: 0, jumps, over: 0, heavy: 0, tried: 0, lead: null, bad: [] };
+      const jumps = JUMP.includes(id), ring = RING.includes(id), S = ((field === 'backroom' || field === 'library') && id === 'slam' ? from(t, [10.8, 11.6, 12.4]) : field === 'mall' && id === 'slam' ? from(t, [12.2, 13, 14]) : field === 'highrise' && id === 'stamp' ? from(t, [6, 8, 10, 13]) : field === 'highrise' && id === 'charge' ? from(t, [8.5, 10, 13], 4) : from(t)).filter((s) => (ring || (jumps && FAR.includes(id)) ? s.d >= (id === 'slam' ? 8 : 6) : true)), r = { id, p, name, y: t.y, n: 0, hit: 0, marked: 0, jumps, over: 0, heavy: 0, tried: 0, lead: null, bad: [] };
       for (const s of S) { const q = run(id, t, s, ring); r.n++; if (q.hit === null) continue; r.hit++; if (q.mark) r.marked++; const w0 = q.warn ?? 0; r.lead = Math.min(r.lead ?? 99, q.hit - w0); if (jumps) { r.tried++; const g = leap(id, t, s, ring, q.hit, w0 + 0.3, 0.35, 0.1), h = leap(id, t, s, ring, q.hit, 0, 0.24, 0.16, VH); if (g === null) r.over++; else r.bad.push('jump ' + s.d + ' m, ' + g.toFixed(2)); if (h === null) r.heavy++; else r.bad.push('low jump ' + s.d + ' m, ' + h.toFixed(2)); } if (!q.mark) r.bad.push('no mark ' + s.d + ' m by ' + q.by + ' {' + q.why + '}'); }
       rows.push(r);
     }

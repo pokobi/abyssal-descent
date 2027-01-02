@@ -56,13 +56,52 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     M.hide = mk(Object.assign({ color: 0x6a452c, metalness: 0, roughness: 0.62 }, le.map ? { map: le.map, normalMap: le.normalMap } : {}));
     M.hideDk = mk(Object.assign({ color: 0x3a2a22, metalness: 0, roughness: 0.6 }, le.map ? { map: le.map, normalMap: le.normalMap } : {}));
     M.rubber = mk({ color: 0x232222, metalness: 0, roughness: 0.86 });
-    M.glass = mk({ color: 0xffe9c4, emissive: 0xff9a3a, emissiveIntensity: 1.1, roughness: 0.25 });
-    M.tail = mk({ color: 0x4a0d08, emissive: 0xff2a14, emissiveIntensity: 1.3, roughness: 0.3 });
+    M.glass = mk({ color: 0xffe9c4, emissive: 0xff8a2a, emissiveIntensity: 2.6, roughness: 0.25 });
+    M.tail = mk({ color: 0x4a0d08, emissive: 0xff2a0c, emissiveIntensity: 2.8, roughness: 0.3 });
     M.chain = mk({ color: 0xffffff, metalness: 0.75, roughness: 0.5, map: links(), alphaTest: 0.5, side: THREE.DoubleSide });
     for (const k in M) M[k].name = 'bike:' + k;
-    // (the glow of its own fire along its edges: black iron that can still be told from a black room)
-    for (const k of ['black', 'gold', 'iron', 'dark', 'steel', 'pipe', 'wrap', 'hide', 'hideDk', 'rubber']) { M[k].onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float rq = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); totalEmissiveRadiance += vec3(0.34, 0.135, 0.05) * (pow(rq, 3.2) * 0.8 + 0.022); }'); }; M[k].customProgramCacheKey = () => 'bikeRim'; }
     return M;
+  };
+  // ---- how hot it is: what burns in the machine shines through its own iron. One set of numbers to a machine (uH: its time, how full it is,
+  // how hard it burns, how hot the wheels are), laid on the surfaces above by where a point of them is: uK the surface, uZ the part it is on
+  const KIND = { black: 0, gold: 1, iron: 2, dark: 3, steel: 4, pipe: 5, wrap: 6, hide: 7, hideDk: 8, rubber: 9 };
+  const HOTF = `uniform vec4 uH; uniform int uK; uniform vec4 uZ; varying vec3 vHP;
+    float bh(vec3 p) { p = fract(p * vec3(0.1031, 0.11369, 0.13787)); p += dot(p, p.yzx + 19.19); return fract((p.x + p.y) * p.z); }
+    float bn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(bh(i), bh(i + vec3(1, 0, 0)), f.x), mix(bh(i + vec3(0, 1, 0)), bh(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(bh(i + vec3(0, 0, 1)), bh(i + vec3(1, 0, 1)), f.x), mix(bh(i + vec3(0, 1, 1)), bh(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+    vec3 heatOf(float k) { return (mix(vec3(0.2, 0.004, 0.0), vec3(0.95, 0.085, 0.004), smoothstep(0.1, 0.6, k)) + vec3(0.85, 0.46, 0.05) * smoothstep(0.55, 0.95, k) + vec3(0.5, 0.7, 0.35) * smoothstep(0.92, 1.25, k)) * smoothstep(0.0, 0.35, k); }
+    float barrel(vec3 p, float d) { vec2 q = p.yz - vec2(0.37, 0.24 + d * 0.035), a = vec2(cos(0.56), d * sin(0.56)); float t = dot(q, a), r = length(vec2(p.x, dot(q, vec2(-a.y, a.x)))); return smoothstep(0.098, 0.06, r) * smoothstep(0.06, 0.12, t) * smoothstep(0.36, 0.29, t); }
+    vec3 hot() {
+      vec3 p = vHP; float T = uH.x, L = uH.y, B = uH.z, W = uH.w, k = 0.0, life = 0.3 + 0.7 * L, q = bn(p * 21.0 + vec3(0.0, -T * 1.1, T * 0.7));
+      if (uZ.x > 1.5) {                                    // (a wheel: uZ.y the radius of its tread, uZ.z of its rim)
+        float r = length(p.yz);
+        if (uK == 9) { float in0 = smoothstep(uZ.y - 0.0045, uZ.y - 0.0085, r) * smoothstep(uZ.w, uZ.w * 0.8, abs(p.x)) * smoothstep(uZ.y - 0.03, uZ.y - 0.02, r); k = in0 * (0.34 + 0.3 * q + 0.34 * W) * (0.55 + 0.45 * L); }
+        else if (uK == 0) k = (0.16 + 0.24 * smoothstep(0.06, uZ.z, r) + 0.26 * W + 0.3 * (q - 0.5)) * (0.5 + 0.5 * L);
+        else if (uK == 1) k = (0.44 + 0.28 * W + 0.25 * (q - 0.5)) * (0.55 + 0.45 * L);
+        else if (uK == 4) k = (0.14 + 0.34 * W + 0.3 * (q - 0.5)) * life;
+      } else {
+        float far = length(p - vec3(0.0, 0.585, 0.255)), run = 0.5 + 0.5 * sin(far * 15.0 - T * 5.5 + q * 2.0), on = step(0.5, uZ.x);
+        if (uK == 0 || uK == 2 || uK == 7) {               // (seams in the lacquer and the iron that molten metal runs through, out from the furnace)
+          vec3 s = p * vec3(13.0, 12.0, 5.5); s += (bn(p * 17.0) - 0.5) * 1.3; float a = 1.0 - abs(2.0 * bn(s) - 1.0), wd = uK == 7 ? 0.02 : 0.05 + 0.035 * L;
+          k = smoothstep(1.0 - wd * 1.8, 1.0 - wd * 0.35, a) * (0.3 + 0.34 * L + (0.3 + 0.2 * B) * run * run * run) * smoothstep(1.9, 0.3, far * (1.35 - 0.6 * L)) * (uK == 2 ? 0.8 : uK == 7 ? 0.6 : 1.0);
+        }
+        if (on > 0.5) {
+          if (uK >= 2 && uK <= 4) k = max(k, max(barrel(p, 1.0), barrel(p, -1.0)) * (0.3 + 0.48 * L + 0.2 * B + 0.3 * (q - 0.5)) * (uK == 3 ? 1.15 : 0.85));
+          if (uK == 1) { float fl = step(0.835, p.y) * step(p.y, 0.965) * step(-0.075, p.z) * step(p.z, 0.46) * step(0.05, abs(p.x)); k = fl * (0.34 + 0.34 * L + 0.22 * B + 0.35 * (bn(p * 26.0 + vec3(0.0, 0.0, T * 3.0)) - 0.5) + 0.12 * run); k = max(k, smoothstep(0.118, 0.095, length(p.yz - vec2(0.585, 0.255))) * step(0.09, abs(p.x)) * (0.25 + 0.4 * L)); }
+          if (uK == 5) {                                   // (the pipes: hottest at the engine and again in the mouth; what goes through them is seen to go)
+            float z = smoothstep(-1.25, 0.55, p.z), go = pow(0.5 + 0.5 * sin(p.z * 10.0 + T * (7.0 + 5.0 * B) + p.y * 5.0), 3.0); vec3 m = vec3(abs(p.x), p.yz); float mouth = smoothstep(0.1, 0.035, min(distance(m, vec3(0.275, 0.55, -1.15)), distance(m, vec3(0.268, 0.72, -1.04))));
+            k = (0.12 + 0.24 * z + 0.16 * L + 0.24 * B + 0.15 * go * (0.4 + L)) * (0.45 + 0.55 * L) * (0.7 + 0.6 * q); k = max(k, mouth * (0.5 + 0.35 * L + 0.3 * B)); }
+          if (uK == 6) k = smoothstep(0.55, 0.85, q) * (0.3 + 0.35 * L);
+        }
+      }
+      return heatOf(k);
+    }`;
+  const HOTV = { vertexShader: [['#include <common>', '#include <common>\nvarying vec3 vHP;'], ['#include <begin_vertex>', '#include <begin_vertex>\nvHP = position;']] };
+  // a surface of one machine's own: the same picture and the same shader, its own numbers
+  const ownMat = (b, m, zone) => {
+    const key = m + ':' + zone; if (b.own[key]) return b.own[key]; const s0 = BM.mats()[m], s = s0.clone(), f = zone === 'wf', z = new THREE.Vector4(zone === 'body' ? 1 : f || zone === 'wr' ? 2 : 0, f ? N.rf : N.rr, f ? 0.27 : 0.235, f ? 0.05 : 0.073); s.name = s0.name;
+    s.onBeforeCompile = (q) => { q.uniforms.uH = b.heat; q.uniforms.uK = { value: KIND[m] }; q.uniforms.uZ = { value: z }; for (const [a, c] of HOTV.vertexShader) q.vertexShader = q.vertexShader.replace(a, c);
+      // (and the light of it along its edges: black iron that can still be told from a black room)
+      q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\n' + HOTF).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float rq = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); totalEmissiveRadiance += vec3(0.34, 0.1, 0.02) * (pow(rq, 3.0) * (0.7 + 0.7 * uH.y + 0.5 * uH.z) + 0.022) + hot(); }'); }; s.customProgramCacheKey = () => 'bikeHot'; return (b.own[key] = s);
   };
   // the drive chain's links, drawn once: eight of them to the picture's length
   let lkT = null; function links() {
@@ -81,8 +120,8 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     void main() {
       float q = n(vec2(vU.x * 7.0, vU.y * 5.0 - uT * 2.6)) * 0.6 + n(vec2(vU.x * 15.0, vU.y * 11.0 - uT * 5.0)) * 0.4, top = uL + (q - 0.5) * 0.07 * step(0.01, uL) * step(uL, 0.99);
       float f = smoothstep(top + 0.012, top - 0.012, vU.y), edge = exp(-abs(vU.y - top) * 26.0) * step(0.01, uL) * step(uL, 0.99);
-      vec3 ember = vec3(0.07, 0.012, 0.004) * (0.6 + q), fire = mix(vec3(0.72, 0.045, 0.004), vec3(1.5, 0.36, 0.035), clamp(q * 1.5 - 0.35 + uB * 0.25, 0.0, 1.0)) * (0.85 + uB * 0.5);
-      gl_FragColor = vec4(mix(ember, fire, f) + vec3(1.6, 0.75, 0.2) * edge * 0.5, 1.0);
+      vec3 ember = vec3(0.07, 0.012, 0.004) * (0.6 + q), fire = (mix(vec3(0.95, 0.06, 0.004), vec3(2.6, 0.72, 0.06), clamp(q * 1.5 - 0.3 + uB * 0.25, 0.0, 1.0)) + vec3(2.2, 1.9, 0.9) * smoothstep(0.5, 0.85, q + uB * 0.12)) * (0.9 + uB * 0.5);
+      gl_FragColor = vec4(mix(ember, fire, f) + vec3(2.6, 1.5, 0.5) * edge * 0.8, 1.0);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`
@@ -271,8 +310,8 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
   // ================================================================ put together
   const ST = new THREE.Quaternion().setFromEuler(new THREE.Euler(RAKE, 0, 0)), _q = new THREE.Quaternion(), _v = V(), _w = V(), DN = V(0, -1, 0);
   BM.build = function () {
-    const S = shapes(), M0 = BM.mats(), root = new THREE.Group(), b = { root, wheel: 0 }; root.name = 'bike'; b.fire = fireMat(); b.chain = M0.chain.clone(); b.chain.map = M0.chain.map.clone(); b.chain.map.needsUpdate = true; b.hot = [];
-    const part = (j, p, at, q) => { const g = new THREE.Group(); for (const [m, geo] of S[j]) { const o = new THREE.Mesh(geo, m === 'fire' ? b.fire : m === 'chain' ? b.chain : M0[m]); o.castShadow = m !== 'fire' && m !== 'glass' && m !== 'tail' && m !== 'wrap'; o.receiveShadow = true; o.userData.m = m; g.add(o); } if (at) g.position.set(...at); if (q) g.quaternion.copy(q); p.add(g); return g; };
+    const S = shapes(), M0 = BM.mats(), root = new THREE.Group(), b = { root, wheel: 0, own: {}, heat: { value: new THREE.Vector4(0, 0.5, 0, 0) } }; root.name = 'bike'; b.fire = fireMat(); b.chain = M0.chain.clone(); b.chain.map = M0.chain.map.clone(); b.chain.map.needsUpdate = true; b.hot = [];
+    const part = (j, p, at, q) => { const g = new THREE.Group(); for (const [m, geo] of S[j]) { const o = new THREE.Mesh(geo, m === 'fire' ? b.fire : m === 'chain' ? b.chain : KIND[m] !== undefined ? ownMat(b, m, j) : M0[m]); o.castShadow = m !== 'fire' && m !== 'glass' && m !== 'tail' && m !== 'wrap'; o.receiveShadow = true; o.userData.m = m; g.add(o); } if (at) g.position.set(...at); if (q) g.quaternion.copy(q); p.add(g); return g; };
     b.body = part('body', root); b.head = new THREE.Group(); b.head.position.set(...N.head); b.head.quaternion.copy(ST); root.add(b.head); b.steer = part('steer', b.head); b.slide = part('slide', b.steer);
     b.axF = V(...N.af).sub(V(...N.head)).applyQuaternion(ST.clone().invert()); b.wf = new THREE.Group(); b.wf.position.copy(b.axF); b.wf.quaternion.copy(ST).invert(); b.slide.add(b.wf); b.spinF = part('wf', b.wf);
     b.arm = part('arm', root, N.piv); b.wr = new THREE.Group(); b.wr.position.set(0, N.ar[1] - N.piv[1], N.ar[2] - N.piv[2]); b.arm.add(b.wr); b.spinR = part('wr', b.wr);
@@ -289,6 +328,7 @@ void mat(vec2 uv, out float h, out vec3 col, out float rough, out float metal){
     b.spinR.rotation.x = s.roll || 0; b.spinF.rotation.x = s.rf === undefined ? (s.roll || 0) * N.rr / N.rf : s.rf; b.chain.map.offset.x = -((s.roll || 0) * 0.131 / N.link) % 1;
     for (const k of b.shocks) { _v.set(k.s * 0.187, 0.045, -0.47).applyQuaternion(b.arm.quaternion).add(b.arm.position); _w.copy(_v).sub(k.g.position); const l = _w.length(); k.g.quaternion.copy(_q.setFromUnitVectors(DN, _w.divideScalar(l))); k.g.scale.set(1, l, 1); }
     const u = b.fire.uniforms; u.uL.value = clamp(s.core === undefined ? 0.5 : s.core, 0, 1); u.uB.value = s.burn || 0; u.uT.value = (s.t || 0) % 1000;
+    b.heat.value.set((s.t || 0) % 1000, u.uL.value, s.burn || 0, clamp(s.heat || 0, 0, 1));
   };
-  BM.dispose = (b) => { b.fire.dispose(); b.chain.map.dispose(); b.chain.dispose(); if (b.root.parent) b.root.parent.remove(b.root); };
+  BM.dispose = (b) => { for (const k in b.own) b.own[k].dispose(); b.fire.dispose(); b.chain.map.dispose(); b.chain.dispose(); if (b.root.parent) b.root.parent.remove(b.root); };
 })();

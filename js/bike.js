@@ -710,36 +710,145 @@
   }
 
   // ================================================================ the gauge: the core under the health, and an arc by the sights on the machine
-  // (the same dress as the 空挺兵's fuel: css #jetfuel, #jetgauge)
+  // Both are fires painted into one small canvas each, every other frame in turn (the window, the number and the "+N": css #rdcore, #rdgauge).
+  // FR is what they show: how full, how hot, what has just come in (it flares up), what a move has just cost (it falls to ash).
   let el = null, eg = null;
   const cls = (e, k, on) => { const c = e._c || (e._c = {}); on = !!on; if (c[k] !== on) { c[k] = on; e.classList.toggle(k, on); } };
-  const txt = (e, v) => { if (e._t !== v) { e._t = v; e.textContent = v; } }, wid = (e, v) => { v = v.toFixed(1) + '%'; if (e._w !== v) { e._w = v; e.style.width = v; } };
-  const ARC = 'd="M86.6 50.0 A100 100 0 0 0 86.6 -50.0" pathLength="100"';
+  const txt = (e, v) => { if (e._t !== v) { e._t = v; e.textContent = v; } };
+  const FR = { f: 0, lvl: 0, c: -1, mx: 0, t: 0, seq: 0, g0: 0, g1: 0, g: 0, a0: 0, a1: 0, a: 1, full: 0, wild: 0, dim: 1, odd: 0 };
+  const sm = (v) => (v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v));
+  const NZ = 256; let NT = null; // (a cloud that repeats at its edges, 0 to 1)
+  function cloud() {
+    if (NT) return NT; NT = new Float32Array(NZ * NZ); let k = 7; const rnd = () => (k = (k * 16807) % 2147483647) / 2147483647;
+    for (const [n, a] of [[16, 1], [32, 0.55], [64, 0.25]]) {
+      const g = Float32Array.from({ length: n * n }, rnd), s = n / NZ;
+      for (let y = 0; y < NZ; y++) for (let x = 0; x < NZ; x++) {
+        const fx = x * s, fy = y * s, x0 = fx | 0, y0 = fy | 0, x1 = (x0 + 1) % n, y1 = (y0 + 1) % n, u = sm(fx - x0), v = sm(fy - y0);
+        NT[y * NZ + x] += a * ((g[y0 * n + x0] * (1 - u) + g[y0 * n + x1] * u) * (1 - v) + (g[y1 * n + x0] * (1 - u) + g[y1 * n + x1] * u) * v);
+      }
+    }
+    for (let i = 0; i < NT.length; i++) NT[i] = sm((NT[i] / 1.8 - 0.22) / 0.56); return NT;
+  }
+  // the colours of a fire by its heat (256 steps), for a core from nearly out (0: red embers) to full (HOT: white at the heart)
+  const HOT = 12, LUT = [], COLD_C = [[0, 70, 8, 4, 0], [0.18, 110, 14, 6, 0.42], [0.42, 176, 32, 12, 0.9], [0.7, 226, 64, 20, 1], [1, 255, 132, 56, 1]], HOT_C = [[0, 150, 30, 4, 0], [0.18, 224, 62, 10, 0.5], [0.42, 255, 112, 20, 0.95], [0.7, 255, 186, 62, 1], [1, 255, 250, 224, 1]];
+  function lut(h) {
+    const k = clamp(Math.round(h * HOT), 0, HOT); if (LUT[k]) return LUT[k]; const L = new Uint32Array(256), m = k / HOT;
+    for (let i = 0; i < 256; i++) {
+      const v = i / 255; let j = 1; while (j < 4 && COLD_C[j][0] < v) j++; const p = (v - COLD_C[j - 1][0]) / (COLD_C[j][0] - COLD_C[j - 1][0]);
+      const q = (n) => { const a = COLD_C[j - 1][n] + (COLD_C[j][n] - COLD_C[j - 1][n]) * p, b = HOT_C[j - 1][n] + (HOT_C[j][n] - HOT_C[j - 1][n]) * p; return a + (b - a) * m; };
+      L[i] = ((Math.round(q(4) * 255) << 24) | (Math.round(q(3)) << 16) | (Math.round(q(2)) << 8) | Math.round(q(1))) >>> 0;
+    }
+    return (LUT[k] = L);
+  }
+  const ash = (n, a) => { const g = 62 + n * 84; return ((Math.round(a * 255) << 24) | (Math.round(g * 0.9) << 16) | (Math.round(g * 0.95) << 8) | Math.round(g)) >>> 0; };
+  // sparks and flakes, in the pixels of a canvas
+  function spark(c, x, y, vx, vy, T, grey) { if (c._sp.length < 42) c._sp.push({ x, y, vx, vy, t: 0, T, grey, s: Math.random() * 6.3 }); }
+  function sparks(c, g, dt, r) {
+    const L = c._sp; for (let i = L.length - 1; i >= 0; i--) {
+      const p = L[i]; p.t += dt; if (p.t >= p.T) { L[i] = L[L.length - 1]; L.pop(); continue; } const k = p.t / p.T; p.x += (p.vx + Math.sin(p.t * 9 + p.s) * r * 3) * dt; p.y += p.vy * dt;
+      g.globalAlpha = k < 0.6 ? 1 : (1 - k) / 0.4; g.fillStyle = p.grey ? '#a39c93' : k < 0.3 ? '#FFEFC0' : k < 0.65 ? '#FFB04A' : '#FF6A26'; const s = r * (p.grey ? 1.2 : 1.25 - k * 0.45); g.fillRect(p.x - s / 2, p.y - s / 2, s, s);
+    }
+    g.globalAlpha = 1;
+  }
+  const sharp = () => clamp(window.devicePixelRatio || 1, 1.5, 2);
+  function pane(c, w, h) { c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); c._g = c.getContext('2d'); c._im = c._g.createImageData(c.width, c.height); c._px = new Uint32Array(c._im.data.buffer); c._sp = []; }
+  // a canvas is measured when its size changes, never in a frame
+  function watch(e, fn) { const go = () => { const w = e.clientWidth, h = e.clientHeight; if (w && h) fn(w, h); }; if (window.ResizeObserver) { e._ro = new ResizeObserver(go); e._ro.observe(e); } else window.addEventListener('resize', go); go(); }
+  function sizeBar(w, h) {
+    const c = el._cv, r = sharp(), px = h * 1.1, up = h * 2.7, dn = h * 0.75; c.style.cssText = `left:${-px}px;top:${-up}px;width:${w + px * 2}px;height:${h + up + dn}px`;
+    pane(c, (w + px * 2) * r, (h + up + dn) * r); c._x0 = px * r; c._w = w * r; c._h = h * r; c._y0 = (up + h) * r; c._q = new Float32Array(c.width * 3);
+  }
+  function sizeArc(w, h) {
+    const c = eg._cv, r = sharp(), k = w * r / 54; pane(c, w * r, h * r); const I = [], S = [], D = []; c._k = k; // (54 by 136 of the arc's own units, from 80, -80)
+    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) { const X = 80 + (x + 0.5) / k, Y = 80 - (y + 0.5) / k, d = Math.hypot(X, Y) - 100, s = (Math.atan2(Y, X) * 57.2958 + 30) / 60; if (d > -8 && d < 15 && s > -0.07 && s < 1.28) { I.push(y * c.width + x); S.push(s); D.push(d); } }
+    c._i = Int32Array.from(I); c._s = Float32Array.from(S); c._d = Float32Array.from(D);
+  }
   function build() {
     const bl = document.getElementById('hud-bl'), hud = document.getElementById('hud'); if (!bl || !hud) return false; const col = CL.BY.rider.col;
     if (!el || !el.isConnected) {
       el = document.createElement('div'); el.id = 'rdcore'; el.style.setProperty('--jc', col);
-      el.innerHTML = '<div class="jf-top"><span class="jf-name">炉心</span><b class="jf-n"></b><span class="jf-mx"></span></div><div class="jf-bar"><b class="jf-fill"></b><b class="jf-new"></b></div><b class="jf-up"></b>';
-      const q = (c) => el.querySelector(c); el._n = q('.jf-n'); el._mx = q('.jf-mx'); el._fill = q('.jf-fill'); el._new = q('.jf-new'); el._up = q('.jf-up'); el._seq = upSeq; bl.appendChild(el);
+      el.innerHTML = '<div class="jf-top"><span class="jf-name">炉心</span><b class="jf-n"></b><span class="jf-mx"></span></div><div class="jf-bar"><canvas class="rc-fire"></canvas><b class="rc-need"></b></div><b class="jf-up"></b>';
+      const q = (c) => el.querySelector(c); el._n = q('.jf-n'); el._mx = q('.jf-mx'); el._cv = q('.rc-fire'); el._need = q('.rc-need'); el._up = q('.jf-up'); el._seq = upSeq; bl.appendChild(el); watch(q('.jf-bar'), sizeBar);
     }
     if (!eg || !eg.isConnected) {
+      const arc = 'd="M86.6 50.0 A100 100 0 0 0 86.6 -50.0" pathLength="100"';
       eg = document.createElement('div'); eg.id = 'rdgauge'; eg.style.setProperty('--jc', col);
-      eg.innerHTML = `<svg viewBox="-120 -60 240 120" class="ja-svg"><path class="ja-edge" ${ARC}/><path class="ja-bed" ${ARC}/><path class="jg-fill" ${ARC}/><path class="jg-new" ${ARC}/></svg><b class="jg-n"></b><b class="jg-up"></b>`;
-      const q = (c) => eg.querySelector(c); eg._f = q('.jg-fill'); eg._new = q('.jg-new'); eg._n = q('.jg-n'); eg._up = q('.jg-up'); eg._seq = upSeq; hud.appendChild(eg);
+      eg.innerHTML = `<svg viewBox="-120 -60 240 120" class="ja-svg"><path class="ja-edge" ${arc}/><path class="ja-bed" ${arc}/></svg><canvas class="rc-fire"></canvas><b class="jg-n"></b><b class="jg-up"></b>`;
+      const q = (c) => eg.querySelector(c); eg._cv = q('.rc-fire'); eg._n = q('.jg-n'); eg._up = q('.jg-up'); eg._seq = upSeq; hud.appendChild(eg); watch(eg._cv, sizeArc);
     }
     return true;
   }
-  BK.hud = function () {
-    if (!BK.is()) { if (el) cls(el, 'on', false); if (eg) cls(eg, 'on', false); return; }
+  // the fire in the window: tongues over the whole of it, tallest at its end
+  function paintBar(dt) {
+    const c = el._cv, N = cloud(), W = c.width, HH = c.height, px = c._px, h = c._h, x0 = c._x0, fx = FR.f * c._w, t = FR.t, lv = FR.lvl, L = lut(lv * FR.dim), hi = lut(1), Q = c._q, wild = FR.wild, M = NZ - 1;
+    px.fill(0); const sx = 27 / h, v1 = t * (58 + 62 * wild), v2 = t * (96 + 90 * wild), ga = FR.a < 1, ax0 = FR.a0 * c._w, ax1 = FR.a1 * c._w, gx0 = FR.g0 * c._w, gx1 = FR.g1 * c._w;
+    for (let x = 0; x < W; x++) {
+      const X = x - x0, d = (fx - X) / h, n = N[(((t * 34) & M) << 8) | ((X * sx * 0.55 + 400) & M)], e = Math.min(1, (X / h + 0.35) * 2);
+      const fl = FR.g > 0 && X < gx1 + h * 0.2 ? FR.g * sm((X - gx0) / h * 0.5 + 0.7) : 0, al = Math.max(fl, FR.full * sm(1.3 - Math.abs(X / c._w - (1 - FR.full) * 1.5) * 3));
+      let H = d < -0.5 || X < -h * 0.3 ? 0 : ((0.4 + 1.05 * lv) * (0.25 + 1.1 * n) * (1 + wild * 0.45) * FR.dim + Math.exp(-d * d * 0.16) * (0.3 + 0.9 * lv) * FR.dim + al * 1.3) * e * (0.5 + 0.5 * sm((X / h - 7) / 3)); // (low under the words)
+       if (d < 0) H *= 1 + d * 2;
+      Q[x * 3] = Math.min(H, 2.3); Q[x * 3 + 1] = al * 0.36 + (d >= 0 ? Math.exp(-d * 1.6) * 0.34 : 0); Q[x * 3 + 2] = (0.12 + 0.2 * lv) * FR.dim * (d > 0 ? 1 : Math.exp(d * 1.3)) * (X < 0 ? Math.exp(X / h * 2) : 1) * (fx > 1 ? 1 : 0) + al * 0.1; Q[x * 3 + 2] *= Math.min(1, x / h * 1.1, (W - 1 - x) / h * 1.1);
+    }
+    const k0 = 0.36 + 0.16 * lv;
+    for (let y = 0; y < HH; y++) {
+      const p = (c._y0 - y - 0.5) / h, inW = p >= 0 && p <= 1, r1 = (((y * sx * 0.62 + v1) & M) << 8), r2 = (((y * sx * 0.95 + v2) & M) << 8), gr = p < 0 ? Math.exp(p * 3.2) : p > 1 ? Math.exp((1 - p) * 1.25) : 1;
+      for (let x = 0; x < W; x++) {
+        const X = x - x0, H = Q[x * 3]; let v = 0;
+        if (inW && X >= 0 && X < fx || p > 1 && H > 0.02 && p < 1 + H * 1.35) {
+          const n = N[r1 | ((X * sx * 0.85 + 512) & M)] * 0.6 + N[r2 | ((X * sx * 1.45 + 611) & M)] * 0.4; v = k0 + 0.82 * (n - 0.24) + Q[x * 3 + 1] - 0.2 * Math.min(p, 1);
+          if (inW) v = Math.max(v, 0.36); else v -= (p - 1) / H * 0.74 + sm((p - 2.5) * 0.9) * 0.8;
+        }
+        if (ga && X >= ax0 && X < ax1 && p > -0.1 && p < 2.4) {
+          const a = FR.a, n = N[((((y + a * h * 1.2) * sx * 0.7) & M) << 8) | ((X * sx * 0.75 + 300) & M)], top = (p - 1) / (0.1 + a * 1.5), o = n * (top > 0 ? 1 - top : 1) - a * 1.05 + 0.1 - (1 - sm((ax1 - X) / h * 0.8)) * 0.5;
+          if (o > 0 && p >= 0) { px[y * W + x] = o < 0.13 && a < 0.75 || a < 0.12 ? hi[Math.round((0.72 - a * 0.5) * 255)] : ash(n, Math.min(0.85, o * 5) * (1 - a * 0.5)); continue; }
+        }
+        const gl = Q[x * 3 + 2] * gr; if (v < gl && !(inW && X >= 0 && X < c._w)) v = gl; if (v > 0.01) px[y * W + x] = L[v >= 1 ? 255 : (v * 255) | 0];
+      }
+    }
+    c._g.putImageData(c._im, 0, 0); const r = h * 0.15, up = -h;
+    if (FR.f > 0.005 && Math.random() < dt * (2 + 7 * lv + 16 * wild) * FR.dim) spark(c, x0 + Math.max(0, fx - Math.random() * Math.random() * fx * 0.6), c._y0 - h, h * (Math.random() - 0.35), up * (1.6 + Math.random() * 1.6), 0.5 + Math.random() * 0.5);
+    sparks(c, c._g, dt, r);
+  }
+  // the same by the sights: it burns up along the arc and outward, never in toward the aim
+  function paintArc(dt) {
+    const c = eg._cv, I = c._i; if (!I) return; const N = cloud(), px = c._px, S = c._s, D = c._d, t = FR.t, lv = FR.lvl, L = lut(lv * FR.dim), hi = lut(1), wild = FR.wild, M = NZ - 1, f = FR.f, ga = FR.a < 1;
+    px.fill(0); const v1 = t * (80 + 90 * wild), v2 = t * (130 + 120 * wild), k0 = 0.4 + 0.14 * lv, reach = (3 + 4.5 * lv + 3 * wild) * (0.5 + 0.5 * FR.dim), tip = (7 + 11 * lv + 6 * wild) * (0.4 + 0.6 * FR.dim);
+    for (let i = 0; i < I.length; i++) {
+      const s = S[i], d = D[i], e = (s - f) * 104.7, al = (FR.g > 0 && s < FR.g1 + 0.1 ? FR.g * sm((s - FR.g0) * 9 + 0.5) * sm((FR.g1 - s) * 9 + 0.9) : 0) + FR.full * sm(1.3 - Math.abs(s - (1 - FR.full) * 1.5) * 3), A = s * 104.7 * 2.6, n = N[((((1000 - A * 0.55 + v1) | 0) & M) << 8) | ((d * 5 + 90 + A * 0.12) & M)] * 0.6 + N[((((1000 - A * 0.9 + v2) | 0) & M) << 8) | ((d * 8 + 31) & M)] * 0.4;
+      const a = d < 0 ? -d : d, body = s >= 0 && e <= 0 && a < 3.4; let v = 0;
+      if (ga && s > FR.a0 && s < FR.a1 && a < 4.2 && s >= 0) { const o = n - FR.a * 1.05 + 0.1 - (1 - sm((FR.a1 - s) * 14)) * 0.5; if (o > 0) { px[I[i]] = o < 0.13 && FR.a < 0.75 || FR.a < 0.12 ? hi[Math.round((0.72 - FR.a * 0.5) * 255)] : ash(n, Math.min(0.9, o * 5) * (1 - FR.a * 0.5)); continue; } }
+      if (s >= -0.01 && e < tip) {
+        v = k0 + 0.8 * (n - 0.24) + al * 0.3 + (e <= 0 ? Math.exp(e * 0.16) * 0.32 : 0); if (d > 3) v -= (d - 3) / (reach + al * 5) * 0.7; else if (d < -3) v -= (-3 - d) * 0.5; if (e > 0) v -= e / tip * 0.62 + a * 0.05 + 0.1;
+        if (body && v < 0.4) v = 0.4;
+      }
+      const gl = s < 0 ? 0 : (0.07 + 0.1 * lv) * FR.dim * Math.exp(-Math.max(0, a - 3) * 0.3) * (e > 0 ? Math.exp(-e * 0.2) : 1) * (f > 0.005 ? 1 : 0); if (v < gl) v = gl; if (FR.low && e > 0 && s <= 1 && a < 3) v = Math.max(v, (0.12 + 0.2 * (FR.dim - 0.2)) * (0.55 + 0.45 * n)); if (v > 0.01) px[I[i]] = L[v >= 1 ? 255 : (v * 255) | 0];
+    }
+    c._g.putImageData(c._im, 0, 0); const k = c._k, q = (f * 60 - 30) / 57.2958;
+    if (f > 0.005 && Math.random() < dt * (1.5 + 3 * lv + 12 * wild) * FR.dim) spark(c, (Math.cos(q) * 100 - 80 + Math.random() * 4) * k, (80 - Math.sin(q) * 100) * k, k * (4 + Math.random() * 12), -k * (26 + Math.random() * 26), 0.35 + Math.random() * 0.35);
+    sparks(c, c._g, dt, k * 1.7);
+  }
+  function feed(dt, c, mx, b, low) {
+    const F = FR, e = el._cv, aw = F.mx === mx; F.t = (F.t + dt) % 4096; F.f = c / mx; F.g = Math.max(0, F.g - dt / 0.95); F.a = Math.min(1, F.a + dt / 0.9); F.full = Math.max(0, F.full - dt / 0.9);
+    const burst = (n, x0, x1, grey) => { if (e._sp) for (let i = 0; i < n; i++) spark(e, e._x0 + e._w * (x0 + (x1 - x0) * Math.random()), e._y0 - e._h * (grey ? Math.random() : 1), e._h * (Math.random() - 0.5) * 2, -e._h * (grey ? 0.5 + Math.random() : 2 + Math.random() * 2), 0.5 + Math.random() * 0.5, grey); };
+    if (F.seq !== upSeq) { F.seq = upSeq; F.g0 = upFrom / mx; F.g1 = F.f; F.g = 1; burst(Math.min(14, 4 + upN / 3), F.g0, F.g1); }
+    if (F.a < 1) F.a0 = F.f; if (aw && F.c >= 0) { // (the slow burn of the road is under 1 a frame: only a move's price falls to ash)
+      if (F.c - c > 1.4) { F.a1 = F.a < 0.25 ? Math.max(F.a1, F.c / mx) : F.c / mx; F.a0 = F.f; F.a = 0; burst(Math.min(9, 3 + (F.c - c) / 3), F.a0, F.a1, true); }
+      if (c >= mx - 0.01 && F.c < mx - 0.01) { F.full = 1; burst(16, 0, 1); }
+    }
+    F.c = c; F.mx = mx; const k = Math.min(1, dt * 6); F.lvl += (sm(0.12 + F.f * 0.95) - F.lvl) * k; F.wild += ((b && (b.full || BK.free()) ? 1 : b ? 0.25 : 0) - F.wild) * k;
+    F.low = low; F.dim = low ? 0.5 + 0.28 * Math.sin(F.t * 7.5) * (0.7 + 0.3 * Math.sin(F.t * 2.3)) : Math.min(1, F.dim + dt * 3);
+  }
+  const INK = ['#FF8A5C', '#FF9A5E', '#FFAA62', '#FFBB6C', '#FFCB7C', '#FFDB96', '#FFEBBC', '#FFF6DC'];
+  BK.hud = function (dt) {
+    if (!BK.is()) { if (el) cls(el, 'on', false); if (eg) cls(eg, 'on', false); FR.c = -1; return; }
     if (!build()) return; const b = P().bike && P().bike.k !== 'off' ? P().bike : null, c = BK.core(), mx = BK.max(), low = b ? c < (CORE.run + (b.full && !boon('rd_eco') ? CORE.full : 0)) * 2 : c < CORE.need, show = !!b && !P().dead;
-    cls(el, 'on', true); cls(el, 'low', low); cls(el, 'work', !!b); txt(el._n, String(Math.floor(c + 1e-6))); txt(el._mx, '/ ' + mx); wid(el._fill, c / mx * 100);
-    cls(eg, 'on', show); cls(eg, 'low', low); if (show) { txt(eg._n, String(Math.floor(c + 1e-6))); const h = (c / mx * 100).toFixed(1) + ' 200'; if (eg._h !== h) { eg._h = h; eg._f.style.strokeDasharray = h; } }
-    for (const [e, up, nw] of [[el, 'upa', 'upb'], [eg, 'upa', 'upb']]) {
-      if (e._seq !== upSeq) {
-        e._seq = upSeq; txt(e._up, '+' + Math.round(upN)); const a = upFrom / mx * 100, b = Math.max(0, c - upFrom) / mx * 100;
-        if (e === el) { e._new.style.left = a.toFixed(1) + '%'; e._new.style.width = b.toFixed(1) + '%'; } else e._new.style.strokeDasharray = `0 ${a.toFixed(1)} ${b.toFixed(1)} 200`;
-        const s = !e._alt; e._alt = s; cls(e, up, s); cls(e, nw, !s);
-      } else if (upAge > 1.4) { cls(e, up, false); cls(e, nw, false); }
+    cls(el, 'on', true); cls(el, 'low', low); cls(el, 'work', !!b); txt(el._n, String(Math.floor(c + 1e-6))); txt(el._mx, '/ ' + mx); cls(eg, 'on', show); cls(eg, 'low', low); if (show) txt(eg._n, String(Math.floor(c + 1e-6)));
+    const ink = INK[low ? 0 : Math.min(7, Math.floor(c / mx * 7.01))]; if (el._ink !== ink) { el._ink = ink; el.style.setProperty('--ink', ink); } if (eg._ink !== ink) { eg._ink = ink; eg.style.setProperty('--ink', ink); }
+    if (el._nd !== mx) { el._nd = mx; el._need.style.left = (CORE.need / mx * 100).toFixed(1) + '%'; } cls(el, 'can', c >= CORE.need);
+    dt = Math.min(0.1, dt || 0.016); feed(dt, c, mx, b, low); FR.odd = (FR.odd + 1) % 2; FR.dt = (FR.dt || 0) + dt;
+    if (FR.odd) { FR.d1 = FR.dt + (FR.d0 || 0); if (el._cv._px) paintBar(Math.min(0.1, FR.d1)); FR.d0 = FR.dt; } else { if (show && eg._cv._px) paintArc(Math.min(0.1, FR.dt + (FR.d0 || 0))); FR.d0 = FR.dt; } FR.dt = 0;
+    for (const e of [el, eg]) {
+      if (e._seq !== upSeq) { e._seq = upSeq; txt(e._up, '+' + Math.round(upN)); const s = !e._alt; e._alt = s; cls(e, 'upa', s); cls(e, 'upb', !s); } else if (upAge > 1.4) { cls(e, 'upa', false); cls(e, 'upb', false); }
     }
   };
 })();

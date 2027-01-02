@@ -206,9 +206,10 @@ const SETUP = `G.save.data.settings.volume = 0; G.save.data.settings.lobbyAsked 
     await g.until('G.Coop.live && !!G.game.run && !G.game.run.lobby && !!G.world && !G.world.lobby', 60000);
     await h.running(null, 90000).catch(() => {}); await g.running(null, 90000).catch(() => {});
     for (const [pg, k0, who] of [[g, gk0, 'the guest'], [h, hk0, 'the host']]) {
-      await pg.eval('play(); const P = G.player; for (const s of P.skills) if (s) s.cd = 5; P.grappleCd = 5; 1'); await pg.frames(6);
-      const r = await J('const P = G.player; return Object.assign(kitNow(), { cd: P.skills.map((s) => s && +s.cd.toFixed(2)), gr: +P.grappleCd.toFixed(2) });', pg);
-      check(JSON.stringify(r.g) === JSON.stringify(k0.g) && r.m === k0.m && !r.p.length && r.cd.every((c) => c === null || c > 4) && r.gr > 4, '7.2', who + ' goes down with its class\'s kit, no 秘伝, waits as in a run', r);
+      // (by the game's own clock: of two pages the one behind gets few frames, and its world runs on seconds at a time between them)
+      await pg.eval('play(); const P = G.player; for (const s of P.skills) if (s) s.cd = 30; P.grappleCd = 30; window.__t0 = G.game.time; 1'); await pg.frames(6);
+      const r = await J('const P = G.player; return Object.assign(kitNow(), { cd: P.skills.map((s) => s && +s.cd.toFixed(2)), gr: +P.grappleCd.toFixed(2), t: +(G.game.time - window.__t0).toFixed(2) });', pg), asRun = (c) => c > 1 && Math.abs(30 - r.t - c) < 0.3;
+      check(JSON.stringify(r.g) === JSON.stringify(k0.g) && r.m === k0.m && !r.p.length && r.cd.every((c) => c === null || asRun(c)) && asRun(r.gr), '7.2', who + ' goes down with its class\'s kit, no 秘伝, waits as in a run', r);
     }
     check(!g.errs.length && !h.errs.length, '7.3', 'no errors on either page', { g: g.errs.slice(0, 3), h: h.errs.slice(0, 3) });
   } catch (e) { console.error(e); fails.push('crash ' + (e && e.message)); }

@@ -213,6 +213,9 @@
 
   // ---------------- under the area's number: the field's name and the run's time ----------------
   const arl = doc.createElement('div'); arl.id = 'm-arl'; arl.innerHTML = '<span></span><b></b>'; const sub = $('area-sub'); if (sub) sub.after(arl);
+  // (the time beside the name is its end; a panel the player has moved is theirs to place. The bar is set in the next frame: it is watched for its size too, and
+  // changing it from in here is a ResizeObserver loop, an error on the page)
+  if (window.ResizeObserver && MH.nameEnd) { const ro = new ResizeObserver(() => { const tl = $('hud-tl'), r = arl.lastChild.getBoundingClientRect(), q = arl.firstChild.getBoundingClientRect(); const x = tl && !tl.classList.contains('m-moved') ? Math.max(r.right, q.right) : 0; requestAnimationFrame(() => MH.nameEnd(x)); }); for (const e of arl.children) ro.observe(e); }
   function areaTick() {
     const GM = G.game, r = GM.run, hall = !!(G.Lobby && G.Lobby.active); cls(arl, 'no', !r || hall); if (!r || hall) return;
     txt(arl.children[0], G.Run.FIELD_NAME[G.Run.field(GM.area || 1)] || ''); txt(arl.children[1], U.time(r.playT !== undefined ? r.playT : 0));

@@ -299,8 +299,11 @@ const CLEAR = String.raw`(() => { document.querySelectorAll('#loot-feed > *, #it
       await verify(m, `${tag}_busy_coop3`);
       await m.eval(ALERTS); await sleep(500);
       await verify(m, `${tag}_alerts`);
-      await m.eval(GROUP(3)); await sleep(300);
+      // (the longest of the fields' names at the top left: the bars end where it does)
+      await m.eval("(() => { const N = G.Run.FIELD_NAME, f = G.Run.field(G.game.area); window.__fn = [f, N[f]]; N[f] = Object.values(N).sort((a, b) => b.length - a.length)[0]; return 1; })()");
+      await m.eval(GROUP(3)); await sleep(1300);
       await verify(m, `${tag}_group3`);
+      await m.eval("G.Run.FIELD_NAME[__fn[0]] = __fn[1]; 1");
       await m.eval("G.ui.bossBar(null); 1"); await m.eval(ALERTS); await sleep(300);
       await m.eval(BANNER_GAIN); await sleep(400);
       await verify(m, `${tag}_banner_gain`);

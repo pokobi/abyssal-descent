@@ -13,7 +13,8 @@
 //               (T.pts: 迫撃砲, ワイヤートラップ, 列車砲) is given as many as it needs at the least
 //   peek        a press goes off at once; held and let go you end where it was shown
 //   finish      deaf to its key for 0.6 s; then the key ends it with one last blow, once; left alone it lasts its time. One with several
-//               (T.left: 弔いの鐘) gives one a press, as many as it has
+//               (T.left: 弔いの鐘) gives one a press, as many as it has. 爆撃 and 連続射撃 (OPTS.over) have no last blow: their key, once they have
+//               gone on for a moment, only puts an end to them
 //   two of: no cooldown (残響詠唱, 連撃の雷), charges, one of its own upgrades - picked at random (SEED), it still goes off, and again
 //   200 of them taken in hand, and set off, leave no geometry, texture or object behind
 //   a phone's page: the skills' one button flicked a skill's own way, held there under the finger that slides to aim, then lifted; put away
@@ -35,12 +36,13 @@ const PLAN = {
   charge: 'spear icespear fireball waterbolt magnet sk_pile chain chain2 shockwave emp frostnova holynova drain harvest quake groundpound anchorstorm sk_shieldrush sk_net sk_rail ult_judgement ult_cryo ult_execution ult_mark ult_bandolier sk_missile',
   place: 'firestorm toxic sk_acid arrowrain whirlpool grasp gravity meteor healaura turret decoy summon mines spikes sk_rift sk_mortar sk_wire ult_meteor ult_blackhole ult_sanctuary ult_legion ult_tsunami ult_orbital ult_train ult_satchel',
   peek: 'blink leap',
-  finish: 'ult_inferno ult_bladestorm ult_bloodstorm ult_phoenix ult_bastion ult_bell',
+  finish: 'ult_inferno ult_bladestorm ult_bloodstorm ult_phoenix ult_bastion ult_bell ult_bombrun sk_rapid',
 };
 const KIND = {}; for (const k in PLAN) for (const id of PLAN[k].split(' ')) KIND[id] = k;
 const OPTS = {
   n: { chain: [5, 6, 8], chain2: [10, 12, 15], anchorstorm: [6, 7, 9] },
   run: { sk_shieldrush: [8, 9.5, 12] },
+  over: { ult_bombrun: 0.6, sk_rapid: 0.4 },   // (ended by their key with no last blow; s they are deaf to it)
   flat: ['harvest', 'sk_net', 'ult_execution', 'ult_mark', 'ult_bandolier', 'sk_missile'],
 };
 
@@ -61,6 +63,8 @@ function setup(OPT) {
 
   // ---------------- a floor of its own, high over the area: nothing in the way, the same for every try
   const w = G.world, b = w.bounds || { x0: 0, x1: w.W, z0: 0, z1: w.D }, cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, Y = 120, HX = Math.min(48, (b.x1 - b.x0) / 2), HZ = Math.min(48, (b.z1 - b.z0) / 2);
+  // (some fields bar the air over their trees, roofs and rocks, up to 500 m: taken out where the floor is to be)
+  for (const c of w.query(cx - HX, Y - 1, cz - HZ, cx + HX, Y + 60, cz + HZ)) w.removeCollider(c);
   w.addCollider(cx - HX, Y - 1, cz - HZ, cx + HX, Y, cz + HZ, { surf: 'stone' });
   const home = V(cx, Y, cz + Math.min(8, HZ * 0.3));
   K.floor = [HX, HZ];
@@ -413,6 +417,19 @@ function setup(OPT) {
     start(); sec(1.4); const b2 = R.d.length; P.dead = true; tap(); sec(1); ok(R.d.length === b2, 'dead: its key does nothing'); P.dead = false;
   }
 
+  // ended by its key, nothing struck by it. deaf: s from its start that its key does nothing
+  function overByKey(id, deaf, dur, ok, start, tap, isOn) {
+    const on = () => P.temps.has(id), till = (t) => { while (K.t < R.at + t) step(1); };
+    start(); till(deaf - 0.12); tap(); step(20); ok(on() && isOn() && R.went === 1, `pressed ${F(deaf - 0.12)} s after: it goes on`);
+    for (const t of [deaf + 0.1, dur - 1.5]) {
+      start(); till(t); const cd = sk.cd, n = did(R); tap(); const off = !on() && !isOn(), cd1 = sk.cd; step(30); ok(off && !on(), `pressed ${F(t)} s after: over at once`);
+      ok(cd1 > cd - 0.6 && cd1 <= cd && sk.cd < cd1, `its cooldown runs from there (${F(cd)}, ${F(cd1)}, ${F(sk.cd)})`);
+      for (let i = 0; i < 4; i++) { tap(); step(6); } sec(1.5); ok(R.went === 1 && !on() && did(R) === n && !R.errs.length, `pressed again after: nothing (${R.went}, ${did(R) - n} blows) ${R.errs.slice(0, 2).join(' | ')}`);
+      const m0 = rounds(); let i = 0; while (i++ < 90 && rounds() === m0) { btn(0, i % 12 < 6); step(1); } btn(0, false); ok(rounds() < m0, `the gun fires again (${F(i * DT)} s)`);
+    }
+    start(); till(deaf + 0.4); P.dead = true; tap(); ok(R.went === 1 && !R.errs.length, 'dead: its key does nothing'); P.dead = false;
+  }
+
   function finish(id, T, def, ok, note) {
     if (T.left) return several(id, T, def, ok);
     // (its last blow, counted)
@@ -425,7 +442,9 @@ function setup(OPT) {
       // left alone
       start(); const at = R.at, dur = (R.num && R.num.dur) || def.p.dur; let t1 = -1, t2 = -1;
       while (K.t < at + dur + 1.5) { step(1); if (isOn()) { if (t1 < 0) t1 = K.t - at; t2 = K.t - at; } }
-      ok(Math.abs(t1 - 0.6) < 0.05, `deaf to its key for 0.6 s (${F(t1)})`); ok(Math.abs(t2 - dur) < 0.25 && !ended && R.went === 1, `left alone it lasts its time (${F(t2)} of ${F(dur)} s), no last blow (${ended})`);
+      const OV = OPT.over[id];
+      if (!OV) ok(Math.abs(t1 - 0.6) < 0.05, `deaf to its key for 0.6 s (${F(t1)})`); ok(Math.abs(t2 - dur) < 0.25 && !ended && R.went === 1, `left alone it lasts its time (${F(t2)} of ${F(dur)} s), no last blow (${ended})`);
+      if (OV) return overByKey(id, OV, dur, ok, start, tap, isOn);
       // pressed too soon
       start(); while (K.t < R.at + 0.4) step(1); tap(); step(20); while (K.t < R.at + 1.2) step(1); ok(!ended && isOn() && R.went === 1, `pressed 0.4 s after: nothing (${ended}), it goes on`);
       // ended, early and late
@@ -499,14 +518,15 @@ function setup(OPT) {
     // (two: one that touches the cooldown and one of its own upgrades, or any two)
     const two = []; while (two.length < 2 && L.length) two.push(L.splice(Math.floor(pick() * L.length), 1)[0]);
     const st = SC.steps(id, true), how = T.k === 'charge' ? { hold: st[0] + 0.15 } : T.k === 'place' ? { fire: 0.3 } : T.k === 'peek' ? { hold: 0.4 } : { hold: 0.05 };
+    const fuse = def.p.fuse || 0;   // (what lies there a while first is watched till it has gone off)
     for (const v of two) {
       const say = []; clean(id, { buffs: v.b }); if (v.ch && !(sk.maxCharges > (def.p.charges || 1) - 1 && sk.charges >= 2)) { step(2); if (!(sk.charges >= 2)) say.push(`charges ${sk.charges} of ${sk.maxCharges}`); }
-      const o = { buffs: v.b, pitch: T.k === 'place' ? -0.2 : -0.02, obs: 2.4 }, fire = () => { key(kc, true); step(1); if (how.hold) { sec(how.hold - DT); key(kc, false); step(1); } else { step(1); key(kc, false); sec(how.fire); setOff(id); } step(14); };
-      clean(id, o); echo = !!v.echo; OBS = 2.4; const c0 = sk.charges;
+      const o = { buffs: v.b, pitch: T.k === 'place' ? -0.2 : -0.02 }, fire = () => { key(kc, true); step(1); if (how.hold) { sec(how.hold - DT); key(kc, false); step(1); } else { step(1); key(kc, false); sec(how.fire); setOff(id); } step(14); };
+      clean(id, o); echo = !!v.echo; OBS = 2.4 + fuse; const c0 = sk.charges;
       fire(); if (R.went !== 1) say.push(`went off ${R.went} times`);
       if (v.free && sk.cd > 0 && !sk.maxCharges) say.push(`a cooldown all the same (${F(sk.cd)})`); if (v.free && sk.maxCharges && sk.charges !== c0) say.push('a charge spent all the same');
       if (v.ch && sk.charges !== c0 - 1) say.push(`charges ${c0} - ${sk.charges}`); if (!v.free && !v.ch && !(sk.cd > 0) && !(sk.maxCharges && sk.charges < c0)) say.push('no cooldown');
-      sec(0.8); if (T.k === 'finish') { let g = 0; while (T.on(sk) && g++ < 1200) step(1); step(3); } else sec(1);
+      sec(0.8); if (T.k === 'finish') { let g = 0; while (T.on(sk) && g++ < 1200) step(1); step(3); } else sec(1 + fuse);
       if (!did(R) && !['blink', 'leap'].includes(id) && !P.temps.size && T.k !== 'finish' && id !== 'ult_mark') say.push('it did nothing');
       // and once more, straight on
       if (v.free || v.ch) { if (T.k === 'finish') { A.clearUltAuras(); P.temps.clear(); P.bladesT = 0; } P.pos.copy(home); P.vel.set(0, 0, 0); if (id === 'harvest') foes(STD, { weak: true }); step(20); const w0 = R.went; fire(); if (R.went !== w0 + 1) say.push(`the second time: ${R.went - w0} (ready ${!!A.ready(sk)})`); sec(0.6); }
@@ -537,6 +557,7 @@ function setup(OPT) {
 function phone() {
   const P = G.player, C = G.combat, w = G.world, b = w.bounds || { x0: 0, x1: w.W, z0: 0, z1: w.D }, x = (b.x0 + b.x1) / 2, z = (b.z0 + b.z1) / 2, Y = 120, H = (window.__h = { p: [], z: [] });
   G.renderer.render = (s, c) => { if (c && c.updateMatrixWorld) c.updateMatrixWorld(); }; if (G.Post) G.Post.active = false;
+  for (const c of w.query(x - 30, Y - 1, z - 30, x + 30, Y + 60, z + 30)) w.removeCollider(c);
   w.addCollider(x - 30, Y - 1, z - 30, x + 30, Y, z + 30, { surf: 'stone' });
   G.enemies.clear(); G.game.objective = null; G.game.waves = null; G.game.dev = { god: true, speed: 1 };
   const sp0 = C.spawnProjectile, z0 = C.zone;

@@ -611,15 +611,24 @@
   // the HUD's size: every panel scales together. (a tablet's taller screen shows the middle's cards bigger, as it does the buttons)
   const hudCss = doc.createElement('style'); doc.head.appendChild(hudCss);
   const devK = () => Math.max(1, Math.min(1.45, window.innerHeight / 390));
+  // how wide a guardian's bar can be (--bw, in its own px): as far as the field's name at the top left goes, which is longer in some than in
+  // others (tlR: where it ends; mobilehud.js tells it)
+  let tlR = 0;
+  function bossRoom() {
+    const e = $('bossbar'); if (!e) return;
+    const side = Math.max(Math.max(sa.l, sa.r) + 162 * pu(), Math.min(tlR + 4, window.innerWidth * 0.34)), v = ((window.innerWidth - 2 * side) / ((opts().mHud || 1) * pu())).toFixed(0) + 'px';
+    if (e.style.getPropertyValue('--bw') !== v) e.style.setProperty('--bw', v);
+  }
+  MH.nameEnd = (x) => { x = Math.ceil(x / 6) * 6; if (x !== tlR) { tlR = x; bossRoom(); } };   // (by steps: the run's time beside it is a hair wider or narrower each second)
   function hudScale() {
     const S = opts(), h = S.mHud || 1, k = 0.8 * h * devK(), z = (v, id) => (v * k * (id ? factor(id) : 1)).toFixed(3), q = (v, id) => (v * h * pu() * (id ? factor(id) : 1)).toFixed(3);
     // (a guardian's bar, or a group's: between the area's name and the buttons at the top right - the coins make way for it where there is no room: css/mobile.css)
-    const bossW = (window.innerWidth - 2 * (Math.max(sa.l, sa.r) + 162 * pu())) / q(1);
+    bossRoom();
     // (the task: clear of the way ahead, which stands under the area's name for the first seconds)
     const obW = Math.max(0.38 * window.innerWidth, Math.min(0.44 * window.innerWidth, window.innerWidth - 2 * (sa.l + 243 * pu()))) / q(1, 'i_top');
     hudCss.textContent = `html.m #hud-tl > * { zoom: ${q(1, 'i_tl')}; } html.m #m-top > * { zoom: ${q(1, 'i_top')}; } html.m #m-top #objective { max-width: ${obW.toFixed(0)}px; } html.m #hud-tr > * { zoom: ${q(1, 'i_tr')}; }
       html.m #hud-bl > * { zoom: ${q(1, 'i_bl')}; } html.m #hud-bl > #pstatus, html.m #hud-bl > #pguard, html.m #hud-bl > #pallies, html.m #hud-bl > #tempfx { zoom: ${q(0.62, 'i_bl')}; }
-      html.m #bossbar { zoom: ${q(1)}; width: ${Math.min(330, bossW).toFixed(0)}px; } html.m #bossbar.multi { width: ${Math.min(560, bossW).toFixed(0)}px; } html.m #interact-panel { zoom: ${z(0.62)}; } html.m #toasts { zoom: ${z(0.72)}; } html.m #banner { zoom: ${z(0.7)}; }
+      html.m #bossbar { zoom: ${q(1)}; width: min(330px, var(--bw, 330px)); } html.m #bossbar.multi { width: min(560px, var(--bw, 330px)); } html.m #interact-panel { zoom: ${z(0.62)}; } html.m #toasts { zoom: ${z(0.72)}; } html.m #banner { zoom: ${z(0.7)}; }
       html.m #item-cards, html.m #gain-host, html.m #anom-alert { zoom: ${z(0.66)}; } html.m #pile-ind, html.m #airjump-hint { zoom: ${z(0.7)}; }`;
     // how strong the buttons are drawn: 1 is the pale glass they are made of; under it they fade as a whole, over it the glass and the rims fill in
     const op = S.mOpacity === undefined ? 1 : S.mOpacity, t = Math.max(0, Math.min(1, op - 1));

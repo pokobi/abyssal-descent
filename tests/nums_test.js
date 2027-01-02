@@ -60,19 +60,23 @@ const PORT = +process.env.COOP_PORT || 9957;
     check(!f.elite && f.hp === f.wantHp && near(f.dmg, f.wantDmg), `a foe of level 6: health ${f.hp} and damage ${f.dmg.toFixed(1)} by the curves`);
 
     // ---- 3. the rarities: a type's base x the rarity's step, the flavours averaging 1
-    const r = JSON.parse(await p.eval(`(() => { const N = G.Nums, A = G.WEAPON_ARCH, out = {};
+    // (the maces, slow beside their shield, and the wrenches are one weapon a rarity up to legendary: with no mythic of theirs they would
+    // pull the common average down and not the mythic's. Each of the two is held against its own common one instead)
+    const r = JSON.parse(await p.eval(`(() => { const N = G.Nums, A = G.WEAPON_ARCH, out = {}, OWN = { mace: ['m_mace', 'm_flange', 'm_mstar', 'm_silvermace', 'm_crozier'], wrench: ['m_wrench', 'm_monkey', 'm_chainwrench', 'm_hydwrench', 'm_spanner'] }, apart = [].concat(...Object.values(OWN));
       const dps = (w) => w.dmg * (w.pellets || 1) * w.rpm / 60 * (w.burst ? 0.6 : 1), mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
       for (const k of ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic']) {
-        const g = G.WEAPONS.filter((w) => w.rarity === k && w.id !== 'starter'), m = G.MELEE.filter((x) => x.rarity === k && x.id !== (G.BARE_MELEE || 'fists') && x.id !== G.DEFAULT_MELEE && x.id !== 'm_basic');
+        const g = G.WEAPONS.filter((w) => w.rarity === k && w.id !== 'starter'), m = G.MELEE.filter((x) => x.rarity === k && x.id !== (G.BARE_MELEE || 'fists') && x.id !== G.DEFAULT_MELEE && x.id !== 'm_basic' && !apart.includes(x.id));
         out[k] = { step: N.arms(k), gun: Math.round(mean(g.map((w) => dps(w) / dps(A[w.arch]))) * 1000) / 1000, melee: Math.round(mean(m.map((x) => x.dmg / x.swing)) * 10) / 10 };
       }
-      return JSON.stringify(out); })()`));
+      const own = {}; for (const k in OWN) { const L = OWN[k].map((id) => G.MELEE_BY_ID[id]), v = (x) => x.dmg / x.swing; own[k] = L.map((x) => Math.round(v(x) / v(L[0]) / N.arms(x.rarity) * 1000) / 1000); }
+      return JSON.stringify({ out, own }); })()`));
     console.log('      ' + JSON.stringify(r));
-    const ks = Object.keys(r);
+    const own = r.own; Object.assign(r, r.out); delete r.out; delete r.own; const ks = Object.keys(r);
     // (5%, not 3: every shotgun was made a tenth stronger, the weak ones more, on their own - the uncommon guns' average came out 3.9% over)
     check(ks.every((k) => Math.abs(r[k].gun / r[k].step - 1) < 0.05), `guns: each rarity's average strength over its type is the rarity's step within 5% (${ks.map((k) => k + ' ' + (r[k].gun / r[k].step).toFixed(3)).join(', ')})`);
     check(ks.every((k, i) => !i || (r[k].step > r[ks[i - 1]].step && r[k].gun > r[ks[i - 1]].gun && r[k].melee > r[ks[i - 1]].melee)), 'guns and melee weapons: stronger with every rarity, in order');
     check(ks.every((k) => Math.abs(r[k].melee / (r.common.melee * r[k].step) - 1) < 0.05), 'melee weapons: each rarity is the common strength x its step (within 5%)');
+    check(Object.values(own).every((a) => a.every((v, i) => v > 0.95 && v < 1.15 && (!i || v >= a[i - 1] - 0.03))), `the maces and the wrenches: each the common one's strength x its step, the finer a little over (${JSON.stringify(own)})`);
 
     // ---- 4. no forge levels: a level set on a weapon changes nothing
     const g = JSON.parse(await p.eval(`(() => { const W = G.weapons, PW = G.Pawn;

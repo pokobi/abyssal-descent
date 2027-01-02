@@ -1255,7 +1255,8 @@
   W.swapped = swapped;
   W.switchTo = function (i) {
     if (G.player && G.player.duelLock) return; // a duel (duel.js) keeps the melee weapon in hand
-    { const g = W.standGun(); if (g) { if (!g.quit) return; g.quit(); } } // (nor is an ability's own arm let go of, but for one that is over with that)
+    // (nor is an ability's own arm let go of, but for one that is over with that. With the melee weapon out it is not in the hands: the gun's key takes it up)
+    { const g = W.standGun(); if (g && !P.meleeMode) { if (!g.quit) return; g.quit(); } }
     const wasM = !!P.meleeMode;
     if (P.meleeMode && P.weapons[i]) { P.beginHands('switch'); P.meleeMode = false; if (W.melee) W.melee.show(false); if (i === P.wIdx) { G.sfx.mech('switch'); W.equip(false); swapped('m'); return; } }
     if (i === P.wIdx || !P.weapons[i]) return;

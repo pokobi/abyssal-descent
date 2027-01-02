@@ -2295,19 +2295,14 @@
     if (!pinned) { mkPlaced.push({ l: x - hw, t: y - hh, r: x + hw, b: y + hh, pin: false }); return [x, y]; }
     const vert = x <= l + 0.5 || x >= r - 0.5; // (pinned to a side: it slides up and down; to the top or the foot: sideways)
     const boxes = markObstacles(now).concat(mkPlaced, mkSeen), gap = 4;
-    for (let pass = 0; pass < 8; pass++) {
-      let hit = null;
-      for (const o of boxes) if (x + hw > o.l && x - hw < o.r && y + hh > o.t && y - hh < o.b) { hit = o; break; }
-      if (!hit) break;
-      if (vert) {
-        const up = hit.t - hh - gap, dn = hit.b + hh + gap, okU = up >= t, okD = dn <= b;
-        if (!okU && !okD) break;
-        y = okU && okD ? (y - up <= dn - y ? up : dn) : okU ? up : dn;
-      } else {
-        const lf = hit.l - hw - gap, rt = hit.r + hw + gap, okL = lf >= l, okR = rt <= r;
-        if (!okL && !okR) break;
-        x = okL && okR ? (x - lf <= rt - x ? lf : rt) : okL ? lf : rt;
-      }
+    // (the nearest free place along its edge: just past one of the boxes that lie across it. Pushed off one box after another it went to and fro
+    // between two with too little room between them, and was put away with room beyond both)
+    const c0 = vert ? y : x, h = vert ? hh : hw, lo = vert ? t : l, hi = vert ? b : r, across = boxes.filter((o) => (vert ? x + hw > o.l && x - hw < o.r : y + hh > o.t && y - hh < o.b)).map((o) => (vert ? [o.t, o.b] : [o.l, o.r]));
+    const clear = (c) => c >= lo && c <= hi && !across.some((o) => c + h > o[0] && c - h < o[1]);
+    if (!clear(c0)) {
+      let best = null;
+      for (const o of across) for (const c of [o[0] - h - gap, o[1] + h + gap]) if ((best === null || Math.abs(c - c0) < Math.abs(best - c0)) && clear(c)) best = c;
+      if (best !== null) { if (vert) y = best; else x = best; }
     }
     // (a phone with the middle full of cards and marks: no room left along the edge - the mark is put away until there is, not drawn
     // through a card or over another mark)

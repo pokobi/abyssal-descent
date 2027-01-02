@@ -51,10 +51,10 @@
   const PAS = {
     soldier: { name: '目利き', icon: '🃏', short: '加護の選択肢と無料リロールが多い', rows: [['加護の選択肢', '+1枚'], ['加護の無料リロール', '+1回']],
       notes: [] },
-    assault: { name: '両手撃ち', icon: '🔫', short: '銃を両手に1丁ずつ持ち、左右同時に撃てる', rows: [['同時に撃てる銃', '2丁'], ['銃の威力', '-25%', 1], ['拡散', '+35%', 1], ['ズーム', '不可', 1]],
+    assault: { name: '両手撃ち', icon: '🔫', short: '銃を両手に1丁ずつ持ち、左右同時に撃てる', rows: [['同時に撃てる銃', '2丁'], ['銃の威力', '-15%', 1], ['拡散', '+35%', 1], ['ズーム', '不可', 1]],
       notes: ['射撃で右の銃、構える操作で左の銃を撃つ。弾とリロードは1丁ずつ。', '銃が1丁だけなら左手に同じ銃の予備を持つ。', '手に持った銃をもう一度選ぶと1丁を両手で構える（スマホは武器の表示を上へはじく）。ズームができ、威力と拡散も元に戻る。'],
       also: { name: '全力疾走', icon: '💨', short: '速く動き続けるほど連射とリロードが速くなる', rows: [['連射速度', '+25%'], ['リロード速度', '+30%'], ['拡散', '-40%']],
-      notes: ['表は満タン時の値。効果はゲージの量に比例する。', '走るより速く動くとたまる。止まると約2秒で空になる。', 'スライディング・ダッシュ・グラップルでたまる。', '敵を倒すとゲージ+25%。倒した後と満タンの後は3秒減らない。'] } },
+      notes: ['表は満タン時の値。効果はゲージの量に比例する。', '走るより速く動くとたまる。止まると約5秒で空になる。', 'スライディング・ダッシュ・グラップルでたまる。', '敵を倒すとゲージ+25%。倒した後と満タンの後は3秒減らない。'] } },
     sniper: { name: '一点集中', icon: '🎯', short: 'スナイパー系の構えが速い。ためるほど強い1発', rows: [['与ダメージ', '+40%'], ['弾の貫通', '1体'], ['スナイパー系のADS速度', '+150%']],
       notes: ['与ダメージは満タン時の値。ゲージの量に比例する。', 'ADS中にゲージがたまる（1.5秒で満タン）。撃つと0。ADSを解除すると1秒で半分減る。', 'ヘッドショットでゲージ50%回復。ヘッドショットで倒すと全回復。', '腰だめ射撃と火炎放射器には無効。', 'スナイパー系はスナイパーライフルとマークスマンライフル。'] },
     blade: { name: '連斬', icon: '⚔️', short: '近接を当て続けるほど攻撃も移動も速くなる', rows: [['近接の攻撃速度', '+30%'], ['移動速度', '+20%']],
@@ -208,7 +208,7 @@
   // start, less as it slows, never a drain. The dash fills it for DASH.dashT s, the charge of 突破 by DASH.ult while it lasts; the grapple and 血の昂り only by the speed they give. A kill adds
   // DASH.kill; it does not drain for DASH.hold s after a kill, nor after it is full (every kill and every moment it is still filling starts them again). What it gives grows
   // with it, for the guns in both hands: fire rate, reload, less spread; empty, the guns fire slower (the class's weakness). The rate is per second, in hundredths of the gauge (CL.dashRate, the numbers' own check)
-  const DASH = (CL.DASH = { cut: 1.15, drain: 50, fill: 40, ramp: 0.25, kill: 0.25, hold: 3, rof: 0.25, rld: 0.3, spr: 0.4, empty: -0.1, dashT: 0.6, ult: 25, sl0: 0.7, sl1: 1.1, again: 0.9, wind: 0.5 }); // (again: fallen below this since it was last full, its filling up is told anew; wind: 息切れ知らず, how fast it drains then)
+  const DASH = (CL.DASH = { cut: 1.15, drain: 20, fill: 40, ramp: 0.25, kill: 0.25, hold: 3, rof: 0.25, rld: 0.3, spr: 0.4, empty: -0.1, dashT: 0.6, ult: 25, sl0: 0.7, sl1: 1.1, again: 0.9, wind: 0.5 }); // (again: fallen below this since it was last full, its filling up is told anew; wind: 息切れ知らず, how fast it drains then)
   CL.dashRate = function (r, slide) {
     const v = r < DASH.cut ? -DASH.drain * (1 - r / DASH.cut) : DASH.fill * Math.min(1, (r - DASH.cut) / DASH.ramp);
     return (slide ? Math.max(v, DASH.fill * Math.max(0, Math.min(1, (r - DASH.sl0) / (DASH.sl1 - DASH.sl0)))) : v) / 100;
@@ -608,7 +608,7 @@
     const now = live && c.id === 'priest' && G.Priest ? G.Priest.now() : live && c.id === 'engineer' && G.Engineer ? G.Engineer.now() : live && c.id === 'para' && G.Para ? G.Para.now() : live && c.id === 'rider' && G.Bike ? G.Bike.now() : {};
     return CL.pasOf(c).map((p) => `<div class="cls-pas"><div class="cls-pas-h">${p.icon} <b>${esc(p.name)}</b></div>
       <table>${p.rows.map((r) => `<tr><td>${esc(r[0])}</td><td class="on${r[2] ? ' dn' : ''}">${esc(now[r[0]] || r[1])}</td></tr>`).join('')}</table>
-      ${p.notes.map((n) => `<div class="cls-pas-n">${esc(live && c.id === 'assault' && CL.has('assault_1a') ? n.replace('約2秒', '約4秒') : n)}</div>`).join('')}</div>`).join('');
+      ${p.notes.map((n) => `<div class="cls-pas-n">${esc(live && c.id === 'assault' && CL.has('assault_1a') ? n.replace('約5秒', '約10秒') : n)}</div>`).join('')}</div>`).join('');
   };
   CL.perksHTML = function (c, taken, pic) {
     const pairs = PERKS[c.id]; if (!pairs) return '';

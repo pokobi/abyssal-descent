@@ -11,7 +11,7 @@
 (function () {
   const W = G.weapons, I = G.input, U = G.U, C = G.combat, CL = G.Classes, D = (G.Dual = {});
   const P = () => G.player, now = () => (G.game ? G.game.time : 0);
-  D.DMG = 0.75; D.SPR = 1.35;
+  D.DMG = 0.85; D.SPR = 1.35;
   D.FREE = 4;                                // 撃ち放題, s
   const FLIP = 0.28;                         // s from one hold to the other
 

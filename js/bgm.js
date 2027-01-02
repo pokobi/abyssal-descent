@@ -32,29 +32,42 @@
     km_industrialcinematic: { f: 'km_industrialcinematic.ogg', g: 1.24, tail: 6 }, // Industrial Cinematic (Kevin MacLeod, CC BY 4.0)
     km_blackvortex: { f: 'km_blackvortex.ogg', g: 1, tail: 4 }, // Black Vortex (Kevin MacLeod, CC BY 4.0)
     km_ossuary4animate: { f: 'km_ossuary4animate.ogg', g: 1, tail: 4 }, // Ossuary 4 - Animate (Kevin MacLeod, CC BY 4.0)
+    tg_fellsilent: { f: 'tg_fellsilent.ogg', g: 1 }, // The World Fell Silent (Tsorthan Grove, CC0)
+    tg_stillwater: { f: 'tg_stillwater.ogg', g: 1 }, // Infection in the Walls (Tsorthan Grove, CC0)
+    hael_forest: { f: 'hael_forest.ogg', g: 1, tail: 6 }, // Creepy Forest (F) (HaelDB, CC0)
+    cb_caverns: { f: 'cb_caverns.ogg', g: 1 }, // Ancient caverns (horror ambient loop) (congusbongus, CC0)
+    pw_cavern: { f: 'pw_cavern.ogg', g: 1 }, // Dark Cavern Ambient (Paul Wortmann, CC0)
+    tg_barren: { f: 'tg_barren.ogg', g: 1 }, // Barren Planet (Tsorthan Grove, CC0)
+    tg_abandoned: { f: 'tg_abandoned.ogg', g: 1 }, // Abandoned Planet (Tsorthan Grove, CC0)
+    tg_paranoid: { f: 'tg_paranoid.ogg', g: 1, tail: 6 }, // Paranoid Truth (Tsorthan Grove, CC0)
+    cm_fuhuiyolo: { f: 'cm_fuhuiyolo.ogg', g: 1, tail: 6 }, // Fuhuiyolo (cinameng, CC0)
+    rk_creep: { f: 'rk_creep.ogg', g: 1, tail: 6 }, // The Creep (Ruskerdax, CC0)
+    tg_labx11: { f: 'tg_labx11.ogg', g: 1 }, // Laboratory X11 (Tsorthan Grove, CC0)
+    tg_palewindow: { f: 'tg_palewindow.ogg', g: 1 }, // Light Through a Pale Window (Tsorthan Grove, CC0)
+    vitalezzz_neural: { f: 'vitalezzz_neural.ogg', g: 1 }, // Neural Malfunction (vitalezzz, CC0)
   };
   // where each track plays (one line each: change a name to change the music there; null = silence)
   B.TABLE = {
     title: 'tg_shadows', // the title and the menus before a run
     // ordinary areas, by field (runplan.js R.TIERS ids), in groups of a like mood
     field: {
-      grave: 'yd_insistent', hamlet: 'yd_insistent', battlefield: 'yd_insistent', dusk: 'yd_insistent', // outdoors at night
-      gate: 'yd_insistent', catacombs: 'yd_insistent', castle: 'yd_insistent', halls: 'yd_insistent', shaft: 'yd_insistent', // stone underground
-      flooded: 'yd_insistent', frozen: 'yd_insistent', // water and ice
-      plant: 'yd_factory', foundry: 'yd_factory', mine: 'tg_machines', // machines
-      sanctum: 'tg_drone', pillars: 'tg_drone', ruin: 'tg_drone', spire: 'tg_drone', // the abyss
-      fightpit: 'yd_insistent',
-      snowpeak: 'tg_drone', // the top of a mountain in the wind
-      twister: 'tg_drone', // (the eye of the whirlwind)
-      jukai: 'tg_drone', // the mist under the great trees
-      shroom: 'tg_drone', // (the air under the great caps)
-      library: 'yd_insistent',
-      station: 'tg_drone', // (above the air)
-      highrise: 'tg_machines', // (the cranes at work)
-      mall: 'yd_insistent', // a mall with nobody in it
+      grave: 'yd_insistent', battlefield: 'tg_fellsilent', hamlet: 'hael_forest', dusk: 'tg_fellsilent', // outdoors at night
+      gate: 'yd_insistent', castle: 'yd_insistent', library: 'yd_insistent', // old walls
+      halls: 'cb_caverns', catacombs: 'pw_cavern', shaft: 'cb_caverns', // stone underground
+      flooded: 'pw_cavern', frozen: 'tg_barren', // water and ice
+      plant: 'tg_labx11', foundry: 'yd_factory', mine: 'tg_machines', // machines
+      sanctum: 'tg_drone', pillars: 'tg_drone', ruin: 'tg_drone', spire: 'tg_paranoid', // the abyss
+      fightpit: 'rk_creep', // the pit under the city
+      snowpeak: 'tg_barren', // the top of a mountain in the wind
+      twister: 'tg_abandoned', // (the eye of the whirlwind)
+      jukai: 'hael_forest', // the mist under the great trees
+      shroom: 'cm_fuhuiyolo', // (the air under the great caps)
+      station: 'tg_abandoned', // (above the air)
+      highrise: 'tg_palewindow', // (the cranes at work, far over the lights)
+      mall: 'tg_stillwater', // a mall with nobody in it
       backroom: null, // (the tubes' hum alone: audio.js A.tubes)
-      glitch: 'tg_drone', // (a place with nobody in it)
-      neon: 'tg_machines', // the railway and the hum of the signs
+      glitch: 'tg_paranoid', // (a place with nobody in it)
+      neon: 'rk_creep', // the railway and the hum of the signs
     },
     fieldOther: 'yd_insistent', // a field not in the list above
     // the blue depths (runplan.js R.blue: hard's last segment, every extra one), whatever the field: in turn, segment by segment
@@ -62,7 +75,7 @@
     shop: 'yd_dungeon', // the merchant's hall (and the preparation area before a guardian)
     room: 'km_ossuary5rest', // the quiet rooms (shrine, forge, alchemy, casino, bank, auction, mercenaries, offering, event)
     // the guardians, from the moment the fight starts (the approach keeps the field's music, and so does the arena once it is won)
-    boss: { last: 'km_ossuary4animate', deep: 'km_blackvortex', machine: 'km_industrialcinematic', other: 'vitalezzz_hunter' },
+    boss: { last: 'km_ossuary4animate', deep: 'km_blackvortex', machine: 'km_industrialcinematic', other: ['vitalezzz_neural', 'vitalezzz_hunter'] }, // (other: in turn, segment by segment),
   };
   B.MACHINE = ['plant', 'foundry', 'mine']; // the fields whose guardian fights take boss.machine
   // the overall level under the two sliders: kept low, so that the steps, the foes and the ambience stay in front
@@ -99,12 +112,13 @@
   // ---------------- which track ----------------
   // st: GM.state, stage: GM.stage (the area's kind), field: the world's field id, blue: the blue depths, seg: the run's segment,
   // fight: a guardian fight under way, last: the run's last guardian
+  const inTurn = (v, seg) => (Array.isArray(v) ? v[Math.max(0, seg || 0) % v.length] : v);
   B.trackOf = function (o) {
     const T = B.TABLE;
     if (o.st === 'title' || o.stage === 'title' || o.stage === 'lobby' || !o.stage) return T.title; // (the hall of descent goes on with the title's: lobby.js)
     if (o.stage === 'shop') return T.shop;
     if (((G.Areas && G.Areas.ROOMS) || ROOMS).includes(o.stage)) return T.room;
-    if (o.stage === 'boss' && o.fight) return o.last ? T.boss.last : o.blue ? T.boss.deep : B.MACHINE.includes(o.field) ? T.boss.machine : T.boss.other;
+    if (o.stage === 'boss' && o.fight) return o.last ? T.boss.last : o.blue ? T.boss.deep : B.MACHINE.includes(o.field) ? T.boss.machine : inTurn(T.boss.other, o.seg);
     if (o.blue && T.deep && T.deep.length) return T.deep[Math.max(0, o.seg || 0) % T.deep.length];
     return o.field && T.field[o.field] !== undefined ? T.field[o.field] : T.fieldOther;
   };
@@ -288,6 +302,8 @@
   B.meter = () => { if (!ctx) return null; if (!B._an) { B._an = ctx.createAnalyser(); B._an.fftSize = 2048; out.connect(B._an); } return B._an; };
   // tests: the playing track sent to a share (0..1) of its length
   B._hold = () => { if (cur) live(cur).el.pause(); };   // (tests: held up from outside)
+  B._seek = (left) => { const el = live(cur).el; el.currentTime = Math.max(0, el.duration - left); return el.duration; };   // (tests: to `left` seconds before its end)
+  B._at = () => { const el = live(cur).el; return { t: el.currentTime, paused: el.paused, turns: cur.turns || 0 }; };
   B._seekTo = (k) => { if (cur) { const e = live(cur).el; if (isFinite(e.duration)) try { e.currentTime = e.duration * k; } catch (er) {} } };
   // tests: the playing track sent to `secs` before its end (to measure the end-of-track crossfade)
   B._seekEnd = (secs) => { if (cur) { const e = live(cur).el; if (isFinite(e.duration)) try { e.currentTime = Math.max(0, e.duration - secs); } catch (er) {} } };

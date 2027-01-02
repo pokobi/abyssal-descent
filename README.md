@@ -106,6 +106,6 @@ Music by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By At
 - "Industrial Cinematic" Kevin MacLeod (incompetech.com)
 - "Lightless Dawn" Kevin MacLeod (incompetech.com)
 
-Other music (CC0): yd, Tsorthan Grove, SubspaceAudio and vitalezzz, via [OpenGameArt.org](https://opengameart.org/). The tracks were trimmed and levelled for this game; sources are listed in `snd/bgm/SOURCES_BGM.md`.
+Other music (CC0): yd, Tsorthan Grove, SubspaceAudio, vitalezzz, HaelDB, congusbongus, Paul Wortmann, cinameng and Ruskerdax, via [OpenGameArt.org](https://opengameart.org/). The tracks were trimmed and levelled for this game; sources are listed in `snd/bgm/SOURCES_BGM.md`.
 
 Hand model: the first-person hands are built from the generic hand of [WebXR Input Profiles](https://github.com/immersive-web/webxr-input-profiles) (`packages/assets/profiles/generic-hand`), MIT License, Copyright (c) 2019 Amazon. The mesh was reshaped into a glove for this game; the full notice is at the head of `js/handdata.js`.

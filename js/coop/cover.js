@@ -1099,6 +1099,49 @@
     M(q) { const w = 0.34; for (const t of [0, 2]) this.low(q.sub(0, 0, t, 4), 0.5, 2.75, -w, w); const p = shroom(q); p.pole(0, 0, 0.56, 2.16, 6, 18, SRC[1]); p.round(0, 0, 0.56, 2.16); },
   });
 
+  // ---------------- the neon street: hoardings of steel, concrete blocks stacked in steps, road walls, beer cases, a pillar of signs. Drawn
+  // with the field's own hand (field_neon.js, G.Neon.T), as the backrooms are: its light lies in the colours of what is drawn
+  function neon(q) {
+    if (q.nn) return q.nn;
+    const T = G.Backroom.T, M = q.M, w = M.w || G.world, r = q.r, y0 = q.y0, B = { _grp: (k) => M.g[k] || (M.g[k] = { p: [], n: [], u: [], c: [], i: [] }), geo: (k, g, m, o) => M.geo(k, g, m, Object.assign({ gy: y0 - 9 }, o)) }, m = T.MM(q.X(0, 0), y0, q.Z(0, 0), 0, -r * PI / 2, 0);
+    const lit = (a, y, b) => (w && w._nn ? w._nn.light(q.X(a, b), y0 + y, q.Z(a, b)) : [0.9, 0.9, 1]);
+    // (o.raw: gives its own light. Cut every metre or so along, so that the light runs over it)
+    const box = (mk, a0, ya, b0, a1, yb, b1, c, o) => { const n = o && o.raw ? 1 : Math.max(1, Math.round((a1 - a0) / 1.2)); for (let i = 0; i < n; i++) { const u0 = lerp(a0, a1, i / n), u1 = lerp(a0, a1, (i + 1) / n), L = o && o.raw ? [1, 1, 1] : lit((u0 + u1) / 2, (ya + yb) / 2, (b0 + b1) / 2); T.bxm(B, m, mk, u0, ya, b0, u1, yb, b1, { uv: (o && o.uv) || 2, g: 0, tint: c.map((v, k) => v * L[k]), uo: (o && o.uo) || 0 }); } };
+    // (a picture off the sheet of signs on a face that looks along b, f its way)
+    const pic = (mk, a, y, b, f, hw, hh, cell, k) => { const P = (s, t) => [q.X(a + s * hw * f, b), y0 + y + t * hh, q.Z(a + s * hw * f, b)], n = [q.X(0, f) - q.X(0, 0), 0, q.Z(0, f) - q.Z(0, 0)]; T.quad(B._grp(mk), [P(-1, -1), P(1, -1), P(1, 1), P(-1, 1)], n, [[cell[0], cell[1]], [cell[2], cell[1]], [cell[2], cell[3]], [cell[0], cell[3]]], [k, k, k]); };
+    return (q.nn = { T, B, box, pic, hue: G.Neon.T.HUE[Math.floor(q.h(3) * 8)][0] });
+  }
+  const CC = [0.8, 0.8, 0.86], ST = [0.34, 0.36, 0.42];
+  field('neon', {
+    st: { mk: 'nnConc', tr: 'nnConc' }, arm: 0.36, edge: 0.56,
+    // blocks of concrete, each course a hand proud of the joint under it
+    run(q, a0, a1, b0, b1, S) {
+      const p = neon(q); S = S.map((s) => [Math.max(a0, s[0]), Math.min(a1, s[1]), s[2]]).filter((s) => s[1] - s[0] > 0.04);
+      S.forEach((s, i) => { const n = Math.max(1, Math.round(s[2] / 0.72)), h = s[2] / n; for (let k = 0; k < n; k++) p.box('nnConc', s[0], k * h, b0, s[1], (k + 1) * h - 0.025, b1, CC.map((v) => v * (0.82 + 0.26 * q.h(i * 7 + k + 60))), { uv: 3, uo: q.h(i + k * 5 + 70) }); p.box('nnBlack', s[0] + 0.02, 0, b0 + 0.02, s[1] - 0.02, s[2] - 0.03, b1 - 0.02, [1, 1, 1], { raw: 1 }); q.hit(s[0], 0, b0, s[1], s[2] - 0.025, b1); });
+    },
+    low(q, a0, a1, b0, b1) { const p = neon(q); p.box('nnConc', a0, 0, b0, a1, LOW, b1, CC, { uv: 3 }); q.hit(a0, 0, b0, a1, LOW, b1); for (const f of [-1, 1]) { const b = f > 0 ? b1 : b0; p.box('nnPlas', a0 + 0.1, 0.84, Math.min(b, b + f * 0.012), a1 - 0.1, 0.98, Math.max(b, b + f * 0.012), [0.9, 0.44, 0.08]); } },
+    // a pillar of signs
+    P(q) {
+      const p = neon(q), s = 0.58, H = 3.4, c = p.hue; p.box('nnConc', -s - 0.1, 0, -s - 0.1, s + 0.1, 0.3, s + 0.1, CC, { uv: 3 }); q.hit(-s - 0.1, 0, -s - 0.1, s + 0.1, 0.3, s + 0.1); p.box('nnSteel', -s, 0.3, -s, s, H, s, ST); q.hit(-s, 0.3, -s, s, H, s, 'metal');
+      const i = Math.floor(q.h(5) * 16); for (const f of [-1, 1]) { p.pic('nnSign', 0, 1.95, f * (s + 0.012), f, 0.3, 1.2, G.Neon.T.cellT(i), 1.1); for (const a of [-0.46, 0.46]) p.box('nnTube', a - 0.02, 0.5, Math.min(f * s, f * (s + 0.03)), a + 0.02, H - 0.2, Math.max(f * s, f * (s + 0.03)), c.map((v) => v * 1.7), { raw: 1 }); }
+      const sq = q.sub(0, 0, 1, 0), k = neon(sq); for (const f of [-1, 1]) k.pic('nnSign', 0, 1.95, f * (s + 0.012), f, 0.3, 1.2, G.Neon.T.cellT((i + 5) % 16), 1.1);
+    },
+    // a hoarding: slats of steel between posts, a lit board over the middle of it
+    W(q) {
+      const p = neon(q), w = 0.2; p.box('nnSlat', -2.2, 0.12, -w + 0.02, 2.2, H3 - 0.1, w - 0.02, [0.5, 0.53, 0.6], { uv: 1 }); p.box('nnConc', -2.2, 0, -w - 0.06, 2.2, 0.14, w + 0.06, CC, { uv: 3 }); p.box('nnSteel', -2.2, H3 - 0.12, -w, 2.2, H3, w, ST); for (const a of [-2.14, -0.72, 0.72, 2.14]) p.box('nnSteel', a - 0.06, 0.14, -w, a + 0.06, H3 - 0.12, w, ST); q.hit(-2.2, 0, -w, 2.2, H3, w, 'metal'); q.hit(-2.2, 0, -w - 0.06, 2.2, 0.14, w + 0.06);
+      const i = Math.floor(q.h(6) * 32); for (const f of [-1, 1]) p.pic('nnSign', 0, 2.2, f * (w + 0.015), f, 1.3, 0.325, G.Neon.T.cellW((i + (f > 0 ? 0 : 9)) % 32), 1.1);
+    },
+    B(q) { this.run(q, -2.6, 2.6, -0.36, 0.36, [[-2.6, -1.0, 2.6], [-1.0, 0.9, 1.8], [0.9, 2.6, 0.92]]); },
+    L(q) { this.low(q, -1.75, 1.75, -0.3, 0.3); },
+    // beer cases on a pallet
+    U(q) {
+      const p = neon(q), C = [[0.85, 0.62, 0.08], [0.72, 0.14, 0.1], [0.14, 0.3, 0.6]], h = (LOW - 0.14) / 3; p.box('nnPlas', -1.02, 0, -0.74, 1.02, 0.14, 0.74, [0.42, 0.3, 0.18]); q.hit(-1.02, 0, -0.74, 1.02, LOW, 0.74, 'wood');
+      for (let i = 0; i < 4; i++) for (const f of [-1, 1]) for (let k = 0; k < 3; k++) { const c = C[Math.floor(q.h(i * 9 + f + k * 3 + 80) * 3)], a = -1.02 + i * 0.51, y = 0.14 + k * h; p.box('nnPlas', a + 0.008, y, f > 0 ? 0.006 : -0.735, a + 0.502, y + h - 0.012, f > 0 ? 0.735 : -0.006, c); p.box('nnBlack', a + 0.16, y + h * 0.58, f > 0 ? 0.735 : -0.738, a + 0.35, y + h * 0.76, f > 0 ? 0.738 : -0.735, [1, 1, 1], { raw: 1 }); }
+    },
+    C(q) { this.P(q.sub(0, 0, 0, 5)); for (const t of [0, 2]) { const h = q.sub(0, 0, t, 9), w = this.arm; this.run(h, -3.65, -0.7, -w, w, [[-3.65, -2.6, 1.8], [-2.6, -0.7, 2.6]]); this.low(h.sub(-3.65 + w, w + (2.85 - w) / 2, 1, 3), -(2.85 - w) / 2, (2.85 - w) / 2, -w, w); } },
+    M(q) { const w = 0.34; for (const t of [0, 2]) this.low(q.sub(0, 0, t, 4), 0.56, 2.75, -w, w); this.run(q, -0.56, 0.56, -w, w, [[-0.56, 0.56, 2.16]]); },
+  });
+
   // ---------------- the station: bulkheads in white panels on a dark foot, an orange edge along the tops one can stand on; racks, a padded
   // column, crates (field_station.js: its own surfaces, all of them square to the room)
   const S_W = [0.93, 0.94, 0.95], S_G = [0.55, 0.57, 0.6], S_D = [0.3, 0.31, 0.33], S_O = [0.8, 0.25, 0.03], S_L = [0.5, 0.95, 1.5];
@@ -1181,6 +1224,20 @@
     U(q) { const p = glitch(q), r = 0.72, t = 0.07, c = q.h(51) < 0.5 ? [0.2, 0.34, 0.35] : [0.42, 0.13, 0.19]; p.box(q.h(52) < 0.5 ? 'glGrid' : 'glTile', -r + 0.03, 0.03, -r + 0.03, r - 0.03, LOW - 0.03, r - 0.03); for (const a of [-1, 1]) for (const b of [-1, 1]) { const P2 = (s) => (s > 0 ? [r - t, r] : [-r, -r + t]), A = P2(a), D = P2(b), Y = b > 0 ? [LOW - t, LOW] : [0, t]; p.box('glPaint', A[0], 0, D[0], A[1], LOW, D[1], c); p.box('glPaint', -r + t, Y[0], A[0], r - t, Y[1], A[1], c); p.box('glPaint', A[0], Y[0], -r + t, A[1], Y[1], r - t, c); } q.hit(-r, 0, -r, r, LOW, r, 'stone'); },
     C(q) { this.P(q.sub(0, 0, 0, 5)); for (const t of [0, 2]) { const h = q.sub(0, 0, t, 9), w = this.arm; this.run(h, -3.65, -0.66, -w, w, [[-3.65, -2.95, 1.8], [-2.95, -0.66, 2.6]]); this.low(h.sub(-3.65 + w, w + (2.85 - w) / 2, 1, 3), -(2.85 - w) / 2, (2.85 - w) / 2, -w, w); } },
     M(q) { const w = 0.34; for (const t of [0, 2]) this.low(q.sub(0, 0, t, 4), 0.5, 2.75, -w, w); this.run(q, -0.5, 0.5, -0.5, 0.5, [[-0.5, 0.5, 2.1]]); },
+  });
+
+  // ---------------- the whirlwind: a piece of a house wall in brick on its footing, broken off at the top; blocks of a road's edge in
+  // concrete; a pier of a bridge with a band of paint; a steel bin (field_twister.js has their make)
+  const TO = { n: 0, chip: 0, uv: 2 };
+  field('twister', {
+    st: { mk: 'twBrick', tr: 'twConc' }, arm: 0.3, edge: 0.6,
+    run(q, a0, a1, b0, b1, S) { S.forEach((s, i) => { const l = Math.max(a0, s[0]), r = Math.min(a1, s[1]), h = s[2]; if (r - l < 0.05) return; q.box('twConc', l, -0.01, b0, r, 0.22, b1, 0, Object.assign({ tint: q.t(i + 3, 0.82) }, TO, { uv: 3 })); q.box('twBrick', l, 0.22, b0 + 0.015, r, h - 0.08, b1 - 0.015, 0, Object.assign({ tint: q.t(i + 9, 0.95) }, TO)); q.box('twConc', l, h - 0.08, b0, r, h, b1, 0.004, Object.assign({ tint: q.t(i + 5, 0.95) }, TO, { uv: 3 })); q.hit(l, 0, b0, r, h, b1, 'stone'); }); },
+    low(q, a0, a1, b0, b1) { const n = Math.max(1, Math.round((a1 - a0) / 1.2)), w = (a1 - a0) / n; for (let k = 0; k < n; k++) q.box('twConc', a0 + k * w + 0.005, -0.01, b0, a0 + (k + 1) * w - 0.005, LOW, b1, 0.01, Object.assign({ tint: q.t(k + 50, 0.98) }, TO, { uv: 3 })); for (const b of [b0 - 0.006, b1]) q.box('twPaint', a0 + 0.1, 0.84, b, a1 - 0.1, 1.0, b + 0.006, 0, Object.assign({ tint: [0.82, 0.62, 0.12] }, TO)); q.hit(a0, 0, b0, a1, LOW, b1, 'stone'); },
+    P(q) { q.sq('twConc', 0, 0, 0.72, -0.01, 0.72, 0.3, 0.006, Object.assign({ tint: q.t(1, 0.85) }, TO, { uv: 3 })); q.sq('twConc', 0, 0, 0.7, 0.3, 0.7, 3.5, 0.01, Object.assign({ tint: q.t(2, 0.98) }, TO, { uv: 3 })); for (const y of [1.1, 1.5]) q.sq('twPaint', 0, 0, 0.71, y, 0.71, y + 0.2, 0, Object.assign({ tint: [0.82, 0.62, 0.12] }, TO)); q.hit(-0.71, 0, -0.71, 0.71, 3.5, 0.71); },
+    W(q) { this.run(q, -2.2, 2.2, -0.26, 0.26, [[-2.2, 2.2, H3]]); },
+    B(q) { this.run(q, -2.6, 2.6, -0.26, 0.26, [[-2.6, -1.2, 2.6], [-1.2, 0.2, 2.0], [0.2, 1.5, 1.5], [1.5, 2.6, 0.9]]); },
+    L(q) { this.low(q, -1.75, 1.75, -0.32, 0.32); },
+    U(q) { q.box('twSteel', -1.1, 0.0, -0.7, 1.1, LOW - 0.06, 0.7, 0.006, Object.assign({ tint: [0.28, 0.44, 0.34] }, TO)); q.box('twSteel', -1.14, LOW - 0.06, -0.74, 1.14, LOW, 0.74, 0.004, Object.assign({ tint: [0.22, 0.34, 0.27] }, TO)); for (const u of [-0.8, -0.27, 0.27, 0.8]) for (const b of [-0.73, 0.7]) q.box('twSteel', u - 0.05, 0.05, b, u + 0.05, LOW - 0.07, b + 0.03, 0, Object.assign({ tint: [0.24, 0.38, 0.3] }, TO)); q.hit(-1.12, 0, -0.72, 1.12, LOW, 0.72, 'metal'); },
   });
 
   // ---------------- the tower being built: walls as the forms left them with rods out of their heads, beams of red steel in two layers, a

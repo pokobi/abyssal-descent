@@ -463,6 +463,8 @@
     if (this.burrowed && !this.erupt && r && r.speed > 0 && MV.aloft(tgt)) r.speed = Math.max(r.speed, BR.run);   // (one that drifts off overhead is kept up with)
     return r;
   };
+  // (the foes of a field's own file, read before this one, whose blow at one up there stands with the rest of theirs. plain: thrown by hand, no mark)
+  for (const f of MV.AIRLATE || []) f({ reg, take, aimed, stop, turnTo, wnd, hit, thrower, THROW, lump });
   MV.airLive = live;
 
   // (what each is called where it is told what struck you, and in the book of foes: blame.js)

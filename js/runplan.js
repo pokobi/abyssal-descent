@@ -52,6 +52,7 @@
   R.NO_BLUE.add('fightpit'); // (its light is the day through the dome)
   R.NO_BLUE.add('snowpeak'); // (its low sun and its snow are the place)
   R.NO_BLUE.add('jukai');
+  R.NO_BLUE.add('neon');
   R.NO_BLUE.add('library'); // (its green shades and white globes are its own in every run)
   R.blue = (n) => (R.blueForce != null ? !!R.blueForce : R.segBase(n) === 'ruin');
   // what colour the fires of such a place burn in (world.js G.Blue.TONES): the nightmare's its purple, the abyss's its red, blue below them

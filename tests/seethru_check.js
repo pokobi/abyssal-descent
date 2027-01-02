@@ -6,7 +6,7 @@
 //   - nothing upright and thin is left that is called a grate (seen through) and yet stops shots, but for what is on the list below.
 //   node tests/seethru_check.js [--only field,field] [-n seeds per layout, 1] [-v]     (a field at a time in a process of its own; exit code 0 = all fine)
 const { spawnSync } = require('child_process');
-const FIELDS = ['grave', 'gate', 'halls', 'hamlet', 'dusk', 'battlefield', 'catacombs', 'castle', 'shaft', 'flooded', 'foundry', 'mine', 'frozen', 'pillars', 'sanctum', 'plant', 'backroom', 'mall', 'fightpit', 'highrise', 'glitch', 'jukai', 'library', 'station', 'snowpeak', 'shroom'];
+const FIELDS = ['grave', 'gate', 'halls', 'hamlet', 'dusk', 'battlefield', 'catacombs', 'castle', 'shaft', 'flooded', 'foundry', 'mine', 'frozen', 'pillars', 'sanctum', 'plant', 'backroom', 'mall', 'fightpit', 'highrise', 'glitch', 'jukai', 'library', 'station', 'snowpeak', 'shroom', 'twister', 'neon'];
 const argv = process.argv.slice(2), val = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; }, N = +val('-n', 1), VERB = argv.includes('-v');
 if (argv[0] !== '--part') {
   const only = val('--only', ''), L = only ? only.split(',') : FIELDS, fails = [], sum = { areas: 0, bars: 0, shots: 0, bodies: 0, foes: 0, posts: 0 };

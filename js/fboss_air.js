@@ -540,6 +540,86 @@
     back(b, a, k) { b.lookAt.copy(a.at); b.pz.mouth = 1 - k; b.pz.rear = b.mode === 'floor' ? 0.5 * (1 - k) : 0; },
   };
 
+  // 嵐の巨人: all of it by hand. R: one of the lumps that go round it, hooked on the end of the pole, hung back behind it and slung over the shoulder; L: three roof
+  // tiles off the wind, fanned out at its other fist, flung across it. What flies is its own (fboss_twister.js toss), to the first wall behind them.
+  REG.fb_twister = {
+    hint: '瓦礫の投げつけ — 切り返せ', dmg: 27, r: 1, plain: true, shot: true, reach: 30, min: 4, wind: 1.25, again: 1.35, rest: 0.7, hs: 0.5, row: 9, LUMP: 0.95, TILE: 0.5, G: 12,
+    eye: (b) => V(b.pos.x, 6, b.pos.z), ok: (b) => b.state === 'fight',
+    // (which of the two this time: never the same three times on end)
+    mouth(b, a) {
+      const n = b.airN || (b.airN = { k: 'L', n: 0 }), c = b.spare(), t = b.shards.filter((q) => !q.on).length >= 3, same = n.n >= 2, k = !t || (c && (same ? n.k === 'L' : Math.random() < 0.55)) ? 'R' : 'L';
+      n.n = k === n.k ? n.n + 1 : 1; n.k = k; a.kd = k; a.c = null; a.tiles = []; return b.handEnd(k === 'R' ? 1 : 0);
+    },
+    from: (b, a) => b.handEnd(a.kd === 'R' ? 1 : 0),
+    // e: gathered behind it, th: brought over (0 - 1), af: on past
+    body(b, a, e0, e, th, af, el) {
+      const T = b.T, R = a.kd === 'R', m = R ? 1 : -1, s = Math.sin(el), c = Math.cos(el); b.kP = th > 0 ? 26 : 9;
+      T.twist = m * (lerp(-0.6 * e, 0.4 + 0.25 * af, th)); T.pitch = lerp(0.1 * e0 - 0.24 * e, 0.22 + 0.16 * af - 0.15 * s, th); T.H += lerp(-0.25 * e0 + 0.7 * e, 0.3 - 0.9 * af, th); T.roll = m * lerp(0.1 * e, -0.06, th); T.hp = -0.35 * s; T.loose = 1 + 0.5 * e;
+      if (R) {
+        const q = (i, A, B, C, D) => lerp(lerp(lerp(A, B, e0), C, e), D, th), x = q(0, -5.1, -5.9, -3.8, -0.9 + 3 * af), y = q(0, 1, 1.5, 11.6, 7.6 + 6.5 * s - (5 + 5 * s) * af), z = q(0, 5.6, 5.4, -5.4, 2 + 6.6 * c + 1 * af);
+        b.arm(1, x, y, z, lerp(-0.12, 0.25 * af, th), lerp(lerp(-0.72, 0.72, e), s + 0.25 - 1.3 * af, th), lerp(lerp(0.68, -0.68, e), c, th), -1, 0.1, -0.5, th > 0 ? 34 : 8);
+        b.arm(0, lerp(3.9, 4.6, e), lerp(1.4, 5.6, e) - 3 * th, lerp(3.3, 4.6, e) - 5 * th, 0.2, lerp(-0.8, 0.35, e) - th, 0.6 - th, 1, 0.1, -0.5, 8);   // (the fist out at them as it leans back, and drawn in as it throws)
+      } else {
+        const q = (A, B, C, D) => lerp(lerp(lerp(A, B, e0), C, e), D, th);
+        b.arm(0, q(3.9, 4.4, 6.9, 1.6 - 4.2 * af), q(1.35, 3.8, 6.6, 6.4 + 3.6 * s - 2.6 * af), q(3.3, 4.6, -2.4, 2.2 + 4.2 * c), lerp(lerp(0.2, 0.75, e), -0.35 - 0.5 * af, th), lerp(lerp(-0.5, 0.25, e), s, th), lerp(lerp(0.8, -0.6, e), c, th), 1, 0.1, -0.6, th > 0 ? 34 : 8);
+        b.arm(1, lerp(-5.1, -7.2, e), lerp(1, 4.2, e), lerp(5.6, 3.4, e) - 4 * th, -0.4, lerp(-0.7, 0.1, e), 0.6, -1, 0.1, -0.5, 8);
+      }
+    },
+    pose(b, a, k, dt) {
+      const t = k * a.W, R = a.kd === 'R', L = hd(b.pos, a.at), sw = 0.17, take = a.W * 0.34, e0 = sm(c01(t / take)), e = sm(c01((t - take * 0.9) / (a.W - sw - take))), th = c01((t - a.W + sw) / sw) * 0.8; b.face(a.at, dt, 4.5); b.look.gale = Math.max(b.look.gale, e0 * 0.8);
+      if (L > 17) { const f = b.fwd(); b.stepMove(f.x, f.z, 4.5, dt); } else if (L < 6) { const f = b.fwd(); b.stepMove(-f.x, -f.z, 2.5, dt); }
+      if (R && !a.c) { a.c = b.spare(); if (!a.c) { a.quit = true; return; } Object.assign(a.c, { mode: 'held', hk: 0, home: false }); G.sfx.whoosh(0.5, 0.7); }
+      if (!R && !a.tiles.length) { a.tiles = b.shards.filter((q) => !q.on).slice(0, 3); a.tiles.forEach((q, i) => Object.assign(q, { on: true, held: true, toss: false, hk: 0, fan: i, a })); G.sfx.whoosh(0.4, 1.1); }
+      const hk = c01(t / take); if (R) a.c.hk = hk; else a.tiles.forEach((q, i) => { q.hk = c01((t - i * 0.05) / (take - 0.1)); }); if (hk >= 1 && a.in !== a.i) { a.in = a.i; snd('impact', this.from(b, a), R ? (a.c.i % 2 ? 'metal' : 'stone') : 'wood'); puff(this.from(b, a), 0x9a948a, 5); }
+      if (th > 0 && a.sw !== a.i) { a.sw = a.i; G.sfx.whoosh(R ? 1 : 0.8, R ? 0.55 : 0.9); snd('monster', b.ps.C.clone(), 'grunt', 0.45, 1); }
+      this.body(b, a, e0, e, th, 0, upTo(V(b.pos.x, 7, b.pos.z), a.at));
+    },
+    loosed(b, a) {
+      a.el = upTo(V(b.pos.x, 7, b.pos.z), a.at); const dmg = AIR.most(this.dmg * (a.sp.pow || 1), b.dmgScale), v = a.at.clone().sub(a.from).multiplyScalar(1 / a.H), x = V(v.z, 0, -v.x).normalize();
+      if (a.kd === 'R') { const c = a.c; v.y += this.G * a.H / 2; b.toss(c, a.from, v, this.G, dmg, this.LUMP); c.mode = 'toss'; a.c = null; }
+      else { for (const q of a.tiles) { const o = q.fan - 1; b.toss(q, q.p.clone(), a.at.clone().addScaledVector(x, o * 0.42).sub(q.p).multiplyScalar(1 / a.H), 0, dmg / 3, this.TILE); q.f.copy(v).setY(0).normalize(); q.held = false; q.toss = true; } a.tiles = []; }
+      puff(a.from, 0x9a948a, 8);
+    },
+    strike(b, a, k) { this.body(b, a, 1, 1, 1, sm(c01(k * 1.3)) * 0.7, a.el); return null; },
+    back(b, a, k) { if (k < 0.45) this.body(b, a, 1, 1, 1, 0.7 + 0.3 * sm(k / 0.45), a.el); },
+    off(b, a) { if (a.c && a.c.mode === 'held') a.c.home = true; for (const q of a.tiles || []) if (q.held) { q.held = false; q.on = false; } },
+  };
+
+  // 夜警: the lid of a drain wrenched out of the road and skimmed up like a plate, or the shop's sign torn off its back and slung over its
+  // shoulder; the sign's own wire winds it in afterwards
+  REG.fb_neon = {
+    hint: '鉄蓋と看板の投げつけ — 切り返せ', dmg: 27, r: 1, plain: true, shot: true, reach: 30, min: 3, wind: 1.3, again: 1.4, rest: 0.7, hs: 0.5, row: 9, SIGN: 1.1, LID: 0.85, G: 11,
+    eye: (b) => V(b.pos.x, 5, b.pos.z), ok: (b) => b.state === 'fight' && !b.wall && !b.air && b.alt <= 0,
+    mouth(b, a) { const n = b.airN || (b.airN = { k: 'S', n: 0 }), c = b.sg.mode === 'dock', same = n.n >= 2, o = b.lids.find((q) => q.mode === 'in'), free = !!o, k = !free || (c && (same ? n.k === 'L' : Math.random() < 0.5)) ? 'S' : 'L'; n.n = k === n.k ? n.n + 1 : 1; n.k = k; a.kd = k; if (o) b.lid = o; return b.palm(); },
+    from: (b) => b.palm(),
+    body(b, a, e0, e, th, af, el) {
+      const T = b.T, S = a.kd === 'S', s = Math.sin(el), c = Math.cos(el), q = (A, B, C, D) => lerp(lerp(lerp(A, B, e0), C, e), D, th); b.kP = th > 0 ? 26 : 10;
+      Object.assign(T, { wl: e0 > 0.02 ? 1 : 0, wr: 0, aim: 0, gun: 0, roll: 0, hp: 0.12 - 0.4 * s * Math.max(e, th), grip: S || e > 0 ? 0.95 : 0.3 });
+      if (S) Object.assign(T, { hy: q(3.1, 3.1, 3.5, 3.0 - 0.3 * af), hz: q(-1.1, -0.9, -0.7, -0.5), pitch: q(0.8, 0.55, 0.05, 0.55 - 0.35 * s + 0.4 * af), twist: q(0, 0.45, 0.68, -0.45 - 0.15 * af), lx: q(2.6, 2.2, 3.3, 1.1 - 2.2 * af), ly: q(3, 7.4, 8.6, 5.4 + 4.2 * s - 3.4 * af), lz: q(3, -1.6, -2.4, 1.6 + 4.2 * c) });
+      else Object.assign(T, { hy: q(3.1, 2.3, 3.0, 3.1), hz: q(-1.1, -0.8, -1.0, -0.6), pitch: q(0.8, 1.15, 0.5, 0.5 - 0.35 * s + 0.35 * af), twist: q(0, 0.1, 0.75, -0.5 - 0.15 * af), lx: q(2.6, 2.7, 4.6, 1.3 - 2.8 * af), ly: q(3, 0.75, 4.0, 5.0 + 4.0 * s - 2.0 * af), lz: q(3, 3.5, -2.2, 1.6 + 4.4 * c) });
+      b.gazeAt(P().pos);
+    },
+    pose(b, a, k, dt) {
+      const t = k * a.W, S = a.kd === 'S', L = hd(b.pos, a.at), sw = 0.17, take = a.W * 0.36, e0 = sm(c01(t / (take * 0.85))), e = sm(c01((t - take) / (a.W - sw - take))), th = c01((t - a.W + sw) / sw) * 0.85; b.face(a.at, dt, 4.2);
+      if (L > 17) { const f = b.fwd(V()); b.stepMove(f.x, f.z, 4, dt); } else if (L < 7.5) { const f = b.fwd(V()); b.stepMove(-f.x, -f.z, 4.5, dt); }
+      if (t >= take * 0.85 && a.in !== a.i) { // (it has hold of it: out it comes)
+        a.in = a.i; const p = b.palm(); if (S) { if (b.sg.mode !== 'dock') { a.quit = true; return; } b.sg.mode = 'hand'; G.fx.sparks(p, null, 16, 0xffc0e0, 8); snd('breakObj', p.clone(), 'metal'); snd('zap', p.clone()); }
+        else { Object.assign(b.lid, { mode: 'hand', hk: 0, a: 0, at: V(p.x, b.floorOf ? b.floorOf(1.6) + 0.02 : 0.02, p.z) }); b.lid.p.copy(b.lid.at); b.lid.q.identity(); G.fx.debris(b.lid.at.clone(), b.J.M.cast, 7, 0.16, 5); puff(b.lid.at, 0x6a665e, 12); snd('impact', p.clone(), 'metal'); snd('stoneGrind', p.clone(), 0.6); }
+      }
+      if (!S && b.lid.mode === 'hand') b.lid.hk = Math.min(1, b.lid.hk + dt * 6);
+      if (th > 0 && a.sw !== a.i) { a.sw = a.i; G.sfx.whoosh(1, S ? 0.55 : 0.8); snd('plantFoeNet', b.pos.clone().setY(5), 'mMove'); }
+      this.body(b, a, e0, e, th, 0, upTo(V(b.pos.x, 5.5, b.pos.z), a.at));
+    },
+    loosed(b, a) {
+      a.el = upTo(V(b.pos.x, 5.5, b.pos.z), a.at); const S = a.kd === 'S', o = S ? b.sg : b.lid, g = S ? this.G : 3, v = a.at.clone().sub(a.from).multiplyScalar(1 / a.H); v.y += g * a.H / 2;
+      if (!S) o.n.set(-v.z, 0, v.x).normalize().cross(v).normalize().multiplyScalar(-1); if (!S && o.n.y < 0) o.n.negate();
+      b.toss(o, a.from, v, g, AIR.most(this.dmg * (a.sp.pow || 1), b.dmgScale), S ? this.SIGN : this.LID); o.mode = 'up'; puff(a.from, 0x6a665e, 6);
+    },
+    strike(b, a, k) { this.body(b, a, 1, 1, 1, sm(c01(k * 1.3)) * 0.7, a.el); return null; },
+    back(b, a, k) { if (k < 0.45) this.body(b, a, 1, 1, 1, 0.7 + 0.3 * sm(k / 0.45), a.el); else { b.kP = 7; b.idlePose(); } },
+    off(b) { if (b.sg.mode === 'hand') b.sg.mode = 'reel'; if (b.lid.mode === 'hand') b.lid.mode = 'in'; },
+  };
+
   // 鎖の双子: what they have for it goes by who is left. B, the two of them: the quick one springs onto the heavy one's shield and is heaved up off it, blades first, and
   // comes down onto it again. S, one alone: the torn chain, trailed out behind him in the sand, lashed up over his shoulder. H / T, too high or too far for those: the
   // maul, or a hooked sword, slung up out of a whole turn of the body and caught as it comes down.

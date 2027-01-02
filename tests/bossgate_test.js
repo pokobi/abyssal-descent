@@ -10,7 +10,7 @@
 const path = require('path');
 const { serve, launch, sleep } = require('./coop/cdp');
 const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.COOP_PORT || 9893;
-const FIELDS = 'backroom,battlefield,castle,catacombs,dusk,flooded,foundry,frozen,gate,grave,halls,hamlet,mall,mine,pillars,plant,sanctum,shaft,jukai,station,glitch,highrise'.split(',');
+const FIELDS = 'backroom,battlefield,castle,catacombs,dusk,flooded,foundry,frozen,gate,grave,halls,hamlet,mall,mine,pillars,plant,sanctum,shaft,twister,jukai,neon,station,glitch,highrise'.split(',');
 FIELDS.push('fightpit', 'snowpeak', 'shroom');
 FIELDS.push('library');
 (async () => {

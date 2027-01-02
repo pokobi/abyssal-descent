@@ -65,6 +65,8 @@
     ff_wiring: { floorarc: '床を走る電気', lash: '電線の足払い' },
     ff_netman: { net: '投網', thrust: '三叉の槍', sweep: '三叉の槍の薙ぎ払い' }, ff_lion: { pounce: '跳びかかり', claw: '爪' },
     ff_treant: { wake: '枯れ木のふり', bough: '枝の薙ぎ払い', fell: '両枝の叩きつけ', limb: '枝投げ' }, ff_orbspider: { fang: '毒牙', venom: '毒液', drop: '糸からの急降下' },
+    ff_drone: { burst: '連射', strafe: '機銃掃射' },
+    ff_bouncer: { hammer: '鉄腕の直突き', pound: '床割り', rush: '構え突進', airslab: '舗石の投げ上げ' },
     ff_spacesuit: { tool: '工具投げ', ring: '工具の連投', gas: 'ガス噴射' },
     ff_parasite: { leap: '跳びつき', slam: '腕の叩きつけ', spines: '棘飛ばし' },
     ff_mannequin: { chop: '打ち下ろし', hug: '抱きつき' }, ff_guard: { taser: '電気銃', baton: '警棒' },
@@ -174,6 +176,7 @@
   const BARREL = { plant: '爆発したドラム缶', mall: '破裂したヘリウムボンベ', backroom: '爆発した洗剤缶', station: '爆発したガスボンベ' };
   BARREL.fightpit = '爆発した油樽';
   BARREL.glitch = '爆発した赤いブロック';
+  BARREL.neon = '爆発したガスボンベ';
   BARREL.library = '爆発したランプ油';
   BARREL.highrise = '爆発した燃料缶';
   B.barrel = (d) => (G.Run && G.game.run && BARREL[G.Run.field(G.game.area)]) || '爆発した樽';

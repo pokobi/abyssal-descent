@@ -4138,6 +4138,7 @@
     hamlet: [['amb_wind', 0.4]], battlefield: [['amb_wind', 0.5]], dusk: [['amb_wind', 0.4]],
     fightpit: [['amb_deep', 0.25]],
     snowpeak: [['amb_wind', 0.6]],
+    twister: [['amb_wind', 0.6], ['amb_deep', 0.2]], // (the wall of wind round it)
     jukai: [['amb_wind', 0.45]],
     library: [['amb_deep', 0.3]],
     shroom: [['amb_deep', 0.4], ['amb_water', 0.12]], // (a great hollow, water somewhere in it)
@@ -4145,6 +4146,7 @@
     mall: [['amb_deep', 0.3]], // (the air going through a big empty building)
     backroom: [], // (no recording: the rumble underneath is the air going through its ducts, and the tubes hum over it, A.tubes)
     glitch: [['amb_deep', 0.45], ['amb_wind', 0.25]], // (a hum from under it, little wind)
+    neon: [['amb_wind', 0.3]],
     highrise: [['amb_wind', 0.55], ['amb_deep', 0.2]],
   };
   let beds = [], bedKey = null, bedV = 1;

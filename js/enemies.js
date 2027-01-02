@@ -1352,7 +1352,16 @@
         // strata fields: flyers follow the air routes (open air across the chasm, between the slabs of the storeys)
         if (this.flyer && w.navLayers > 1) {
           const band = this._band || (this._band = { lo: 0, hi: 0 });
-          if (!sees && w.airDir(this.pos.x, this.pos.z, this.pos.y, o)) { band.lo = o.lo; band.hi = o.hi; this.airOn = true; this._airLast = { x: o.x, z: o.z, t: G.game.time };
+          // (a field of gaps you see over: straight at you it came to the end of the air it may be in, and stayed there. Held up so, it goes by
+          // the routes for a while - from off them, back first to where it last was on one)
+          let way = !sees;
+          if (w.updraft) {
+            const q = this._gap || (this._gap = { x: this.pos.x, z: this.pos.z, t: 0, on: 0, bx: null, bz: 0 }); q.t += dt; q.on -= dt;
+            if (q.t > 1) { if (distH > 8 && Math.hypot(this.pos.x - q.x, this.pos.z - q.z) < 0.7 && !this.attackState) q.on = 6; q.x = this.pos.x; q.z = this.pos.z; q.t = 0; }
+            if (w.airDir(this.pos.x, this.pos.z, this.pos.y, o)) { q.bx = this.pos.x; q.bz = this.pos.z; } else if (q.on > 0 && q.bx !== null) { const ex = q.bx - this.pos.x, ez = q.bz - this.pos.z, l = Math.hypot(ex, ez) || 1; o.x = ex / l; o.z = ez / l; this.airOn = false; return o; }
+            if (q.on > 0) way = true;
+          }
+          if (way && w.airDir(this.pos.x, this.pos.z, this.pos.y, o)) { band.lo = o.lo; band.hi = o.hi; this.airOn = true; this._airLast = { x: o.x, z: o.z, t: G.game.time };
             // the next stretch of air is lower / higher than where we hover (a gap in a slab, then a storey under it): first change height in the open, don't fly into the slab edge
             if (this.pos.y > o.hi + 0.2 || this.pos.y < o.lo - 0.6) { o.x *= 0.12; o.z *= 0.12; }
             return o; }
@@ -1407,7 +1416,7 @@
       // ring: with its side angle small it came to rest on the ring at 3.5 * cos of it, 3.1 - 3.5 m, and stayed there for good - a
       // wild dog (ff_dog), whose bite reaches 2.3 m, never bit a player standing still, about one dog in two)
       const FLANK_R = 3.5;
-      if (ai === 'flank' && distH < 14 && distH > FLANK_R && Math.abs(toT.y) < 1.8 && this.hasLOS && !this.barredFrom(tgt)) { // (you well over or under it: the way up or down first. It went round and round beneath you)
+      if (ai === 'flank' && distH < 14 && distH > FLANK_R && Math.abs(toT.y) < 1.8 && this.hasLOS && !this.barredFrom(tgt) && !(w.updraft && w.ndist[w.navIdx(this.pos.x, this.pos.z, this.pos.y)] > distH * 1.3 + 4)) { // (over a gap from it, a long way round: the way round first) (you well over or under it: the way up or down first. It went round and round beneath you)
         const ang = Math.atan2(-toT.x, -toT.z) + this.flankAng;
         const gx = tgt.pos.x + Math.sin(ang) * FLANK_R, gz = tgt.pos.z + Math.cos(ang) * FLANK_R;
         const dx = gx - this.pos.x, dz = gz - this.pos.z, l = Math.hypot(dx, dz) || 1;
@@ -1668,6 +1677,7 @@
     }
     physics(dt, mx, mz, speed) {
       const w = G.world;
+      if (w.updraft && !this.flyer && !this.custom && w.updraft.foe(this, dt)) return; // (the wind takes it back up onto firm ground: field_twister.js)
       const fly = this.flyer || (this.attackState && this.attackState.kind === 'swoop');
       // knockback decay: what the shove (vel, a blow, a leap, a dodge) carries it this frame is its exact path over the frame, in the
       // share of it a 144 Hz screen gave (KB_Q); at 144 Hz that is the speed already died for the frame, as it always was

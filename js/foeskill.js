@@ -81,6 +81,7 @@
     ff_lost: ['dash', 'lunge'], ff_wiring: ['chain'],
     ff_netman: ['spear'], ff_lion: ['dash'],
     ff_treant: ['groundpound', 'spikes'], ff_orbspider: ['toxic', 'leap'],
+    ff_drone: ['chain'], ff_bouncer: ['groundpound', 'dash'],
     ff_spacesuit: ['shockwave', 'gravity'], ff_parasite: ['leap', 'toxic'],
     ff_mannequin: ['dash', 'lunge'], ff_guard: ['chain'],
     ff_sporeman: ['toxic', 'spikes'], ff_toad: ['leap', 'grasp'],

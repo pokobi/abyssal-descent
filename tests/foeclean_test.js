@@ -181,6 +181,7 @@ function halls() {
     if (b.def.id === 'fb_snowpeak') b.phase = 1;
     if (b.def.id === 'fb_frozen') { b.phase = 2; if (b.chestOut) { b.chestP.hp = 1; b.refreeze(); } }
     if (b.def.id === 'fb_grave' && b.lanOut > 0) b.relight();
+    if (b.def.id === 'fb_twister') { b.wOut = false; b.wall.alive = true; b.wall.hp = b.wSeen = b.wMx = b.wall.maxHp; for (const n of ['wallL', 'wallR']) b.ps.st[n].off = 0; }
     if (b.def.id === 'fb_foundry' || b.def.id === 'fb_sanctum') b.phase = 1;
     if (b.def.id === 'fb_jukai' || b.def.id === 'fb_shroom' || b.def.id === 'fb_glitch') b.phase = 1;
     if (b.def.id === 'fb_halls' && !b.split) for (const a of b.arms) if (!a.alive) { a.alive = true; a.part.alive = true; a.part.hp = a.part.maxHp; }
@@ -190,17 +191,21 @@ function halls() {
   };
   // what is done to each to cut its move short, as the fight does it
   const CUT = {
-    fb_backroom: (b) => { b.lamp.hp = 0; }, fb_snowpeak: (b) => { b.hp = b.maxHp * 0.6; }, fb_jukai: (b) => { b.hp = b.maxHp * 0.6; }, fb_mall: (b) => { b.bunch.hp = 0; }, fb_fightpit: (b) => { b.caught(); },
+    fb_backroom: (b) => { b.lamp.hp = 0; }, fb_snowpeak: (b) => { b.hp = b.maxHp * 0.6; }, fb_jukai: (b) => { b.hp = b.maxHp * 0.6; }, fb_mall: (b) => { b.bunch.hp = 0; }, fb_fightpit: (b) => { b.caught(); }, fb_twister: (b) => { b.wall.hp = 0; },
     fb_library: (b) => { b.book.hp = 0; },
     fb_shroom: (b) => { b.hp = b.maxHp * 0.6; },
     fb_glitch: (b) => { b.hp = b.maxHp * 0.6; },
     fb_highrise: (b) => { b.armP.hp = 0; },
     fb_frozen: (b) => { b.chestP.hp = 0; }, fb_grave: (b) => { b.lantern.hp = 0; },
     fb_shaft: (b) => { if (!b.airborne()) return false; b.crashCd = 0; b.wingAcc = b.maxHp; }, fb_foundry: (b) => { b.hp = b.maxHp * 0.6; },
+    fb_neon: (b) => { if (!b.wall) return false; b.knockOff(); },
     fb_plant: (b) => { b.insulBroken(0); }, fb_sanctum: (b) => { b.hp = b.maxHp * 0.58; }, fb_pillars: (b) => { b.flinch(); },
     fb_station: (b) => { b.radBroken(0); }, fb_flooded: (b) => { b.slump(); }, fb_halls: (b) => { const u = b.act.uses || (b.act.sub && b.act.sub.uses); if (!u) return false; b.sever(b.arms.find((a) => a.key === u[0])); },
   };
-  const far = (b) => { P.vel.set(0, 0, 0); const w = G.world, c = w.arenaCenter; const d = V(c.x - b.pos.x, 0, c.z - b.pos.z); if (d.length() < 2) d.set(0, 0, 1); d.normalize(); P.pos.set(b.pos.x + d.x * 8.5, 0.05, b.pos.z + d.z * 8.5); };
+  const far = (b) => { P.vel.set(0, 0, 0); const w = G.world, c = w.arenaCenter; const d = V(c.x - b.pos.x, 0, c.z - b.pos.z); if (d.length() < 2) d.set(0, 0, 1); d.normalize(); P.pos.set(b.pos.x + d.x * 8.5, 0.05, b.pos.z + d.z * 8.5);
+    // (the watchman is cut short on a wall alone: you, where it finds one to hang on over you)
+    if (b.def.id === 'fb_neon') find: for (const [u, v] of [[0, 0], [12, 0], [-12, 0], [0, 12], [0, -12], [12, 12], [-12, 12], [-12, -12], [12, -12]]) for (let r = 9; r < 24; r += 3) for (let k = 0; k < 16; k++) { b.pos.set(c.x + u, b.pos.y, c.z + v); P.pos.set(c.x + Math.cos(k * Math.PI / 8) * r, 0.05, c.z + Math.sin(k * Math.PI / 8) * r); if (b.pickWall()) break find; }
+  };
   const force = (b, i) => { if (b.attackList && b.forceAttack) b.forceAttack(i); else if (b.def.id === 'fb_fightpit') { b.state = 'fight'; b.startAct(Object.assign({ hi: false }, b.S.attacks[i])); } else { b.state = 'fight'; b.act = Object.assign({ t: 0, step: 0 }, b.S.attacks[i]); b.pose = b.S.build ? b.pose : { n: null, k: 0 }; } };
   const rest = (b) => { C.projectiles.length = 0; G.fx.clearTelegraphs(); b.act = null; if (b.putAway) b.putAway(); };
   T.hall = (i, when) => {
@@ -346,7 +351,7 @@ function hunt() {
         await p.eval("(() => { const w = G.world, P = G.player; P.pos.set(w.arenaCenter.x, 0.1, w.ledgeZ ? w.ledgeZ - 4 : w.arenaD - 6); P.vel.set(0, 0, 0); return 1; })()");
         await p.eval(`(() => { FC.step(900, 1 / 30, () => G.bosses.all().length === ${n} && G.bosses.all().every((b) => !b._intro && b.state !== "intro")); return 1; })()`);
       };
-      for (const f of ['frozen', 'grave', 'shaft', 'foundry', 'plant', 'sanctum', 'pillars', 'flooded', 'halls', 'fightpit', 'snowpeak', 'shroom', 'jukai', 'glitch'].filter((k) => want(k) || want('fb_' + k))) {
+      for (const f of ['frozen', 'grave', 'shaft', 'foundry', 'plant', 'sanctum', 'pillars', 'flooded', 'halls', 'fightpit', 'snowpeak', 'shroom', 'twister', 'jukai', 'glitch', 'neon'].filter((k) => want(k) || want('fb_' + k))) {
         await area(7, f, 'boss', null, 'G.bosses.all().length === 1 && !G.bosses.all().some((b) => b._intro || b.state === "intro")');
         await enter(1); if (first) { await p.eval(`(${halls})()`); first = false; }
         const L = await J('FC.moves()'); let n = 0; const row = [];

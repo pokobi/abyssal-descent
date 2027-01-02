@@ -516,6 +516,7 @@
       if (I.hit('jump')) { this.jumpBuf = 0.14; this._jbUsed = false; }
 
       // ---- mantle ----
+      if (G.world.updraft && G.world.updraft.player(this, dt, wx, wz)) { this.postMove(dt, 0, true); return; } // (the wind under the ground that hangs in the whirlwind: field_twister.js)
       if (this.mantle) { this.updateMantle(dt); this.postMove(dt, 0, true); return; }
       if (!this.pileState && (this.jumpBuf > -0.2 || this.swimming) && I.down('jump') && fwdIn > 0 && this.grapple.state !== 'attached') { if (this.tryMantle(fx, fz)) { this.postMove(dt, 0, true); return; } } // (swimming: held jump climbs out onto a wall's top)
 

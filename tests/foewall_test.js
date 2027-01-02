@@ -31,11 +31,13 @@ const LIST = [
   ['ff_lost', 'clutch', 1.6], ['ff_lost', 'topple', 4], ['ff_wiring', 'floorarc', 6], ['ff_wiring', 'lash', 2],
   ['ff_netman', 'net', 7], ['ff_netman', 'thrust', 2.6], ['ff_netman', 'sweep', 2.1], ['ff_lion', 'pounce', 6, { at: 'spot' }], ['ff_lion', 'claw', 1.9],
   ['ff_treant', 'bough', 1.6], ['ff_treant', 'fell', 1.8], ['ff_treant', 'limb', 7], ['ff_orbspider', 'fang', 1.3], ['ff_orbspider', 'venom', 6],
+  ['ff_drone', 'burst', 6], ['ff_drone', 'strafe', 6], ['ff_bouncer', 'hammer', 1.8], ['ff_bouncer', 'pound', 1.8], ['ff_bouncer', 'rush', 5],
   ['ff_bookswarm', 'ram', 6], ['ff_bookswarm', 'pages', 6], ['ff_bookswarm', 'rain', 5, { over: true }], ['ff_scribe', 'inkthrow', 6], ['ff_scribe', 'penlash', 1.8], ['ff_scribe', 'inkline', 6],
   ['ff_spacesuit', 'tool', 7], ['ff_spacesuit', 'ring', 8], ['ff_spacesuit', 'gas', 2.5], ['ff_parasite', 'leap', 5], ['ff_parasite', 'slam', 1.4], ['ff_parasite', 'spines', 6],
   ['ff_mannequin', 'chop', 1.7], ['ff_mannequin', 'hug', 3.6], ['ff_guard', 'taser', 7], ['ff_guard', 'baton', 1.8],
   ['ff_sporeman', 'rake', 1.6], ['ff_sporeman', 'puff', 6], ['ff_sporeman', 'run', 6], ['ff_toad', 'tongue', 6], ['ff_toad', 'pounce', 5, { at: 'spot' }], ['ff_toad', 'bite', 1.6],
   ['ff_halfman', 'reach', 5], ['ff_halfman', 'sweep', 2.2], ['ff_halfman', 'slam', 4], ['ff_block', 'roll', 4.5], ['ff_block', 'drop', 5, { at: 'spot' }], ['ff_block', 'blocks', 7],
+  ['ff_windrider', 'glide', 9], ['ff_windrider', 'throw', 8, { at: 'spot' }], ['ff_windrider', 'flap', 2.6], ['ff_scrapdoll', 'tiles', 7], ['ff_scrapdoll', 'slam', 2.1], ['ff_scrapdoll', 'whirl', 2.4],
   ['ff_rigger', 'rivets', 7], ['ff_rigger', 'hook', 2.2], ['ff_welder', 'shower', 3], ['ff_welder', 'cut', 6],
 ];
 

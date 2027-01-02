@@ -176,7 +176,7 @@
         if (!ok) continue;
         const a = L0(S, F, R, FOOT.u0, FOOT.v0), b = L0(S, F, R, FOOT.u1, FOOT.v1);
         const bx0 = Math.min(a.x, b.x), bz0 = Math.min(a.z, b.z), bx1 = Math.max(a.x, b.x), bz1 = Math.max(a.z, b.z);
-        if (M.some(([px, pz]) => px > bx0 - 1 && px < bx1 + 1 && pz > bz0 - 1 && pz < bz1 + 1)) continue;
+        if (M.some(([px, pz]) => px > bx0 - 1 && px < bx1 + 1 && pz > bz0 - 1 && pz < bz1 + 1) || (w.passes || []).some((q) => q.x1 > bx0 && q.x0 < bx1 && q.z1 > bz0 && q.z0 < bz1)) continue; // (w.passes: the ways of a field that must stay open)
         if (!w.boxFree(bx0, hi + 0.08, bz0, bx1, ys + TOP, bz1)) continue;
         // (the way from the middle of the square to the front of the shrine: ground to stand on, open)
         let way = true;
@@ -609,7 +609,7 @@
     // the marker stones at the corners: low, dressed, standing whether the veil is up or not (where the corner has floor of the square's own)
     for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
       const x = C.x + sx * FH, z = C.z + sz * FH, i = w.navIdx(x, z);
-      if (i < 0 || w.nb[i] || !(Math.abs(w.nf[i] - C.y) < 1.2) || cellKind(w, x, z, C.y) !== 0) continue;
+      if (i < 0 || w.nb[i] || !(Math.abs(w.nf[i] - C.y) < 1.2) || cellKind(w, x, z, C.y) !== 0 || (w.passes || []).some((q) => inR(q, x, z, 0.3))) continue;
       const f = w.nf[i], hv = h01('mk' + x + ':' + z);
       w.solid('block', x - 0.2, f - 0.2, z - 0.2, x + 0.2, f + 0.5 + 0.08 * hv, z + 0.2, { uv: 2 });
       w.visual('trim', x - 0.24, f + 0.5 + 0.08 * hv, z - 0.24, x + 0.24, f + 0.6 + 0.08 * hv, z + 0.24);

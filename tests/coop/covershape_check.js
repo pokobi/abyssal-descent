@@ -20,7 +20,7 @@ const ROOT = process.env.ROOT || path.join(__dirname, '..', '..'), COVER = proce
 const EPS = 0.05, MOST = 0.5, PAST = 0.17, HAND = 0.12;
 // (the boxes each piece had while they were set by eye: C M W P B L U)
 const WAS = { grave: '22 7 6 8 6 3 6', hamlet: '26 7 9 9 6 5 2', dusk: '15 7 8 3 6 4 3', gate: '16 7 8 2 6 5 2', castle: '16 7 8 2 6 5 3', void: '16 7 8 2 6 5 3', catacombs: '19 7 6 5 6 4 4', halls: '18 9 6 3 7 6 3', flooded: '16 7 2 2 6 5 5',
-  frozen: '11 3 10 3 6 1 1', foundry: '12 5 11 3 6 1 14', sanctum: '15 7 8 3 6 2 3', mine: '9 3 2 1 6 1 3', battlefield: '26 12 7 8 7 9 2', shaft: '9 3 17 1 6 5 1', pillars: '9 3 1 1 6 1 1', plant: '10 3 3 8 6 2 6', backroom: '9 3 2 1 6 1 10', jukai: '17 7 7 5 10 1 5', mall: '9 3 1 1 4 1 8' };
+  frozen: '11 3 10 3 6 1 1', foundry: '12 5 11 3 6 1 14', sanctum: '15 7 8 3 6 2 3', mine: '9 3 2 1 6 1 3', battlefield: '26 12 7 8 7 9 2', shaft: '9 3 17 1 6 5 1', pillars: '9 3 1 1 6 1 1', plant: '10 3 3 8 6 2 6', backroom: '9 3 2 1 6 1 10', jukai: '17 7 7 5 10 1 5', neon: '9 5 2 3 5 1 2', mall: '9 3 1 1 4 1 8', twister: '9 3 1 1 4 1 1' };
 WAS.fightpit = '16 7 8 2 6 5 2';
 // (more than MOST where boxes that all stand square, no more of them than that, cannot do better. What is left is nearly all 5 - 10 cm off, at an
 // outline: a pier is so thin that its worn arrises weigh as much as its faces; the tops of a fallen wall, of basalt columns and of pointed logs

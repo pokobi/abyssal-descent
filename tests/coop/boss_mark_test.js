@@ -12,7 +12,7 @@ const path = require('path');
 const { serve, launch, sleep } = require('./cdp');
 const ROOT = process.env.ROOT ? path.resolve(process.env.ROOT) : path.resolve(__dirname, '..', '..');
 const PORT = +process.env.COOP_PORT || 9986, N = 5, E = 16;
-const FIELDS = ['gate', 'grave', 'shaft', 'hamlet', 'foundry', 'plant', 'jukai', 'station', 'mall', 'glitch', 'highrise'];
+const FIELDS = ['gate', 'grave', 'shaft', 'hamlet', 'foundry', 'plant', 'jukai', 'neon', 'station', 'mall', 'glitch', 'twister', 'highrise'];
 FIELDS.push('fightpit', 'snowpeak', 'shroom');
 (async () => {
   const srv = await serve(ROOT, PORT), ch = await launch(PORT + 1000), t0 = Date.now();

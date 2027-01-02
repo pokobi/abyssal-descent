@@ -167,12 +167,13 @@
   // (a field: a picture of the place itself, asked for as its page is looked at. Its colours stand there until it is in, its sign where there is none)
   const placeArt = (o) => `<span class="nx-place" style="--p1:${tint(o.key)[0]};--p2:${tint(o.key)[1]}">${N.icon(o.icon)}<img src="icons/field/${esc(o.key)}.webp?v=1" alt="" decoding="async" draggable="false" onerror="this.parentNode.classList.add('nopic')"></span>`;
   const hex = (n) => '#' + ('000000' + (n >>> 0).toString(16)).slice(-6);
-  const TINT = { grave: ['#2b3a5c', '#7a86a8'], gate: ['#2c3346', '#7d8598'], halls: ['#5a1f0c', '#e0703a'], hamlet: ['#3a4148', '#97a3a8'], dusk: ['#6a2f1a', '#f0a050'], battlefield: ['#3c3f45', '#a2a098'], shaft: ['#1f3038', '#6c97a0'], mine: ['#3d2c18', '#c08a48'], pillars: ['#1c2430', '#5f7c9c'], catacombs: ['#3a3224', '#b7a27c'], castle: ['#4a1218', '#c84a48'], flooded: ['#123a40', '#4fa3a0'], foundry: ['#5e2408', '#ff8a34'], frozen: ['#1d3c56', '#9fd4ee'], sanctum: ['#4a5a78', '#e8ecf4'], ruin: ['#0f2a58', '#58a0ff'], spire: ['#2a2444', '#8f86c8'], plant: ['#2c3820', '#c8d860'], mall: ['#3a4654', '#ffe0b0'], backroom: ['#5a5020', '#e6d878'], station: ['#16263c', '#b8d4ee'] };
+  const TINT = { grave: ['#2b3a5c', '#7a86a8'], gate: ['#2c3346', '#7d8598'], halls: ['#5a1f0c', '#e0703a'], hamlet: ['#3a4148', '#97a3a8'], dusk: ['#6a2f1a', '#f0a050'], battlefield: ['#3c3f45', '#a2a098'], shaft: ['#1f3038', '#6c97a0'], mine: ['#3d2c18', '#c08a48'], pillars: ['#1c2430', '#5f7c9c'], catacombs: ['#3a3224', '#b7a27c'], castle: ['#4a1218', '#c84a48'], flooded: ['#123a40', '#4fa3a0'], foundry: ['#5e2408', '#ff8a34'], frozen: ['#1d3c56', '#9fd4ee'], sanctum: ['#4a5a78', '#e8ecf4'], ruin: ['#0f2a58', '#58a0ff'], spire: ['#2a2444', '#8f86c8'], plant: ['#2c3820', '#c8d860'], mall: ['#3a4654', '#ffe0b0'], backroom: ['#5a5020', '#e6d878'], twister: ['#4c5450', '#d8d4bc'], station: ['#16263c', '#b8d4ee'] };
   TINT.fightpit = ['#4a1a10', '#d8b070'];
   TINT.snowpeak = ['#31466e', '#e8bd98'];
   TINT.jukai = ['#26402f', '#a9bfae'];
   TINT.shroom = ['#142a44', '#c05a9a'];
   TINT.glitch = ['#2a2468', '#d048b8'];
+  TINT.neon = ['#2a1450', '#ff5fb8'];
   TINT.library = ['#2a1a0e', '#6fae84'];
   TINT.highrise = ['#4a4a78', '#f0a070'];
   const tint = (k) => { const T = TINT[k]; if (T) return T; const B = G.Tex.BIOMES[k]; return [hex(B && B.fog ? B.fog : 0x2a2a30), '#a09888']; };

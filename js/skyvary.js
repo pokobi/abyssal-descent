@@ -93,6 +93,11 @@
       D('crimson', '赤い朝焼け', 1, { fog: '#7a4a40', k: 0.45, hemiS: '#c08070', sky: ['#1e1a24', '#6a3a34', '#d08060'], sunCol: [1.0, 0.55, 0.38], cl: Object.assign([], CL.dusk, { 6: 0.5 }) }),   // (fewer far banks: lit red they would stand out)
       D('crows', '舞う灰', 1, { fog: '#6a6460', k: 0.4, fogD: 1.3, p: [P.ash], cl: CL.ash }),
     ],
+    neon: [
+      D('clear', '月夜', 4, { cl: CL.night }),
+      D('mist', '夜霧', 2, { fogD: 1.9, fog: '#2a2038', k: 0.5, amb: 1.0, stars: false, sunK: 0.4, cl: CL.mist }),
+      D('dim', '曇った夜空', 2, { moonI: 0.7, amb: 0.94, stars: false, sky: ['#0a0812', '#1c1430', '#4a2a50'], sunK: 0.2, cl: [0.82, 0.6, 0, 0.1, 0.9, 0.85, 0] }),
+    ],
     // 入口
     shaft: [
       D('clear', '月夜', 4, { cl: CL.night }),

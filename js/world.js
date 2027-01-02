@@ -1762,7 +1762,7 @@
     // what it costs to pass by node n: more for every cell round it that is no way
     penAt(n) {
       const W = this.Wn, D = this.Dn, i = n % this.N, x = i % W, z = (i / W) | 0;
-      let p = 0;
+      let p = this.penOf ? this.penOf(x - this.xo + 0.5, this.nf[n], z - this.zo + 0.5) : 0; // (what a field makes of a place of its own: under a low roof)
       for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
         const xx = x + dx, zz = z + dz;
         if (xx < 0 || zz < 0 || xx >= W || zz >= D) { p += 0.35; continue; }
@@ -1918,7 +1918,8 @@
     }
     // a low fence, a railing, a low wall standing on the line between two cell centres, so in neither cell's middle: the grid let a walker
     // step across, its body (enemies.js pushOut, from 0.6 m over its feet) was stopped there, and it pressed at it for good. nfe[n] bit d:
-    // the step from node n the way DIRS[d] goes is barred so (a fall is left to dropBarred). Worked out for the cells ax..bx, az..bz
+    // the step from node n the way DIRS[d] goes is barred so (a fall is left to dropBarred; but where a field's houses have walls thinner than a
+    // cell, thinWalls, a fall with a wall before it is barred too: off a stair along one it led straight through). For the cells ax..bx, az..bz
     navEdges(ax, az, bx, bz) {
       const W = this.Wn, D = this.Dn, N = this.N, L = this.L, xo = this.xo, zo = this.zo, tmp = this._neQ || (this._neQ = []);
       if (!this.nfe) this.nfe = new Uint8Array(N * L);
@@ -1932,10 +1933,10 @@
         if (tmp.some((c) => c.y1 > fa + 0.6 && !c.dest && !c.navIgnore)) for (let d = 0; d < 8; d++) {
           const ex = DIRS[d][0], ez = DIRS[d][1], xx = x + ex, zz = z + ez; if (xx < 0 || zz < 0 || xx >= W || zz >= D) continue;
           const b = this.land(a, zz * W + xx); if (b < 0 || this.nb[b]) continue;
-          const fb = this.nf[b]; if (fb < fa - 0.8) continue;
-          const h = Math.max(fa, fb) + 0.6, x1 = x0 + ex, z1 = z0 + ez; let seam = 0; // (a stair's railing is made of pieces: right through the seam between two of them is no way either)
+          const fb = this.nf[b], fall = fb < fa - 0.8; if (fall && !this.thinWalls) continue;
+          const h = Math.max(fa, fb) + 0.6, hh = fall ? 1.1 : 0.6, x1 = x0 + ex, z1 = z0 + ez; let seam = 0; // (a stair's railing is made of pieces: right through the seam between two of them is no way either)
           for (const c of tmp) {
-            if (c.dest || c.navIgnore || c.y1 <= h || c.y0 >= h + 0.6) continue;
+            if (c.dest || c.navIgnore || c.y1 <= h || c.y0 >= h + hh) continue;
             let t0 = 0, t1 = 1;
             const at = ex ? ez ? 0 : z0 === c.z1 ? 1 : z0 === c.z0 ? 2 : 0 : x0 === c.x1 ? 1 : x0 === c.x0 ? 2 : 0;
             if (at) { const p = ex ? (c.x0 - x0) * ex : (c.z0 - z0) * ez, q = ex ? (c.x1 - x0) * ex : (c.z1 - z0) * ez; if (Math.max(p, q) > 0 && Math.min(p, q) < 1 && (seam |= at) === 3) { bits |= 1 << d; break; } continue; }

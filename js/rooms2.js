@@ -642,8 +642,9 @@
         if (!moving && l > 6) lostT += dt; else if (moving) lostT = Math.max(0, lostT - dt);
         if (moving) turn(Math.atan2(dirv.x, dirv.z), dt);
       }
+      if (w.updraft && !P.grounded) return moving; // (you are in the wind under the whirlwind's ground: it waits till you stand)
       if (lay ? l > 40 || lostT > 4 || farT > 2.5 || (dy > 12 && l < 14 && lostT > 1.5) : l > 30 || lostT > 4) { // cut off from you: catch up
-        lostT = 0; farT = 0; ent.pos.set(P.pos.x + 1.5, P.pos.y, P.pos.z + 1.5); const gy = w.groundAt(V(ent.pos.x, P.pos.y + 0.8, ent.pos.z), 0.2, 12); ent.pos.y = gy > -Infinity ? gy : P.pos.y;
+        lostT = 0; farT = 0; ent.pos.set(P.pos.x + 1.5, P.pos.y, P.pos.z + 1.5); const gy = w.groundAt(V(ent.pos.x, P.pos.y + 0.8, ent.pos.z), 0.2, 12); ent.pos.y = gy > -Infinity ? gy : P.pos.y; if (w.updraft && !(gy > -Infinity)) ent.pos.copy(P.pos);
         G.fx.smoke(ent.pos, 6, 1, 0x8080a0, 1, 1);
       }
       return moving;

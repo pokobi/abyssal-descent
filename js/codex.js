@@ -391,7 +391,7 @@
     library: { icon: '📚', rarity: 'rare', desc: '天井まで本棚の続く大図書館。大きな本棚がレールの上を往復し、道と隠れる場所が変わる。' },
     fightpit: { icon: '🏟️', rarity: 'rare', desc: '骸骨の観客が見下ろす砂の闘技場。床の溝を回る刃が動き続ける。' },
     snowpeak: { icon: '🏔️', rarity: 'rare', desc: '切り立った雪山の頂。強い風が一方向に吹き続け、風下へは遠くまで跳べる。' },
-    twister: { icon: '🌪️', rarity: 'rare', desc: '巨大な竜巻の内側。巻き上げられた家や道の足場がゆっくり回り、外側の風は上へ吹き飛ばす。' },
+    twister: { icon: '🌪️', rarity: 'rare', desc: '巨大な竜巻の内側。巻き上げられた家や道が足場になり、落ちても風が吹き上げて戻す。' },
     highrise: { icon: '🏗️', rarity: 'rare', desc: '雲より高い骨組みだけのビル。吊られた鉄骨と昇降機が決まった道を動き続ける。' },
     glitch: { icon: '👾', rarity: 'epic', desc: '空が割れ、町が逆さにぶら下がる壊れた場所。足場の一部が一定の間隔で消えては現れる。' },
     station: { icon: '🛰️', rarity: 'epic', desc: '青い惑星を見下ろす捨てられた宇宙ステーション。重力が弱く、高く遠くまで跳べる。' },

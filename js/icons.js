@@ -406,7 +406,7 @@
   Object.assign(EMO, {
     // (2026-12-18: the icons of the upgrade cards written as rows - skillaug.js - and of the friends' list had no drawing and stayed system emoji)
     '🦶': ['steeltoe-boots', '#ffb070'], '🧷': ['pin', '#c8d0d8'], '👤': ['person', '#b8c0d0'], '📍': ['pin', '#ff6a5a'], '📨': ['scroll-unfurled', '#e8d4a0'], '🥀': ['fizzing-flask', '#d8d040'],
-    '✝': ['cross-s', '#f0dc9a'], '🪙': ['coin', '#e2b24a'], '💠': ['cut-diamond', '#8fd0ff'], '🔧': ['spanner', '#c8c0b0'], '🌌': ['night-sky', '#9a8ad8'], '🗂': ['card-joker', '#e8c870'], '🔀': ['cycle', '#e8c870'], '🗄': ['rifle', '#c8c0b0'], '⛪': ['greek-temple', '#b0b8c8'],
+    '✝': ['cross-s', '#f0dc9a'], '🪙': ['coin', '#e2b24a'], '💠': ['cut-diamond', '#8fd0ff'], '🔧': ['spanner', '#c8c0b0'], '🌌': ['night-sky', '#9a8ad8'], '🌃': ['night-sky', '#ff8ad0'], '🗂': ['card-joker', '#e8c870'], '🔀': ['cycle', '#e8c870'], '🗄': ['rifle', '#c8c0b0'], '⛪': ['greek-temple', '#b0b8c8'],
     '🕊': ['swallow', '#e8e4d8'], '🏚': ['house', '#b09a7a'], '☣': ['biohazard', '#a8d848'], '🔢': ['histogram', '#e8c870'], '⚫': ['plain-circle', '#4a4a50'], '⚪': ['plain-circle', '#e0dcd0'],
     '⬛': ['stone-block', '#5a5650'], '♨': ['fog', '#ffb070'], '🌡': ['flame', '#ff9a6a'], '🔸': ['cut-diamond', '#ffa040'], '📋': ['scroll-unfurled', '#d8c8a0'], '➕': ['plus-s', '#72d46a'],
     '🦊': ['wolf-head', '#ff9a50'], '🐗': ['rhinoceros-horn', '#c8a880'], '🐂': ['rhinoceros-horn', '#d8b890'], '🌳': ['sprout', '#7ac860'], '🌇': ['sunrise', '#ffb060'], '🌐': ['vortex', '#b8a0ff'],

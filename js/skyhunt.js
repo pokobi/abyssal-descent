@@ -13,6 +13,7 @@
     bat: { k: 1.35, acc: 20, near: 6, lvl: 1.8, rest: 1.2, dive: 0.85, w: 0.4 }, ff_crow: { k: 1.2, acc: 17, near: 4, lvl: 1.2, rest: 1.5 }, ff_vulture: { k: 1.2, acc: 10, near: 8, lvl: 2.6, rest: 1.3, dive: 0.9 },
     ff_bookswarm: { k: 1.35, acc: 12, near: 5.5, lvl: 1.4, rest: 1.3, dive: 0.5 }, gargoyle: { k: 1.9, acc: 8, near: 8.5, lvl: 1.8, rest: 1.4, dive: 0.8, as: 'rockthrow', w: 1, far: 20 }, ff_cloudguard: { k: 1.8, acc: 7, near: 7.5, lvl: 1.4, rest: 1.3, dive: 0.4 }, ff_voidray: { k: 1.35, acc: 8, near: 7, lvl: 1.8, rest: 1.3, dive: 0.65 },
     ff_icehawk: { k: 1.25, acc: 14, near: 6.5, lvl: 2, rest: 1.3, dive: 0.5 },
+    ff_windrider: { k: 1.45, acc: 9, near: 8.5, lvl: 1.5, rest: 1.5 }, ff_drone: { k: 1.3, acc: 13, near: 9, lvl: 1.5, rest: 1.3 },
   }, other: { k: 1.3, acc: 11, near: 6.5, lvl: 1.6, rest: 1.3 } });
   const row = (e) => SK.kinds[MV.keyOf(e.def)] || SK.other;
   const floorOf = (t) => { const w = G.world, y = w.floorBelow(t.pos.x, t.pos.y + 0.3, t.pos.z); return y > -50 ? y : t.pos.y - 99; };
@@ -35,9 +36,10 @@
     // (out of a dive, faster than it flies: its wings are spread and brake it)
     if (e.hitWallFlag) { const q = Math.exp(-4 * dt); f.x *= q; f.z *= q; }
     let dx = wx - f.x, dz = wz - f.z; const d = Math.hypot(dx, dz), m = c.acc * dt * (Math.hypot(f.x, f.z) > e.speed * c.k + 1 ? 1.7 : 1); if (d > m) { dx *= m / d; dz *= m / d; } f.x += dx; f.z += dz;
+    // (pressed to a wall it is lifted over it besides, climb: not counted in, or along a tower it would go up and up for good)
     // (it climbs on its way, the quicker it goes the steeper, and sinks faster than it climbs)
     const n = Math.hypot(f.x, f.z), vy = U.clamp((y - f.y) * 1.3, -4 - n * 0.5, 2.2 + n * 0.45); f.vy += U.clamp(vy - f.vy, -c.acc * 0.8 * dt, c.acc * 0.8 * dt); f.y += f.vy * dt;
-    f.y = U.clamp(f.y, e.pos.y - 3.5, e.pos.y + 3.5); e.alt = f.y - baseOf(e);
+    const up = e.climb || 0; f.y = U.clamp(f.y, e.pos.y - up - 3.5, e.pos.y - up + 3.5); e.alt = f.y - baseOf(e);
     return n > 0.05 ? { x: f.x / n, z: f.z / n, speed: n } : { x: 0, z: 0, speed: 0 };
   }
   // where they are as it sees it: a little behind what they do

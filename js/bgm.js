@@ -45,6 +45,7 @@
       sanctum: 'tg_drone', pillars: 'tg_drone', ruin: 'tg_drone', spire: 'tg_drone', // the abyss
       fightpit: 'yd_insistent',
       snowpeak: 'tg_drone', // the top of a mountain in the wind
+      twister: 'tg_drone', // (the eye of the whirlwind)
       jukai: 'tg_drone', // the mist under the great trees
       shroom: 'tg_drone', // (the air under the great caps)
       library: 'yd_insistent',
@@ -53,6 +54,7 @@
       mall: 'yd_insistent', // a mall with nobody in it
       backroom: null, // (the tubes' hum alone: audio.js A.tubes)
       glitch: 'tg_drone', // (a place with nobody in it)
+      neon: 'tg_machines', // the railway and the hum of the signs
     },
     fieldOther: 'yd_insistent', // a field not in the list above
     // the blue depths (runplan.js R.blue: hard's last segment, every extra one), whatever the field: in turn, segment by segment

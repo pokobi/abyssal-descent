@@ -33,6 +33,7 @@
   BIOME.snowpeak = ['ice'];
   BIOME.jukai = ['moss', 'moss', 'mud', 'thorns', 'water'];
   BIOME.shroom = ['moss', 'water', 'moss'];
+  BIOME.glitch = ['moss', 'water', 'moss'];
   const ANY = ['water', 'moss', 'mud', 'poison', 'oil', 'thorns', 'vent', 'ice', 'lava'];
   BIOME.highrise = ['oil', 'water', 'oil'];
 

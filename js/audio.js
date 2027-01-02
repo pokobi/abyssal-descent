@@ -4144,6 +4144,7 @@
     station: [['amb_deep', 0.4]], // (its machines, far down in it)
     mall: [['amb_deep', 0.3]], // (the air going through a big empty building)
     backroom: [], // (no recording: the rumble underneath is the air going through its ducts, and the tubes hum over it, A.tubes)
+    glitch: [['amb_deep', 0.45], ['amb_wind', 0.25]], // (a hum from under it, little wind)
     highrise: [['amb_wind', 0.55], ['amb_deep', 0.2]],
   };
   let beds = [], bedKey = null, bedV = 1;

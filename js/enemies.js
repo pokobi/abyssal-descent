@@ -1971,6 +1971,9 @@
         const cx = U.clamp(this.pos.x, c.x0, c.x1), cz = U.clamp(this.pos.z, c.z0, c.z1);
         let ox = this.pos.x - cx, oz = this.pos.z - cz; let d = Math.hypot(ox, oz);
         if (d >= r || c.y1 <= y0 || c.y1 <= up || c.y0 >= up - 0.1 && c.y1 <= up + 0.6) continue;
+        // (headsPass: a field of pieces that hang in the air. The ground plan leads a walker under whatever leaves it 1.9 m, and a tall one's
+        // head, held from the side by a piece of wall over the way, wedged it there for good: nothing that high is a wall to it)
+        if (w.headsPass && !this.flyer && c.y0 >= this.pos.y + 1.9) continue;
         if (d < 1e-4) { // center inside: push along least penetration
           // only the head is in it (a ceiling the body rose into): that is settled up and down, never by a throw to the slab's far edge
           // (nor, to a walker, is what hangs over the 1.9 m the ground plan asks for, world.js nb, a wall: an elder ogre in a low house was thrown out through its wall)

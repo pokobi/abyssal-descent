@@ -1159,6 +1159,30 @@
     },
   });
 
+  // ---------------- the broken world: pieces of walls, of brick, sky, turf or a picture drawn out long, squares of them gone back to the bare grid, red where they are
+  // broken off; a pillar whose middle has slipped; a block in its frame. Drawn with the field's own surfaces (field_glitch.js, G.Glitch.T)
+  function glitch(q) {
+    if (q.gl) return q.gl;
+    const T = G.Backroom.T, M = q.M, w = M.w || G.world, y0 = q.y0, B = { _grp: (k) => M.g[k] || (M.g[k] = { p: [], n: [], u: [], c: [], i: [] }), geo: (k, g, m, o) => M.geo(k, g, m, Object.assign({ gy: y0 - 9 }, o)) }, m = T.MM(q.X(0, 0), y0, q.Z(0, 0), 0, -q.r * PI / 2, 0), UV = { glPaint: 2, glCore: 1.6, glBrick: 2, glPlas: 3, glSky: 8 };
+    const lit = (a, y, b) => (w && w._gl ? w._gl.light(q.X(a, b), y0 + y, q.Z(a, b)) : [1, 0.98, 0.95]);
+    const box = (mk, a0, ya, b0, a1, yb, b1, c) => { const L = lit((a0 + a1) / 2, (ya + yb) / 2, (b0 + b1) / 2); T.bxm(B, m, mk, a0, ya, b0, a1, yb, b1, { uv: UV[mk] || 4, g: 0, tint: (c || [1, 1, 1]).map((v, k) => v * L[k]) }); };
+    // a stretch of wall h high: squares of half a metre or so, its finish a little in from its face where the grid is bare; its head red
+    const wall = (a0, a1, b0, b1, h, k) => { const n = Math.max(1, Math.round((a1 - a0) / 0.62)), r = Math.max(1, Math.round((h - 0.05) / 0.6)), mk = ['glSky', 'glSmear', 'glLawn', 'glMiss', 'glBrick', 'glPaper'][Math.floor(q.h(k + 3) * 5.99)]; for (let i = 0; i < n; i++) for (let j = 0; j < r; j++) { const u0 = lerp(a0, a1, i / n), u1 = lerp(a0, a1, (i + 1) / n), v0 = lerp(0, h - 0.05, j / r), v1 = lerp(0, h - 0.05, (j + 1) / r), g = q.h(k + i * 7 + j * 3 + 11) < (j === r - 1 ? 0.5 : 0.16), e = g ? 0.02 : 0; box(g ? 'glGrid' : mk, u0, v0, b0 + e, u1, v1, b1 - e); } box('glCore', a0 + 0.005, h - 0.05, b0 + 0.005, a1 - 0.005, h, b1 - 0.005, [1.1, 1, 1]); };
+    return (q.gl = { box, wall });
+  }
+  field('glitch', {
+    st: { mk: 'glStone', tr: 'glGrid' }, arm: 0.34, edge: 0.5,
+    run(q, a0, a1, b0, b1, S) { const p = glitch(q); S.forEach((s, i) => { const u0 = Math.max(a0, s[0]), u1 = Math.min(a1, s[1]); if (u1 - u0 < 0.04) return; p.wall(u0, u1, b0, b1, s[2], i * 17); q.hit(u0, 0, b0, u1, s[2], b1, 'stone'); }); },
+    low(q, a0, a1, b0, b1) { const p = glitch(q), n = Math.max(1, Math.round((a1 - a0) / 0.9)); for (let i = 0; i < n; i++) { const u0 = lerp(a0, a1, i / n), u1 = lerp(a0, a1, (i + 1) / n), g = q.h(i + 31) < 0.3; p.box(g ? 'glGrid' : ['glSmear', 'glSky', 'glLawn'][Math.floor(q.h(i + 61) * 2.99)], u0, 0, b0, u1, LOW - 0.05, b1); } p.box('glCore', a0 + 0.005, LOW - 0.05, b0 + 0.005, a1 - 0.005, LOW, b1 - 0.005, [1.1, 1, 1]); q.hit(a0, 0, b0, a1, LOW, b1, 'stone'); },
+    P(q) { const p = glitch(q), r = 0.62, H = 3.4, d = q.h(41) < 0.5 ? 0.2 : -0.2; for (const [e, y0, y1, k] of [[0, 0, 1.3, q.h(42) < 0.5 ? 'glSmear' : 'glBrick'], [d, 1.3, 2.3, q.h(43) < 0.5 ? 'glSky' : 'glMiss'], [0, 2.3, H, 'glGrid']]) { p.box(k, e - r, y0 + (y0 ? 0.03 : 0), -r, e + r, y1 - 0.03, r, [1.05, 1.04, 1]); p.box('glCore', e - r + 0.01, y1 - 0.03, -r + 0.01, e + r - 0.01, y1, r - 0.01, [1.1, 1, 1]); if (y0) p.box('glCore', e - r + 0.01, y0, -r + 0.01, e + r - 0.01, y0 + 0.03, r - 0.01, [1.1, 1, 1]); q.hit(e - r, y0, -r, e + r, y1, r, 'stone'); } },
+    W(q) { this.run(q, -2.2, 2.2, -0.34, 0.34, [[-2.2, 1.2, H3], [1.2, 2.2, H3 - 0.6]]); },
+    B(q) { this.run(q, -2.6, 2.6, -0.34, 0.34, [[-2.6, -1.0, 2.6], [-1.0, 0.9, 1.75], [0.9, 2.6, 0.95]]); },
+    L(q) { this.low(q, -1.75, 1.75, -0.34, 0.34); },
+    U(q) { const p = glitch(q), r = 0.72, t = 0.07, c = q.h(51) < 0.5 ? [0.2, 0.34, 0.35] : [0.42, 0.13, 0.19]; p.box(q.h(52) < 0.5 ? 'glGrid' : 'glTile', -r + 0.03, 0.03, -r + 0.03, r - 0.03, LOW - 0.03, r - 0.03); for (const a of [-1, 1]) for (const b of [-1, 1]) { const P2 = (s) => (s > 0 ? [r - t, r] : [-r, -r + t]), A = P2(a), D = P2(b), Y = b > 0 ? [LOW - t, LOW] : [0, t]; p.box('glPaint', A[0], 0, D[0], A[1], LOW, D[1], c); p.box('glPaint', -r + t, Y[0], A[0], r - t, Y[1], A[1], c); p.box('glPaint', A[0], Y[0], -r + t, A[1], Y[1], r - t, c); } q.hit(-r, 0, -r, r, LOW, r, 'stone'); },
+    C(q) { this.P(q.sub(0, 0, 0, 5)); for (const t of [0, 2]) { const h = q.sub(0, 0, t, 9), w = this.arm; this.run(h, -3.65, -0.66, -w, w, [[-3.65, -2.95, 1.8], [-2.95, -0.66, 2.6]]); this.low(h.sub(-3.65 + w, w + (2.85 - w) / 2, 1, 3), -(2.85 - w) / 2, (2.85 - w) / 2, -w, w); } },
+    M(q) { const w = 0.34; for (const t of [0, 2]) this.low(q.sub(0, 0, t, 4), 0.5, 2.75, -w, w); this.run(q, -0.5, 0.5, -0.5, 0.5, [[-0.5, 0.5, 2.1]]); },
+  });
+
   // ---------------- the tower being built: walls as the forms left them with rods out of their heads, beams of red steel in two layers, a
   // column cast square with rods in it. Drawn with the field's own surfaces (field_highrise.js, G.Highrise.T)
   function highrise(q) {

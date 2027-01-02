@@ -69,6 +69,7 @@
     ff_parasite: { leap: '跳びつき', slam: '腕の叩きつけ', spines: '棘飛ばし' },
     ff_mannequin: { chop: '打ち下ろし', hug: '抱きつき' }, ff_guard: { taser: '電気銃', baton: '警棒' },
     ff_sporeman: { rake: '腕の薙ぎ払い', puff: '胞子玉', run: '菌糸の走り' }, ff_toad: { tongue: '長い舌', pounce: 'のしかかり', bite: '噛みつき' },
+    ff_halfman: { reach: '伸びる腕', sweep: '腕の薙ぎ払い', slam: '両腕の叩きつけ' }, ff_block: { roll: '転がり', drop: '跳び乗り', blocks: 'ブロック飛ばし' },
   };
   { const N = (G.FoeMoves && G.FoeMoves.AIRNAME) || {}; for (const k in N) FOE[k] = Object.assign(FOE[k] || {}, { [N[k][0]]: N[k][1] }); }   // (foemoves_air.js)
   B.FOE = FOE;
@@ -172,6 +173,7 @@
   B.zone = (kind) => ZONE[kind];
   const BARREL = { plant: '爆発したドラム缶', mall: '破裂したヘリウムボンベ', backroom: '爆発した洗剤缶', station: '爆発したガスボンベ' };
   BARREL.fightpit = '爆発した油樽';
+  BARREL.glitch = '爆発した赤いブロック';
   BARREL.library = '爆発したランプ油';
   BARREL.highrise = '爆発した燃料缶';
   B.barrel = (d) => (G.Run && G.game.run && BARREL[G.Run.field(G.game.area)]) || '爆発した樽';

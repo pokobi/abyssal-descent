@@ -52,6 +52,7 @@
       highrise: 'tg_machines', // (the cranes at work)
       mall: 'yd_insistent', // a mall with nobody in it
       backroom: null, // (the tubes' hum alone: audio.js A.tubes)
+      glitch: 'tg_drone', // (a place with nobody in it)
     },
     fieldOther: 'yd_insistent', // a field not in the list above
     // the blue depths (runplan.js R.blue: hard's last segment, every extra one), whatever the field: in turn, segment by segment

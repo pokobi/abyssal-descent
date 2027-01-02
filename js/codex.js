@@ -393,7 +393,7 @@
     snowpeak: { icon: '🏔️', rarity: 'rare', desc: '切り立った雪山の頂。強い風が一方向に吹き続け、風下へは遠くまで跳べる。' },
     twister: { icon: '🌪️', rarity: 'rare', desc: '巨大な竜巻の内側。巻き上げられた家や道の足場がゆっくり回り、外側の風は上へ吹き飛ばす。' },
     highrise: { icon: '🏗️', rarity: 'rare', desc: '雲より高い骨組みだけのビル。吊られた鉄骨と昇降機が決まった道を動き続ける。' },
-    glitch: { icon: '👾', rarity: 'epic', desc: '作りかけの床と貼り間違えた壁が宙に浮く、壊れた場所。足場の一部が一定の間隔で消えては現れる。' },
+    glitch: { icon: '👾', rarity: 'epic', desc: '空が割れ、町が逆さにぶら下がる壊れた場所。足場の一部が一定の間隔で消えては現れる。' },
     station: { icon: '🛰️', rarity: 'epic', desc: '青い惑星を見下ろす捨てられた宇宙ステーション。重力が弱く、高く遠くまで跳べる。' },
     shroom: { icon: '🍄', rarity: 'epic', desc: '家より大きなキノコが青く光る地底の森。傘を踏むと高く跳ねる。' },
     grave: { icon: '🪦', rarity: 'uncommon', desc: '月明かりの下の屋外の墓地。墓石・鉄柵・枯れ木・霊廟が並ぶ。守護者は長い墓道の先で待つ。' },

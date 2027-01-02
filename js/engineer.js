@@ -129,7 +129,7 @@
   function footing(m, r) {
     if (G.world.srCaps && feet(m, r).some((q) => G.world.query(q.x - 0.02, q.y - 0.3, q.z - 0.02, q.x + 0.02, q.y + 0.1, q.z + 0.02).some((c) => c.srCap))) return false;   // (a cap throws up what comes on it, field_shroom.js)
     if (!(G.world.movers || []).length) return null;
-    const L = feet(m, r), c = plateAt(m.pos); if (c && L.every((q) => plateAt(q) === c)) return c;
+    const L = feet(m, r), c = plateAt(m.pos); if (c && c.blink) return false; if (c && L.every((q) => plateAt(q) === c)) return c;   // (a plate that goes out and comes back, field_glitch.js: never)
     return L.every(stillAt) ? null : false;
   }
 
@@ -388,7 +388,7 @@
   }
   // may it stand there? Not in the way out, in a doorway, on a belt, nor before what you would use
   function fit(c) {
-    if (c.on) return true;
+    const pl = plateAt(c); if (pl && pl.blink) return false; if (c.on) return true;   // (never to wait on one that goes out)
     const w = G.world;
     if ((w.exits || []).some((q) => Math.abs(c.x - q.x) < (q.gx1 > q.gx0 ? (q.gx1 - q.gx0) / 2 : 2) + 0.5 && Math.abs(c.z - q.z) < 4) || beltAt(c, 0.6)) return false;
     if ((w.interactables || []).some((q) => q.pos && !q.used && Math.abs(q.pos.y - c.y) < 2.5 && Math.hypot(q.pos.x - c.x, q.pos.z - c.z) < 1.4)) return false;

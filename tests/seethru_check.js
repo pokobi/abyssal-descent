@@ -6,7 +6,7 @@
 //   - nothing upright and thin is left that is called a grate (seen through) and yet stops shots, but for what is on the list below.
 //   node tests/seethru_check.js [--only field,field] [-n seeds per layout, 1] [-v]     (a field at a time in a process of its own; exit code 0 = all fine)
 const { spawnSync } = require('child_process');
-const FIELDS = ['grave', 'gate', 'halls', 'hamlet', 'dusk', 'battlefield', 'catacombs', 'castle', 'shaft', 'flooded', 'foundry', 'mine', 'frozen', 'pillars', 'sanctum', 'plant', 'backroom', 'mall', 'fightpit', 'highrise', 'jukai', 'library', 'station', 'snowpeak', 'shroom'];
+const FIELDS = ['grave', 'gate', 'halls', 'hamlet', 'dusk', 'battlefield', 'catacombs', 'castle', 'shaft', 'flooded', 'foundry', 'mine', 'frozen', 'pillars', 'sanctum', 'plant', 'backroom', 'mall', 'fightpit', 'highrise', 'glitch', 'jukai', 'library', 'station', 'snowpeak', 'shroom'];
 const argv = process.argv.slice(2), val = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; }, N = +val('-n', 1), VERB = argv.includes('-v');
 if (argv[0] !== '--part') {
   const only = val('--only', ''), L = only ? only.split(',') : FIELDS, fails = [], sum = { areas: 0, bars: 0, shots: 0, bodies: 0, foes: 0, posts: 0 };
@@ -36,6 +36,8 @@ function one(lay, seed, n, kind) {
     if (c.bars) {
       b0++; let thru = 0, side = 0.5, other = false;
       for (const [k, u] of [[0.5, 0.5], [0.35, 0.5], [0.65, 0.5], [0.2, 0.5], [0.5, 0.12], [0.5, 0.88]]) { const h = w.raycast(P(c, ax, lo - 0.3, c.y0 + H * k, u), dir, hi - lo + 0.6); if (!h) { thru = k; side = u; break; } if (!h.c.shotOnly) other = true; }
+      // (a table standing out of a wall: its top is across the short way, and one shoots past it the long way)
+      if (!thru && !other && c.navIgnore) { const a2 = ax === 'x' ? 'z' : 'x', p = P(c, a2, c[a2 + '0'] - 0.1, c.y0 + H / 2), h = w.raycast(p, ax === 'x' ? new V3(0, 0, 1) : new V3(1, 0, 0), c[a2 + '1'] - c[a2 + '0'] + 0.2); if (!h) { s0++; continue; } if (!h.c.shotOnly) other = true; }
       if (thru) { s0++; if (!w.los(P(c, ax, lo - 0.3, c.y0 + H * thru, side), P(c, ax, hi + 0.3, c.y0 + H * thru, side)) && !C.some((q) => q.shotOnly && q.x1 > c.x0 && q.x0 < c.x1 && q.z1 > c.z0 && q.z0 < c.z1)) no('shot through, not seen through: ' + at(c)); } else if (!other) no('open work that stops a shot: ' + at(c));
       if (H < 0.7 || hi - lo > 1.2) continue;
       for (const s of [-1, 1]) {

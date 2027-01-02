@@ -172,6 +172,7 @@
   TINT.snowpeak = ['#31466e', '#e8bd98'];
   TINT.jukai = ['#26402f', '#a9bfae'];
   TINT.shroom = ['#142a44', '#c05a9a'];
+  TINT.glitch = ['#2a2468', '#d048b8'];
   TINT.library = ['#2a1a0e', '#6fae84'];
   TINT.highrise = ['#4a4a78', '#f0a070'];
   const tint = (k) => { const T = TINT[k]; if (T) return T; const B = G.Tex.BIOMES[k]; return [hex(B && B.fog ? B.fog : 0x2a2a30), '#a09888']; };

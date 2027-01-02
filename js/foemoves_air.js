@@ -343,6 +343,32 @@
   // the thing in the hand, till it is let go
   const held = (s, key, make, o) => (e, q) => { const A = e.model.J.arms[s], g = MV.on(e, key, A.hand, (g0) => { const m = make(); m.scale.multiplyScalar(0.94); g0.add(m); g0.position.set(0, -0.15, 0.02); }); g.visible = !q.ph && q.w > 0.2; if (o) o(e, q, g); };
 
+  // ---- the crumbled man of the broken world: a lump out of his own side
+  const PHM = { L1: 0.45, L2: 0.42, ank: 0.08, T: 0.5, A1: 0.35, A2: 0.36, gripY: 0.1 }, chunk = () => { const S = G.GFX.shotGeo('glblock'), g = new THREE.Group(); for (const [x, y, z, k, a] of [[0, 0, 0, 1.55, 0.2], [0.13, 0.1, 0.03, 1.0, 0.9], [-0.1, -0.12, 0.06, 0.9, 1.7]]) { const m = new THREE.Mesh(S[0].g, G.world.mats.ceramic); m.scale.setScalar(k); m.position.set(x, y, z); m.rotation.set(a, a * 2, 0); m.castShadow = k > 1.2; g.add(m); } return g; };
+  MV.S.airTear = (pos) => mk(pos, 0.5, 0.9, (k) => { for (let i = 0; i < 5; i++) k.nz({ t: k.t + i * 0.035, buf: 'pink', f: [['bandpass', k.vr(700 + 130 * i, 0.2), 3]], g: 0.6, a: 0.004, d: 0.05 }); k.nz({ t: k.t + 0.18, buf: 'brown', f: [['lowpass', 700]], g: 1, a: 0.004, d: 0.12 }); });
+  THROW.chunk = {
+    make: chunk, fly(o, p, v, dt) { o.g.rotation.x += dt * 9; o.g.rotation.z += dt * 4; if (Math.random() < dt * 30) puff(p.x + R(-0.15, 0.15), p.y + R(-0.15, 0.15), p.z + R(-0.15, 0.15), 0, R(-0.4, 0), 0, 0.5, 0.06, 0.2, 0xa09c94, 0.35); },
+    end(p) { FX().debris(p, G.world.mats.ceramic, 9, 0.12, 4.2); FX().dust(p, V(0, 0.4, 0), 0xa09c94, 7); if (MV.S.rockBreak) MV.S.rockBreak(p, 0.5); },
+  };
+  reg('ff_halfman', thrower({ id: 'airchunk', kind: 'chunk', plain: true, W: 1.0, v: 19, r: 0.42, g: 8, all: 2.0, from: handAt(0), begin: (e) => MV.sound('airTear', e.centerPos()), pose: overarm({ P: PHM, s: 0, y: 0.92, at: [0.2, 1.12, 0.12] }), fx: held(0, 'airchunk', chunk) }));
+  // ---- the block of the same place: the crumbs that hang over it, all five at the one up there, a little apart (a whole one only, as with its old way of it)
+  const crumbs = (MV.T.ff_block || []).find((m) => m.id === 'blocks'), CR = { W: 1.05, v: 19, g: 6, n: 5, step: 0.075 };
+  const crumbAt = (e, y, i) => { const z = size(e), x = (i - 2) * 0.34 * z; return V(e.pos.x + cos(y) * x, e.pos.y + (1.7 - 0.07 * Math.abs(i - 2)) * z, e.pos.z - sin(y) * x); };
+  if (crumbs) reg('ff_block', {
+    id: 'airblocks', stop, pose: crumbs.pose, fx: crumbs.fx, away: (A) => !!A.P,
+    can: (e, t, toT, d) => (size(e) > 0.75 && d < 22 && A_.open(crumbAt(e, e.yaw, 2), A_.chest(t)) ? wnd(e, CR.W) : null),
+    begin(e, A, t) { take(e, A, { t, from: crumbAt(e, e.yaw, 2), T: wnd(e, CR.W), r: 0.5, all: 2.1, plain: true }); A.i = 0; MV.sound('glLean', e.centerPos()); },
+    update(e, A, dt, tgt) {
+      turnTo(e, A, dt); if (!A.on) return MV.STAND;
+      if (!A.P) { const a = crumbAt(e, e.yaw, 2), T = fly(a, A_.chest(tgt), CR.v); if (!aimed(e, A, tgt, T, a)) return MV.STAND; A.T = T; }
+      while (A.i < CR.n && A.s >= A.i * CR.step) {
+        const i = A.i++, a = crumbAt(e, A.yaw, i), at = A_.lead(A.T, 1, tgt).lerp(A.P, 0.5); at.x += cos(A.yaw) * (i - 2) * 0.16; at.z -= sin(A.yaw) * (i - 2) * 0.16; const v = at.sub(a).multiplyScalar(1 / A.T); v.y += CR.g * A.T / 2; const sp = v.length();
+        H.shoot(e, 'glblock', a, v.divideScalar(sp), sp, { grav: CR.g, dmg: A_.most(e.dmg * 0.15, 1), radius: 0.34, swell: 1.5, life: 4 }); MV.sound('glSpit', a);
+      }
+      if (A.s > 1.1) MV.end(e); return MV.STAND;
+    },
+  });
+
   // ---- the two of the tower being built. He of the rivets, for one his gun will not be turned up at: the big spanner off his belt, end over end, with the hand
   // that is not at the trigger. He of the torch: the piece he has just cut off a plate, its edge still glowing
   const PRG = { L1: 0.445, L2: 0.43, ank: 0.07, T: 0.48, A1: 0.315, A2: 0.27, gripY: 0.09 }, PWD = { L1: 0.425, L2: 0.412, ank: 0.078, T: 0.5, A1: 0.325, A2: 0.275, gripY: 0.095 };
@@ -440,7 +466,7 @@
   MV.airLive = live;
 
   // (what each is called where it is told what struck you, and in the book of foes: blame.js)
-  MV.AIRNAME = { brute: ['airleap', '跳び叩き'], worm: ['airbreach', '噛み上げ'], ff_sentinel: ['airray', '陽光の反射'], ff_slag: ['airgob', '溶鉄弾'], ff_icewarden: ['airice', '氷柱'], ff_pikeman: ['airpike', '投げ槍'], ff_rockwarden: ['airrock', '投岩'], ff_rover: ['aircable', '電撃ケーブル'], ff_mannequin: ['airarm', '腕投げ'], ff_rigger: ['airspanner', 'スパナ投げ'], ff_welder: ['airoffcut', '鉄板投げ'] };
+  MV.AIRNAME = { brute: ['airleap', '跳び叩き'], worm: ['airbreach', '噛み上げ'], ff_sentinel: ['airray', '陽光の反射'], ff_slag: ['airgob', '溶鉄弾'], ff_icewarden: ['airice', '氷柱'], ff_pikeman: ['airpike', '投げ槍'], ff_rockwarden: ['airrock', '投岩'], ff_rover: ['aircable', '電撃ケーブル'], ff_mannequin: ['airarm', '腕投げ'], ff_halfman: ['airchunk', '欠片投げ'], ff_block: ['airblocks', 'ブロックの連射'], ff_rigger: ['airspanner', 'スパナ投げ'], ff_welder: ['airoffcut', '鉄板投げ'] };
 
   // ================================================================ the yeti: an armful of snow dug up, held over its head in both hands, and thrown up; it bursts on whoever it strikes
   const SK = MV.snowKit;

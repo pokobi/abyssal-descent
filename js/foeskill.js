@@ -84,6 +84,7 @@
     ff_spacesuit: ['shockwave', 'gravity'], ff_parasite: ['leap', 'toxic'],
     ff_mannequin: ['dash', 'lunge'], ff_guard: ['chain'],
     ff_sporeman: ['toxic', 'spikes'], ff_toad: ['leap', 'grasp'],
+    ff_halfman: ['grasp', 'gravity'], ff_block: ['groundpound', 'leap'],
   };
   const BY_VARIANT = { fire: ['fireball', 'firestorm', 'meteor'], frost: ['icespear', 'frostnova'], venom: ['toxic', 'sk_acid'], storm: ['chain', 'leap'], tide: ['waterbolt', 'whirlpool'], shadow: ['grasp', 'gravity'], bone: ['spikes', 'spear'], crystal: ['icespear', 'spikes'], abyss: ['gravity', 'meteor'] };
   // a foe's name with what it uses (as 覇者・ is written): 火球使い・…

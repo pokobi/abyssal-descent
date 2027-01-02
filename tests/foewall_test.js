@@ -35,6 +35,7 @@ const LIST = [
   ['ff_spacesuit', 'tool', 7], ['ff_spacesuit', 'ring', 8], ['ff_spacesuit', 'gas', 2.5], ['ff_parasite', 'leap', 5], ['ff_parasite', 'slam', 1.4], ['ff_parasite', 'spines', 6],
   ['ff_mannequin', 'chop', 1.7], ['ff_mannequin', 'hug', 3.6], ['ff_guard', 'taser', 7], ['ff_guard', 'baton', 1.8],
   ['ff_sporeman', 'rake', 1.6], ['ff_sporeman', 'puff', 6], ['ff_sporeman', 'run', 6], ['ff_toad', 'tongue', 6], ['ff_toad', 'pounce', 5, { at: 'spot' }], ['ff_toad', 'bite', 1.6],
+  ['ff_halfman', 'reach', 5], ['ff_halfman', 'sweep', 2.2], ['ff_halfman', 'slam', 4], ['ff_block', 'roll', 4.5], ['ff_block', 'drop', 5, { at: 'spot' }], ['ff_block', 'blocks', 7],
   ['ff_rigger', 'rivets', 7], ['ff_rigger', 'hook', 2.2], ['ff_welder', 'shower', 3], ['ff_welder', 'cut', 6],
 ];
 

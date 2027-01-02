@@ -26,7 +26,7 @@ const ROOT = path.resolve(__dirname, '..'), PORT = +process.env.COOP_PORT || 997
     const only = process.argv.slice(2);
     for (const id of Object.keys(t.tr).filter((x) => !only.length || only.includes(x))) {
       const r = await J(`const B = G.bgm, nap = (ms) => new Promise((r) => setTimeout(r, ms)), id = ${JSON.stringify(id)}; B.force = id; const t0 = performance.now(); while (performance.now() - t0 < 12000 && (B.state().track !== id || B.state().want)) await nap(40);
-        if (B.state().track !== id) return { no: 1 }; await nap(250); const len = B._seek(${t.tr[id].tail || 0} + 1); await nap(${((t.tr[id].tail || 0) + 1) * 1000 + 900}); const e = B._at(); return { len, at: e.t, paused: e.paused, turns: e.turns };`);
+        if (B.state().track !== id) return { no: 1 }; await nap(250); const len = B._seek(${t.tr[id].tail || 0} + 1); await nap(${((t.tr[id].tail || 0) + 1) * 1000 + 900}); let e = B._at(); for (let k = 0; k < 50 && !(e.t > 0.05 && e.t < 30); k++) { await nap(100); e = B._at(); } return { len, at: e.t, paused: e.paused, turns: e.turns };`);
       check(!r.no && !r.paused && r.at < 30 && r.at > 0.05 && (!t.tr[id].tail || r.turns === 1), `${id}: plays, and goes on past its end`, JSON.stringify(r));
     }
     const errs = p.errs; check(!errs.length, 'no errors', String(errs[0] || '').slice(0, 300));

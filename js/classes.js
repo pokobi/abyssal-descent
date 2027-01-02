@@ -10,7 +10,7 @@
       mods: { buffChoices: 1 }, plus: '加護の選択肢+1枚・加護の無料リロール+1回', minus: 'なし', favName: 'なし', fav: null,
       look: 'オリーブ色の戦闘服とヘルメット', role: '何でもこなす' },
     { id: 'assault', name: '突撃兵', icon: '💨', col: '#ff6a50', gun: 's_wasp', two: true, melee: 'm_basic', skill: 'dash', ult: 'ult_breach', grapple: 15, hp: 100, stars: ['move', 'dmg', 'reload', 'crit'],
-      mods: { moveSpeed: 0.1 }, plus: '銃を両手に1丁ずつ持ち同時に撃てる・速く動くほど連射とリロードが速くなる・移動速度+10%', minus: '両手持ちの間はズーム不可・銃の威力-25%・拡散+35%・全力疾走のゲージが空の間は連射速度-10%', favName: 'サブマシンガン・ショットガン、機動・連射・リロードの加護',
+      mods: { moveSpeed: 0.1 }, plus: '銃を両手に1丁ずつ持ち同時に撃てる・速く動くほど連射とリロードが速くなる・移動速度+10%', minus: '両手持ちの間はズーム不可・銃の威力-15%・拡散+35%・全力疾走のゲージが空の間は連射速度-10%', favName: 'サブマシンガン・ショットガン、機動・連射・リロードの加護',
       fav: (o) => o.kind === 'weapon' && (o.arch === 'smg' || o.arch === 'shotgun' || o.arch === 'autoshotgun'), look: '赤いバンダナとゴーグルの軽装', role: '両手の銃を撃ちながら駆け回る' },
     { id: 'sniper', name: '狙撃手', icon: '🎯', col: '#5aa8ff', gun: 'n_scout', atts: { optic: 'o_x2' }, melee: 'm_basic', skill: 'sk_rapid', ult: 'ult_shadow', grapple: 18, hp: 80, stars: ['crit', 'critd', 'dmg', 'reload'],
       mods: {}, plus: 'ためた1発の与ダメージ+40%・スナイパー系のADS速度+150%', minus: '腰だめ射撃の拡散+40%・基礎HPが低い', favName: 'スナイパーライフル・マークスマンライフル、会心・ヘッドショットの加護',

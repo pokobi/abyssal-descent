@@ -35,7 +35,7 @@ function frame(dt, r, l, clk) {
 const go = (sec, r, l, dt) => { dt = dt || 1 / 60; for (let i = Math.round(sec / dt); i-- > 0;) frame(dt, r, l); };
 const S = {};
 
-// every gun: in the right hand and in the left it fires as it does held in both hands from the hip, at 0.85 of the damage, the spread a third wider; its reload the same
+// every gun: in the right hand and in the left it fires as it does held in both hands from the hip, at its whole damage, the spread a third wider; its reload the same
 S.A1 = () => {
   fake(); const F = 's_wasp', bad = [], RE = [];
   for (const id of ids) {
@@ -44,7 +44,7 @@ S.A1 = () => {
     const b = run([id, F], true, 'R'), r = run([id, F], false, 'R'), l = run([F, id], false, 'L');
     for (const [n, x] of [['R', r], ['L', l]]) {
       const e = []; if (x.other.length) e.push('the other fired');
-      if (Math.abs(x.dmg / b.dmg - 0.85) > 1e-6) e.push('dmg ' + x.dmg / b.dmg); if (Math.abs(x.sp / b.sp - 1.35) > 1e-6 && b.sp > 0) e.push('spread ' + x.sp / b.sp);
+      if (Math.abs(x.dmg / b.dmg - 1) > 1e-6) e.push('dmg ' + x.dmg / b.dmg); if (Math.abs(x.sp / b.sp - 1.35) > 1e-6 && b.sp > 0) e.push('spread ' + x.sp / b.sp);
       for (const k of ['rpm', 'rl', 'mag']) if (Math.abs(x[k] - b[k]) > 1e-6) e.push(k + ' ' + x[k] + '/' + b[k]);
       // (two guns: an empty one is loaded there and then, not at the next pull of the trigger - up to two frames sooner)
       const late = (t) => (b.L.length && t > b.L[0][0] - 0.02 ? 0.034 * (1 + b.L.filter((q) => q[1] && q[0] <= t).length) : 0.0171);
@@ -54,7 +54,7 @@ S.A1 = () => {
       if (!b.ev.length) RE.push(id); if (e.length) bad.push(id + ' ' + n + ': ' + e.join('; '));
     }
   }
-  check(!bad.length, `A1 ${ids.length} guns, each in the right hand and in the left: shots, times, rounds, damage x0.85, spread x1.35, kick, reload as held in both hands`, '\n  ' + bad.slice(0, 30).join('\n  ') + `\n  (${bad.length})`);
+  check(!bad.length, `A1 ${ids.length} guns, each in the right hand and in the left: shots, times, rounds, damage x1, spread x1.35, kick, reload as held in both hands`, '\n  ' + bad.slice(0, 30).join('\n  ') + `\n  (${bad.length})`);
   check(!RE.length, 'A1 every gun fired', [...new Set(RE)].join());
 };
 
@@ -180,8 +180,8 @@ S.B4 = () => {
 
 // what the screens say of a gun is what it does
 S.B5 = () => {
-  fake(); const bad = []; for (const id of ids) { const g = hands([id, 's_wasp']), v = W.gunView(g[0]), s = W.stats(g[0]), one = (hands([id, 's_wasp'], true), W.gunView(P.weapon)); if (v.dps && Math.abs(v.dps / one.dps - 0.85) > 0.02) bad.push(id + ' ' + v.dps / one.dps); void s; }
-  check(!bad.length, 'B5 the dps told of a gun in one hand is 0.85 of it in both', bad.slice(0, 10).join(' '));
+  fake(); const bad = []; for (const id of ids) { const g = hands([id, 's_wasp']), v = W.gunView(g[0]), s = W.stats(g[0]), one = (hands([id, 's_wasp'], true), W.gunView(P.weapon)); if (v.dps && Math.abs(v.dps / one.dps - 1) > 0.02) bad.push(id + ' ' + v.dps / one.dps); void s; }
+  check(!bad.length, 'B5 the dps told of a gun in one hand is that of it in both', bad.slice(0, 10).join(' '));
 };
 
 // what stops a hand: nothing fires while it lasts, and nothing goes on by itself after the button is let go
